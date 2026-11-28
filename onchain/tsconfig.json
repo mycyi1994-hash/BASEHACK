@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "ts-node": {
+    "files": true,
+    // The shared id module lives under the app package, which is ESM. Hardhat
+    // runs CommonJS, so compile that one file as CJS.
+    "moduleTypes": {
+      "../relayer/src/ids.ts": "cjs",
+      // The app's fund client, pinned against the compiled contracts in test/AppFundClient.test.ts.
+      "../lib/xstocks/fund.ts": "cjs",
+      "../lib/xstocks/lending.ts": "cjs",
+      "../lib/xstocks/liquidity.ts": "cjs",
+      "../lib/xstocks/v4-liquidity.ts": "cjs",
+      "../lib/xstocks/activity.ts": "cjs",
+      "../lib/xstocks/lp-markout.ts": "cjs",
+      "../lib/xstocks/range-liquidity.ts": "cjs",
+      "../lib/xstocks/lp-strategy.ts": "cjs",
+      "../lib/chains.ts": "cjs"
+    }
+  },
+  "include": [
+    "./scripts/**/*.ts",
+    "./test/**/*.ts",
+    "./hardhat.config.ts",
+    // Only the id module — the rest of relayer/src targets the Workers runtime.
+    "../relayer/src/ids.ts",
+    "../lib/xstocks/fund.ts",
+    "../lib/xstocks/lending.ts",
+    "../lib/xstocks/liquidity.ts",
+    "../lib/xstocks/v4-liquidity.ts",
+    // hardhat-viem writes contract types here on `npm run build`.
+    "./artifacts/**/*.d.ts"
+  ]
+}
