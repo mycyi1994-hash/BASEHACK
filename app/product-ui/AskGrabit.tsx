@@ -196,8 +196,8 @@ const GUIDE: Record<Screen, { questions: string[]; action?: { label: string; hre
   },
 };
 
-type Facts = { navUsd: number | null; recordedAt: string | null; gaps: PoolGap[]; aprPercent: string | null; poolValue: number | null; v4Value: number | null };
-type PoolsBody = { pools?: { id: string; valueMicros?: string; feeApr?: { percent?: string } | null }[] };
+type Facts = { navUsd: number | null; recordedAt: string | null; gaps: PoolGap[]; feesPercent: string | null; poolValue: number | null; v4Value: number | null };
+type PoolsBody = { pools?: { id: string; valueMicros?: string; feeApr?: { growthWad?: string } | null }[] };
 
 /**
  * The latest NAV record from the public API, every minute while the page is visible, and the pools
@@ -222,7 +222,7 @@ function useFacts(): Facts | null {
   return {
     navUsd: record?.navUsd ?? null, recordedAt: record?.recordedAt ?? null,
     gaps: pools ? gapsOf(pools.reads) : [],
-    aprPercent: body?.pools?.find(item => item.id === "mag7-dusd")?.feeApr?.percent ?? null,
+    feesPercent: (() => { const wad = body?.pools?.find(item => item.id === "mag7-dusd")?.feeApr?.growthWad; return wad && /^[0-9]+$/.test(wad) ? (Number(wad) / 1e16).toFixed(2) : null; })(),
     poolValue: value("mag7-dusd"), v4Value: value("mag7-dusd-v4"),
   };
 }
@@ -246,7 +246,7 @@ function insight(screen: Screen, facts: Facts | null, now: number): string {
   const pools = facts?.gaps.length ? `Against the NAV: ${facts.gaps.map(gap => `${POOL_WORDS[gap.id]} ${signedGap(gap.premiumPpm)}`).join(", ")}.` : null;
   switch (screen) {
     case "pools": return [
-      facts?.aprPercent ? `The classic pool's fee APR is ${facts.aprPercent}% over 7 days${facts.poolValue !== null ? `, on ${dollars(facts.poolValue, 0)} in the pool` : ""}.` : null,
+      facts?.feesPercent ? `Over the last 7 days the classic pool's fees added ${facts.feesPercent}% to each LP token (a past figure in demo dollars, not a forecast)${facts.poolValue !== null ? `, on ${dollars(facts.poolValue, 0)} in the pool` : ""}.` : null,
       facts?.v4Value != null ? `The v4 pool holds ${dollars(facts.v4Value, 0)} and is held at the NAV.` : null,
       "Add liquidity from demo dollars alone, in one step.",
     ].filter(Boolean).join(" ");

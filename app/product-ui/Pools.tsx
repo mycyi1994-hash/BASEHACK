@@ -117,10 +117,10 @@ function performance(growth: PoolYield | null, navStale = false): string {
   return `${signedYield(pooled)}, against ${signedYield(held)} holding the same tokens`;
 }
 
-/** The fee APR's window, in words: the last seven days, or since the first deposit. */
+/** The fee window, in words: the last seven days, or since the first deposit. */
 function yieldWindow(growth: PoolYield) {
   const days = Math.round((growth.toTime - growth.fromTime) / 86_400);
-  return Date.parse(POOL_LAUNCHED_AT) / 1000 >= growth.fromTime - 60 ? `Since the pool opened on ${day(POOL_LAUNCHED_AT)}` : `Over the last ${days} days, annualized`;
+  return Date.parse(POOL_LAUNCHED_AT) / 1000 >= growth.fromTime - 60 ? `Since the pool opened on ${day(POOL_LAUNCHED_AT)}` : `Over the last ${days} days, in demo dollars; past fees, not a forecast`;
 }
 
 export function PoolsScreen() {
@@ -192,7 +192,7 @@ function PoolSummary({ snapshot, v4, range, owner, growth, amount, strategy, onS
   return <section className="grb-pools-summary" aria-labelledby="pool-summary-title">
     <h2 id="pool-summary-title">MAG7 / dUSD pool</h2>
     <div className="grb-pools-summary-stats">
-      <div><span>Fee APR</span><strong>{growth.value ? formatYield(growth.value.aprWad) : growth.loaded ? "—" : <Skeleton width={56} />}</strong><small>{growth.value ? windowLabel(growth.value) : "From the pool’s fees"}</small></div>
+      <div><span>Fees per LP token</span><strong>{growth.value ? formatYield(growth.value.growthWad) : growth.loaded ? "—" : <Skeleton width={56} />}</strong><small>{growth.value ? windowLabel(growth.value) : "From the pool’s fees"}</small></div>
       <div><span>In the pool</span><strong>{pool && valuedAt !== null ? formatUsdRounded(poolValueMicros(pool, valuedAt)) : pool ? "—" : <Skeleton width={72} />}</strong><small>{pool && nav === null ? "At the pool’s price: the NAV record is over an hour old" : "MAG7 and demo dollars"}</small></div>
       <div><span>Your liquidity</span><strong>{!owner ? "—" : !account || !mine ? <Skeleton width={56} /> : account.lpMicros === 0n ? "None yet" : mine.valueMicros !== null ? formatUsdRounded(mine.valueMicros) : `${formatSharesShort(account.lpMicros, 4)} MAG7-LP`}</strong><small>{owner ? "In this wallet" : "Connect wallet"}</small></div>
     </div>
@@ -223,13 +223,13 @@ function PoolList({ snapshot, failure, owner, growth, v4, selected, onSelect, bu
   return <section className="grb-pool-list" aria-labelledby="pool-list-title">
     <h2 id="pool-list-title" className="grb-sr-only">All pools</h2>
     <div className="grb-data-table-scroll"><table className="grb-table">
-      <thead><tr><th scope="col">Pool</th><th scope="col">Fee</th><th scope="col">Total value</th><th scope="col">Fee APR</th><th scope="col">Your liquidity</th><th scope="col"><span className="grb-sr-only">Action</span></th></tr></thead>
+      <thead><tr><th scope="col">Pool</th><th scope="col">Fee</th><th scope="col">Total value</th><th scope="col">Fees, last 7 days</th><th scope="col">Your liquidity</th><th scope="col"><span className="grb-sr-only">Action</span></th></tr></thead>
       <tbody>
         <tr aria-current={v4 && selected === "live" ? "true" : undefined}>
           <th scope="row">{link("live", <><span className="grb-pair-mark" aria-hidden="true"><i>U</i><i>$</i></span><span><b>MAG7 / dUSD</b><small>Constant product · live</small></span></>, "grb-pool-pair")}</th>
           <td>{FEE_PERCENT}</td>
           <td>{pool ? nav !== null ? formatUsdRounded(poolValueMicros(pool, nav)) : "—" : loading(70, Boolean(failure))}</td>
-          <td>{growth.value ? formatYield(growth.value.aprWad) : loading(44, growth.loaded)}</td>
+          <td>{growth.value ? formatYield(growth.value.growthWad) : loading(44, growth.loaded)}</td>
           <td>{!owner ? "—" : !account || !mine ? loading(56, Boolean(failure)) : account.lpMicros === 0n ? "None" : mine.valueMicros !== null ? formatUsdRounded(mine.valueMicros) : `${formatSharesShort(account.lpMicros, 4)} MAG7-LP`}</td>
           <td>{link("live", account && account.lpMicros > 0n ? "Manage" : "Add liquidity", "grb-small-button")}</td>
         </tr>
@@ -262,7 +262,7 @@ function PoolOverview({ snapshot, failure, retry, growth }: { snapshot: Snapshot
       <article><span>Total value locked</span><strong>{tvl !== null ? formatUsdRounded(tvl) : pool ? "—" : wait(96)}</strong><small>{pool ? `${formatSharesShort(pool.sharesMicros, 4)} MAG7 and ${formatUsdRounded(pool.dollarsMicros)} dUSD${nav !== null ? ", MAG7 at the NAV" : ""}` : wait("80%")}</small></article>
       <article><span>Volume{activity ? dayWindow(activity) : ", 24h"}</span><strong>{activity ? formatUsdRounded(activity.poolVolumeMicros) : activityPending ? <Skeleton width={80} /> : "—"}</strong><small>{activity ? `${activity.poolTrades.toLocaleString("en-US")} ${activity.poolTrades === 1 ? "trade" : "trades"}, arbitrage included` : activityPending ? <Skeleton width="70%" /> : "Unavailable"}</small></article>
       <article><span>Fees{activity ? dayWindow(activity) : ", 24h"}</span><strong>{activity ? formatUsdMicros(activity.poolFeesMicros, 2) : activityPending ? <Skeleton width={64} /> : "—"}</strong><small>{FEE_PERCENT} of each trade, kept in the pool for providers</small></article>
-      <article><span>Fee APR</span><strong>{growth.value ? formatYield(growth.value.aprWad) : growth.loaded ? "—" : <Skeleton width={64} />}</strong><small>{growth.value ? yieldWindow(growth.value) : growth.failed ? "Unavailable right now" : growth.loaded ? "Not enough history yet" : <Skeleton width="75%" />}</small></article>
+      <article><span>Fees per LP token</span><strong>{growth.value ? formatYield(growth.value.growthWad) : growth.loaded ? "—" : <Skeleton width={64} />}</strong><small>{growth.value ? yieldWindow(growth.value) : growth.failed ? "Unavailable right now" : growth.loaded ? "Not enough history yet" : <Skeleton width="75%" />}</small></article>
     </div>
     {mix && <div className="grb-pool-mix">
       <div className="grb-pool-mix-head"><h3>What the pool holds</h3><span>Valued at the NAV</span></div>
@@ -308,7 +308,7 @@ function PriceMove({ growth }: { growth: PoolYield | null }) {
   const ratio = 1 + move / 100;
   const held = 1_000 * (1 + ratio) / 2;
   const pooled = 1_000 * Math.sqrt(ratio);
-  const fees30 = growth ? 1_000 * Number(growth.aprWad) / 1e18 * 30 / 365 : null;
+  const pastFees = growth ? 1_000 * Number(growth.growthWad) / 1e18 : null;
   const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const gap = pooled - held;
   return <div className="grb-price-move">
@@ -318,7 +318,7 @@ function PriceMove({ growth }: { growth: PoolYield | null }) {
       <div><dt>Holding both tokens</dt><dd>{money(held)}</dd></div>
       <div><dt>In the pool, before fees</dt><dd>{money(pooled)}</dd></div>
       <div><dt>Difference</dt><dd className={Math.abs(gap) < 0.005 ? "" : "grb-negative"}>{Math.abs(gap) < 0.005 ? "None" : `−${money(-gap)} (−${(-gap / held * 100).toFixed(2)}%)`}</dd></div>
-      <div><dt>Fees over 30 days</dt><dd>{fees30 === null ? "—" : `+${money(fees30)} at the current fee APR`}</dd></div>
+      <div><dt>Past fees on $1,000</dt><dd>{pastFees === null ? "—" : `+${money(pastFees)} over the fee window above`}</dd></div>
     </dl>
     <p className="grb-caption">An illustration, not a forecast: fees depend on how much trades in the pool, and arbitrage only follows the NAV when the gap is larger than the fee.</p>
   </div>;

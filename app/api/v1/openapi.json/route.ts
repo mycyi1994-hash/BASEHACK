@@ -51,7 +51,7 @@ export const OPENAPI = {
       get: {
         operationId: "getMag7Pools",
         summary: "The MAG7/dUSD pools and their results for liquidity providers",
-        description: "The constant-product pool, the Uniswap v4 pool held at the NAV and the range pool of providers' own bins: price, fee and, for the first two, reserves or holdings, value at the NAV, fee APR, last 24 hours, and what each pool's trades made or lost for its providers over the same NAV records. Values at the NAV are null while the record is over an hour old.",
+        description: "The constant-product pool, the Uniswap v4 pool held at the NAV and the range pool of providers' own bins: price, fee and, for the first two, reserves or holdings, value at the NAV, the fees of the last 7 days (feeApr: their growth per LP token, and that growth annualised for comparison; past demo-dollar fees, not a forecast or a return), last 24 hours, and what each pool's trades made or lost for its providers over the same NAV records. Values at the NAV are null while the record is over an hour old.",
         responses: {
           200: { description: "The pools", content: { "application/json": { schema: { type: "object", required: ["pools"], properties: {
             pools: { type: "array", items: { type: "object", required: ["id", "type"], properties: {

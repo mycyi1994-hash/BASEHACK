@@ -50,6 +50,10 @@ Each string was checked for:
 | Covered calls heading (`CoveredCalls.tsx`) | "earn the premium of a call" | "receive the premium of a call … Neither has any value." | 4 |
 | Borrow heading (`Lending.tsx`, `app/borrow/page.tsx`) | "lend them and earn what borrowers pay" | "lend them and receive the interest borrowers pay, in demo dollars" | 4 |
 | Ask Grabit action (`AskGrabit.tsx`) | "Earn fees in a pool" | "Provide liquidity in a pool" | 4 |
+| Covered calls tiles (`CoveredCalls.tsx`) | "Premium for a week … N% a year if every week paid the same"; "Most a deposit makes" | "Of the starting NAV, for this week only, in demo dollars"; "Cap on a deposit’s gain" | 4: an annualised premium reads as a yield |
+| Pools figures (`Pools.tsx`) | "Fee APR" (annualised) in the summary, the pool list and the pool card; "Over the last 7 days, annualized"; "Fees over 30 days: +$x at the current fee APR" | "Fees per LP token" / "Fees, last 7 days": the fees' growth over that window, not annualised; "… in demo dollars; past fees, not a forecast"; "Past fees on $1,000: +$x over the fee window above" | 4: an annualised or projected fee reads as income |
+| Ask Grabit on Pools (`AskGrabit.tsx`) | "The classic pool's fee APR is N% over 7 days" | "Over the last 7 days the classic pool's fees added N% to each LP token (a past figure in demo dollars, not a forecast)" | 4 |
+| OpenAPI, Integrations page, pools API rule | "fee APR" | "the fees of the last 7 days … past demo-dollar fees, not a forecast or a return"; the `feeApr` field keeps its name and its annualised value for API compatibility, described as for comparison only | 4 |
 | MCP `get_mag7_holdings` | "The Coinbase tokenized stocks behind one MAG7 share" | "… one MAG7 share tracks … (the demo fund on Base Sepolia holds none of them)" | 2 |
 | MCP `get_mag7_calls`, `llms.txt` | "earn the premiums" | "receive the premiums" | 4 |
 | `README.md` | "a MAG7 basket fund", "issued by Coinbase" | "a demo MAG7 basket", "issued by Coinbase Onchain SPV Ltd"; the notice adds not an offer, no promised return, not affiliated; the compliance section adds "No affiliation" and "No offer and no promised return" | 1, 3, 4 |
@@ -60,9 +64,10 @@ Left as they are, on purpose:
 - "Coinbase tokenized stocks", "Coinbase’s Chainlink NAV feeds", "Aerodrome pools", "Base Account
   (Coinbase’s smart wallet)": they name the public data and the wallet the app reads or connects, with
   no claim of a relationship.
-- Mechanics of the demo contracts ("Fee APR", "Supply APY", the covered call payoff chart): they
-  describe what the contracts compute in demo dollars, each next to "demo dollars … have no value".
-  The pool's "Fees over 30 days" line is already captioned "An illustration, not a forecast".
+- The lending market's "Supply APY" and "Borrow APY": they are the interest rates the contract's
+  rate model sets now (not a past return projected forward), next to "Paid by borrowers" and
+  "demo dollars … have no value"; the market is not deployed, so no figure shows. The covered call
+  payoff chart shows the outcome at expiry for each settlement NAV, not a yield.
 - "For issuers" and "Partner access": they address integrators who might use the price feeds, and
   say "No paid issuer service or real-money fund is currently offered".
 - The feed's multiplier text ("reinvested dividends and corporate actions"): it explains how
@@ -102,9 +107,13 @@ honest visitors, not a security control.
 - scans every rendered product page, `llms.txt`, the OpenAPI document, the MCP instructions, every
   MCP tool description, `README.md` and `docs/submission/*.md` for banned claims ("partnered with
   Coinbase", "powered by Chainlink", "voting rights", "earn dividends", "own the underlying shares",
-  "guaranteed return", "risk-free", "real money fund", and similar); a negation in the same sentence
+  "guaranteed return", "risk-free", "real money fund", "a year if every week paid the same", "fee APR",
+  "at the current fee APR", and similar); a negation in the same sentence
   ("not affiliated with, endorsed by …") is the disclaimer and passes, and a self-test checks that each
   pattern still catches its claim;
+- scans the copy (string literals and JSX text) of every file in `app/product-ui/` with the same
+  patterns and for any "annualized"/"annualised" figure, since most figures render only once the
+  contracts are deployed;
 - checks that every product page carries the Not an offer note with each of its parts;
 - checks that no file in `app/product-ui/` but `WalletInvest.tsx` reaches a wallet send primitive, that
   both gated sends check the geoblock before sending, and that each transacting page imports the

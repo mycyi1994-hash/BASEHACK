@@ -150,8 +150,8 @@ function PricingExplainer({ terms, live }: { terms: CallDeskTerms; live: { start
     <div className="grb-fund-grid grb-income-tiles">
       <article><span>Strike</span><strong>{figure(strike !== null ? usd(strike) : "—")}</strong><small>{terms.strikeBps / 100}% above the starting NAV</small></article>
       <article><span>Premium per share</span><strong>{figure(premium !== null ? premiumUsd(premium) : "—")}</strong><small>For a call that expires in 7 days</small></article>
-      <article><span>Premium for a week</span><strong>{figure(yieldNow ? percent(yieldNow.week) : "—")}</strong><small>{yieldNow ? `${percent(yieldNow.annualized, 1)} a year if every week paid the same` : "Of the starting NAV"}</small></article>
-      <article><span>Most a deposit makes</span><strong>{figure(strike !== null && premium !== null && nav ? percent(Number((strike - nav + premium) * 1_000_000n / nav) / 1e6) : "—")}</strong><small>The premium and the rise up to the strike</small></article>
+      <article><span>Premium for a week</span><strong>{figure(yieldNow ? percent(yieldNow.week) : "—")}</strong><small>Of the starting NAV, for this week only, in demo dollars</small></article>
+      <article><span>Cap on a deposit’s gain</span><strong>{figure(strike !== null && premium !== null && nav ? percent(Number((strike - nav + premium) * 1_000_000n / nav) / 1e6) : "—")}</strong><small>The premium and the rise up to the strike</small></article>
     </div>
     {nav !== null && strike !== null && premium !== null ? <PayoffChart startNavMicros={nav} strikeMicros={strike} premiumMicros={premium} /> : null}
     <p className="grb-caption">The premium is what one call on one MAG7 share costs when the epoch starts; a call bought later is priced again at the NAV and the time left then. It is a model price at a volatility fixed when the desk was deployed, not a market quote. Demo dollars and MAG7 have no value.</p>

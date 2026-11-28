@@ -41,6 +41,10 @@ const BANNED = [
   [/\bguaranteed? (return|yield|profit|income)s?\b|\breturns? (are )?guaranteed\b|\brisk[- ]free\b|\bpassive income\b/i, "a promised return"],
   [/\b(real|actual) money (product|fund|investment)\b|\binvest real money\b/i, "a real-money product"],
   [/\b(registered|regulated) (fund|security|investment product)\b/i, "a regulated offering"],
+  // An annualised premium or fee shown as what a deposit earns reads as a promised yield.
+  [/\ba year if every (week|day|epoch) paid the same\b|\bif every week paid the same\b/i, "an annualised yield"],
+  [/\b(fee|premium|call|option)s? (APR|APY)\b|\b(APR|APY) (on|from) (your )?(deposit|premium|liquidity)/i, "an annualised yield"],
+  [/\bat the current fee (APR|APY|rate)\b/i, "a projected return"],
 ];
 
 function assertClean(label, value) {
@@ -54,11 +58,22 @@ test("the banned-phrase scan catches each kind of claim it exists for", () => {
   for (const phrase of [
     "Grabit is partnered with Coinbase", "Powered by Chainlink", "endorsed by Base", "an official Coinbase product",
     "holders get voting rights", "earn dividends every quarter", "you own the underlying shares", "a guaranteed return",
-    "a risk-free yield", "a real money fund",
+    "a risk-free yield", "a real money fund", "4.1% a year if every week paid the same", "Fee APR 6.62%", "+$5.44 at the current fee APR",
   ]) assert.ok(BANNED.some(([pattern]) => pattern.test(phrase)), phrase);
   // The disclaimers themselves must pass.
   for (const phrase of ["It is not affiliated with, endorsed by or sponsored by Coinbase", "not affiliated with or endorsed by Coinbase, Base", "no shareholder, voting or dividend rights", "It has no partnership with, endorsement by or sponsorship from Coinbase"]) {
     assert.ok(!BANNED.some(([pattern]) => pattern.test(phrase)), phrase);
+  }
+});
+
+test("the product UI shows no annualised premium or fee yield, only past figures for their own window", async () => {
+  const dir = new URL("../app/product-ui/", import.meta.url);
+  for (const name of (await readdir(dir)).filter(file => file.endsWith(".tsx"))) {
+    const source = await readFile(new URL(name, dir), "utf8");
+    // The copy, not identifiers: string literals, template literals and JSX text.
+    const copy = [...source.matchAll(/"([^"\n]*)"|`([^`]*)`|>([^<>{}\n]+)</g)].map(match => match[1] ?? match[2] ?? match[3]).join(" \n ");
+    assertClean(name, copy);
+    assert.doesNotMatch(copy, /\bannuali[sz]ed\b/i, `${name} shows an annualised figure`);
   }
 });
 
