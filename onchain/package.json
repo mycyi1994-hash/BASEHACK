@@ -12,6 +12,7 @@
     "deploy:pool": "hardhat run scripts/deploy-pool.ts --network baseSepolia",
     "deploy:lending": "hardhat run scripts/deploy-lending.ts --network baseSepolia",
     "activate:lending": "hardhat run scripts/activate-lending.ts --network baseSepolia",
+    "deploy:call-desk": "hardhat run scripts/deploy-call-desk.ts --network baseSepolia",
     "deploy:v4": "hardhat run scripts/deploy-v4.ts --network baseSepolia",
     "deploy:range": "hardhat run scripts/deploy-range.ts --network baseSepolia",
     "deploy:range-arbitrage": "hardhat run scripts/deploy-range-arbitrage.ts --network baseSepolia",

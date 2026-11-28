@@ -41,7 +41,12 @@
       "../lib/chains.ts": "cjs",
       "../lib/deployment.ts": "cjs",
       // The Builder Code suffix, appended to calldata in test/BuilderCodeSuffix.test.ts.
-      "../lib/builder-code.ts": "cjs"
+      "../lib/builder-code.ts": "cjs",
+      // The covered call desk's client and Black–Scholes, compared with GrabitCallDesk in
+      // test/GrabitCallDesk.test.ts.
+      "../lib/calls/black-scholes.ts": "cjs",
+      "../lib/calls/desk.ts": "cjs",
+      "../lib/stocks/onchain.ts": "cjs"
     }
   },
   "include": [
@@ -59,6 +64,8 @@
     "../lib/stocks/prices.ts",
     "../lib/stocks/market-session.ts",
     "../lib/builder-code.ts",
+    "../lib/calls/black-scholes.ts",
+    "../lib/calls/desk.ts",
     // hardhat-viem writes contract types here on `npm run build`.
     "./artifacts/**/*.d.ts"
   ]

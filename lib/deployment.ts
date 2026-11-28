@@ -29,6 +29,8 @@ export type DeploymentName =
   | "arbitrage"
   /** GrabitLendingMarket. */
   | "lending"
+  /** GrabitCallDesk: weekly covered calls on MAG7, sold for dUSD. */
+  | "callDesk"
   /** Operator wallets: no role beyond what each contract gives them. */
   | "administrator"
   | "relayer"
@@ -37,7 +39,7 @@ export type DeploymentName =
 
 export type Deployment = Record<DeploymentName, string | null> & {
   /** Blocks the market activity, the pool launch and the pools' results are read from. */
-  blocks: { fund: number | null; pool: number | null; v4Hook: number | null };
+  blocks: { fund: number | null; pool: number | null; v4Hook: number | null; callDesk: number | null };
   /** The block time of the MAG7/dUSD pool's first deposit (blocks.pool), ISO 8601. */
   poolLaunchedAt: string | null;
   /** The Uniswap v4 pool held at the NAV (GrabitRwaLiquidityHook), once `npm run deploy:v4` has seeded it. */
@@ -55,11 +57,12 @@ export const BASE_SEPOLIA_DEPLOYMENT: Deployment = {
   pool: null,
   arbitrage: null,
   lending: null,
+  callDesk: null,
   administrator: null,
   relayer: null,
   keeper: null,
   faucet: null,
-  blocks: { fund: null, pool: null, v4Hook: null },
+  blocks: { fund: null, pool: null, v4Hook: null, callDesk: null },
   poolLaunchedAt: null,
   v4Pool: null,
   rangePool: null,

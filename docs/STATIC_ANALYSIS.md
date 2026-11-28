@@ -21,3 +21,15 @@ Low and informational findings: `timestamp` (the guard is about the time; that i
 | Impact | Detector | Where | Triage |
 | --- | --- | --- | --- |
 | Medium | `unused-return` | `latestRoundData()`, `sessionStatus()` | Intended. Only the answer and `updatedAt` of the round, and the state and next open of the session, are needed; the rest is destructured away. |
+
+## GrabitCallDesk and GrabitBlackScholes
+
+Fixed in the code: the call price multiplied the strike's discounted value before the CDF after a
+division (now one division at the end), and `_ceilDiv` compared with zero (now `(a + b − 1) / b`).
+No High finding.
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `divide-before-multiply` | `GrabitBlackScholes.normalCdf`, `ln` | Intended. 18-decimal fixed point divides by 1e18 after every product, so a Horner step (`B + t·poly/1e18`) and the atanh series (`z = (m − 1)/(m + 1)`, then `z²`) multiply results of divisions by design. Each division loses at most 1e-18; the tests compare `N`, `ln` and the price with the app's double-precision functions (largest price difference 0.9995 micros, from rounding down to the micro). |
+| Medium | `incorrect-equality` | `GrabitCallDesk.quote` (`premiumMicros == 0`) | Intended. A sale whose premium rounds to zero micros is refused (`PremiumTooSmall`) rather than given away; it compares a computed amount, not a balance. |
+| Medium | `unused-return` | `GrabitCallDesk.submitLatestSettlement` | Intended. The record's `publishedAt` is not part of the payload hash the desk checks against the registry's `publishedPayload`, so it is left out. |

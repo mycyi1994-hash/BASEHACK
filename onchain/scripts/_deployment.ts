@@ -74,6 +74,8 @@ export interface Deployment {
     GrabitNavArbitrage?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
     // Lending against MAG7 (scripts/deploy-lending.ts). Written and tested; not deployed.
     GrabitLendingMarket?: { address: string; deployedAt: string; deploymentTransaction?: string; constructorArgs: unknown[]; activatedAt?: string; unpauseTransaction?: string };
+    // Weekly covered calls on MAG7 (scripts/deploy-call-desk.ts). Written and tested; not deployed.
+    GrabitCallDesk?: { address: string; deployedAt: string; deploymentTransaction: string; block: number; constructorArgs: unknown[] };
     // MAG7 liquidity on Uniswap v4 (scripts/deploy-v4.ts): Uniswap's pool manager, the hook that
     // runs the pool around the NAV and holds its liquidity, and a router. Written and tested on a
     // fork; not deployed.

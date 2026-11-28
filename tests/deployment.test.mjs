@@ -60,7 +60,7 @@ test("the settlement rail is Base Sepolia, and nothing is pinned on it yet", asy
   // No address is invented: every pin is null until `npm run deploy*` records it.
   const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
   assert.ok(Object.values(addresses).every(value => value === null));
-  assert.deepEqual([blocks, v4Pool, rangePool, poolLaunchedAt], [{ fund: null, pool: null, v4Hook: null }, null, null, null]);
+  assert.deepEqual([blocks, v4Pool, rangePool, poolLaunchedAt], [{ fund: null, pool: null, v4Hook: null, callDesk: null }, null, null, null]);
   assert.equal(NOT_DEPLOYED, "Not deployed on Base Sepolia yet");
 });
 
