@@ -1,8 +1,8 @@
 import { EngineRepository } from "@/lib/engine/repository";
 import { engineEnv, jsonError, noStoreJson } from "@/lib/engine/api-helpers";
-import { fundFlows, parseActivityIndex } from "@/lib/xstocks/activity";
-import { STATE_MARKET_ACTIVITY } from "@/lib/xstocks/activity-index";
-import { walletTotals } from "@/lib/xstocks/wallet-totals";
+import { fundFlows, parseActivityIndex } from "@/lib/stocks/activity";
+import { STATE_MARKET_ACTIVITY } from "@/lib/stocks/activity-index";
+import { walletTotals } from "@/lib/stocks/wallet-totals";
 import { isFundDeployed, notDeployedBody } from "@/lib/deployment";
 
 export const dynamic = "force-dynamic";

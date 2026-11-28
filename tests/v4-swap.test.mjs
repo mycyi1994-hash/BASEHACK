@@ -1,8 +1,8 @@
 import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
-import { V4_DYNAMIC_FEE, V4_SELECTORS, V4_SWAPPED_TOPIC, V4_TICK_SPACING, readV4Quote, v4SwapCalls, v4SwapFill } from "../lib/xstocks/v4-liquidity.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/stocks/fund.ts";
+import { V4_DYNAMIC_FEE, V4_SELECTORS, V4_SWAPPED_TOPIC, V4_TICK_SPACING, readV4Quote, v4SwapCalls, v4SwapFill } from "../lib/stocks/v4-liquidity.ts";
 
 const USD = 1_000_000n;
 const ALICE = "0x00000000000000000000000000000000000a11ce";

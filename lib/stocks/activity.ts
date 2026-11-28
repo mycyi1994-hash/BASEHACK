@@ -2,7 +2,7 @@
  * Market activity for USTX on Base Sepolia, read from the contracts' own events: orders at the
  * fund, trades in the USTX/dUSD pool, the keeper's arbitrage and the lending market. Logs are read
  * at most 100 blocks per request, so the app's scheduled job keeps the latest rows
- * (lib/xstocks/activity-index.ts) and a page reads only the blocks since. Topics are pinned here because the app bundle carries no keccak;
+ * (lib/stocks/activity-index.ts) and a page reads only the blocks since. Topics are pinned here because the app bundle carries no keccak;
  * onchain/test/AppFundClient.test.ts ties them to the compiled contracts.
  */
 import { FUND_DEPLOYMENT, FUND_EVENTS, POOL_EVENTS, atBlock, hexBlock, quantity, readBlock, words, type Rpc } from "./fund";
@@ -58,7 +58,7 @@ export type ActivityKind =
   | "rangeArbitrage"
   // In the Uniswap v4 pool held at the NAV: trades through its router, and its liquidity.
   | "v4Buy" | "v4Sell" | "v4Deposit" | "v4Withdraw"
-  // In the lending market, named as in lib/xstocks/lending.ts.
+  // In the lending market, named as in lib/stocks/lending.ts.
   | "deposit" | "withdrawCollateral" | "borrow" | "repay" | "lend" | "withdraw" | "liquidate";
 const KINDS = new Set<string>(["invest", "redeem", "buy", "sell", "addLiquidity", "removeLiquidity", "arbitrage", "rangeArbitrage", "v4Buy", "v4Sell", "v4Deposit", "v4Withdraw", "deposit", "withdrawCollateral", "borrow", "repay", "lend", "withdraw", "liquidate"]);
 /** The keeper's arbitrage, in either pool. */

@@ -210,7 +210,7 @@ async function main() {
     poolId: (hookRecord.poolId as string).toLowerCase(),
     stateSlot: poolStateSlot(hookRecord.poolId as Hex),
   };
-  console.log(`\nPin the pool in lib/xstocks/v4-liquidity.ts:\n\nexport const V4_POOL_DEPLOYMENT: V4Deployment | null = ${JSON.stringify(pin, null, 2)};`);
+  console.log(`\nPin the pool in lib/stocks/v4-liquidity.ts:\n\nexport const V4_POOL_DEPLOYMENT: V4Deployment | null = ${JSON.stringify(pin, null, 2)};`);
   console.log("Then set V4_HOOK_ADDRESS in relayer/wrangler.keeper.jsonc so the keeper moves the pool to each NAV record.");
 }
 

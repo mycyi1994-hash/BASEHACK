@@ -1,7 +1,7 @@
 import { createWalletClient, defineChain, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sha256Hex } from "./engine/fixed";
-import { FUND_DEPLOYMENT, fundRpc, quantity, type Rpc } from "./xstocks/fund";
+import { FUND_DEPLOYMENT, fundRpc, quantity, type Rpc } from "./stocks/fund";
 import { FAUCET_TERMS } from "./faucet-terms";
 
 /**

@@ -6,11 +6,11 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { evaluateBasket, constituentsWithAddresses } from "../lib/xstocks/basket.ts";
+import { evaluateBasket, constituentsWithAddresses } from "../lib/stocks/basket.ts";
 import { ustxQuotes } from "./fixtures/base-market.mjs";
-import { buildEvidence, decodeNavPublished, NAV_PUBLISHED_TOPIC, parseEvidence, verifyEvidence } from "../lib/xstocks/evidence.ts";
-import { XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
-import { PROOF_DEPLOYMENT } from "../lib/xstocks/proof.ts";
+import { buildEvidence, decodeNavPublished, NAV_PUBLISHED_TOPIC, parseEvidence, verifyEvidence } from "../lib/stocks/evidence.ts";
+import { STOCKS_PRODUCT_KEY } from "../lib/stocks/onchain.ts";
+import { PROOF_DEPLOYMENT } from "../lib/stocks/proof.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const now = "2026-09-23T12:26:11.456Z";
@@ -39,7 +39,7 @@ function receiptFetcher(logs, chainId = "0x14a34", blockTime = "2026-09-23T12:26
 }
 function navLog(record, overrides = {}) {
   const seconds = Math.floor(Date.parse(record.effectiveAt) / 1000);
-  return { address: PROOF_DEPLOYMENT.registry, topics: [NAV_PUBLISHED_TOPIC, overrides.productKey ?? XSTOCKS_PRODUCT_KEY, overrides.holdingsHash ?? record.holdingsHash], data: "0x" + word(overrides.nav ?? record.navPerShareMicros) + word(0) + word(seconds) };
+  return { address: PROOF_DEPLOYMENT.registry, topics: [NAV_PUBLISHED_TOPIC, overrides.productKey ?? STOCKS_PRODUCT_KEY, overrides.holdingsHash ?? record.holdingsHash], data: "0x" + word(overrides.nav ?? record.navPerShareMicros) + word(0) + word(seconds) };
 }
 
 test("an evidence file re-verifies offline and a one-price edit fails", async () => {
@@ -89,7 +89,7 @@ test("a real NavPublished log from the Base Sepolia registry decodes to its fiel
   assert.equal(event.navPerShareMicros, "959948631");
   assert.equal(event.sharesOutstandingMicros, "100000000000000");
   assert.equal(event.effectiveAt, new Date(0x6ab5229a * 1000).toISOString());
-  assert.notEqual(event.productKey, XSTOCKS_PRODUCT_KEY);
+  assert.notEqual(event.productKey, STOCKS_PRODUCT_KEY);
   assert.equal(decodeNavPublished({ topics: ["0x" + "0".repeat(64), "0x", "0x"], data: "0x" }), null);
 });
 

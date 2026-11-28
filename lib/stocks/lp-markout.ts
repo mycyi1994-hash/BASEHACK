@@ -9,7 +9,7 @@
  * keeper's arbitrage of the constant-product pool) shows as a loss; the hook moves its pool to each
  * record before any trade, so no such trade is open on it. Deposits and withdrawals are not trades.
  *
- * The app's scheduled job keeps the running totals (lib/xstocks/activity-index.ts), reading the
+ * The app's scheduled job keeps the running totals (lib/stocks/activity-index.ts), reading the
  * pools', the arbitrage contract's, the pool manager's and the registry's events in block order.
  * Topics are pinned; onchain/test/AppFundClient.test.ts and AppV4Client.test.ts tie them to the
  * compiled contracts. Demo dollars and USTX have no value.
@@ -19,8 +19,8 @@ import { FUND_DEPLOYMENT, POOL_EVENTS, atBlock, hexBlock, quantity, readBlock, r
 import { V4_EVENTS, byToken, v4PoolDeployment, type V4Deployment } from "./v4-liquidity";
 import { requireBlock, requireDeployed } from "../deployment";
 
-// The registry (lib/deployment.ts) and USTX's key in it, as lib/xstocks/onchain.ts pins it, and its
-// NavPublished topic (lib/xstocks/evidence.ts); repeated so the contract tests can load this module
+// The registry (lib/deployment.ts) and USTX's key in it, as lib/stocks/onchain.ts pins it, and its
+// NavPublished topic (lib/stocks/evidence.ts); repeated so the contract tests can load this module
 // alone. tests/lp-markout.test.mjs checks they agree.
 export const markoutRegistry = (): string => requireDeployed("registry");
 export const MARKOUT_PRODUCT_KEY = "0x7fd4bda948705c478ec63926a4cdececd33422c85c3e35f414251992b48c2a20";

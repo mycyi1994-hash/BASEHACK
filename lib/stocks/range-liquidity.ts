@@ -25,7 +25,7 @@ export const rangePoolDeployment = (): RangeDeployment | null => deployment().ra
 /**
  * Every GanymedeRangeArbitrage the market activity knows: the one pinned with the range pool. The
  * fund's events name the contract as the investor in its orders, so the market activity folds each
- * into the arbitrage it was part of (lib/xstocks/activity.ts).
+ * into the arbitrage it was part of (lib/stocks/activity.ts).
  */
 export const rangeArbitrages = (): readonly string[] => {
   const pool = rangePoolDeployment();

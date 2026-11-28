@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   FUND_DEPLOYMENT, FUND_EVENTS, FUND_SELECTORS, POOL_EVENTS, POOL_SELECTORS, STATE_WALLET_SHARES, describePremium, dollarsFor, fundCalls, fundErrorMessage, fundFill, fundRpc, parseStoredWalletTotals, poolAmountOut, poolCalls, poolFill, pricePerShare, readChainTime, readFundAccount, readFundTotals, readPoolMarket, routeOrder, sharesFor, simulateFundCall, waitForFundReceipt, withSlippage,
-} from "../lib/xstocks/fund.ts";
-import { runXStocksCycle } from "../lib/xstocks/cycle.ts";
+} from "../lib/stocks/fund.ts";
+import { runStocksCycle } from "../lib/stocks/cycle.ts";
 import { baseMarket } from "./fixtures/base-market.mjs";
 import { env } from "cloudflare:workers";
-import { ACTIVITY_KEEP, fundFlows, serializeActivityIndex } from "../lib/xstocks/activity.ts";
-import { STATE_MARKET_ACTIVITY } from "../lib/xstocks/activity-index.ts";
+import { ACTIVITY_KEEP, fundFlows, serializeActivityIndex } from "../lib/stocks/activity.ts";
+import { STATE_MARKET_ACTIVITY } from "../lib/stocks/activity-index.ts";
 import { GET as fundGET } from "../app/api/fund/route.ts";
 
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
@@ -213,13 +213,13 @@ test("each NAV record carries the shares in wallets, and the last wallet read wh
   const sent = [];
   const settlement = { async settle(request) { sent.push(request); return { status: "confirmed", txHash: `0x${String(sent.length).padStart(64, "0")}`, error: null }; } };
 
-  await runXStocksCycle({}, repo, settlement, at);
+  await runStocksCycle({}, repo, settlement, at);
   assert.equal(sent.at(-1).sharesOutstandingMicros, "2005480", "the shares the fund contract has issued");
   assert.equal(JSON.parse(rows.get(STATE_WALLET_SHARES)).sharesMicros, "2005480");
 
   rpcUp = false;
   quoteTime = new Date(Date.parse(at) + 300_000).toISOString();
-  const result = await runXStocksCycle({}, repo, settlement, quoteTime);
+  const result = await runStocksCycle({}, repo, settlement, quoteTime);
   assert.equal(sent.at(-1).sharesOutstandingMicros, "2005480", "the last value read stands in");
   assert.ok(result.warnings.some((warning) => /wallet shares could not be read/.test(warning)));
 });

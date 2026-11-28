@@ -27,7 +27,7 @@ const ANSWER_PER_MICRO = 10n ** BigInt(FEED_DECIMALS - 6);
 /**
  * How old a feed's last update may be before a record is refused: the 24-hour heartbeat plus 15
  * minutes for the update to land. Outside the US session the feeds freeze, and no record is taken
- * then at all (lib/xstocks/market-session.ts).
+ * then at all (lib/stocks/market-session.ts).
  */
 export const FEED_MAX_AGE_MS = (24 * 60 + 15) * 60_000;
 

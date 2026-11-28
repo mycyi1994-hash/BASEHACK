@@ -103,7 +103,7 @@ async function main() {
   };
   writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
   console.log(`\nwrote ${deploymentPath(rail)}`);
-  console.log("next: npm run verify:export, then set the two addresses in lib/xstocks/fund.ts");
+  console.log("next: npm run verify:export, then set the two addresses in lib/stocks/fund.ts");
 }
 
 main().catch(error => {

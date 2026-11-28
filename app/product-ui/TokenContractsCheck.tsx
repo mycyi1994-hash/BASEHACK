@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readTokenFacts, XSTOCK_TOKENS, type TokenFact } from "@/lib/xstocks/mainnet";
-import { parseComposition } from "@/lib/xstocks/proof";
+import { readTokenFacts, STOCK_TOKENS, type TokenFact } from "@/lib/stocks/mainnet";
+import { parseComposition } from "@/lib/stocks/proof";
 
 /** Confirms the document's token addresses are the pinned Coinbase tokenized-stock contracts, read from Base mainnet. */
 export default function TokenContractsCheck({ canonical }: { canonical: string | null }) {
@@ -17,7 +17,7 @@ export default function TokenContractsCheck({ canonical }: { canonical: string |
   if (canonical) {
     try {
       const holdings = parseComposition(canonical).holdings;
-      documentMatches = holdings.length > 0 && holdings.every(holding => XSTOCK_TOKENS.some(token => holding.symbol === token.symbol && holding.address.toLowerCase() === token.address));
+      documentMatches = holdings.length > 0 && holdings.every(holding => STOCK_TOKENS.some(token => holding.symbol === token.symbol && holding.address.toLowerCase() === token.address));
     } catch { documentMatches = false; }
   }
   const held = canonical ? (() => { try { return parseComposition(canonical).holdings.map(holding => holding.symbol); } catch { return []; } })() : [];

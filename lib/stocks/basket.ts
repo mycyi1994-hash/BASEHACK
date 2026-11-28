@@ -23,7 +23,7 @@ export const MICROS = 1_000_000n;
 export const WAD = 10n ** 18n;
 const BPS = 10_000n;
 
-export const XSTOCKS_PRODUCT = {
+export const STOCKS_PRODUCT = {
   id: "us-tech-x",
   ticker: "GMD USTX",
   name: "GANYMEDE US TECH x",
@@ -34,7 +34,7 @@ export const XSTOCKS_PRODUCT = {
 } as const;
 
 /** Where the constituents live and are priced. The NAV registry may sit on another chain (SETTLEMENT_CHAIN). */
-export const XSTOCKS_CHAIN = {
+export const STOCKS_CHAIN = {
   chainIndex: String(BASE_MAINNET.chainId),
   name: BASE_MAINNET.name,
   rpcUrl: BASE_MAINNET.rpcUrl,
@@ -47,10 +47,10 @@ export type ConstituentDefinition = {
   name: string;
 };
 
-export const XSTOCKS_CONSTITUENTS: ConstituentDefinition[] = COINBASE_STOCKS.map(({ symbol, underlying, name }) => ({ symbol, underlying, name }));
+export const STOCKS_CONSTITUENTS: ConstituentDefinition[] = COINBASE_STOCKS.map(({ symbol, underlying, name }) => ({ symbol, underlying, name }));
 
-/** The c-token contracts on Base mainnet, pinned in lib/xstocks/constituents.ts with their feeds. */
-export const XSTOCKS_PINNED_ADDRESSES: Record<string, string> = Object.fromEntries(COINBASE_STOCKS.map(stock => [stock.symbol, stock.token]));
+/** The c-token contracts on Base mainnet, pinned in lib/stocks/constituents.ts with their feeds. */
+export const STOCKS_PINNED_ADDRESSES: Record<string, string> = Object.fromEntries(COINBASE_STOCKS.map(stock => [stock.symbol, stock.token]));
 
 export type Quote = {
   symbol: string;
@@ -110,7 +110,7 @@ export function fixBasket(
   prices: Map<string, bigint>,
   navMicros: bigint,
   fixedAt: string,
-  productId: string = XSTOCKS_PRODUCT.id,
+  productId: string = STOCKS_PRODUCT.id,
 ): Basket {
   const weights = equalWeightsBps(constituents.length);
   const holdings = constituents.map((constituent, index) => {
@@ -251,7 +251,7 @@ export async function evaluateBasket(input: EvaluateInput): Promise<Evaluation> 
   // A record carries the time of its oldest price, never later than the calculation, so the fund and
   // the lending market count their one-hour limit from the prices rather than from the arithmetic.
   // For NAV-feed prices that is the time of the block they were read at, not the feeds' last update
-  // (lib/xstocks/prices.ts says why); each feed's update time is in the document beside its price.
+  // (lib/stocks/prices.ts says why); each feed's update time is in the document beside its price.
   const asOf = new Date(Math.min(Date.parse(input.now), ...constituents.map((constituent) => Date.parse(input.quotes.get(constituent.symbol)!.time)))).toISOString();
   const addressesChanged = input.previous !== null && input.previous.holdings.some((holding) => {
     const current = constituents.find((constituent) => constituent.symbol === holding.symbol);
@@ -262,7 +262,7 @@ export async function evaluateBasket(input: EvaluateInput): Promise<Evaluation> 
   let rebalanced = false;
   const sameConstituents = basket !== null && basket.holdings.length === constituents.length
     && basket.holdings.every((holding) => constituents.some((constituent) => constituent.symbol === holding.symbol));
-  const product = input.product ?? XSTOCKS_PRODUCT;
+  const product = input.product ?? STOCKS_PRODUCT;
   if (!basket) {
     basket = fixBasket(constituents, prices, product.inceptionNavMicros, asOf, product.id);
   } else if (!sameConstituents) {
@@ -302,7 +302,7 @@ export async function evaluateBasket(input: EvaluateInput): Promise<Evaluation> 
   const composition: Composition = {
     productId: product.id,
     asOf,
-    pricingChainIndex: XSTOCKS_CHAIN.chainIndex,
+    pricingChainIndex: STOCKS_CHAIN.chainIndex,
     basketFixedAt: basket.fixedAt,
     navPerShareMicros: basketNavMicros(basket, prices).toString(),
     holdings,
@@ -322,7 +322,7 @@ export async function evaluateBasket(input: EvaluateInput): Promise<Evaluation> 
 
 /**
  * The re-fixing record whose sha256 is published as rebalance evidence: canonical JSON
- * with lowercase addresses, served by /api/xstocks so anyone can recompute the hash.
+ * with lowercase addresses, served by /api/stocks so anyone can recompute the hash.
  */
 export function basketDocument(basket: Basket): string {
   return stableJson({
@@ -365,5 +365,5 @@ export function constituentsWithAddresses(raw?: string): Array<ConstituentDefini
     const [symbol, address] = entry.split("=").map((part) => part?.trim());
     if (symbol && address && /^0x[a-fA-F0-9]{40}$/.test(address)) configured.set(symbol.toLowerCase(), address);
   }
-  return XSTOCKS_CONSTITUENTS.map((constituent) => ({ ...constituent, address: configured.get(constituent.symbol.toLowerCase()) ?? XSTOCKS_PINNED_ADDRESSES[constituent.symbol] ?? null }));
+  return STOCKS_CONSTITUENTS.map((constituent) => ({ ...constituent, address: configured.get(constituent.symbol.toLowerCase()) ?? STOCKS_PINNED_ADDRESSES[constituent.symbol] ?? null }));
 }

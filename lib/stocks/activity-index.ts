@@ -1,8 +1,8 @@
 /**
- * The scheduled job that keeps USTX market activity (lib/xstocks/activity.ts) for the USTX page and
+ * The scheduled job that keeps USTX market activity (lib/stocks/activity.ts) for the USTX page and
  * GET /api/v1/ustx/activity, and the pools' results for their liquidity providers
- * (lib/xstocks/lp-markout.ts) for Pools and GET /api/v1/ustx/pools, and usage since launch
- * (lib/xstocks/usage.ts) for GET /api/v1/ustx/usage. It runs on a cron of its own
+ * (lib/stocks/lp-markout.ts) for Pools and GET /api/v1/ustx/pools, and usage since launch
+ * (lib/stocks/usage.ts) for GET /api/v1/ustx/usage. It runs on a cron of its own
  * (worker/index.ts), so its requests and any failure stay apart from the cycle that records the NAV.
  */
 import { EngineRepository } from "../engine/repository";
@@ -13,8 +13,8 @@ import { parseActivityIndex, serializeActivityIndex, updateActivityIndex } from 
 import { parseLpMarkout, serializeLpMarkout, updateLpMarkout } from "./lp-markout";
 import { STATE_USAGE, parseUsage, updateUsage } from "./usage";
 
-export const STATE_MARKET_ACTIVITY = "xstocks:market-activity";
-export const STATE_LP_MARKOUT = "xstocks:lp-markout";
+export const STATE_MARKET_ACTIVITY = "stocks:market-activity";
+export const STATE_LP_MARKOUT = "stocks:lp-markout";
 /** Four minutes past each five-minute mark: after the NAV record at the mark and the keeper at three past. */
 export const ACTIVITY_CRON = "4-59/5 * * * *";
 
@@ -31,7 +31,7 @@ export async function runActivityIndex(env: Pick<EngineEnv, "DB">, options: { rp
   const repo = new EngineRepository(env.DB);
   const index = parseActivityIndex((await repo.getState(STATE_MARKET_ACTIVITY))?.value);
   const next = await updateActivityIndex(index, options.rpc ?? fundRpc({ signal: AbortSignal.timeout(120_000) }));
-  // Usage since launch (lib/xstocks/usage.ts) follows the rows the index has just added. It is kept
+  // Usage since launch (lib/stocks/usage.ts) follows the rows the index has just added. It is kept
   // first, so a run that stops before the index is kept counts the same rows again next time.
   await repo.setState(STATE_USAGE, JSON.stringify(updateUsage(parseUsage((await repo.getState(STATE_USAGE))?.value), next)));
   await repo.setState(STATE_MARKET_ACTIVITY, serializeActivityIndex(next));

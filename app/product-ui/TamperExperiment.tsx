@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { compensatedEditCopy, consistentEditCopy, layeredChecks, priceEditCopy, type LayeredChecks } from "@/lib/xstocks/proof-experiment";
-import type { OnchainNav } from "@/lib/xstocks/onchain";
+import { compensatedEditCopy, consistentEditCopy, layeredChecks, priceEditCopy, type LayeredChecks } from "@/lib/stocks/proof-experiment";
+import type { OnchainNav } from "@/lib/stocks/onchain";
 import { formatUsdMicros } from "@/lib/nav-display";
 
 type Choice = "original" | "price" | "consistent" | "compensated";

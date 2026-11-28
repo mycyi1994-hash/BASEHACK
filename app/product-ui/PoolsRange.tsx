@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatUsdRounded } from "@/lib/nav-display";
 import { DEMO_ORDER_EVENT, formatSharesShort } from "@/lib/demo/format";
-import { readRangePool, rangeErrorMessage, rangeValueMicros, type RangeAccount, type RangeDeployment, type RangePool, type RangePosition } from "@/lib/xstocks/range-liquidity";
+import { readRangePool, rangeErrorMessage, rangeValueMicros, type RangeAccount, type RangeDeployment, type RangePool, type RangePosition } from "@/lib/stocks/range-liquidity";
 import { SHAPE_LABELS } from "./PoolStrategy";
 
 // The range pool on Pools: positions of one's own, read from Base Sepolia the way the two pooled

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FUND_DEPLOYMENT, fundRpc } from "@/lib/xstocks/fund";
-import { knownAddresses, readControls, type ContractControl } from "@/lib/xstocks/permissions";
+import { FUND_DEPLOYMENT, fundRpc } from "@/lib/stocks/fund";
+import { knownAddresses, readControls, type ContractControl } from "@/lib/stocks/permissions";
 import { Icon } from "./Icons";
 import { useNavDelay } from "./NavDelay";
 

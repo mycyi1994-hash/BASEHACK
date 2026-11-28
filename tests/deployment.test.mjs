@@ -8,13 +8,13 @@ import {
   BASE_SEPOLIA_DEPLOYMENT, NOT_DEPLOYED, NotDeployedError, deployedAddress, explorerUrlOf, isDeployed, isFundDeployed, notDeployedBody, requireDeployed, setTestDeployment,
 } from "../lib/deployment.ts";
 import { DEFAULT_SETTLEMENT_CHAIN, SETTLEMENT_CHAINS, resolveSettlementChain } from "../lib/chains.ts";
-import { FUND_DEPLOYMENT } from "../lib/xstocks/fund.ts";
-import { PROOF_DEPLOYMENT } from "../lib/xstocks/proof.ts";
-import { v4PoolDeployment } from "../lib/xstocks/v4-liquidity.ts";
-import { rangeArbitrages, rangePoolDeployment } from "../lib/xstocks/range-liquidity.ts";
-import { runActivityIndex, runLpMarkout } from "../lib/xstocks/activity-index.ts";
-import { runPoolsSnapshot } from "../lib/xstocks/pools-api.ts";
-import { runNavSnapshot } from "../lib/xstocks/nav-api.ts";
+import { FUND_DEPLOYMENT } from "../lib/stocks/fund.ts";
+import { PROOF_DEPLOYMENT } from "../lib/stocks/proof.ts";
+import { v4PoolDeployment } from "../lib/stocks/v4-liquidity.ts";
+import { rangeArbitrages, rangePoolDeployment } from "../lib/stocks/range-liquidity.ts";
+import { runActivityIndex, runLpMarkout } from "../lib/stocks/activity-index.ts";
+import { runPoolsSnapshot } from "../lib/stocks/pools-api.ts";
+import { runNavSnapshot } from "../lib/stocks/nav-api.ts";
 import { GET as navApi } from "../app/api/v1/ustx/route.ts";
 import { GET as poolsApi } from "../app/api/v1/ustx/pools/route.ts";
 import { GET as activityApi } from "../app/api/v1/ustx/activity/route.ts";

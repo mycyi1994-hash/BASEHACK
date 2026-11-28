@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { shortTime } from "@/lib/product-market";
-import { closedSessionText, marketSession, type MarketSession } from "@/lib/xstocks/market-session";
+import { closedSessionText, marketSession, type MarketSession } from "@/lib/stocks/market-session";
 
 // Whether the latest USTX NAV record is past the hour the fund and the lending market accept it,
 // from the public NAV API (served from a recent read), shared by every component on the page and

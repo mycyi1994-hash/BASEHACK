@@ -1,6 +1,6 @@
-import { parseComposition } from "./xstocks/proof";
-import { XSTOCKS_PRODUCT, type Composition } from "./xstocks/basket";
-import type { OnchainNav } from "./xstocks/onchain";
+import { parseComposition } from "./stocks/proof";
+import { STOCKS_PRODUCT, type Composition } from "./stocks/basket";
+import type { OnchainNav } from "./stocks/onchain";
 
 export type MarketPublication = { asOf: string; navPerShareMicros: string; holdingsHash: string; canonical: string; status: string; txHash: string | null; error?: string | null };
 export type MarketSnapshot = {
@@ -87,7 +87,7 @@ export function navAtFixing(composition: Composition, points: HistoryPoint[]): b
   if (!Number.isFinite(fixed)) return null;
   const record = points.find(point => Math.floor(Date.parse(point.at) / 1000) === fixed);
   if (record) return BigInt(record.micros);
-  return points.length && fixed <= Math.floor(Date.parse(points[0].at) / 1000) ? XSTOCKS_PRODUCT.inceptionNavMicros : null;
+  return points.length && fixed <= Math.floor(Date.parse(points[0].at) / 1000) ? STOCKS_PRODUCT.inceptionNavMicros : null;
 }
 
 export type ConstituentFigures = {

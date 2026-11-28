@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PROOF_DEPLOYMENT, parseComposition, verifyComposition } from "@/lib/xstocks/proof";
+import { PROOF_DEPLOYMENT, parseComposition, verifyComposition } from "@/lib/stocks/proof";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { StockMark } from "./DesignElements";
-import { readLatestNav, type OnchainNav } from "@/lib/xstocks/onchain";
+import { readLatestNav, type OnchainNav } from "@/lib/stocks/onchain";
 import ProofExperiment from "./proof/ProofExperiment";
 
 /** On the home page the basket opens in place; elsewhere the link navigates as usual. */
@@ -26,7 +26,7 @@ export default function EvidencePreview({ basketLink = { href: "/?app=select" } 
       setMessage("Reading the chain record and checking its document…");
       try {
         const [response, record] = await Promise.all([
-          fetch("/api/xstocks", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }),
+          fetch("/api/stocks", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }),
           readLatestNav(PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { chainId: PROOF_DEPLOYMENT.chainId }),
         ]);
         if (!response.ok) throw new Error("Report data is unavailable. Retry or open the full verification view.");

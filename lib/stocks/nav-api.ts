@@ -14,7 +14,7 @@ import { STATE_CONFIRMED, STATE_HISTORY, type Publication } from "./cycle";
 import { readLatestNav, type OnchainNav } from "./onchain";
 import { snapshotOrRead, storeSnapshot, type Snapshot } from "./snapshot";
 
-export const STATE_NAV_SNAPSHOT = "xstocks:nav-snapshot";
+export const STATE_NAV_SNAPSHOT = "stocks:nav-snapshot";
 /** A record changes every five minutes; a snapshot this recent is served as it is. */
 export const NAV_SNAPSHOT_FRESH_MS = 90_000;
 

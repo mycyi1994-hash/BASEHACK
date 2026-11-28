@@ -3,7 +3,7 @@ import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, getContract, maxUint256, parseAbi, parseEventLogs, toFunctionSelector, zeroAddress, type Address, type Hash, type Hex } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
-import { applyEvents, type LpMarkout } from "../../lib/xstocks/lp-markout";
+import { applyEvents, type LpMarkout } from "../../lib/stocks/lp-markout";
 import {
   ALL_HOOK_MASK,
   CREATE2_PROXY,
@@ -1032,7 +1032,7 @@ describe("GanymedeRwaLiquidityHook", () => {
     await prepare(lp2, 2_000n * USD);
     await prepare(trader, 6_000n * USD);
     await seed(lp, 40n * SHARE, 4_000n * USD);
-    // What the app counts for the providers (lib/xstocks/lp-markout.ts), over this pool's events.
+    // What the app counts for the providers (lib/stocks/lp-markout.ts), over this pool's events.
     const deployment = {
       poolManager: managerAddress.toLowerCase(), hook: hook.address.toLowerCase(), router: "", asset: fund.address.toLowerCase(), dollar: dollar.address.toLowerCase(),
       assetIsCurrency0, poolId: poolId.toLowerCase(), stateSlot: "",

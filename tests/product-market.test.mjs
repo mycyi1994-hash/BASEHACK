@@ -1,7 +1,7 @@
 import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateBasket, constituentsWithAddresses } from "../lib/xstocks/basket.ts";
+import { evaluateBasket, constituentsWithAddresses } from "../lib/stocks/basket.ts";
 import { ustxQuotes } from "./fixtures/base-market.mjs";
 import { compositionForRecord, constituentFigures, currentWeights, formatCountdown, navAtFixing, nextRecordAt, publicationHistory, decodeMarketSnapshot, waitLabel } from "../lib/product-market.ts";
 

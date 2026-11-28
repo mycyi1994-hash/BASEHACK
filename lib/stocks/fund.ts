@@ -286,7 +286,7 @@ export function describePremium(premiumPpm: bigint): string {
 export type FundTotals = { block: number; sharesMicros: bigint; investors: number };
 
 /** Engine state key where each cycle keeps the last wallet totals it read, as a fallback. */
-export const STATE_WALLET_SHARES = "xstocks:wallet-shares";
+export const STATE_WALLET_SHARES = "stocks:wallet-shares";
 export type StoredWalletTotals = { sharesMicros: string; investors: number; block: number; readAt: string };
 
 export function parseStoredWalletTotals(value: string | null | undefined): StoredWalletTotals | null {

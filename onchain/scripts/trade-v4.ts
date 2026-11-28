@@ -2,7 +2,7 @@
  * Demo trades on the Uniswap v4 USTX/dUSD pool on Base Sepolia, from the administrator wallet:
  * a purchase of USTX with demo dollars and a sale of part of it back through GanymedeV4Router, and a
  * small deposit that becomes LP tokens at the next NAV record (a later run claims them). It gives the
- * pool's Pools panel, its results for providers (lib/xstocks/lp-markout.ts) and its activity real
+ * pool's Pools panel, its results for providers (lib/stocks/lp-markout.ts) and its activity real
  * trades to show. Each swap is quoted first and takes at least 99% of the quote.
  *
  * Demo dollars and USTX have no value; these are trades, not administrator actions.

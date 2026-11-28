@@ -17,14 +17,14 @@
     "moduleTypes": {
       "../relayer/src/ids.ts": "cjs",
       // The app's fund client, pinned against the compiled contracts in test/AppFundClient.test.ts.
-      "../lib/xstocks/fund.ts": "cjs",
-      "../lib/xstocks/lending.ts": "cjs",
-      "../lib/xstocks/liquidity.ts": "cjs",
-      "../lib/xstocks/v4-liquidity.ts": "cjs",
-      "../lib/xstocks/activity.ts": "cjs",
-      "../lib/xstocks/lp-markout.ts": "cjs",
-      "../lib/xstocks/range-liquidity.ts": "cjs",
-      "../lib/xstocks/lp-strategy.ts": "cjs",
+      "../lib/stocks/fund.ts": "cjs",
+      "../lib/stocks/lending.ts": "cjs",
+      "../lib/stocks/liquidity.ts": "cjs",
+      "../lib/stocks/v4-liquidity.ts": "cjs",
+      "../lib/stocks/activity.ts": "cjs",
+      "../lib/stocks/lp-markout.ts": "cjs",
+      "../lib/stocks/range-liquidity.ts": "cjs",
+      "../lib/stocks/lp-strategy.ts": "cjs",
       "../lib/chains.ts": "cjs",
       "../lib/deployment.ts": "cjs"
     }
@@ -35,10 +35,10 @@
     "./hardhat.config.ts",
     // Only the id module — the rest of relayer/src targets the Workers runtime.
     "../relayer/src/ids.ts",
-    "../lib/xstocks/fund.ts",
-    "../lib/xstocks/lending.ts",
-    "../lib/xstocks/liquidity.ts",
-    "../lib/xstocks/v4-liquidity.ts",
+    "../lib/stocks/fund.ts",
+    "../lib/stocks/lending.ts",
+    "../lib/stocks/liquidity.ts",
+    "../lib/stocks/v4-liquidity.ts",
     // hardhat-viem writes contract types here on `npm run build`.
     "./artifacts/**/*.d.ts"
   ]

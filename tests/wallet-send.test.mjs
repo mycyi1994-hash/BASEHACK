@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { keccak256 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { TRANSACTION_NEVER_ARRIVED, waitForFundReceipt } from "../lib/xstocks/fund.ts";
-import { sendWalletTransaction, walletFee } from "../lib/xstocks/wallet-send.ts";
+import { TRANSACTION_NEVER_ARRIVED, waitForFundReceipt } from "../lib/stocks/fund.ts";
+import { sendWalletTransaction, walletFee } from "../lib/stocks/wallet-send.ts";
 
 const FROM = "0x00000000000000000000000000000000000a11ce";
 const CALL = { to: "0x000000000000000000000000000000000000f0d2", data: "0x4e71d92d" };

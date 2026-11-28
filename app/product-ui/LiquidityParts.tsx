@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type Ref } from "react";
-import { FUND_WALLET_CHAIN, POOL_ORDER_SECONDS, fundErrorMessage, readChainTime, simulateFundCall, waitForFundReceipt, type FundReceipt, type TransactionCall } from "@/lib/xstocks/fund";
+import { FUND_WALLET_CHAIN, POOL_ORDER_SECONDS, fundErrorMessage, readChainTime, simulateFundCall, waitForFundReceipt, type FundReceipt, type TransactionCall } from "@/lib/stocks/fund";
 import { Icon } from "./Icons";
 import { useWalletAccount } from "./WalletAccount";
 import { TxLink, sendFromWallet, switchToTestnet, type Provider } from "./WalletInvest";

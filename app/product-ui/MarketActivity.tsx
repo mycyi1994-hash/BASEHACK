@@ -8,8 +8,8 @@ import { relativeTime } from "@/lib/product-market";
 import {
   ACTIVITY_HIGHLIGHTS, activityFirstBlock, ACTIVITY_LIMIT, isArbitrage, isHighlight, mergeActivity, parseActivityDay, parseActivityIndex, parseHighlights, readActivityTail, withNewerRows,
   type ActivityDay, type ActivityKind, type MarketActivity,
-} from "@/lib/xstocks/activity";
-import { fundExplorer, fundRpc, pricePerShare } from "@/lib/xstocks/fund";
+} from "@/lib/stocks/activity";
+import { fundExplorer, fundRpc, pricePerShare } from "@/lib/stocks/fund";
 import { deployedAddress } from "@/lib/deployment";
 import { useMarket } from "./MarketProvider";
 import { Icon, Skeleton } from "./Icons";

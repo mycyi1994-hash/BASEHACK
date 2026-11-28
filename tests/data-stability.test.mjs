@@ -7,15 +7,15 @@ import { env } from "cloudflare:workers";
 import { EngineRepository } from "../lib/engine/repository.ts";
 import { runEngineCycle } from "../lib/engine/runner.ts";
 import { jsonError } from "../lib/engine/api-helpers.ts";
-import { fetchXStockQuotes } from "../lib/xstocks/prices.ts";
-import { constituentsWithAddresses } from "../lib/xstocks/basket.ts";
+import { fetchStockQuotes } from "../lib/stocks/prices.ts";
+import { constituentsWithAddresses } from "../lib/stocks/basket.ts";
 import { baseMarket } from "./fixtures/base-market.mjs";
-import { runXStocksCycle, STATE_BASKET, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST } from "../lib/xstocks/cycle.ts";
-import { STATE_SERIES } from "../lib/xstocks/series.ts";
+import { runStocksCycle, STATE_BASKET, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST } from "../lib/stocks/cycle.ts";
+import { STATE_SERIES } from "../lib/stocks/series.ts";
 import { GET as marketGET } from "../app/api/market/route.ts";
 import { GET as portfolioGET } from "../app/api/portfolio/route.ts";
 import { GET as healthGET } from "../app/api/health/route.ts";
-import { GET as xstocksGET } from "../app/api/xstocks/route.ts";
+import { GET as stocksGET } from "../app/api/stocks/route.ts";
 
 function database() {
   const sql = new DatabaseSync(":memory:");
@@ -114,7 +114,7 @@ test("the public proof API reports a registry read failure without its error tex
     const logged = [];
     t.mock.method(console, "error", (...args) => logged.push(args.join(" ")));
     t.mock.method(globalThis, "fetch", async () => { throw new TypeError("request to https://rpc.example.test/v1/secret-provider-key failed"); });
-    const response = await xstocksGET();
+    const response = await stocksGET();
     const body = await response.text();
     assert.equal(response.status, 200);
     assert.doesNotMatch(body, /secret-provider-key|rpc\.example|request to/);
@@ -132,7 +132,7 @@ test("the public proof API returns the stored NAV series without writing", async
     env.DB = db;
     t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
     t.mock.method(console, "error", () => {});
-    const body = await (await xstocksGET()).json();
+    const body = await (await stocksGET()).json();
     assert.deepEqual(body.series, [[1790000000, "98000000"], [1790000300, "98100000"]]);
     assert.equal(body.seriesCount, 2);
   } finally { delete env.DB; sql.close(); }
@@ -149,7 +149,7 @@ test("proof API recovers the current chain document after rolling history has ex
     env.NAV_REGISTRY_ADDRESS = "0x" + "b".repeat(40);
     const word = (value) => BigInt(value).toString(16).padStart(64, "0");
     t.mock.method(globalThis, "fetch", async () => Response.json({ result: "0x" + word(99999999) + word(0) + hash.slice(2) + word(1790164800) + word(1790164801) }));
-    const response = await xstocksGET();
+    const response = await stocksGET();
     assert.equal(response.status, 200);
     assert.equal((await response.json()).history[0].canonical, document.canonical);
   } finally { delete env.DB; delete env.NAV_REGISTRY_ADDRESS; sql.close(); }
@@ -165,7 +165,7 @@ test("quota, transient D1 and missing schema errors stay distinct", async () => 
 
 test("feed and API timeouts are bounded and reported, never thrown", async () => {
   const signals = [];
-  const timeout = await fetchXStockQuotes(constituentsWithAddresses(), async (_url, init) => {
+  const timeout = await fetchStockQuotes(constituentsWithAddresses(), async (_url, init) => {
     signals.push(init.signal);
     throw new DOMException("Timed out", "TimeoutError");
   });
@@ -173,7 +173,7 @@ test("feed and API timeouts are bounded and reported, never thrown", async () =>
   assert.equal(timeout.quotes.size, 0);
   assert.match(timeout.warnings.join(" "), /NAV feeds on Base unreadable: Timed out/);
   assert.match(timeout.blockers.join(" "), /API unavailable \(Timed out\)/);
-  const serverError = await fetchXStockQuotes(constituentsWithAddresses(), baseMarket({ rpc: () => { throw new Error("boom"); }, api: () => new Response("unavailable", { status: 503 }) }).fetcher).catch((error) => error);
+  const serverError = await fetchStockQuotes(constituentsWithAddresses(), baseMarket({ rpc: () => { throw new Error("boom"); }, api: () => new Response("unavailable", { status: 503 }) }).fetcher).catch((error) => error);
   assert.ok(!(serverError instanceof Error), "a failing RPC answer is a warning, not an exception");
 });
 
@@ -188,27 +188,27 @@ test("repeated failed publications retain the last confirmed composition, and an
   t.mock.method(globalThis, "fetch", market().fetcher);
   let confirmed = true;
   const settlement = { async settle() { assert.ok(rows.has(STATE_HISTORY), "document must exist before NAV broadcast"); return { status: confirmed ? "confirmed" : "failed", txHash: confirmed ? "0xabc" : null, error: confirmed ? null : "unavailable" }; } };
-  const first = await runXStocksCycle({}, repo, settlement, now);
+  const first = await runStocksCycle({}, repo, settlement, now);
   assert.equal(first.navsPublished, 1);
   const lastGood = rows.get(STATE_CONFIRMED);
   const basket = rows.get(STATE_BASKET);
   confirmed = false;
   for (let i = 1; i <= 14; i++) {
     blockTime = new Date(Date.parse(now) + i * 1000).toISOString();
-    const result = await runXStocksCycle({}, repo, settlement, blockTime);
+    const result = await runStocksCycle({}, repo, settlement, blockTime);
     assert.equal(result.navsPublished, 0);
   }
   assert.equal(rows.get(STATE_CONFIRMED), lastGood);
   assert.equal(rows.get(STATE_BASKET), basket);
   const limited = market({ api: () => new Response("rate limited", { status: 429 }) });
   t.mock.method(globalThis, "fetch", limited.fetcher);
-  await runXStocksCycle({}, repo, settlement, now);
+  await runStocksCycle({}, repo, settlement, now);
   assert.equal(JSON.parse(rows.get(STATE_LATEST)).status, "priced");
   assert.match(JSON.parse(rows.get(STATE_LATEST)).blockers.join(" "), /HTTP 429: rate limited; waiting 2 minutes/);
   assert.equal(rows.get(STATE_CONFIRMED), lastGood);
   assert.equal(rows.get(STATE_BASKET), basket);
   t.mock.method(globalThis, "fetch", () => { throw Error("Cooldown should prevent requests"); });
-  const cooldown = await runXStocksCycle({}, repo, settlement, now);
+  const cooldown = await runStocksCycle({}, repo, settlement, now);
   assert.match(cooldown.warnings[0], /cooldown/);
   const retryAt = Date.parse(JSON.parse(rows.get(STATE_LATEST)).retryAt);
   assert.equal(retryAt, Date.parse(now) + 2 * 60_000);
@@ -216,7 +216,7 @@ test("repeated failed publications retain the last confirmed composition, and an
   const resumed = market();
   t.mock.method(globalThis, "fetch", resumed.fetcher);
   blockTime = new Date(retryAt - 30_000).toISOString();
-  const result = await runXStocksCycle({}, repo, settlement, blockTime);
+  const result = await runStocksCycle({}, repo, settlement, blockTime);
   assert.ok(resumed.calls.api > 0, "the API is asked again");
   assert.ok(!result.warnings.some((warning) => /cooldown/.test(warning)));
 });

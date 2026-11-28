@@ -10,7 +10,7 @@ export type ProductCapability = {
   reason: string;
 };
 
-// Real-money subscriptions stay closed. Testnet orders with demo dollars (lib/xstocks/fund.ts) are
+// Real-money subscriptions stay closed. Testnet orders with demo dollars (lib/stocks/fund.ts) are
 // not funded investments. Replace this capability only when a backend can return
 // authenticated executable terms for real money.
 export const USTX_CAPABILITY: ProductCapability = {

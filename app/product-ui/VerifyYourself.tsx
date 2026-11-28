@@ -2,7 +2,7 @@
 
 import { compositionForRecord, shortTime } from "@/lib/product-market";
 import { formatUsdMicros } from "@/lib/nav-display";
-import { buildEvidence } from "@/lib/xstocks/evidence";
+import { buildEvidence } from "@/lib/stocks/evidence";
 import { useMarket } from "./MarketProvider";
 import { useRecordCheck } from "./useRecordCheck";
 import TamperExperiment from "./TamperExperiment";

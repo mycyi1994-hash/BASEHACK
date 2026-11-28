@@ -1,10 +1,10 @@
 import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/stocks/fund.ts";
 import {
   LENDING_ALL, LENDING_EVENTS, LENDING_SELECTORS, formatWadPercent, lendingCalls, lendingErrorMessage, lendingFill, lendingPosition, readLending,
-} from "../lib/xstocks/lending.ts";
+} from "../lib/stocks/lending.ts";
 
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;

@@ -243,7 +243,7 @@ async function main() {
   const pin = {
     hook: hookAddress.toLowerCase(), arbitrage: arbitrageAddress.toLowerCase(), poolId: poolId.toLowerCase(), stateSlot: poolStateSlot(poolId as Hex),
   };
-  console.log(`\nPin the pool in lib/xstocks/range-liquidity.ts:\n${JSON.stringify(pin, null, 2)}`);
+  console.log(`\nPin the pool in lib/stocks/range-liquidity.ts:\n${JSON.stringify(pin, null, 2)}`);
   console.log("Then set RANGE_ARBITRAGE_ADDRESS in relayer/wrangler.keeper.jsonc so the keeper brings the pool to each NAV record.");
 }
 

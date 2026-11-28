@@ -9,8 +9,8 @@
  * (relayer/wrangler*.jsonc); keep them in step when a contract is deployed.
  */
 import { DEFAULT_SETTLEMENT_CHAIN } from "./chains";
-import type { V4Deployment } from "./xstocks/v4-liquidity";
-import type { RangeDeployment } from "./xstocks/range-liquidity";
+import type { V4Deployment } from "./stocks/v4-liquidity";
+import type { RangeDeployment } from "./stocks/range-liquidity";
 
 /** What every view, API, cron and tool says while a contract it needs is not deployed. */
 export const NOT_DEPLOYED = `Not deployed on ${DEFAULT_SETTLEMENT_CHAIN.name} yet`;

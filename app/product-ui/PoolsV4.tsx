@@ -5,13 +5,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { DEMO_ORDER_EVENT, formatShares, formatSharesShort, parseShares } from "@/lib/demo/format";
 import { formatCountdown, nextRecordAt, shortTime } from "@/lib/product-market";
-import { parseUsd } from "@/lib/xstocks/wallet";
-import { fundExplorer, withSlippage, type FundReceipt } from "@/lib/xstocks/fund";
-import { formatSharePpm } from "@/lib/xstocks/liquidity";
+import { parseUsd } from "@/lib/stocks/wallet";
+import { fundExplorer, withSlippage, type FundReceipt } from "@/lib/stocks/fund";
+import { formatSharePpm } from "@/lib/stocks/liquidity";
 import {
   formatFeePips, readV4Pool, tickToUsd, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4PairedShares, v4RepegDue, v4ValueMicros, v4WithdrawEstimate,
   type V4Account, type V4Amounts, type V4Deployment, type V4Fill, type V4Pool,
-} from "@/lib/xstocks/v4-liquidity";
+} from "@/lib/stocks/v4-liquidity";
 import { Icon, Skeleton } from "./Icons";
 import { useMarket } from "./MarketProvider";
 import { plain } from "./Lending";
@@ -19,7 +19,7 @@ import { useWalletAccount } from "./WalletAccount";
 import { TxLink, type Provider } from "./WalletInvest";
 import { TxSteps, WalletGate, orderDeadline, runPlan, useUnmountSignal, type PlanProgress, type PlanStep, type StepState, type TxStep } from "./LiquidityParts";
 
-// The USTX/dUSD pool on Uniswap v4, shown on Pools once lib/xstocks/v4-liquidity.ts pins its
+// The USTX/dUSD pool on Uniswap v4, shown on Pools once lib/stocks/v4-liquidity.ts pins its
 // deployment. Its hook keeps the pool at the NAV recorded on Base Sepolia: liquidity moves to each new
 // record, deposits become LP tokens at the next record, and the swap fee rises with the record's age.
 

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { REPORT_EXAMPLES } from "@/lib/xstocks/report-examples";
-import { parseReport, verifyReport } from "@/lib/xstocks/proof";
+import { REPORT_EXAMPLES } from "@/lib/stocks/report-examples";
+import { parseReport, verifyReport } from "@/lib/stocks/proof";
 import { sha256Hex, stableJson } from "@/lib/engine/fixed";
 import { formatUsdMicros } from "@/lib/nav-display";
 

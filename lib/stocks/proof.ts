@@ -1,6 +1,6 @@
 import { DEFAULT_SETTLEMENT_CHAIN } from "../chains";
 import { sha256Hex } from "../engine/fixed";
-import { XSTOCKS_CHAIN, XSTOCKS_PRODUCT, XSTOCKS_CONSTITUENTS, XSTOCKS_PINNED_ADDRESSES, type Composition } from "./basket";
+import { STOCKS_CHAIN, STOCKS_PRODUCT, STOCKS_CONSTITUENTS, STOCKS_PINNED_ADDRESSES, type Composition } from "./basket";
 import { COINBASE_STOCKS } from "./constituents";
 import { FEED_MAX_AGE_MS } from "./chainlink-prices";
 import { requireDeployed } from "../deployment";
@@ -33,10 +33,10 @@ export const PRICE_CLOCK_TOLERANCE_MS = 60_000;
 export type ReportProfile = { productId: string; pricingChainIndex: string; symbols: readonly string[]; addresses?: Readonly<Record<string, string>>; feeds?: Readonly<Record<string, string>> };
 /** USTX: the seven pinned c-tokens on Base mainnet, each priced from its pinned NAV feed. */
 const USTX_PROFILE: ReportProfile = {
-  productId: XSTOCKS_PRODUCT.id,
-  pricingChainIndex: XSTOCKS_CHAIN.chainIndex,
-  symbols: XSTOCKS_CONSTITUENTS.map(item => item.symbol),
-  addresses: XSTOCKS_PINNED_ADDRESSES,
+  productId: STOCKS_PRODUCT.id,
+  pricingChainIndex: STOCKS_CHAIN.chainIndex,
+  symbols: STOCKS_CONSTITUENTS.map(item => item.symbol),
+  addresses: STOCKS_PINNED_ADDRESSES,
   feeds: Object.fromEntries(COINBASE_STOCKS.map(stock => [stock.symbol, stock.feed])),
 };
 

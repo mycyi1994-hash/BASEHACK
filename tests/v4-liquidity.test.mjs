@@ -2,10 +2,10 @@ import { TEST_DEPLOYMENT, V4_POOL_DEPLOYMENT } from "./fixtures/deployment.mjs";
 import { setTestDeployment } from "../lib/deployment.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/stocks/fund.ts";
 import {
   V4_ERRORS, V4_EVENTS, V4_SELECTORS, v4PoolDeployment, byCurrency, byToken, formatFeePips, isPinnedToFund, readV4Pool, tickToUsd, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4PairedShares, v4PriceMicros, v4RepegDue, v4ValueMicros, v4WithdrawEstimate,
-} from "../lib/xstocks/v4-liquidity.ts";
+} from "../lib/stocks/v4-liquidity.ts";
 
 const word = (value) => (BigInt(value) & ((1n << 256n) - 1n)).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;

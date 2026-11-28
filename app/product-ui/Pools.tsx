@@ -5,16 +5,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { DEMO_ORDER_EVENT, formatShares, formatSharesShort, parseShares } from "@/lib/demo/format";
 import { waitLabel } from "@/lib/product-market";
-import { parseUsd } from "@/lib/xstocks/wallet";
+import { parseUsd } from "@/lib/stocks/wallet";
 import {
   FUND_CLAIM_MICROS, FUND_DEPLOYMENT, FUND_WALLET_CHAIN, POOL_FEE_BPS, dollarsFor, fundCalls, fundErrorMessage, fundExplorer, fundFill, poolCalls, waitForFundReceipt, withSlippage,
   type PoolMarket,
-} from "@/lib/xstocks/fund";
+} from "@/lib/stocks/fund";
 import {
   changeWad, formatSharePpm, formatYield, liquidityCalls, liquidityErrorMessage, liquidityFill, liquidityPosition, lpTokenValueMicros, minimumDollarsOnly, poolLaunchedAt,
   pairedDollars, pairedShares, poolValueMicros, quoteAddLiquidity, quoteRemoveLiquidity, readLiquidity, readPoolYield, splitDollarsOnly,
   type LiquidityAccount, type LiquidityFill, type PoolLiquidity, type PoolYield,
-} from "@/lib/xstocks/liquidity";
+} from "@/lib/stocks/liquidity";
 import { Icon, Skeleton } from "./Icons";
 import GasNotice from "./GasNotice";
 import { useMarket } from "./MarketProvider";
@@ -24,14 +24,14 @@ import { ActivityProvider, PoolActivitySection, dayWindow, useActivityDay } from
 import { useWalletAccount } from "./WalletAccount";
 import { TxLink, sendFromWallet, useInjectedWallet, useWalletChain, type Provider } from "./WalletInvest";
 import { TxSteps, WalletGate, orderDeadline, runPlan, useUnmountSignal, type PlanProgress, type PlanStep, type StepState, type TxStep } from "./LiquidityParts";
-import { v4PoolDeployment, formatFeePips, v4Calls, v4ErrorMessage, v4Fill, v4ValueMicros, v4WithdrawEstimate, type V4Amounts } from "@/lib/xstocks/v4-liquidity";
-import { allocateShares, binTicksFor, drawingProblem, ownAboveShare, ownBins, ownSides, planRange, planStrategy, strategyById } from "@/lib/xstocks/lp-strategy";
-import { rangePoolDeployment, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill } from "@/lib/xstocks/range-liquidity";
+import { v4PoolDeployment, formatFeePips, v4Calls, v4ErrorMessage, v4Fill, v4ValueMicros, v4WithdrawEstimate, type V4Amounts } from "@/lib/stocks/v4-liquidity";
+import { allocateShares, binTicksFor, drawingProblem, ownAboveShare, ownBins, ownSides, planRange, planStrategy, strategyById } from "@/lib/stocks/lp-strategy";
+import { rangePoolDeployment, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill } from "@/lib/stocks/range-liquidity";
 import { V4LiquidityPanel, V4PoolGuide, V4PoolOverview, useV4Pool, v4Position, type V4Reader } from "./PoolsV4";
 import { PoolResults } from "./PoolResults";
 import { DEFAULT_CHOICE, SHAPE_LABELS, ShapeEditingProvider, StrategyChart, StrategyPicker, ownRangeOf, strategyPercent, useShapeEditing, type StrategyChoice } from "./PoolStrategy";
 import { RangePositions, useRangePool, type RangeReader } from "./PoolsRange";
-import type { RangePosition } from "@/lib/xstocks/range-liquidity";
+import type { RangePosition } from "@/lib/stocks/range-liquidity";
 import { PageGuide } from "./ProductShell";
 
 /** The pools as lib/deployment.ts pins them; null until each is deployed on Base Sepolia. */

@@ -1,6 +1,6 @@
 import { engineEnv } from "@/lib/engine/api-helpers";
 import { cachedRead } from "@/lib/read-cache";
-import { arePoolsDeployed, poolsForRequest } from "@/lib/xstocks/pools-api";
+import { arePoolsDeployed, poolsForRequest } from "@/lib/stocks/pools-api";
 import { notDeployedBody } from "@/lib/deployment";
 
 export const dynamic = "force-dynamic";

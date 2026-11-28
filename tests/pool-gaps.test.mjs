@@ -1,7 +1,7 @@
 import "./fixtures/deployment.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gapsOf, newestReads, poolGaps, poolRead, poolReads, signedGap, withPoolRead } from "../lib/xstocks/pool-gaps.ts";
+import { gapsOf, newestReads, poolGaps, poolRead, poolReads, signedGap, withPoolRead } from "../lib/stocks/pool-gaps.ts";
 
 // The pools as GET /api/v1/ustx/pools served them at 01:15 UTC on 7 October 2026.
 const SERVED = {

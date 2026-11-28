@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { WalletFundPosition } from "./WalletFund";
-import { parseComposition } from "@/lib/xstocks/proof";
-import { readBalances, tokenExplorerUrl, XSTOCK_TOKENS, type WalletBalances } from "@/lib/xstocks/mainnet";
-import { CTOKEN_DECIMALS } from "@/lib/xstocks/constituents";
-import { buildStatement, formatUnits, valueWallet } from "@/lib/xstocks/wallet";
+import { parseComposition } from "@/lib/stocks/proof";
+import { readBalances, tokenExplorerUrl, STOCK_TOKENS, type WalletBalances } from "@/lib/stocks/mainnet";
+import { CTOKEN_DECIMALS } from "@/lib/stocks/constituents";
+import { buildStatement, formatUnits, valueWallet } from "@/lib/stocks/wallet";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { shortTime } from "@/lib/product-market";
 import { useMarket } from "./MarketProvider";
@@ -80,11 +80,11 @@ export default function WalletPortfolio() {
     {address && (isFundDeployed() ? <WalletFundPosition address={address} /> : <NotDeployedNotice what="USTX" />)}
     {address && <section className="gmd-wallet-holdings" aria-labelledby="holdings-title" aria-live="polite"><header className="gmd-section-heading"><h2 id="holdings-title">Tokenized stock holdings</h2><span>{current ? `Block ${current.blockNumber.toLocaleString("en-US")} · ${shortTime(current.blockTime)} · Base mainnet` : failure ? "Not read" : "Reading balances…"}</span></header>
       {failure ? <div className="gmd-data-notice" role="status"><Icon name="info" /><span>{failure}</span><button onClick={() => setAttempt(value => value + 1)}>Try again</button></div>
-        : !current ? <p className="gmd-caption">Reading the {XSTOCK_TOKENS.length} token balances on Base mainnet at the latest block…</p>
+        : !current ? <p className="gmd-caption">Reading the {STOCK_TOKENS.length} token balances on Base mainnet at the latest block…</p>
         : !valuation ? <p className="gmd-caption">{priceNote}</p>
         : <><div className="gmd-data-table-scroll"><table className="gmd-table"><thead><tr><th>Asset</th><th>Balance</th><th>Price</th><th>Value</th><th>Weight</th><th>USTX weight</th></tr></thead><tbody>{valuation.rows.map(row => <tr key={row.symbol}><th scope="row"><a href={tokenExplorerUrl(row.address)} target="_blank" rel="noreferrer">{row.symbol} <Icon name="external" size={12} /></a></th><td>{formatUnits(row.units, 6, CTOKEN_DECIMALS)}</td><td>{formatUsdMicros(row.priceMicros, 2)}</td><td>{formatUsdMicros(row.valueMicros, 2)}</td><td>{BigInt(valuation.totalMicros) === 0n ? "—" : percent(row.weightBps)}</td><td>{percent(row.modelWeightBps)}</td></tr>)}</tbody></table></div>
-          <div className="gmd-wallet-summary"><div><span>Value of the {XSTOCK_TOKENS.length} tokenized stocks</span><strong>{formatUsdMicros(valuation.totalMicros, 2)}</strong><small>{priceNote}</small></div><button type="button" className="gmd-small-button" onClick={downloadStatement}><Icon name="download" size={16} />Download statement</button></div>
-          {BigInt(valuation.totalMicros) === 0n && <p className="gmd-caption">{valuation.rows.some(row => row.units !== "0") ? "This address holds only amounts too small to value to the cent." : `This address holds none of the ${XSTOCK_TOKENS.length} tokenized stocks in USTX.`}</p>}</>}
+          <div className="gmd-wallet-summary"><div><span>Value of the {STOCK_TOKENS.length} tokenized stocks</span><strong>{formatUsdMicros(valuation.totalMicros, 2)}</strong><small>{priceNote}</small></div><button type="button" className="gmd-small-button" onClick={downloadStatement}><Icon name="download" size={16} />Download statement</button></div>
+          {BigInt(valuation.totalMicros) === 0n && <p className="gmd-caption">{valuation.rows.some(row => row.units !== "0") ? "This address holds only amounts too small to value to the cent." : `This address holds none of the ${STOCK_TOKENS.length} tokenized stocks in USTX.`}</p>}</>}
     </section>}
   </>;
 }

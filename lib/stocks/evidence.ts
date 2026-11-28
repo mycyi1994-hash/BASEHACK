@@ -7,10 +7,10 @@
 import { PRICE_CLOCK_TOLERANCE_MS, PROOF_DEPLOYMENT, type Check } from "./proof";
 import { layeredChecks } from "./proof-experiment";
 import { NOT_DEPLOYED, deployedAddress } from "../deployment";
-import { XSTOCKS_PRODUCT } from "./basket";
-import { decodeNavPublished, readLatestNav, XSTOCKS_PRODUCT_KEY, type NavPublishedEvent, type OnchainNav } from "./onchain";
+import { STOCKS_PRODUCT } from "./basket";
+import { decodeNavPublished, readLatestNav, STOCKS_PRODUCT_KEY, type NavPublishedEvent, type OnchainNav } from "./onchain";
 
-// The registry's event decoder lives with its other reads (lib/xstocks/onchain.ts).
+// The registry's event decoder lives with its other reads (lib/stocks/onchain.ts).
 export { decodeNavPublished, NAV_PUBLISHED_TOPIC, type NavPublishedEvent } from "./onchain";
 
 export const EVIDENCE_KIND = "ganymede-nav-evidence";
@@ -34,7 +34,7 @@ export function buildEvidence(input: { record: OnchainNav; document: string; tra
     kind: EVIDENCE_KIND,
     version: 1,
     generatedAt: input.now.toISOString(),
-    product: { id: XSTOCKS_PRODUCT.id, ticker: XSTOCKS_PRODUCT.ticker, key: XSTOCKS_PRODUCT_KEY },
+    product: { id: STOCKS_PRODUCT.id, ticker: STOCKS_PRODUCT.ticker, key: STOCKS_PRODUCT_KEY },
     network: { name: "Base Sepolia", chainId: PROOF_DEPLOYMENT.chainId, registry: PROOF_DEPLOYMENT.registry, rpcUrl: PROOF_DEPLOYMENT.rpcUrl, explorerUrl: PROOF_DEPLOYMENT.explorerUrl },
     record: { navPerShareMicros: input.record.navPerShareMicros, holdingsHash: input.record.holdingsHash, effectiveAt: input.record.effectiveAt, transactionHash: input.transactionHash && /^0x[0-9a-f]{64}$/i.test(input.transactionHash) ? input.transactionHash : null },
     document: input.document,
@@ -81,7 +81,7 @@ const sameSecond = (a: string, b: string) => Math.floor(Date.parse(a) / 1000) ==
 export async function verifyEvidence(bundle: EvidenceBundle, options: { offline?: boolean; rpcUrl?: string; fetcher?: typeof fetch } = {}): Promise<EvidenceResult[]> {
   const results: EvidenceResult[] = [];
   const registry = deployedAddress("registry");
-  const pinned = registry !== null && bundle.network.chainId === PROOF_DEPLOYMENT.chainId && bundle.network.registry.toLowerCase() === registry && bundle.product.key.toLowerCase() === XSTOCKS_PRODUCT_KEY;
+  const pinned = registry !== null && bundle.network.chainId === PROOF_DEPLOYMENT.chainId && bundle.network.registry.toLowerCase() === registry && bundle.product.key.toLowerCase() === STOCKS_PRODUCT_KEY;
   results.push(pinned
     ? { label: "Deployment", state: "pass", detail: `The file names the pinned USTX registry ${registry} on chain ${PROOF_DEPLOYMENT.chainId}.` }
     : { label: "Deployment", state: "fail", detail: registry === null ? `This verifier pins no registry: ${NOT_DEPLOYED}.` : "The file names a different network, registry or product than this verifier pins." });
@@ -110,7 +110,7 @@ export async function verifyEvidence(bundle: EvidenceBundle, options: { offline?
         results.push({ label: "Base Sepolia record", state: "fail", detail: "The transaction was not found or did not succeed." });
         return results;
       }
-      const events = (receipt.logs ?? []).filter(log => log.address.toLowerCase() === registry).map(decodeNavPublished).filter((event): event is NavPublishedEvent => event !== null && event.productKey === XSTOCKS_PRODUCT_KEY);
+      const events = (receipt.logs ?? []).filter(log => log.address.toLowerCase() === registry).map(decodeNavPublished).filter((event): event is NavPublishedEvent => event !== null && event.productKey === STOCKS_PRODUCT_KEY);
       const match = events.find(event => event.holdingsHash === bundle.record.holdingsHash.toLowerCase());
       // The registry only requires times to increase, so the block that wrote the record bounds the time it claims.
       let blockTimeMs: number | null = null;

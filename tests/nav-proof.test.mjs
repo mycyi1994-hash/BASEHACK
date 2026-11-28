@@ -1,11 +1,11 @@
 import "./fixtures/deployment.mjs";
-import { changedPriceCopy, compensatedEditCopy, consistentEditCopy, layeredChecks, priceEditCopy } from "../lib/xstocks/proof-experiment.ts";
+import { changedPriceCopy, compensatedEditCopy, consistentEditCopy, layeredChecks, priceEditCopy } from "../lib/stocks/proof-experiment.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateBasket, constituentsWithAddresses } from "../lib/xstocks/basket.ts";
+import { evaluateBasket, constituentsWithAddresses } from "../lib/stocks/basket.ts";
 import { ustxQuotes } from "./fixtures/base-market.mjs";
-import { verifyComposition, PROOF_DEPLOYMENT } from "../lib/xstocks/proof.ts";
-import { readLatestNav } from "../lib/xstocks/onchain.ts";
+import { verifyComposition, PROOF_DEPLOYMENT } from "../lib/stocks/proof.ts";
+import { readLatestNav } from "../lib/stocks/onchain.ts";
 import { sha256Hex } from "../lib/engine/fixed.ts";
 import { pricingStatus, elapsedTime, formatRecordTime } from "../lib/nav-status.ts";
 

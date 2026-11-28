@@ -7,16 +7,16 @@ import { encodeAbiParameters, keccak256, maxUint256, toBytes, toEventSelector, t
 import {
   FUND_DEPLOYMENT, FUND_ERRORS, FUND_EVENTS, FUND_SELECTORS, POOL_EVENTS, POOL_SELECTORS, dollarsFor, fundCalls, poolAmountOut, poolCalls, poolFill, routeOrder, withSlippage,
   type FundReceipt,
-} from "../../lib/xstocks/fund";
-import { LENDING_ALL, LENDING_ERRORS, LENDING_EVENTS, LENDING_SELECTORS, LENDING_TERMS, lendingCalls, lendingFill, lendingPosition } from "../../lib/xstocks/lending";
+} from "../../lib/stocks/fund";
+import { LENDING_ALL, LENDING_ERRORS, LENDING_EVENTS, LENDING_SELECTORS, LENDING_TERMS, lendingCalls, lendingFill, lendingPosition } from "../../lib/stocks/lending";
 import {
   LIQUIDITY_ERRORS, LIQUIDITY_EVENTS, LIQUIDITY_SELECTORS, POOL_MINIMUM_LIQUIDITY, invariantPerLp, liquidityCalls, liquidityFill, pairedDollars, pairedShares,
   quoteAddLiquidity, quoteRemoveLiquidity, splitDollarsOnly,
-} from "../../lib/xstocks/liquidity";
-import { ACTIVITY_EVENTS, activityCounts, scanActivity } from "../../lib/xstocks/activity";
+} from "../../lib/stocks/liquidity";
+import { ACTIVITY_EVENTS, activityCounts, scanActivity } from "../../lib/stocks/activity";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 
-// The app carries no keccak, so lib/xstocks/fund.ts hard-codes selectors and addresses.
+// The app carries no keccak, so lib/stocks/fund.ts hard-codes selectors and addresses.
 // These checks tie them to the compiled contracts and to the pins in lib/deployment.ts.
 
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;

@@ -2,13 +2,13 @@
  * Reads GanymedeNavRegistry.latestNav straight from the settlement chain, so
  * the proof page compares against the chain rather than against our database.
  */
-import { XSTOCKS_PRODUCT } from "./basket";
+import { STOCKS_PRODUCT } from "./basket";
 
 /**
  * keccak256("us-tech-x") — relayer/src/ids.ts#productKey. Precomputed because
- * the app bundle carries no keccak; tests/xstocks.test.mjs pins the product id.
+ * the app bundle carries no keccak; tests/stocks.test.mjs pins the product id.
  */
-export const XSTOCKS_PRODUCT_KEY = "0x7fd4bda948705c478ec63926a4cdececd33422c85c3e35f414251992b48c2a20";
+export const STOCKS_PRODUCT_KEY = "0x7fd4bda948705c478ec63926a4cdececd33422c85c3e35f414251992b48c2a20";
 /** toFunctionSelector("latestNav(bytes32)") */
 const LATEST_NAV_SELECTOR = "0xe8b7fcde";
 
@@ -67,8 +67,8 @@ export async function readTransactionReceipt(rpcUrl: string, txHash: string, opt
 
 /** Reads USTX's record, or with `productKey` another basket's record in the registry it names. */
 export async function readLatestNav(rpcUrl: string, registry: string, options: { fetcher?: typeof fetch; chainId?: number; productKey?: string } = {}): Promise<OnchainNav> {
-  if (!options.productKey && XSTOCKS_PRODUCT.id !== "us-tech-x") throw new Error("XSTOCKS_PRODUCT_KEY is stale — recompute it for the new product id");
-  const productKey = options.productKey ?? XSTOCKS_PRODUCT_KEY;
+  if (!options.productKey && STOCKS_PRODUCT.id !== "us-tech-x") throw new Error("STOCKS_PRODUCT_KEY is stale — recompute it for the new product id");
+  const productKey = options.productKey ?? STOCKS_PRODUCT_KEY;
   if (!/^0x[0-9a-f]{64}$/i.test(productKey)) throw new Error("Invalid product key");
   if (!/^0x[0-9a-f]{40}$/i.test(registry)) throw new Error("Invalid NAV registry address");
   const fetcher = options.fetcher ?? fetch;

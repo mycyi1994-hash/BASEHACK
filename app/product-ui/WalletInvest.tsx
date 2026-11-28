@@ -4,15 +4,15 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { shortTime, waitLabel } from "@/lib/product-market";
-import { parseUsd } from "@/lib/xstocks/wallet";
+import { parseUsd } from "@/lib/stocks/wallet";
 import { DEMO_ORDER_EVENT, formatShares, parseShares } from "@/lib/demo/format";
 import {
   FUND_CLAIM_MICROS, FUND_DEPLOYMENT, FUND_MIN_INVESTMENT_MICROS, FUND_WALLET_CHAIN, POOL_ORDER_SECONDS, dollarsFor, fundCalls, fundErrorMessage, fundExplorer, fundFill,
   poolCalls, poolFill, pricePerShare, readChainTime, readFundAccount, routeOrder, simulateFundCall, waitForFundReceipt, withSlippage, type FundAccount, type TransactionCall, type Venue,
-} from "@/lib/xstocks/fund";
-import { v4PoolDeployment, formatFeePips, readV4Quote, v4ErrorMessage, v4SwapCalls, v4SwapFill, type V4Deployment, type V4Quote } from "@/lib/xstocks/v4-liquidity";
-import { rangePoolDeployment, rangeErrorMessage } from "@/lib/xstocks/range-liquidity";
-import { sendWalletTransaction } from "@/lib/xstocks/wallet-send";
+} from "@/lib/stocks/fund";
+import { v4PoolDeployment, formatFeePips, readV4Quote, v4ErrorMessage, v4SwapCalls, v4SwapFill, type V4Deployment, type V4Quote } from "@/lib/stocks/v4-liquidity";
+import { rangePoolDeployment, rangeErrorMessage } from "@/lib/stocks/range-liquidity";
+import { sendWalletTransaction } from "@/lib/stocks/wallet-send";
 import { Icon } from "./Icons";
 import GasNotice from "./GasNotice";
 import { useMarket } from "./MarketProvider";
@@ -109,7 +109,7 @@ export async function switchToTestnet(provider: Provider) {
   }
 }
 
-/** Sends one call from the connected wallet, only while it is on Base Sepolia (lib/xstocks/wallet-send.ts says how it reaches the network). */
+/** Sends one call from the connected wallet, only while it is on Base Sepolia (lib/stocks/wallet-send.ts says how it reaches the network). */
 export async function sendFromWallet(provider: Provider, from: string, request: TransactionCall): Promise<string> {
   // Checked right before signing, so a network switch between steps cannot send it elsewhere.
   const chain = String(await provider.request({ method: "eth_chainId" })).toLowerCase();

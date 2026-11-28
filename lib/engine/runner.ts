@@ -4,7 +4,7 @@ import { SettlementClient, type SettlementRequest, type SettlementResult } from 
 import { EngineRepository } from "./repository";
 import { calculateStrategy, shouldRebalance } from "./strategy";
 import { fetchDailyCandles, fetchMarketSnapshot, UpbitExecutionClient } from "./upbit";
-import { runXStocksCycle, type XStocksCycleResult } from "../xstocks/cycle";
+import { runStocksCycle, type StocksCycleResult } from "../stocks/cycle";
 import type {
   DailyCandle,
   EngineCycleResult,
@@ -342,7 +342,7 @@ export async function runEngineCycle(
     const settlementClient = new SettlementClient(env);
     // Run the USTX basket before the independent legacy venue feed. A venue
     // failure must not prevent a tokenized-stock pricing attempt.
-    const xstocks = await runXStocksCycle(env, repo, settlementClient).catch((error) => ({
+    const stocks = await runStocksCycle(env, repo, settlementClient).catch((error) => ({
       navsPublished: 0, settlementsQueued: 0,
       warnings: [`USTX pricing cycle failed: ${error instanceof Error ? error.message : "unknown error"}`],
     }));
@@ -351,7 +351,7 @@ export async function runEngineCycle(
     await repo.saveCandles(market.candles);
     const ticks = new Map(market.ticks.map((tick) => [tick.symbol, tick]));
     const quality = marketDataQuality(market.ticks);
-    const warnings = [...xstocks.warnings, ...market.warnings];
+    const warnings = [...stocks.warnings, ...market.warnings];
     const executionHealth = await execution.health();
     if (mode === "live" && !executionHealth.configured) warnings.push("Live Upbit execution is disabled because credentials or the explicit live-trading confirmation are missing");
 
@@ -362,7 +362,7 @@ export async function runEngineCycle(
     await keepLease();
     const fundFlows = await processFundFlows(repo, settlementClient, execution, ticks, mode === "paper", keepLease);
     warnings.push(...fundFlows.warnings);
-    let settlementsQueued = xstocks.settlementsQueued + fundFlows.settlements;
+    let settlementsQueued = stocks.settlementsQueued + fundFlows.settlements;
     let rebalancesCreated = 0;
     let ordersCreated = 0;
     for (const product of PRODUCT_DEFINITIONS) {
@@ -374,7 +374,7 @@ export async function runEngineCycle(
       warnings.push(...outcome.warnings);
     }
 
-    let navsPublished = xstocks.navsPublished;
+    let navsPublished = stocks.navsPublished;
     for (const product of PRODUCT_DEFINITIONS) {
       await keepLease();
       const nav = await repo.calculateAndSaveNav(product.id, ticks, quality === "live" ? "indicative" : "stale");
@@ -427,13 +427,13 @@ export async function runEngineCycle(
  * strategies of the earlier engine run through the operator API only, so the record's CPU time
  * stays within the smallest Workers limit and never waits on them.
  */
-export async function runUstxNavCycle(env: EngineEnv): Promise<XStocksCycleResult | null> {
+export async function runUstxNavCycle(env: EngineEnv): Promise<StocksCycleResult | null> {
   const repo = new EngineRepository(env.DB);
   const owner = `${newId("cycle")}:scheduled`;
   if (!(await repo.acquireLease("portfolio-engine", owner, LEASE_TTL_SECONDS))) return null;
   try {
     const settlement = new SettlementClient(env);
-    return await runXStocksCycle(env, repo, settlement, undefined, { renewLease: () => repo.acquireLease("portfolio-engine", owner, LEASE_TTL_SECONDS) });
+    return await runStocksCycle(env, repo, settlement, undefined, { renewLease: () => repo.acquireLease("portfolio-engine", owner, LEASE_TTL_SECONDS) });
   } finally {
     await repo.releaseLease("portfolio-engine", owner).catch(() => undefined);
   }

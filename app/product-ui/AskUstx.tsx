@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { gapsOf, signedGap, type PoolGap } from "@/lib/xstocks/pool-gaps";
+import { gapsOf, signedGap, type PoolGap } from "@/lib/stocks/pool-gaps";
 import { Icon } from "./Icons";
 import { usePools } from "./PoolGaps";
 

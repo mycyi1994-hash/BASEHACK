@@ -4,14 +4,14 @@ import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
-import { FUND_DEPLOYMENT, FUND_EVENTS, POOL_EVENTS, fundRpc } from "../lib/xstocks/fund.ts";
-import { LENDING_EVENTS } from "../lib/xstocks/lending.ts";
-import { V4_EVENTS, V4_SWAPPED_TOPIC } from "../lib/xstocks/v4-liquidity.ts";
+import { FUND_DEPLOYMENT, FUND_EVENTS, POOL_EVENTS, fundRpc } from "../lib/stocks/fund.ts";
+import { LENDING_EVENTS } from "../lib/stocks/lending.ts";
+import { V4_EVENTS, V4_SWAPPED_TOPIC } from "../lib/stocks/v4-liquidity.ts";
 import {
   ACTIVITY_EVENTS, ACTIVITY_HIGHLIGHTS, ACTIVITY_INDEX_MARGIN, ACTIVITY_KEEP, ACTIVITY_LIMIT, LARGE_ORDER_MICROS, activityDay, activityDayJson, activityFromJson, activityJson, isHighlight, mergeActivity, parseActivityDay, parseActivityIndex, parseHighlights, readActivityTail, scanActivity, serializeActivityIndex, updateActivityIndex, withNewerRows,
-} from "../lib/xstocks/activity.ts";
-import { ACTIVITY_CRON, STATE_MARKET_ACTIVITY, runActivityIndex } from "../lib/xstocks/activity-index.ts";
-import { STATE_USAGE } from "../lib/xstocks/usage.ts";
+} from "../lib/stocks/activity.ts";
+import { ACTIVITY_CRON, STATE_MARKET_ACTIVITY, runActivityIndex } from "../lib/stocks/activity-index.ts";
+import { STATE_USAGE } from "../lib/stocks/usage.ts";
 import { GET, OPTIONS } from "../app/api/v1/ustx/activity/route.ts";
 
 const F = ACTIVITY_FIRST_BLOCK;
@@ -310,7 +310,7 @@ test("the scheduled run keeps the index, and the public API serves it to any ori
   db.readOnly = false;
   const network = chain({ head: F + 400 + ACTIVITY_INDEX_MARGIN, logs: MARKET });
   assert.deepEqual(await runActivityIndex({ DB: db }, { rpc: network.rpc }), { fromBlock: F, toBlock: F + 400, rows: 5 });
-  // Usage since launch follows the index (lib/xstocks/usage.ts).
+  // Usage since launch follows the index (lib/stocks/usage.ts).
   assert.deepEqual(sql.prepare("SELECT key FROM engine_state ORDER BY key").all().map(row => row.key), [STATE_MARKET_ACTIVITY, STATE_USAGE]);
 
   db.readOnly = true;

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getAddress } from "viem";
-import { PROOF_DEPLOYMENT } from "@/lib/xstocks/proof";
-import { XSTOCKS_PRODUCT_KEY } from "@/lib/xstocks/onchain";
-import { v4PoolDeployment } from "@/lib/xstocks/v4-liquidity";
+import { PROOF_DEPLOYMENT } from "@/lib/stocks/proof";
+import { STOCKS_PRODUCT_KEY } from "@/lib/stocks/onchain";
+import { v4PoolDeployment } from "@/lib/stocks/v4-liquidity";
 import { NOT_DEPLOYED, deployedAddress, explorerUrlOf, type DeploymentName } from "@/lib/deployment";
 import { PageGuide, ProductShell } from "./ProductShell";
 import { DocumentBar, DocumentMenu } from "./DocumentMenu";
@@ -43,7 +43,7 @@ const [navPerShareMicros, sharesOutstandingMicros, holdingsHash, effectiveAt] = 
   address: "${pin("registry")}",
   abi: parseAbi(["function latestNav(bytes32) view returns (uint256, uint256, bytes32, uint64, uint64)"]),
   functionName: "latestNav",
-  args: ["${XSTOCKS_PRODUCT_KEY}"], // keccak256("us-tech-x")
+  args: ["${STOCKS_PRODUCT_KEY}"], // keccak256("us-tech-x")
 });`;
 
 const investExample = () => `import { parseAbi } from "viem";
@@ -163,7 +163,7 @@ export function DevelopersPage({ site }: { site: string }) {
         <section id="api"><h2>Public NAV API</h2><p>The latest USTX record, read from the registry on {CHAIN.name} within the last 90 seconds (<code>readAt</code> says when). No key, no cookies, CORS open to every origin, cacheable for 30 seconds.</p>
           <Code label="Request">{`curl ${site}/api/v1/ustx`}</Code>
           <Code label="Response (abridged)">{apiExample(site)}</Code>
-          <p>Also available: <code>GET /api/v1/ustx/activity</code> returns the latest market activity (orders at the fund, pool trades, the keeper’s arbitrage and loans) read from the contracts’ events on Base Sepolia, with the blocks it covers, the last 24 hours’ figures, and every arbitrage and order of $1,000 or more for marking a chart; <code>GET /api/v1/ustx/pools</code> returns the three USTX/dUSD pools: the constant-product pool&rsquo;s reserves, LP token supply, value at the NAV, fee APR and last 24 hours of volume and fees, the Uniswap v4 pool&rsquo;s holdings and fee, and the range pool&rsquo;s price and fee, from a read of Base Sepolia about two minutes old at most (<code>readAt</code>); <code>GET /api/xstocks</code> returns the full market snapshot with the composition documents behind recent records; <code>GET /api/fund</code> returns USTX&rsquo;s shares in wallets, the wallets holding it and the last 24 hours of orders at the fund, all from Base Sepolia; and <code>GET /api/v1/ustx/usage</code> returns usage since launch with the team&rsquo;s wallets apart. While a contract an endpoint reads is not deployed, it answers 503 with <code>code: &quot;not_deployed&quot;</code>. The <code>/api/v1</code> endpoints and the MCP server are described in <a href="/api/v1/openapi.json">OpenAPI 3.1</a> (<code>/api/xstocks</code> and <code>/api/fund</code> are the app&rsquo;s own reads, without CORS), and <a href="/llms.txt">/llms.txt</a> is a guide for AI agents.</p>
+          <p>Also available: <code>GET /api/v1/ustx/activity</code> returns the latest market activity (orders at the fund, pool trades, the keeper’s arbitrage and loans) read from the contracts’ events on Base Sepolia, with the blocks it covers, the last 24 hours’ figures, and every arbitrage and order of $1,000 or more for marking a chart; <code>GET /api/v1/ustx/pools</code> returns the three USTX/dUSD pools: the constant-product pool&rsquo;s reserves, LP token supply, value at the NAV, fee APR and last 24 hours of volume and fees, the Uniswap v4 pool&rsquo;s holdings and fee, and the range pool&rsquo;s price and fee, from a read of Base Sepolia about two minutes old at most (<code>readAt</code>); <code>GET /api/stocks</code> returns the full market snapshot with the composition documents behind recent records; <code>GET /api/fund</code> returns USTX&rsquo;s shares in wallets, the wallets holding it and the last 24 hours of orders at the fund, all from Base Sepolia; and <code>GET /api/v1/ustx/usage</code> returns usage since launch with the team&rsquo;s wallets apart. While a contract an endpoint reads is not deployed, it answers 503 with <code>code: &quot;not_deployed&quot;</code>. The <code>/api/v1</code> endpoints and the MCP server are described in <a href="/api/v1/openapi.json">OpenAPI 3.1</a> (<code>/api/stocks</code> and <code>/api/fund</code> are the app&rsquo;s own reads, without CORS), and <a href="/llms.txt">/llms.txt</a> is a guide for AI agents.</p>
           <a className="gmd-inline-link" href="/api/v1/ustx" target="_blank" rel="noreferrer">Open the live response <Icon name="external" size={14} /></a>
         </section>
         <section id="mcp"><h2>Ask from an AI agent (MCP)</h2><p>AI agents can read USTX through the Model Context Protocol at <code>{site}/mcp</code> (Streamable HTTP, JSON responses, no key or session). Its seven tools read and never sign: <code>get_ustx_nav</code> (the latest record and whether orders accept it), <code>verify_ustx_nav</code> (the record checked against its document), <code>get_ustx_holdings</code> (what one share holds), <code>quote_ustx_order</code> (the fund at the NAV against the three pools, the best, and each price&rsquo;s gap to the last NAV), <code>prepare_ustx_order</code> (the unsigned transactions a wallet would sign for that order: any approval, then the order with a minimum and a deadline), <code>get_ustx_pools</code> (the pools and their results for providers) and <code>get_ustx_market_activity</code>. None signs or sends anything: an order still needs the user&rsquo;s own wallet to sign it, and demo dollars and USTX have no value.</p>

@@ -1,7 +1,7 @@
 /**
  * Live constituent prices for one pricing pass: the Coinbase Chainlink NAV feeds on Base mainnet
- * (lib/xstocks/chainlink-prices.ts), gated by Coinbase's Tokenized Stocks API
- * (lib/xstocks/coinbase-api.ts). No key and no signature: both are public.
+ * (lib/stocks/chainlink-prices.ts), gated by Coinbase's Tokenized Stocks API
+ * (lib/stocks/coinbase-api.ts). No key and no signature: both are public.
  *
  * Time semantics. A feed updates only on a 0.5% move or a 24-hour heartbeat, so its `updatedAt` is
  * often hours old during a quiet session. Stamping each price with `updatedAt` would make the record
@@ -50,7 +50,7 @@ export function feedQuotes(read: ChainlinkPrices, constituents: Array<{ symbol: 
 }
 
 /** Reads the feeds and the Coinbase API together; never throws. */
-export async function fetchXStockQuotes(constituents: Array<{ symbol: string; address: string | null }>, fetcher: typeof fetch = fetch): Promise<QuoteResult> {
+export async function fetchStockQuotes(constituents: Array<{ symbol: string; address: string | null }>, fetcher: typeof fetch = fetch): Promise<QuoteResult> {
   const unpinned = constituents.filter(constituent => !CHAINLINK_FEEDS.some(feed => feed.symbol === constituent.symbol)).map(constituent => constituent.symbol);
   const [gate, feeds] = await Promise.all([
     coinbaseListingGate(fetcher),

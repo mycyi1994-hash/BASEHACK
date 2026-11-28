@@ -23,7 +23,7 @@ export default function NavPreview({ compact = false }: { compact?: boolean }) {
     const load = async () => {
       setNow(Date.now());
       try {
-        const response = await fetch("/api/xstocks", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) });
+        const response = await fetch("/api/stocks", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) });
         if (!response.ok) throw new Error("NAV unavailable");
         setSnapshot(await response.json() as Snapshot);
         setUnavailable(false);

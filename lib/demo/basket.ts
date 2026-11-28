@@ -4,7 +4,7 @@
  * row's value per share at the recorded prices. Integer arithmetic throughout: shares and
  * USD in micros, token units in 1e-18 of a whole token.
  */
-import type { Composition } from "../xstocks/basket";
+import type { Composition } from "../stocks/basket";
 
 const SHARE = 1_000_000n;
 const BPS = 10_000n;

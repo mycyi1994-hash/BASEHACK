@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FUND_DEPLOYMENT, fundExplorer } from "@/lib/xstocks/fund";
+import { FUND_DEPLOYMENT, fundExplorer } from "@/lib/stocks/fund";
 import { FAUCET_TERMS, formatTestEth } from "@/lib/faucet-terms";
 import { Icon } from "./Icons";
 

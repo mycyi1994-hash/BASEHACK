@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { DEMO_ORDER_EVENT } from "@/lib/demo/format";
-import { gapsOf, newestReads, poolRead, poolReads, signedGap, withPoolRead, type PoolGap, type PoolGapId, type PoolRead } from "@/lib/xstocks/pool-gaps";
+import { gapsOf, newestReads, poolRead, poolReads, signedGap, withPoolRead, type PoolGap, type PoolGapId, type PoolRead } from "@/lib/stocks/pool-gaps";
 import { Icon } from "./Icons";
 
 /**

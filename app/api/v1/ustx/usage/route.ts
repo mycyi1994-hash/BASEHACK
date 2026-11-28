@@ -1,9 +1,9 @@
 import { engineEnv } from "@/lib/engine/api-helpers";
 import { EngineRepository } from "@/lib/engine/repository";
-import { FUND_DEPLOYMENT } from "@/lib/xstocks/fund";
-import { teamWallets } from "@/lib/xstocks/team-wallets";
+import { FUND_DEPLOYMENT } from "@/lib/stocks/fund";
+import { teamWallets } from "@/lib/stocks/team-wallets";
 import { isFundDeployed, notDeployedBody } from "@/lib/deployment";
-import { STATE_USAGE, parseUsage, summarizeUsage } from "@/lib/xstocks/usage";
+import { STATE_USAGE, parseUsage, summarizeUsage } from "@/lib/stocks/usage";
 import { ASK_COUNT_KEY } from "@/lib/assistant/ask";
 
 export const dynamic = "force-dynamic";

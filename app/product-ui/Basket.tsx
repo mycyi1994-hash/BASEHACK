@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { Composition } from "@/lib/xstocks/basket";
+import type { Composition } from "@/lib/stocks/basket";
 import { lookThrough } from "@/lib/demo/basket";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { compositionForRecord } from "@/lib/product-market";
-import { tokenExplorerUrl } from "@/lib/xstocks/mainnet";
-import { formatUnits } from "@/lib/xstocks/wallet";
+import { tokenExplorerUrl } from "@/lib/stocks/mainnet";
+import { formatUnits } from "@/lib/stocks/wallet";
 import { useMarket } from "./MarketProvider";
 import { AssetMark, assetColors, assetNames, assetStyle, Icon } from "./Icons";
 import { useConstituentDrawer } from "./ConstituentDrawer";

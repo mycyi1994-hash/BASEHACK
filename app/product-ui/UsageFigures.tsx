@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatUsdRounded } from "@/lib/nav-display";
-import type { UsageSummary } from "@/lib/xstocks/usage";
+import type { UsageSummary } from "@/lib/stocks/usage";
 
 type Served = UsageSummary & { askUstx?: { questions: number; since: string } };
 

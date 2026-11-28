@@ -6,10 +6,10 @@ import { readFileSync } from "node:fs";
 import { FaucetError, dripGas } from "../lib/faucet.ts";
 import { FAUCET_TERMS, formatTestEth } from "../lib/faucet-terms.ts";
 import { visitorOf } from "../lib/engine/api-helpers.ts";
-import { EMPTY_USAGE, addUsage, summarizeUsage, updateUsage } from "../lib/xstocks/usage.ts";
-import { teamWallets } from "../lib/xstocks/team-wallets.ts";
-import { PERMISSION_SELECTORS, controlSpecs, knownAddresses, readControls } from "../lib/xstocks/permissions.ts";
-import { FUND_DEPLOYMENT } from "../lib/xstocks/fund.ts";
+import { EMPTY_USAGE, addUsage, summarizeUsage, updateUsage } from "../lib/stocks/usage.ts";
+import { teamWallets } from "../lib/stocks/team-wallets.ts";
+import { PERMISSION_SELECTORS, controlSpecs, knownAddresses, readControls } from "../lib/stocks/permissions.ts";
+import { FUND_DEPLOYMENT } from "../lib/stocks/fund.ts";
 import { setTestDeployment } from "../lib/deployment.ts";
 import { GET as openApi, OPENAPI } from "../app/api/v1/openapi.json/route.ts";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Composition } from "@/lib/xstocks/basket";
+import type { Composition } from "@/lib/stocks/basket";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { constituentFigures, currentWeights, shortTime, signedPercent } from "@/lib/product-market";
 import { AssetMark, assetNames, assetSymbols, assetStyle, Icon } from "./Icons";

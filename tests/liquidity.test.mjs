@@ -1,10 +1,10 @@
 import { POOL_LAUNCH_BLOCK } from "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS, fundRpc } from "../lib/stocks/fund.ts";
 import {
   LIQUIDITY_EVENTS, LIQUIDITY_SELECTORS, POOL_MINIMUM_LIQUIDITY, buyFeeMicros, changeWad, formatSharePpm, formatYield, invariantPerLp, liquidityCalls, liquidityErrorMessage, liquidityFill, liquidityPosition, lpTokenValueMicros, minimumDollarsOnly, pairedDollars, pairedShares, poolValueMicros, poolYield, quoteAddLiquidity, quoteRemoveLiquidity, readLiquidity, readPoolYield, sellFeeMicros, splitDollarsOnly, sqrt,
-} from "../lib/xstocks/liquidity.ts";
+} from "../lib/stocks/liquidity.ts";
 
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;

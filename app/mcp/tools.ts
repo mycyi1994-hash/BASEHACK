@@ -2,16 +2,16 @@ import { engineEnv } from "@/lib/engine/api-helpers";
 import { EngineRepository } from "@/lib/engine/repository";
 import { SettlementClient } from "@/lib/engine/settlement";
 import { ToolInputError, type McpTool } from "@/lib/mcp/server";
-import { STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, type Publication } from "@/lib/xstocks/cycle";
+import { STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, type Publication } from "@/lib/stocks/cycle";
 import {
   FUND_CLAIM_MICROS, FUND_DEPLOYMENT, FUND_MIN_INVESTMENT_MICROS, FUND_WALLET_CHAIN, POOL_FEE_BPS, POOL_ORDER_SECONDS,
   fundCalls, poolCalls, pricePerShare, readChainTime, readFundAccount, routeOrder, withSlippage, type TransactionCall,
-} from "@/lib/xstocks/fund";
-import { readLiquidity } from "@/lib/xstocks/liquidity";
-import { readLatestNav, type OnchainNav } from "@/lib/xstocks/onchain";
-import { verifyComposition } from "@/lib/xstocks/proof";
-import { formatFeePips, readV4Quote, v4PoolDeployment, v4SwapCalls, type V4Deployment } from "@/lib/xstocks/v4-liquidity";
-import { rangeErrorMessage, rangePoolDeployment } from "@/lib/xstocks/range-liquidity";
+} from "@/lib/stocks/fund";
+import { readLiquidity } from "@/lib/stocks/liquidity";
+import { readLatestNav, type OnchainNav } from "@/lib/stocks/onchain";
+import { verifyComposition } from "@/lib/stocks/proof";
+import { formatFeePips, readV4Quote, v4PoolDeployment, v4SwapCalls, type V4Deployment } from "@/lib/stocks/v4-liquidity";
+import { rangeErrorMessage, rangePoolDeployment } from "@/lib/stocks/range-liquidity";
 import { NotDeployedError, isDeployed, isFundDeployed } from "@/lib/deployment";
 import { FAUCET_TERMS } from "@/lib/faucet-terms";
 import { GET as readNavApi } from "../api/v1/ustx/route";

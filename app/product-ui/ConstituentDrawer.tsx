@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { formatSharesShort } from "@/lib/demo/format";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { compositionForRecord, constituentFigures, navAtFixing, publicationHistory, shortTime, signedPercent, type ConstituentFigures } from "@/lib/product-market";
-import { tokenExplorerUrl } from "@/lib/xstocks/mainnet";
-import { formatUnits } from "@/lib/xstocks/wallet";
+import { tokenExplorerUrl } from "@/lib/stocks/mainnet";
+import { formatUnits } from "@/lib/stocks/wallet";
 import { useMarket } from "./MarketProvider";
 import { AssetMark, assetNames, assetStyle, Icon } from "./Icons";
 

@@ -2,9 +2,9 @@ import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { answerToMicros, CHAINLINK_CHAIN, CHAINLINK_FEEDS, compareChainlink, decodeRound, readChainlinkPrices } from "../lib/xstocks/chainlink-prices.ts";
-import { XSTOCK_TOKENS } from "../lib/xstocks/mainnet.ts";
-import { COINBASE_STOCKS } from "../lib/xstocks/constituents.ts";
+import { answerToMicros, CHAINLINK_CHAIN, CHAINLINK_FEEDS, compareChainlink, decodeRound, readChainlinkPrices } from "../lib/stocks/chainlink-prices.ts";
+import { STOCK_TOKENS } from "../lib/stocks/mainnet.ts";
+import { COINBASE_STOCKS } from "../lib/stocks/constituents.ts";
 import { abiString, ANSWERS, baseMarket, FEEDS_READ, NAV_FEEDS, UPDATED_AT, word } from "./fixtures/base-market.mjs";
 
 const BLOCK_TIME = "2026-11-28T05:32:07.000Z";
@@ -20,7 +20,7 @@ test("the pinned feeds are Coinbase's mapping for the pinned tokens, with the re
     assert.equal(recorded.feed.toLowerCase(), entry.feed);
     assert.equal(recorded.description, entry.description);
     assert.equal(recorded.decimals, 8);
-    assert.equal(XSTOCK_TOKENS.find((token) => token.symbol === entry.symbol)?.address, entry.token);
+    assert.equal(STOCK_TOKENS.find((token) => token.symbol === entry.symbol)?.address, entry.token);
   }
 });
 
@@ -73,7 +73,7 @@ test("a batch refused by the RPC's per-second limit is sent again after a pause"
   assert.equal(refused, 1);
 });
 
-const holding = (symbol, priceMicros, unitsWad) => ({ symbol, address: XSTOCK_TOKENS.find((token) => token.symbol === symbol)?.address ?? `0x${"9".repeat(40)}`, priceMicros, unitsWad });
+const holding = (symbol, priceMicros, unitsWad) => ({ symbol, address: STOCK_TOKENS.find((token) => token.symbol === symbol)?.address ?? `0x${"9".repeat(40)}`, priceMicros, unitsWad });
 
 test("compares a record with the feeds as they are now and names holdings without a feed", async () => {
   const prices = await readChainlinkPrices(baseMarket({ blockTime: BLOCK_TIME }).fetcher);

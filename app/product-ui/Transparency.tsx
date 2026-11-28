@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PROOF_DEPLOYMENT } from "@/lib/xstocks/proof";
+import { PROOF_DEPLOYMENT } from "@/lib/stocks/proof";
 import { NOT_DEPLOYED, explorerUrlOf } from "@/lib/deployment";
 import { shortTime } from "@/lib/product-market";
 import { formatUsdMicros } from "@/lib/nav-display";

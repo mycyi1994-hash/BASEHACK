@@ -3,9 +3,9 @@ import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } fr
 import handler from "vinext/server/app-router-entry";
 import { runUstxNavCycle } from "../lib/engine/runner";
 import type { EngineEnv } from "../lib/engine/types";
-import { ACTIVITY_CRON, runActivityIndex, runLpMarkout } from "../lib/xstocks/activity-index";
-import { POOLS_CRON, runPoolsSnapshot } from "../lib/xstocks/pools-api";
-import { runNavSnapshot } from "../lib/xstocks/nav-api";
+import { ACTIVITY_CRON, runActivityIndex, runLpMarkout } from "../lib/stocks/activity-index";
+import { POOLS_CRON, runPoolsSnapshot } from "../lib/stocks/pools-api";
+import { runNavSnapshot } from "../lib/stocks/nav-api";
 
 interface Env extends EngineEnv {
   ASSETS: Fetcher;

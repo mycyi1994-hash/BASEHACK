@@ -9,9 +9,9 @@
  * Every option changes one thing, so a test says exactly what it breaks.
  */
 import { readFileSync } from "node:fs";
-import { COINBASE_STOCKS } from "../../lib/xstocks/constituents.ts";
-import { USDC, XSTOCK_POOLS, POOL_FACTORY } from "../../lib/xstocks/pool-prices.ts";
-import { COINBASE_API_URL } from "../../lib/xstocks/coinbase-api.ts";
+import { COINBASE_STOCKS } from "../../lib/stocks/constituents.ts";
+import { USDC, STOCK_POOLS, POOL_FACTORY } from "../../lib/stocks/pool-prices.ts";
+import { COINBASE_API_URL } from "../../lib/stocks/coinbase-api.ts";
 
 const dir = new URL("../../fixtures/base-tokenized-stocks/", import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(name, dir), "utf8"));
@@ -82,14 +82,14 @@ export function baseMarket(options = {}) {
       if (data.startsWith("0x70a08231")) return `0x${word(0)}`;
     }
     if (target === USDC.address && data === "0x313ce567") return `0x${word(6)}`;
-    const pool = XSTOCK_POOLS.find((entry) => entry.pool === target);
+    const pool = STOCK_POOLS.find((entry) => entry.pool === target);
     if (pool) {
       if (data === "0x0dfe1681") return `0x${word(USDC.address)}`;
       if (data === "0xd21220a7") return `0x${word(pool.token)}`;
       if (data === "0x3850c7bd") return `0x${word(sqrtForPrice(poolPrice(pool.symbol)))}${word(0)}${word(0)}${word(1)}${word(1)}${word(1)}`;
     }
     if (target === POOL_FACTORY && data.startsWith("0x28af8d0b")) {
-      const named = XSTOCK_POOLS.find((entry) => data.includes(entry.token.slice(2)));
+      const named = STOCK_POOLS.find((entry) => data.includes(entry.token.slice(2)));
       return `0x${word(named ? named.pool : 0)}`;
     }
     throw new Error(`unexpected call to ${to} with ${data}`);

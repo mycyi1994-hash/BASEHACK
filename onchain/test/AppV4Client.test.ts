@@ -5,16 +5,16 @@ import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, keccak256, maxUint256, toBytes, toEventSelector, toFunctionSelector, type AbiItem, type Address, type Hex } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
-import { type FundReceipt } from "../../lib/xstocks/fund";
-import { V4_SWAP_TOPIC, applyEvents, type LpMarkout } from "../../lib/xstocks/lp-markout";
+import { type FundReceipt } from "../../lib/stocks/fund";
+import { V4_SWAP_TOPIC, applyEvents, type LpMarkout } from "../../lib/stocks/lp-markout";
 import {
   V4_ERRORS, V4_EVENTS, V4_SELECTORS, v4PoolDeployment, V4_SWAPPED_TOPIC, readV4Quote, v4SwapCalls, v4SwapFill, isPinnedToFund, readV4Pool, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4ValueMicros,
   v4WithdrawEstimate,
   type V4Deployment,
-} from "../../lib/xstocks/v4-liquidity";
+} from "../../lib/stocks/v4-liquidity";
 import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRwaLiquidity, poolIdOf, poolManagerArtifact, poolStateSlot } from "../scripts/_v4";
 
-// The app carries no keccak, so lib/xstocks/v4-liquidity.ts hard-codes the hook's selectors, events
+// The app carries no keccak, so lib/stocks/v4-liquidity.ts hard-codes the hook's selectors, events
 // and errors. These checks tie them to the compiled hook and run the app's own calldata and reads
 // against a local PoolManager and hook, the way it will run once the pool is deployed.
 
@@ -156,7 +156,7 @@ describe("App v4 pool client", () => {
     // The claim pays the LP tokens out of the hook to the wallet.
     const claimed = v4Fill(await send(provider, calls.claimShares(provider.account.address)), deployment, provider.account.address);
     expect(claimed.claimedLpMicros).to.equal(converted.lpMicros);
-    // The pool's trades as lib/xstocks/lp-markout.ts counts them for its providers. The re-peg's own
+    // The pool's trades as lib/stocks/lp-markout.ts counts them for its providers. The re-peg's own
     // swap, which moves the empty pool, is not one; a purchase's result at the NAV is what the buyer
     // paid less the USTX they received at that NAV, read here from their balances.
     const logsOf = async (hash: string) => (await publicClient.getTransactionReceipt({ hash: hash as Hex })).logs.map(log => ({

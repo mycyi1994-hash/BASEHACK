@@ -4,9 +4,9 @@ import test from "node:test";
 import { MCP_PROTOCOL_VERSIONS, MCP_SERVER_INFO, MCP_TOOL_CALLS_PER_MINUTE, ToolInputError, handleMcp, takeToolCall } from "../lib/mcp/server.ts";
 import { ustxTools } from "../app/mcp/tools.ts";
 import { POST, GET, OPTIONS } from "../app/mcp/route.ts";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS } from "../lib/xstocks/fund.ts";
-import { LIQUIDITY_SELECTORS } from "../lib/xstocks/liquidity.ts";
-import { V4_SELECTORS } from "../lib/xstocks/v4-liquidity.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS } from "../lib/stocks/fund.ts";
+import { LIQUIDITY_SELECTORS } from "../lib/stocks/liquidity.ts";
+import { V4_SELECTORS } from "../lib/stocks/v4-liquidity.ts";
 
 
 const USD = 1_000_000n;

@@ -4,16 +4,16 @@ import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_EVENTS, fundRpc } from "../lib/xstocks/fund.ts";
-import { ACTIVITY_EVENTS } from "../lib/xstocks/activity.ts";
-import { NAV_PUBLISHED_TOPIC } from "../lib/xstocks/evidence.ts";
-import { XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
-import { PROOF_DEPLOYMENT } from "../lib/xstocks/proof.ts";
-import { V4_EVENTS } from "../lib/xstocks/v4-liquidity.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_EVENTS, fundRpc } from "../lib/stocks/fund.ts";
+import { ACTIVITY_EVENTS } from "../lib/stocks/activity.ts";
+import { NAV_PUBLISHED_TOPIC } from "../lib/stocks/evidence.ts";
+import { STOCKS_PRODUCT_KEY } from "../lib/stocks/onchain.ts";
+import { PROOF_DEPLOYMENT } from "../lib/stocks/proof.ts";
+import { V4_EVENTS } from "../lib/stocks/v4-liquidity.ts";
 import {
   MARKOUT_MARGIN, MARKOUT_NAV_TOPIC, MARKOUT_PRODUCT_KEY, V4_SWAP_TOPIC, annualizedPer, lpMarkoutJson, parseLpMarkout, serializeLpMarkout, updateLpMarkout,
-} from "../lib/xstocks/lp-markout.ts";
-import { STATE_LP_MARKOUT, runLpMarkout } from "../lib/xstocks/activity-index.ts";
+} from "../lib/stocks/lp-markout.ts";
+import { STATE_LP_MARKOUT, runLpMarkout } from "../lib/stocks/activity-index.ts";
 
 const F = MARKOUT_FIRST_BLOCK;
 const D = V4_POOL_DEPLOYMENT;
@@ -88,7 +88,7 @@ const MARKET = [
 
 test("the registry, product key and record topic repeated here are the app's own", () => {
   assert.equal(MARKOUT_REGISTRY, PROOF_DEPLOYMENT.registry);
-  assert.equal(MARKOUT_PRODUCT_KEY, XSTOCKS_PRODUCT_KEY);
+  assert.equal(MARKOUT_PRODUCT_KEY, STOCKS_PRODUCT_KEY);
   assert.equal(MARKOUT_NAV_TOPIC, NAV_PUBLISHED_TOPIC);
 });
 

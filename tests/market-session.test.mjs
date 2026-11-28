@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { closedSessionText, marketSession, NYSE_HOLIDAYS, newYorkInstant } from "../lib/xstocks/market-session.ts";
+import { closedSessionText, marketSession, NYSE_HOLIDAYS, newYorkInstant } from "../lib/stocks/market-session.ts";
 
 const open = (iso) => marketSession(iso).open;
 

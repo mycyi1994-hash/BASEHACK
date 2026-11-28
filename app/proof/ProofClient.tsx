@@ -5,8 +5,8 @@ import ProofExperiment from "./ProofExperiment";
 import ReportExamples from "./ReportExamples";
 import SiteHeader from "../SiteHeader";
 import { formatUsdMicros as usd } from "@/lib/nav-display";
-import { PROOF_DEPLOYMENT, parseComposition, verifyComposition, type Check } from "@/lib/xstocks/proof";
-import { readLatestNav, type OnchainNav } from "@/lib/xstocks/onchain";
+import { PROOF_DEPLOYMENT, parseComposition, verifyComposition, type Check } from "@/lib/stocks/proof";
+import { readLatestNav, type OnchainNav } from "@/lib/stocks/onchain";
 import { formatRecordTime as time, pricingStatus, publicationStatus } from "@/lib/nav-status";
 import RecordTime from "../RecordTime";
 import { SiteFooter, StockMark } from "../DesignElements";
@@ -96,7 +96,7 @@ export default function ProofClient() {
     setRefreshing(true);
     setNow(Date.now());
     try {
-      const response = await fetch("/api/xstocks", { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+      const response = await fetch("/api/stocks", { cache: "no-store", signal: AbortSignal.timeout(15_000) });
       if (!response.ok) throw new Error(`API ${response.status}`);
       setData(await response.json() as ProofResponse);
       setError("");

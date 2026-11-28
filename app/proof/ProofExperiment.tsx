@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { changedPriceCopy } from "@/lib/xstocks/proof-experiment";
-import { verifyComposition } from "@/lib/xstocks/proof";
-import type { OnchainNav } from "@/lib/xstocks/onchain";
+import { changedPriceCopy } from "@/lib/stocks/proof-experiment";
+import { verifyComposition } from "@/lib/stocks/proof";
+import type { OnchainNav } from "@/lib/stocks/onchain";
 import { formatRecordTime } from "@/lib/nav-status";
 import { formatUsdMicros } from "@/lib/nav-display";
 

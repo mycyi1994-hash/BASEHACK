@@ -7,7 +7,7 @@ const SETTLEMENT_TIMEOUT_MS = 45_000;
 
 /**
  * A short, public-safe description of a relayer error. Relayer and RPC messages can
- * carry provider URLs with keys in them, and this text is served by /api/xstocks.
+ * carry provider URLs with keys in them, and this text is served by /api/stocks.
  */
 async function relayerErrorSummary(response: Response): Promise<string> {
   const text = await response.text().catch(() => "");

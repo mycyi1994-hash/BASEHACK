@@ -43,8 +43,8 @@ const localBindingConfig = {
     : [],
   triggers: {
     // The engine cycle and NAV record every five minutes; market activity four minutes past
-    // (ACTIVITY_CRON in lib/xstocks/activity-index.ts); a snapshot of the pools for the public
-    // pools API every minute (POOLS_CRON in lib/xstocks/pools-api.ts).
+    // (ACTIVITY_CRON in lib/stocks/activity-index.ts); a snapshot of the pools for the public
+    // pools API every minute (POOLS_CRON in lib/stocks/pools-api.ts).
     crons: ["*/5 * * * *", "4-59/5 * * * *", "* * * * *"],
   },
 };

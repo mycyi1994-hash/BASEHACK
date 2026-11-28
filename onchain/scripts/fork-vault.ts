@@ -7,7 +7,7 @@
  *   1. reads each token's Coinbase NAV feed on the fork and fixes units per share for $100 a share,
  *      equal weight;
  *   2. takes AAPLc, MSFTc and NVDAc from their Aerodrome Slipstream pools by impersonating each pool
- *      (the same pools the second price source reads, lib/xstocks/pool-prices.ts), and deploys
+ *      (the same pools the second price source reads, lib/stocks/pool-prices.ts), and deploys
  *      GanymedeBasketVault with those units;
  *   3. creates 10 shares by delivering those units, rounded up plus the allowance;
  *   4. moves 4 shares to a second account, which redeems them for 4/10 of the holdings;
@@ -29,7 +29,7 @@ import { formatUnits, maxUint256, parseAbi, type Address } from "viem";
 import { BASE_MAINNET } from "./_deployment";
 
 const FORK_RPC = process.env.FORK_RPC_URL || BASE_MAINNET.rpcUrl;
-/** Pinned in lib/xstocks/constituents.ts and lib/xstocks/pool-prices.ts; repeated here for the Hardhat build. */
+/** Pinned in lib/stocks/constituents.ts and lib/stocks/pool-prices.ts; repeated here for the Hardhat build. */
 const BASKET: { symbol: string; token: Address; feed: Address; pool: Address }[] = [
   { symbol: "AAPLc", token: "0xb200000000000000000000c2e324d24d7eecd1fb", feed: "0x787f13dea48db0897cbcdd985de77809d837f988", pool: "0xf5fcb9cdafce67d50afef298f88e709d2b946ba6" },
   { symbol: "MSFTc", token: "0xb200000000000000000000ab99cfa739e253872b", feed: "0xeb10a6c9aa7e537aed766c08c35dae35b321b18c", pool: "0x2740c0faab738f6e346e545fde02aef9b1a01ee7" },

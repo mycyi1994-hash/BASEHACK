@@ -1,22 +1,22 @@
 import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { maxQuoteAgeMinutes } from "../lib/xstocks/cycle.ts";
+import { maxQuoteAgeMinutes } from "../lib/stocks/cycle.ts";
 import {
-  basketNavMicros, constituentsWithAddresses, equalWeightsBps, evaluateBasket, fixBasket, parseDecimalMicros, XSTOCKS_CONSTITUENTS, XSTOCKS_PRODUCT,
-} from "../lib/xstocks/basket.ts";
+  basketNavMicros, constituentsWithAddresses, equalWeightsBps, evaluateBasket, fixBasket, parseDecimalMicros, STOCKS_CONSTITUENTS, STOCKS_PRODUCT,
+} from "../lib/stocks/basket.ts";
 import { sha256Hex } from "../lib/engine/fixed.ts";
-import { decodeLatestNav, XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
-import { fetchXStockQuotes, PRICE_SOURCE } from "../lib/xstocks/prices.ts";
-import { COINBASE_STOCKS } from "../lib/xstocks/constituents.ts";
-import { FEED_MAX_AGE_MS } from "../lib/xstocks/chainlink-prices.ts";
+import { decodeLatestNav, STOCKS_PRODUCT_KEY } from "../lib/stocks/onchain.ts";
+import { fetchStockQuotes, PRICE_SOURCE } from "../lib/stocks/prices.ts";
+import { COINBASE_STOCKS } from "../lib/stocks/constituents.ts";
+import { FEED_MAX_AGE_MS } from "../lib/stocks/chainlink-prices.ts";
 import { ANSWERS, baseMarket } from "./fixtures/base-market.mjs";
 
 const NOW = "2026-09-23T09:00:00.000Z";
 const FIRST_SIX = { AAPLc: "231.25", MSFTc: "512.4", NVDAc: "187.431234", AMZNc: "228.9", METAc: "742.05", TSLAc: "402.117" };
 const PRICES = { ...FIRST_SIX, GOOGLc: "343.52" };
 const address = (index) => `0x${String(index + 1).padStart(40, "a")}`;
-const ADDRESSES = XSTOCKS_CONSTITUENTS.map((constituent, index) => `${constituent.symbol}=${address(index)}`).join(",");
+const ADDRESSES = STOCKS_CONSTITUENTS.map((constituent, index) => `${constituent.symbol}=${address(index)}`).join(",");
 
 function quotes(prices = PRICES, time = NOW) {
   return new Map(Object.entries(prices).map(([symbol, price], index) => [symbol, {
@@ -40,18 +40,18 @@ test("decimal prices parse to micros without floating point", () => {
 });
 
 test("inception fixing prices the basket at US$100 within rounding", () => {
-  const constituents = XSTOCKS_CONSTITUENTS.map((constituent, index) => ({ symbol: constituent.symbol, address: address(index) }));
+  const constituents = STOCKS_CONSTITUENTS.map((constituent, index) => ({ symbol: constituent.symbol, address: address(index) }));
   const prices = new Map(Object.entries(PRICES).map(([symbol, price]) => [symbol, parseDecimalMicros(price)]));
-  const basket = fixBasket(constituents, prices, XSTOCKS_PRODUCT.inceptionNavMicros, NOW);
+  const basket = fixBasket(constituents, prices, STOCKS_PRODUCT.inceptionNavMicros, NOW);
   const nav = basketNavMicros(basket, prices);
-  assert.ok(nav <= XSTOCKS_PRODUCT.inceptionNavMicros);
-  assert.ok(XSTOCKS_PRODUCT.inceptionNavMicros - nav < 10n, `rounding loss ${XSTOCKS_PRODUCT.inceptionNavMicros - nav} micros`);
+  assert.ok(nav <= STOCKS_PRODUCT.inceptionNavMicros);
+  assert.ok(STOCKS_PRODUCT.inceptionNavMicros - nav < 10n, `rounding loss ${STOCKS_PRODUCT.inceptionNavMicros - nav} micros`);
 });
 
 test("NAV follows prices once units are fixed", () => {
-  const constituents = XSTOCKS_CONSTITUENTS.map((constituent, index) => ({ symbol: constituent.symbol, address: address(index) }));
+  const constituents = STOCKS_CONSTITUENTS.map((constituent, index) => ({ symbol: constituent.symbol, address: address(index) }));
   const prices = new Map(Object.entries(PRICES).map(([symbol, price]) => [symbol, parseDecimalMicros(price)]));
-  const basket = fixBasket(constituents, prices, XSTOCKS_PRODUCT.inceptionNavMicros, NOW);
+  const basket = fixBasket(constituents, prices, STOCKS_PRODUCT.inceptionNavMicros, NOW);
   const doubled = new Map([...prices].map(([symbol, price]) => [symbol, price * 2n]));
   const nav = basketNavMicros(basket, prices);
   // Each holding floors to a micro-dollar independently, so allow one micro per holding.
@@ -170,8 +170,8 @@ test("latestNav decoding matches the registry's struct layout", () => {
   assert.equal(decoded.navPerShareMicros, "101234567");
   assert.equal(decoded.holdingsHash, `0x${hash}`);
   assert.equal(decoded.effectiveAt, new Date(1_790_000_000_000).toISOString());
-  assert.equal(XSTOCKS_PRODUCT.id, "us-tech-x", "XSTOCKS_PRODUCT_KEY is keccak256 of this id; recompute it if the id changes");
-  assert.match(XSTOCKS_PRODUCT_KEY, /^0x[0-9a-f]{64}$/);
+  assert.equal(STOCKS_PRODUCT.id, "us-tech-x", "STOCKS_PRODUCT_KEY is keccak256 of this id; recompute it if the id changes");
+  assert.match(STOCKS_PRODUCT_KEY, /^0x[0-9a-f]{64}$/);
 });
 
 test("a NAV feed silent for longer than its heartbeat blocks the record, and one within it does not", async () => {
@@ -196,7 +196,7 @@ test("a NAV feed silent for longer than its heartbeat blocks the record, and one
 test("quotes come from the pinned NAV feeds at the block's time, the answer as is, with the multiplier beside it", async () => {
   const blockTime = "2026-11-30T15:00:02.000Z";
   const { fetcher } = baseMarket({ blockTime, updatedAt: "2026-11-30T14:31:00.000Z" });
-  const result = await fetchXStockQuotes(constituentsWithAddresses(), fetcher);
+  const result = await fetchStockQuotes(constituentsWithAddresses(), fetcher);
   assert.deepEqual(result.blockers, []);
   assert.deepEqual(result.warnings, []);
   assert.equal(result.quotes.size, 7);
@@ -214,7 +214,7 @@ test("quotes come from the pinned NAV feeds at the block's time, the answer as i
 
 test("an unreadable feed RPC leaves no quotes and says why; the API gate is reported separately", async () => {
   const { fetcher } = baseMarket({ rpc: (call) => call.method === "eth_chainId" ? "0x1" : undefined, api: () => new Response("down", { status: 503 }) });
-  const result = await fetchXStockQuotes(constituentsWithAddresses(), fetcher);
+  const result = await fetchStockQuotes(constituentsWithAddresses(), fetcher);
   assert.equal(result.quotes.size, 0);
   assert.match(result.warnings.join(" "), /NAV feeds on Base unreadable: The RPC is not Base mainnet \(8453\)/);
   assert.match(result.blockers.join(" "), /Coinbase Tokenized Stocks API unavailable \(HTTP 503\); nothing is recorded/);

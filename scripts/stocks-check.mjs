@@ -1,24 +1,24 @@
 /**
  * Readiness check for the GMD US TECH x basket on Base mainnet. Reads only, no key:
  *
- *   npm run xstocks:check              # verify + listing + prices + pools + session
- *   npm run xstocks:check -- verify    # each pinned c-token's code, symbol and 8 decimals
- *   npm run xstocks:check -- listing   # the Coinbase Tokenized Stocks API gate (pauses, multipliers, feed mapping)
- *   npm run xstocks:check -- prices    # the NAV feeds, read exactly as the engine reads them
- *   npm run xstocks:check -- pools     # the Base pools and their gap to the feeds
- *   npm run xstocks:check -- session   # whether the US equity session is open now
+ *   npm run stocks:check              # verify + listing + prices + pools + session
+ *   npm run stocks:check -- verify    # each pinned c-token's code, symbol and 8 decimals
+ *   npm run stocks:check -- listing   # the Coinbase Tokenized Stocks API gate (pauses, multipliers, feed mapping)
+ *   npm run stocks:check -- prices    # the NAV feeds, read exactly as the engine reads them
+ *   npm run stocks:check -- pools     # the Base pools and their gap to the feeds
+ *   npm run stocks:check -- session   # whether the US equity session is open now
  */
-import { formatMicros, XSTOCKS_CHAIN, XSTOCKS_CONSTITUENTS } from "../lib/xstocks/basket.ts";
-import { coinbaseListingGate } from "../lib/xstocks/coinbase-api.ts";
-import { FEED_MAX_AGE_MS, readChainlinkPrices } from "../lib/xstocks/chainlink-prices.ts";
-import { readTokenFacts } from "../lib/xstocks/mainnet.ts";
-import { formatDifference, readPoolPrices } from "../lib/xstocks/pool-prices.ts";
-import { closedSessionText, marketSession } from "../lib/xstocks/market-session.ts";
+import { formatMicros, STOCKS_CHAIN, STOCKS_CONSTITUENTS } from "../lib/stocks/basket.ts";
+import { coinbaseListingGate } from "../lib/stocks/coinbase-api.ts";
+import { FEED_MAX_AGE_MS, readChainlinkPrices } from "../lib/stocks/chainlink-prices.ts";
+import { readTokenFacts } from "../lib/stocks/mainnet.ts";
+import { formatDifference, readPoolPrices } from "../lib/stocks/pool-prices.ts";
+import { closedSessionText, marketSession } from "../lib/stocks/market-session.ts";
 
 const command = process.argv[2] ?? "all";
 
 async function verify() {
-  console.log(`\n── verify: pinned c-tokens on ${XSTOCKS_CHAIN.name} (${XSTOCKS_CHAIN.rpcUrl}) ──`);
+  console.log(`\n── verify: pinned c-tokens on ${STOCKS_CHAIN.name} (${STOCKS_CHAIN.rpcUrl}) ──`);
   for (const fact of await readTokenFacts()) {
     console.log(`  ${fact.matches ? "ok      " : "MISMATCH"} ${fact.symbol.padEnd(7)} ${fact.address} symbol=${fact.chainSymbol} decimals=${fact.decimals} code=${fact.hasCode ? "yes" : "none"}`);
   }
@@ -29,7 +29,7 @@ async function listing() {
   const gate = await coinbaseListingGate();
   for (const blocker of gate.blockers) console.log(`  BLOCK ${blocker}`);
   for (const warning of gate.warnings) console.log(`  WARN  ${warning}`);
-  if (!gate.blockers.length) console.log(`  ok    all ${XSTOCKS_CONSTITUENTS.length} constituents listed, unpaused, with their pinned multipliers and feeds`);
+  if (!gate.blockers.length) console.log(`  ok    all ${STOCKS_CONSTITUENTS.length} constituents listed, unpaused, with their pinned multipliers and feeds`);
 }
 
 async function prices() {

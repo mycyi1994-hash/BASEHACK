@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { DEMO_ORDER_EVENT, formatShares, parseShares } from "@/lib/demo/format";
-import { parseUsd } from "@/lib/xstocks/wallet";
-import { FUND_DEPLOYMENT, FUND_WALLET_CHAIN, fundExplorer, simulateFundCall, waitForFundReceipt, type TransactionCall } from "@/lib/xstocks/fund";
+import { parseUsd } from "@/lib/stocks/wallet";
+import { FUND_DEPLOYMENT, FUND_WALLET_CHAIN, fundExplorer, simulateFundCall, waitForFundReceipt, type TransactionCall } from "@/lib/stocks/fund";
 import {
   LENDING_ALL, LENDING_TERMS, formatWadPercent, lendingCalls, lendingErrorMessage, lendingFill, lendingPosition, readLending,
   type LendingAccount, type LendingAction, type LendingMarket,
-} from "@/lib/xstocks/lending";
+} from "@/lib/stocks/lending";
 import { Icon, Skeleton } from "./Icons";
 import GasNotice from "./GasNotice";
 import { useWalletAccount } from "./WalletAccount";

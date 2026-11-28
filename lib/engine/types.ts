@@ -21,8 +21,8 @@ export type EngineEnv = {
   SETTLEMENT_RELAYER_TOKEN?: string;
   FUND_SHARE_ADDRESS?: string;
   NAV_REGISTRY_ADDRESS?: string;
-  /** Minutes a NAV-feed read may be old before it blocks a record (default 10). See lib/xstocks/cycle.ts. */
-  XSTOCKS_MAX_QUOTE_AGE_MINUTES?: string;
+  /** Minutes a NAV-feed read may be old before it blocks a record (default 10). See lib/stocks/cycle.ts. */
+  STOCKS_MAX_QUOTE_AGE_MINUTES?: string;
 };
 
 export type AssetDefinition = {

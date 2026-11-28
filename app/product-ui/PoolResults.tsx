@@ -6,7 +6,7 @@ import { Skeleton } from "./Icons";
 
 // The two USTX/dUSD pools side by side over the same blocks: what each pool's trades made or lost for
 // its liquidity providers at the NAV, read from GET /api/v1/ustx/pools, which serves the totals the
-// scheduled job keeps (lib/xstocks/lp-markout.ts). Demo dollars and USTX have no value.
+// scheduled job keeps (lib/stocks/lp-markout.ts). Demo dollars and USTX have no value.
 
 type Result = { trades: number; volumeMicros: string; resultMicros: string; arbitrages: number; arbitrageResultMicros: string; per10kYearMicros: string | null; repegs?: number };
 type Served = { window: { from: string; to: string; navRecords: number }; constantProduct: Result; v4: Result | null };

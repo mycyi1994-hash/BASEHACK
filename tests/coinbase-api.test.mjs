@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { coinbaseListingGate, COINBASE_API_URL, listingBlockers, readCoinbaseListing } from "../lib/xstocks/coinbase-api.ts";
-import { COINBASE_STOCKS } from "../lib/xstocks/constituents.ts";
+import { coinbaseListingGate, COINBASE_API_URL, listingBlockers, readCoinbaseListing } from "../lib/stocks/coinbase-api.ts";
+import { COINBASE_STOCKS } from "../lib/stocks/constituents.ts";
 import { baseMarket, LIST, NAV_FEEDS } from "./fixtures/base-market.mjs";
 
 const listing = (tokens = structuredClone(LIST.tokens), navFeeds = structuredClone(NAV_FEEDS.nav_feeds)) => ({ tokens, navFeeds });

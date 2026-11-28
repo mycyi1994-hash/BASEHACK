@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { SettlementClient } from "../lib/engine/settlement.ts";
 import { sha256Hex } from "../lib/engine/fixed.ts";
-import { MAX_COOLDOWN_MS } from "../lib/xstocks/prices.ts";
-import { runXStocksCycle, STATE_BASKET, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST, STATE_REBALANCE } from "../lib/xstocks/cycle.ts";
-import { constituentsWithAddresses, fixBasket, serializeBasket } from "../lib/xstocks/basket.ts";
-import { parseComposition } from "../lib/xstocks/proof.ts";
+import { MAX_COOLDOWN_MS } from "../lib/stocks/prices.ts";
+import { runStocksCycle, STATE_BASKET, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST, STATE_REBALANCE } from "../lib/stocks/cycle.ts";
+import { constituentsWithAddresses, fixBasket, serializeBasket } from "../lib/stocks/basket.ts";
+import { parseComposition } from "../lib/stocks/proof.ts";
 import { ANSWERS, baseMarket } from "./fixtures/base-market.mjs";
 
 function memoryRepo() {
@@ -41,7 +41,7 @@ test("in the session a record is priced from the feeds, timed at the read, and c
   const repo = memoryRepo();
   t.mock.method(globalThis, "fetch", market().fetcher);
   const settlement = confirmed();
-  const result = await runXStocksCycle({}, repo, settlement, START);
+  const result = await runStocksCycle({}, repo, settlement, START);
   assert.equal(result.navsPublished, 1);
   const latest = JSON.parse(repo.rows.get(STATE_LATEST));
   assert.equal(latest.status, "priced");
@@ -68,7 +68,7 @@ test("outside the session nothing is read or recorded, and the state says when i
     const { fetcher, calls } = market({ time: now });
     t.mock.method(globalThis, "fetch", fetcher);
     const settlement = confirmed();
-    const result = await runXStocksCycle({}, repo, settlement, now);
+    const result = await runStocksCycle({}, repo, settlement, now);
     assert.equal(result.navsPublished, 0, now);
     assert.equal(calls.rpc + calls.api, 0, "no feed, pool or API read");
     assert.equal(settlement.requests.length, 0);
@@ -85,7 +85,7 @@ test("a feed silent past its heartbeat stops the record during the session", asy
   const repo = memoryRepo();
   t.mock.method(globalThis, "fetch", market({ updatedAt: { AMZNc: "2026-11-27T15:00:00.000Z" } }).fetcher);
   const settlement = confirmed();
-  await runXStocksCycle({}, repo, settlement, START);
+  await runStocksCycle({}, repo, settlement, START);
   assert.equal(settlement.requests.length, 0);
   assert.match(JSON.parse(repo.rows.get(STATE_LATEST)).blockers.join(" "), /AMZNc NAV feed last updated 72\.0 hours ago, past its heartbeat/);
 });
@@ -101,7 +101,7 @@ test("the Coinbase API gate stops the record on a pause, a changed multiplier, a
     const repo = memoryRepo();
     t.mock.method(globalThis, "fetch", market(options).fetcher);
     const settlement = confirmed();
-    const result = await runXStocksCycle({}, repo, settlement, START);
+    const result = await runStocksCycle({}, repo, settlement, START);
     assert.equal(result.navsPublished, 0);
     assert.equal(settlement.requests.length, 0);
     assert.equal(repo.rows.has(STATE_BASKET), false, "the basket is not fixed from a blocked cycle");
@@ -115,14 +115,14 @@ test("a publication whose outcome was unknown is asked about again with the same
   t.mock.method(globalThis, "fetch", base.fetcher);
   let answer = { status: "queued", txHash: null, error: "Settlement relayer no answer in time; the result will be checked again" };
   const settlement = settlementRecorder(() => answer);
-  await runXStocksCycle({}, repo, settlement, START);
+  await runStocksCycle({}, repo, settlement, START);
   const [first] = JSON.parse(repo.rows.get(STATE_HISTORY));
   assert.equal(first.status, "queued");
   assert.equal(repo.rows.has(STATE_CONFIRMED), false);
 
   answer = { status: "confirmed", txHash: `0x${"ab".repeat(32)}`, error: null };
   base.at(at(START, 300));
-  await runXStocksCycle({}, repo, settlement, at(START, 300));
+  await runStocksCycle({}, repo, settlement, at(START, 300));
   const asked = settlement.requests.filter((request) => request.entityId === `us-tech-x:${START}`);
   assert.equal(asked.length, 2, "the unresolved publication was asked about again");
   assert.deepEqual(asked[1], asked[0], "with the identical request, so the relayer's idempotency key matches");
@@ -152,7 +152,7 @@ test("an API rate limit pauses pricing for at most an hour, and an older unbound
   const limitedRepo = memoryRepo();
   t.mock.method(globalThis, "fetch", market({ api: () => new Response("slow down", { status: 429, headers: { "Retry-After": "31536000" } }) }).fetcher);
   const before = Date.now();
-  await runXStocksCycle({}, limitedRepo, confirmed(), START);
+  await runStocksCycle({}, limitedRepo, confirmed(), START);
   const limited = JSON.parse(limitedRepo.rows.get(STATE_LATEST));
   assert.ok(Date.parse(limited.retryAt) - before <= MAX_COOLDOWN_MS + 1000);
   assert.match(limited.blockers.join(" "), /HTTP 429: rate limited/);
@@ -161,7 +161,7 @@ test("an API rate limit pauses pricing for at most an hour, and an older unbound
   repo.rows.set(STATE_LATEST, JSON.stringify({ evaluatedAt: START, retryAt: "2099-10-21T07:28:00.000Z", status: "awaiting_prices", blockers: [], warnings: [] }));
   const { fetcher, calls } = market();
   t.mock.method(globalThis, "fetch", fetcher);
-  const result = await runXStocksCycle({}, repo, confirmed(), at(START, 300));
+  const result = await runStocksCycle({}, repo, confirmed(), at(START, 300));
   assert.ok(calls.api > 0, "the far-future wait did not stop pricing");
   assert.equal(result.navsPublished, 1);
 });
@@ -173,7 +173,7 @@ test("a new quarter re-fixes at the prevailing NAV and publishes rebalance evide
   repo.rows.set(STATE_BASKET, serializeBasket(fixBasket(constituents, prices, 98_000_000n, "2026-09-24T14:00:00.000Z")));
   t.mock.method(globalThis, "fetch", market().fetcher);
   const settlement = confirmed();
-  await runXStocksCycle({}, repo, settlement, START);
+  await runStocksCycle({}, repo, settlement, START);
   const evidence = JSON.parse(repo.rows.get(STATE_REBALANCE));
   assert.equal(evidence.status, "confirmed");
   assert.equal(evidence.fixedAt, START);
@@ -192,7 +192,7 @@ test("stored report documents are pruned to the listed publications and the conf
   const settlement = settlementRecorder(() => ({ status: cycle === 0 ? "confirmed" : "failed", txHash: cycle === 0 ? "0x1" : null, error: cycle === 0 ? null : "rejected" }));
   for (; cycle < 20; cycle += 1) {
     base.at(at(START, cycle * 300));
-    await runXStocksCycle({}, repo, settlement, at(START, cycle * 300));
+    await runStocksCycle({}, repo, settlement, at(START, cycle * 300));
   }
   const documents = [...repo.rows.keys()].filter((key) => key.startsWith(STATE_DOCUMENT_PREFIX));
   assert.ok(documents.length <= 13, `${documents.length} documents kept`);
@@ -205,13 +205,13 @@ test("a read no newer than the last record is not sent, and each publication kee
   const repo = memoryRepo();
   t.mock.method(globalThis, "fetch", market().fetcher);
   const settlement = confirmed();
-  await runXStocksCycle({}, repo, settlement, START);
+  await runStocksCycle({}, repo, settlement, START);
   const [first] = JSON.parse(repo.rows.get(STATE_HISTORY));
   assert.equal(first.asOf, START);
   assert.equal(first.calculatedAt, START);
   const navsBefore = settlement.requests.filter((request) => request.action === "publish_nav").length;
   // The RPC still serves the same block five minutes later: the registry would refuse an equal time.
-  const result = await runXStocksCycle({}, repo, settlement, at(START, 300));
+  const result = await runStocksCycle({}, repo, settlement, at(START, 300));
   assert.equal(settlement.requests.filter((request) => request.action === "publish_nav").length, navsBefore);
   assert.ok(result.warnings.some((warning) => /No price is newer than the last NAV record/.test(warning)));
 });
@@ -219,7 +219,7 @@ test("a read no newer than the last record is not sent, and each publication kee
 test("a block more than ten minutes behind the cycle is not recorded, with the reason", async (t) => {
   const repo = memoryRepo();
   t.mock.method(globalThis, "fetch", market({ time: at(START, -11 * 60) }).fetcher);
-  const result = await runXStocksCycle({}, repo, confirmed(), START);
+  const result = await runStocksCycle({}, repo, confirmed(), START);
   assert.equal(result.navsPublished, 0);
   assert.match(JSON.parse(repo.rows.get(STATE_LATEST)).blockers.join(" "), /AAPLc price is 11 minutes old/);
 });
@@ -228,7 +228,7 @@ test("a cycle that loses its lease while waiting for prices stops before writing
   const repo = memoryRepo();
   t.mock.method(globalThis, "fetch", market().fetcher);
   const settlement = confirmed();
-  const result = await runXStocksCycle({}, repo, settlement, START, { renewLease: async () => false });
+  const result = await runStocksCycle({}, repo, settlement, START, { renewLease: async () => false });
   assert.equal(result.navsPublished, 0);
   assert.equal(settlement.requests.length, 0);
   assert.match(result.warnings.join(" "), /lease lost while waiting for prices/);

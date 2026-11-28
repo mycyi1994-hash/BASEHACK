@@ -5,13 +5,13 @@ import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, keccak256, maxUint256, toBytes, toEventSelector, toFunctionSelector, type AbiItem, type Address, type Hex } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
-import { type FundReceipt } from "../../lib/xstocks/fund";
-import { RANGE_ERRORS, RANGE_EVENTS, RANGE_SELECTORS, rangeArbitrages, rangePoolDeployment, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill, readRangePool, readRangeTick, type RangeDeployment } from "../../lib/xstocks/range-liquidity";
-import { ACTIVITY_EVENTS } from "../../lib/xstocks/activity";
-import { binTicksFor, ownAboveShare, ownBins, planRange, type OwnRange } from "../../lib/xstocks/lp-strategy";
+import { type FundReceipt } from "../../lib/stocks/fund";
+import { RANGE_ERRORS, RANGE_EVENTS, RANGE_SELECTORS, rangeArbitrages, rangePoolDeployment, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill, readRangePool, readRangeTick, type RangeDeployment } from "../../lib/stocks/range-liquidity";
+import { ACTIVITY_EVENTS } from "../../lib/stocks/activity";
+import { binTicksFor, ownAboveShare, ownBins, planRange, type OwnRange } from "../../lib/stocks/lp-strategy";
 import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRangeLiquidity, deployRwaLiquidity, poolIdOf, poolStateSlot } from "../scripts/_v4";
 
-// lib/xstocks/range-liquidity.ts hard-codes the range hook's selectors, events and errors. These
+// lib/stocks/range-liquidity.ts hard-codes the range hook's selectors, events and errors. These
 // checks tie them to the compiled hook and run the app's own calldata and reads against a local
 // PoolManager and range hook: open a Bid-Ask position, read it back, close it.
 
@@ -75,7 +75,7 @@ describe("App range pool client", () => {
   });
 
   it("reads the range arbitrage's report as the market activity decodes it", async () => {
-    // lib/xstocks/activity.ts tells it from the constant-product pool's arbitrage by its address and
+    // lib/stocks/activity.ts tells it from the constant-product pool's arbitrage by its address and
     // reads its words in this order; the topic is the same signature's.
     const arbitrage = (await hre.artifacts.readArtifact("GanymedeRangeArbitrage")).abi as readonly AbiItem[];
     const event = arbitrage.find(item => item.type === "event" && item.name === "Arbitraged") as { name: string; inputs: readonly { name: string; type: string; indexed?: boolean }[] };

@@ -2,9 +2,9 @@ import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { comparePrices, formatDifference, poolPriceMicros, POOL_FACTORY, POOL_TICK_SPACING, readPoolPrices, USDC, XSTOCK_POOLS } from "../lib/xstocks/pool-prices.ts";
-import { runXStocksCycle, STATE_LATEST } from "../lib/xstocks/cycle.ts";
-import { XSTOCKS_CONSTITUENTS } from "../lib/xstocks/basket.ts";
+import { comparePrices, formatDifference, poolPriceMicros, POOL_FACTORY, POOL_TICK_SPACING, readPoolPrices, USDC, STOCK_POOLS } from "../lib/stocks/pool-prices.ts";
+import { runStocksCycle, STATE_LATEST } from "../lib/stocks/cycle.ts";
+import { STOCKS_CONSTITUENTS } from "../lib/stocks/basket.ts";
 import { baseMarket, POOLS_READ, SQRT_PRICES, word } from "./fixtures/base-market.mjs";
 
 // Dollars per whole c-token from each pool's recorded slot0 (28 Nov 2026), computed independently as
@@ -17,8 +17,8 @@ const DEX_FILES = {
 };
 
 test("each pinned pool is the deepest c-token/USDC pool DexScreener listed, and was confirmed on chain", () => {
-  assert.deepEqual(XSTOCK_POOLS.map((pool) => pool.symbol), XSTOCKS_CONSTITUENTS.map((item) => item.symbol));
-  for (const pool of XSTOCK_POOLS) {
+  assert.deepEqual(STOCK_POOLS.map((pool) => pool.symbol), STOCKS_CONSTITUENTS.map((item) => item.symbol));
+  for (const pool of STOCK_POOLS) {
     const pairs = dex(DEX_FILES[pool.symbol]).filter((pair) => pair.quoteToken.address.toLowerCase() === USDC.address && pair.baseToken.address.toLowerCase() === pool.token);
     const deepest = pairs.reduce((a, b) => ((b.liquidity?.usd ?? 0) > (a.liquidity?.usd ?? 0) ? b : a));
     assert.equal(deepest.pairAddress.toLowerCase(), pool.pool, `${pool.symbol} deepest USDC pool`);
@@ -35,7 +35,7 @@ test("each pinned pool is the deepest c-token/USDC pool DexScreener listed, and 
 });
 
 test("a pool's sqrt price gives dollars per whole c-token, for 8-decimal tokens and 6-decimal USDC", () => {
-  for (const pool of XSTOCK_POOLS) {
+  for (const pool of STOCK_POOLS) {
     const micros = poolPriceMicros(SQRT_PRICES[pool.symbol], true);
     assert.equal(micros.toString(), POOL_MICROS[pool.symbol], pool.symbol);
     // Within half a percent of the price DexScreener showed for the same pool.
@@ -51,29 +51,29 @@ test("a pool's sqrt price gives dollars per whole c-token, for 8-decimal tokens 
 });
 
 test("the browser reads every pool at one block after confirming its tokens, factory and decimals", async () => {
-  const sqrtAt = (symbol) => ({ method, params }) => method === "eth_call" && params[0].to === XSTOCK_POOLS.find((pool) => pool.symbol === symbol).pool && params[0].data === "0x3850c7bd" ? `0x${word(SQRT_PRICES[symbol])}${word(0).repeat(5)}` : undefined;
+  const sqrtAt = (symbol) => ({ method, params }) => method === "eth_call" && params[0].to === STOCK_POOLS.find((pool) => pool.symbol === symbol).pool && params[0].data === "0x3850c7bd" ? `0x${word(SQRT_PRICES[symbol])}${word(0).repeat(5)}` : undefined;
   const all = ({ method, params }) => {
-    for (const pool of XSTOCK_POOLS) { const value = sqrtAt(pool.symbol)({ method, params }); if (value) return value; }
+    for (const pool of STOCK_POOLS) { const value = sqrtAt(pool.symbol)({ method, params }); if (value) return value; }
     return undefined;
   };
   const read = await readPoolPrices(baseMarket({ blockTime: "2026-11-28T06:28:45.000Z", rpc: all }).fetcher);
   assert.equal(read.blockNumber, 0x3c5a692);
-  assert.deepEqual(read.prices.map((price) => [price.symbol, price.priceMicros]), XSTOCK_POOLS.map((pool) => [pool.symbol, POOL_MICROS[pool.symbol]]));
+  assert.deepEqual(read.prices.map((price) => [price.symbol, price.priceMicros]), STOCK_POOLS.map((pool) => [pool.symbol, POOL_MICROS[pool.symbol]]));
   const elsewhere = "0x" + "9".repeat(40);
-  const on = (to, data, value) => ({ method, params }) => method === "eth_call" && params[0].to === to && params[0].data.startsWith(data) && (to !== POOL_FACTORY || params[0].data.includes(XSTOCK_POOLS[0].token.slice(2))) ? value : undefined;
+  const on = (to, data, value) => ({ method, params }) => method === "eth_call" && params[0].to === to && params[0].data.startsWith(data) && (to !== POOL_FACTORY || params[0].data.includes(STOCK_POOLS[0].token.slice(2))) ? value : undefined;
   await assert.rejects(readPoolPrices(baseMarket({ rpc: on(POOL_FACTORY, "0x28af8d0b", `0x${word(elsewhere)}`) }).fetcher), /different AAPLc pool/);
-  await assert.rejects(readPoolPrices(baseMarket({ rpc: on(XSTOCK_POOLS[5].pool, "0xd21220a7", `0x${word(elsewhere)}`) }).fetcher), /TSLAc pool holds other tokens/);
-  await assert.rejects(readPoolPrices(baseMarket({ rpc: on(XSTOCK_POOLS[2].token, "0x313ce567", `0x${word(18)}`) }).fetcher), /NVDAc no longer has 8 decimals/);
+  await assert.rejects(readPoolPrices(baseMarket({ rpc: on(STOCK_POOLS[5].pool, "0xd21220a7", `0x${word(elsewhere)}`) }).fetcher), /TSLAc pool holds other tokens/);
+  await assert.rejects(readPoolPrices(baseMarket({ rpc: on(STOCK_POOLS[2].token, "0x313ce567", `0x${word(18)}`) }).fetcher), /NVDAc no longer has 8 decimals/);
   await assert.rejects(readPoolPrices(baseMarket({ rpc: on(USDC.address, "0x313ce567", `0x${word(18)}`) }).fetcher), /USDC no longer has 6 decimals/);
   await assert.rejects(readPoolPrices(baseMarket({ rpc: ({ method }) => method === "eth_chainId" ? "0x1" : undefined }).fetcher), /not Base mainnet/);
 });
 
 function composition(priceOf) {
-  const holdings = XSTOCK_POOLS.map((pool) => ({ symbol: pool.symbol, address: pool.token, weightBps: 1429, unitsWad: "50000000000000000", priceMicros: priceOf(pool.symbol), valueMicros: "0", priceTime: "", priceSource: "" }));
+  const holdings = STOCK_POOLS.map((pool) => ({ symbol: pool.symbol, address: pool.token, weightBps: 1429, unitsWad: "50000000000000000", priceMicros: priceOf(pool.symbol), valueMicros: "0", priceTime: "", priceSource: "" }));
   const nav = holdings.reduce((sum, row) => sum + (BigInt(row.unitsWad) * BigInt(row.priceMicros)) / 10n ** 18n, 0n);
   return { holdings, navPerShareMicros: nav.toString() };
 }
-const pools = { prices: XSTOCK_POOLS.map((pool) => ({ symbol: pool.symbol, token: pool.token, pool: pool.pool, stable: pool.stable.symbol, priceMicros: POOL_MICROS[pool.symbol] })) };
+const pools = { prices: STOCK_POOLS.map((pool) => ({ symbol: pool.symbol, token: pool.token, pool: pool.pool, stable: pool.stable.symbol, priceMicros: POOL_MICROS[pool.symbol] })) };
 
 test("recorded prices agree with the pools when the NAV at pool prices is within 1%", () => {
   const same = comparePrices(composition((symbol) => POOL_MICROS[symbol]), pools);
@@ -108,17 +108,17 @@ test("the publisher records a NAV only when the feeds agree with the pools, and 
     const requests = [];
     const settlement = { async settle(request) { requests.push(request); return { id: "stl", payloadHash: "0x", blockNumber: null, status: "confirmed", txHash: "0x1", error: null }; } };
     t.mock.method(globalThis, "fetch", baseMarket({ blockTime: now, answers, updatedAt: "2026-11-30T14:40:00.000Z" }).fetcher);
-    const result = await runXStocksCycle({}, repo, settlement, now, { poolPrices });
+    const result = await runStocksCycle({}, repo, settlement, now, { poolPrices });
     t.mock.restoreAll();
     return { result, requests, latest: JSON.parse(repo.rows.get(STATE_LATEST)) };
   };
   const read = async () => ({ blockNumber: 63300000, blockTime: now, ...pools });
   const at = (symbol, micros) => ({ [symbol]: BigInt(micros) * 100n });
-  const agreed = await run(Object.assign({}, ...XSTOCK_POOLS.map((pool) => at(pool.symbol, POOL_MICROS[pool.symbol]))), read);
+  const agreed = await run(Object.assign({}, ...STOCK_POOLS.map((pool) => at(pool.symbol, POOL_MICROS[pool.symbol]))), read);
   assert.deepEqual(agreed.latest.blockers, []);
   assert.equal(agreed.requests.filter((request) => request.action === "publish_nav").length, 1);
 
-  const wrong = await run({ ...Object.assign({}, ...XSTOCK_POOLS.map((pool) => at(pool.symbol, POOL_MICROS[pool.symbol]))), ...at("NVDAc", BigInt(POOL_MICROS.NVDAc) * 10n) }, read);
+  const wrong = await run({ ...Object.assign({}, ...STOCK_POOLS.map((pool) => at(pool.symbol, POOL_MICROS[pool.symbol]))), ...at("NVDAc", BigInt(POOL_MICROS.NVDAc) * 10n) }, read);
   assert.equal(wrong.requests.filter((request) => request.action === "publish_nav").length, 0);
   assert.match(wrong.latest.blockers.join(" "), /The NAV at the Base pools \(block 63300000\) is −\d+\.\d+% from the NAV at the Coinbase NAV feeds, beyond 1% \(widest: NVDAc pool −90\.00%\)/);
 
@@ -134,7 +134,7 @@ test("the default pool read in the cycle goes to the Base pools themselves", asy
   const settlement = { async settle(request) { requests.push(request); return { id: "stl", payloadHash: "0x", blockNumber: null, status: "confirmed", txHash: "0x1", error: null }; } };
   // The fake pools quote each c-token at its feed's answer, so the comparison agrees.
   t.mock.method(globalThis, "fetch", baseMarket({ blockTime: now, updatedAt: "2026-11-30T14:40:00.000Z" }).fetcher);
-  const result = await runXStocksCycle({}, repo, settlement, now);
+  const result = await runStocksCycle({}, repo, settlement, now);
   assert.deepEqual(JSON.parse(repo.rows.get(STATE_LATEST)).blockers, []);
   assert.doesNotMatch(result.warnings.join(" "), /not compared/);
   assert.equal(requests.filter((request) => request.action === "publish_nav").length, 1);

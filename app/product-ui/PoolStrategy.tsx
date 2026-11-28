@@ -2,20 +2,20 @@
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
-import { poolValueMicros, type PoolLiquidity } from "@/lib/xstocks/liquidity";
-import { tickToUsd, v4ValueMicros, type V4Deployment, type V4Pool } from "@/lib/xstocks/v4-liquidity";
-import { previewWeights, type PresetShape, type RangePool } from "@/lib/xstocks/range-liquidity";
+import { poolValueMicros, type PoolLiquidity } from "@/lib/stocks/liquidity";
+import { tickToUsd, v4ValueMicros, type V4Deployment, type V4Pool } from "@/lib/stocks/v4-liquidity";
+import { previewWeights, type PresetShape, type RangePool } from "@/lib/stocks/range-liquidity";
 import {
   BID_ASK_RANGE, DRAWN_LEVELS, DRAWN_MAX, DRAWN_STEP, LP_STRATEGIES, binTicksFor, binsToReach, constantProductRange, maxReachFor, drawingFrom, fitDrawing, ownAboveShare, ownBins, ownSides, strategyById, strategyShape, strategyYear,
   type OwnRange, type PriceRange, type RangeSides, type StrategyId,
-} from "@/lib/xstocks/lp-strategy";
+} from "@/lib/stocks/lp-strategy";
 import { Icon } from "./Icons";
 import { useAsk } from "./AskUstx";
 import { ChartHead, useWidth } from "./ChartParts";
 
 // Liquidity strategies on Pools, laid out as Meteora lays out its shapes: Spot, Curve and Spot +
 // Curve split a deposit between the two pooled pools; Bid-Ask and Custom open a position of one's
-// own in the range pool, with the shape, reach, bins and sides one sets (lib/xstocks/lp-strategy.ts):
+// own in the range pool, with the shape, reach, bins and sides one sets (lib/stocks/lp-strategy.ts):
 // as on Meteora's DLMM Pro, the shape is a grid of blocks to draw, presets included, and a setup is
 // kept by name in this browser.
 // One chart draws where the deposit's dollars would sit by price, or, switched, both pooled pools'

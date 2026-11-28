@@ -54,7 +54,7 @@ async function main() {
   }
   deployment.contracts.GanymedeRangeArbitrage = { address: address.toLowerCase(), deployedAt: new Date().toISOString(), deploymentTransaction: hash, constructorArgs: [hookRecord.address, fundRecord.address] };
   writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
-  console.log(`wrote ${deploymentPath(rail)}; pin arbitrage ${address.toLowerCase()} in lib/xstocks/range-liquidity.ts and RANGE_ARBITRAGE_ADDRESS in relayer/wrangler.keeper.jsonc`);
+  console.log(`wrote ${deploymentPath(rail)}; pin arbitrage ${address.toLowerCase()} in lib/stocks/range-liquidity.ts and RANGE_ARBITRAGE_ADDRESS in relayer/wrangler.keeper.jsonc`);
 }
 
 main().catch(error => {

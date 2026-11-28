@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { XSTOCKS_CONSTITUENTS } from "@/lib/xstocks/basket";
+import { STOCKS_CONSTITUENTS } from "@/lib/stocks/basket";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { formatRecordTime } from "@/lib/nav-status";
 import { StockMark } from "./DesignElements";
@@ -15,7 +15,7 @@ export default function BasketOverview() {
   const [selected, setSelected] = useState("AAPLc");
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/xstocks", { cache: "no-store", signal: controller.signal })
+    fetch("/api/stocks", { cache: "no-store", signal: controller.signal })
       .then(async response => { if (!response.ok) throw new Error("Unavailable"); return response.json() as Promise<Snapshot>; })
       .then(value => { setData(value); setError(false); })
       .catch(() => { if (!controller.signal.aborted) setError(true); });
@@ -26,8 +26,8 @@ export default function BasketOverview() {
   const active = composition?.holdings.find(holding => holding.symbol === selected);
   return <section className="basket-overview" id="ustx-basket" aria-labelledby="ustx-basket-title">
     <header><div><h2 id="ustx-basket-title">What makes up one model share?</h2><p>Select a holding to inspect its contribution. Prices come from Coinbase’s Chainlink NAV feeds on Base mainnet.</p></div></header>
-    <div className="basket-overview-facts"><span><b>{XSTOCKS_CONSTITUENTS.length} tokenized stocks</b>US technology companies</span><span><b>Equal weight at fixing</b>Weights drift as prices change</span><span><b>Quarterly review</b>Token units are re-fixed</span></div>
-    <div className="proof-table-wrap"><table className="proof-table"><thead><tr><th scope="col">Token</th><th scope="col">Weight at fixing</th><th scope="col">Token price / USD</th><th scope="col">Value per model share</th></tr></thead><tbody>{XSTOCKS_CONSTITUENTS.map(item => {
+    <div className="basket-overview-facts"><span><b>{STOCKS_CONSTITUENTS.length} tokenized stocks</b>US technology companies</span><span><b>Equal weight at fixing</b>Weights drift as prices change</span><span><b>Quarterly review</b>Token units are re-fixed</span></div>
+    <div className="proof-table-wrap"><table className="proof-table"><thead><tr><th scope="col">Token</th><th scope="col">Weight at fixing</th><th scope="col">Token price / USD</th><th scope="col">Value per model share</th></tr></thead><tbody>{STOCKS_CONSTITUENTS.map(item => {
       const holding = composition?.holdings.find(row => row.symbol === item.symbol);
       return <tr key={item.symbol} className={selected === item.symbol ? "holding-selected" : undefined}><th scope="row"><button className="basket-token holding-select" type="button" aria-pressed={selected === item.symbol} onClick={() => setSelected(item.symbol)}><StockMark symbol={item.symbol} /><span>{item.symbol}<small>{item.name}</small></span></button></th><td>{holding ? `${(holding.weightBps / 100).toFixed(2)}%` : "—"}</td><td>{holding ? formatUsdMicros(holding.priceMicros, 4) : "—"}</td><td>{holding ? formatUsdMicros(holding.valueMicros, 4) : "—"}</td></tr>;
     })}</tbody></table></div>

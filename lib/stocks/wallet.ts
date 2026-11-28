@@ -5,7 +5,7 @@
  */
 import type { Composition } from "./basket";
 import { CTOKEN_DECIMALS, BASE_MAINNET } from "./constituents";
-import { XSTOCK_TOKENS, type WalletBalances } from "./mainnet";
+import { STOCK_TOKENS, type WalletBalances } from "./mainnet";
 import { deployedAddress } from "../deployment";
 
 /** One whole c-token in base units. */
@@ -22,7 +22,7 @@ const modelWeight = (composition: Composition, valueMicros: string) => BigInt(co
 export function valueWallet(balances: WalletBalances, composition: Composition): WalletValuation {
   // A pinned token the verified document does not hold yet (a constituent being added) is left out.
   const held = balances.balances.filter(balance => composition.holdings.some(item => item.address.toLowerCase() === balance.address.toLowerCase())
-    || !XSTOCK_TOKENS.some(token => token.address === balance.address.toLowerCase()));
+    || !STOCK_TOKENS.some(token => token.address === balance.address.toLowerCase()));
   const rows = held.map(balance => {
     const holding = composition.holdings.find(item => item.address.toLowerCase() === balance.address.toLowerCase());
     if (!holding) throw new Error(`${balance.symbol} is not in the verified document.`);
@@ -76,6 +76,6 @@ export function buildStatement(balances: WalletBalances, valuation: WalletValuat
     holdings: valuation.rows.map(row => ({ symbol: row.symbol, token: row.address, units: row.units, decimals: CTOKEN_DECIMALS, priceMicros: row.priceMicros, valueMicros: row.valueMicros })),
     totalValueMicros: valuation.totalMicros,
     method: `valueMicros = floor(units × priceMicros / 10^${CTOKEN_DECIMALS}) per token; the total is their sum. Re-read each balanceOf at blockNumber on Base mainnet and each price from the document with this holdingsHash.`,
-    scope: `A valuation of the ${XSTOCK_TOKENS.length} Coinbase tokenized stocks in USTX at the recorded prices. It is not an executable quote and does not cover other assets or prove ownership.`,
+    scope: `A valuation of the ${STOCK_TOKENS.length} Coinbase tokenized stocks in USTX at the recorded prices. It is not an executable quote and does not cover other assets or prove ownership.`,
   };
 }

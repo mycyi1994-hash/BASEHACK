@@ -8,8 +8,8 @@ import { BASE_MAINNET, COINBASE_STOCKS, CTOKEN_DECIMALS } from "./constituents";
 
 export const MAINNET = BASE_MAINNET;
 
-/** The c-token contracts, pinned in code (lib/xstocks/constituents.ts), never read from an API response. */
-export const XSTOCK_TOKENS = COINBASE_STOCKS.map(stock => ({ symbol: stock.symbol, address: stock.token }));
+/** The c-token contracts, pinned in code (lib/stocks/constituents.ts), never read from an API response. */
+export const STOCK_TOKENS = COINBASE_STOCKS.map(stock => ({ symbol: stock.symbol, address: stock.token }));
 
 export const tokenExplorerUrl = (address: string) => `${MAINNET.explorerUrl}/token/${address}`;
 export const addressExplorerUrl = (address: string) => `${MAINNET.explorerUrl}/address/${address}`;
@@ -112,10 +112,10 @@ export type TokenFact = { symbol: string; address: string; hasCode: boolean; cha
 /** Confirms each pinned address holds a contract with the expected symbol and 8 decimals. */
 export async function readTokenFacts(fetcher: typeof fetch = fetch): Promise<TokenFact[]> {
   const calls: Call[] = [{ method: "eth_chainId", params: [] }];
-  for (const token of XSTOCK_TOKENS) calls.push({ method: "eth_getCode", params: [token.address, "latest"] }, { method: "eth_call", params: [{ to: token.address, data: SYMBOL }, "latest"] }, { method: "eth_call", params: [{ to: token.address, data: DECIMALS }, "latest"] });
+  for (const token of STOCK_TOKENS) calls.push({ method: "eth_getCode", params: [token.address, "latest"] }, { method: "eth_call", params: [{ to: token.address, data: SYMBOL }, "latest"] }, { method: "eth_call", params: [{ to: token.address, data: DECIMALS }, "latest"] });
   const results = await batch(calls, fetcher);
   chainCheck(results);
-  return XSTOCK_TOKENS.map((token, index) => {
+  return STOCK_TOKENS.map((token, index) => {
     const code = hex(results[1 + index * 3]);
     const chainSymbol = decodeSymbol(results[2 + index * 3]);
     const decimals = Number(quantity(results[3 + index * 3]));
@@ -135,12 +135,12 @@ export async function readBalances(owner: string, fetcher: typeof fetch = fetch)
   if (!/^0x[0-9a-f]{40}$/i.test(owner)) throw new Error("Enter a valid public EVM address.");
   const head = await headBlock(fetcher);
   const calls: Call[] = [{ method: "eth_getBlockByNumber", params: [head.tag, false] }];
-  for (const token of XSTOCK_TOKENS) calls.push({ method: "eth_call", params: [{ to: token.address, data: `${BALANCE_OF}${addressWord(owner)}` }, head.tag] });
+  for (const token of STOCK_TOKENS) calls.push({ method: "eth_call", params: [{ to: token.address, data: `${BALANCE_OF}${addressWord(owner)}` }, head.tag] });
   const results = await batch(calls, fetcher);
   return {
     owner: owner.toLowerCase(),
     blockNumber: Number(head.number),
     blockTime: blockTimeOf(results[0]),
-    balances: XSTOCK_TOKENS.map((token, index) => ({ symbol: token.symbol, address: token.address, units: quantity(results[1 + index]).toString() })),
+    balances: STOCK_TOKENS.map((token, index) => ({ symbol: token.symbol, address: token.address, units: quantity(results[1 + index]).toString() })),
   };
 }

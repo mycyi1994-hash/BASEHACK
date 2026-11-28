@@ -1,12 +1,12 @@
 import { engineEnv, jsonError, noStoreJson } from "@/lib/engine/api-helpers";
 import { EngineRepository } from "@/lib/engine/repository";
 import { SettlementClient } from "@/lib/engine/settlement";
-import { XSTOCKS_CHAIN, XSTOCKS_PRODUCT } from "@/lib/xstocks/basket";
-import { COINBASE_STOCKS } from "@/lib/xstocks/constituents";
-import { marketSession } from "@/lib/xstocks/market-session";
-import { maxQuoteAgeMinutes, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST, STATE_REBALANCE, type LatestState, type Publication, type RebalanceEvidence } from "@/lib/xstocks/cycle";
-import { readLatestNav, type OnchainNav } from "@/lib/xstocks/onchain";
-import { downsampleSeries, parseSeries, STATE_SERIES } from "@/lib/xstocks/series";
+import { STOCKS_CHAIN, STOCKS_PRODUCT } from "@/lib/stocks/basket";
+import { COINBASE_STOCKS } from "@/lib/stocks/constituents";
+import { marketSession } from "@/lib/stocks/market-session";
+import { maxQuoteAgeMinutes, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST, STATE_REBALANCE, type LatestState, type Publication, type RebalanceEvidence } from "@/lib/stocks/cycle";
+import { readLatestNav, type OnchainNav } from "@/lib/stocks/onchain";
+import { downsampleSeries, parseSeries, STATE_SERIES } from "@/lib/stocks/series";
 
 export const dynamic = "force-dynamic";
 
@@ -44,15 +44,15 @@ export async function GET() {
 
     return noStoreJson({
       product: {
-        id: XSTOCKS_PRODUCT.id,
-        ticker: XSTOCKS_PRODUCT.ticker,
-        name: XSTOCKS_PRODUCT.name,
-        benchmark: XSTOCKS_PRODUCT.benchmark,
-        methodology: XSTOCKS_PRODUCT.methodology,
-        inceptionNavMicros: XSTOCKS_PRODUCT.inceptionNavMicros.toString(),
+        id: STOCKS_PRODUCT.id,
+        ticker: STOCKS_PRODUCT.ticker,
+        name: STOCKS_PRODUCT.name,
+        benchmark: STOCKS_PRODUCT.benchmark,
+        methodology: STOCKS_PRODUCT.methodology,
+        inceptionNavMicros: STOCKS_PRODUCT.inceptionNavMicros.toString(),
       },
       pricing: {
-        ...XSTOCKS_CHAIN,
+        ...STOCKS_CHAIN,
         source: "Coinbase Chainlink NAV feeds",
         maxQuoteAgeMinutes: maxQuoteAgeMinutes(env),
         session: marketSession(Date.now()),

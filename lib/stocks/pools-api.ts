@@ -20,7 +20,7 @@ import { snapshotOrRead, storeSnapshot, type Snapshot } from "./snapshot";
 
 /** Every minute: a snapshot of the pools for the public API. */
 export const POOLS_CRON = "* * * * *";
-export const STATE_POOLS_SNAPSHOT = "xstocks:pools-snapshot";
+export const STATE_POOLS_SNAPSHOT = "stocks:pools-snapshot";
 /** A snapshot this recent is served as it is; an older one is used only when the chain cannot be read. */
 export const POOLS_SNAPSHOT_FRESH_MS = 90_000;
 

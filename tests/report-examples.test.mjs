@@ -1,8 +1,8 @@
 import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { REPORT_EXAMPLES, EXAMPLE_SCHEMA } from "../lib/xstocks/report-examples.ts";
-import { verifyReport, verifyComposition, parseReport } from "../lib/xstocks/proof.ts";
+import { REPORT_EXAMPLES, EXAMPLE_SCHEMA } from "../lib/stocks/report-examples.ts";
+import { verifyReport, verifyComposition, parseReport } from "../lib/stocks/proof.ts";
 import { stableJson, sha256Hex } from "../lib/engine/fixed.ts";
 
 for (const example of REPORT_EXAMPLES) {

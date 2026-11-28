@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Composition } from "@/lib/xstocks/basket";
-import { CHAINLINK_FEEDS, compareChainlink, readChainlinkPrices, type ChainlinkPrices } from "@/lib/xstocks/chainlink-prices";
-import { addressExplorerUrl } from "@/lib/xstocks/mainnet";
-import { formatDifference } from "@/lib/xstocks/pool-prices";
+import type { Composition } from "@/lib/stocks/basket";
+import { CHAINLINK_FEEDS, compareChainlink, readChainlinkPrices, type ChainlinkPrices } from "@/lib/stocks/chainlink-prices";
+import { addressExplorerUrl } from "@/lib/stocks/mainnet";
+import { formatDifference } from "@/lib/stocks/pool-prices";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { shortTime } from "@/lib/product-market";
 import { Icon } from "./Icons";

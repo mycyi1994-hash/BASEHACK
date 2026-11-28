@@ -1,14 +1,14 @@
 import { engineEnv } from "@/lib/engine/api-helpers";
 import { SettlementClient } from "@/lib/engine/settlement";
 import { cachedRead } from "@/lib/read-cache";
-import { POOL_FACTORY, POOL_TICK_SPACING, POOL_TOLERANCE, XSTOCK_POOLS } from "@/lib/xstocks/pool-prices";
-import { FEED_MAX_AGE_MS } from "@/lib/xstocks/chainlink-prices";
-import { XSTOCKS_CHAIN, XSTOCKS_CONSTITUENTS, XSTOCKS_PRODUCT } from "@/lib/xstocks/basket";
-import { COINBASE_API_URL } from "@/lib/xstocks/coinbase-api";
-import { COINBASE_STOCKS } from "@/lib/xstocks/constituents";
-import { marketSession, SESSION_TIME_ZONE } from "@/lib/xstocks/market-session";
-import { FUND_DEPLOYMENT } from "@/lib/xstocks/fund";
-import { navForRequest } from "@/lib/xstocks/nav-api";
+import { POOL_FACTORY, POOL_TICK_SPACING, POOL_TOLERANCE, STOCK_POOLS } from "@/lib/stocks/pool-prices";
+import { FEED_MAX_AGE_MS } from "@/lib/stocks/chainlink-prices";
+import { STOCKS_CHAIN, STOCKS_CONSTITUENTS, STOCKS_PRODUCT } from "@/lib/stocks/basket";
+import { COINBASE_API_URL } from "@/lib/stocks/coinbase-api";
+import { COINBASE_STOCKS } from "@/lib/stocks/constituents";
+import { marketSession, SESSION_TIME_ZONE } from "@/lib/stocks/market-session";
+import { FUND_DEPLOYMENT } from "@/lib/stocks/fund";
+import { navForRequest } from "@/lib/stocks/nav-api";
 import { isDeployed, isFundDeployed, notDeployedBody } from "@/lib/deployment";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     const { record, transactionHash, calculatedAt, wallets } = read.body;
     const stale = memoryStale || read.stale;
     return json({
-      product: { id: XSTOCKS_PRODUCT.id, ticker: "USTX", name: "US Tech Basket", constituents: XSTOCKS_CONSTITUENTS.map(constituent => constituent.symbol) },
+      product: { id: STOCKS_PRODUCT.id, ticker: "USTX", name: "US Tech Basket", constituents: STOCKS_CONSTITUENTS.map(constituent => constituent.symbol) },
       nav: {
         perShareUsd: usd(record.navPerShareMicros),
         perShareMicros: record.navPerShareMicros,
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
         explorerUrl: transactionHash ? `${settlement.chain.explorerUrl}/tx/${transactionHash}` : `${settlement.chain.explorerUrl}/address/${registry.toLowerCase()}`,
       },
       pricing: {
-        source: "Coinbase Chainlink NAV feeds", chain: XSTOCKS_CHAIN.name, chainIndex: XSTOCKS_CHAIN.chainIndex, rpcUrl: XSTOCKS_CHAIN.rpcUrl, interval: "5 minutes, during the US equity session",
+        source: "Coinbase Chainlink NAV feeds", chain: STOCKS_CHAIN.name, chainIndex: STOCKS_CHAIN.chainIndex, rpcUrl: STOCKS_CHAIN.rpcUrl, interval: "5 minutes, during the US equity session",
         priceRule: "Each token's price is its feed's latestRoundData() answer (8 decimals), which already includes the token's multiplier; the multiplier is recorded beside it and never applied again.",
         feeds: COINBASE_STOCKS.map((stock) => ({ symbol: stock.symbol, token: stock.token, feed: stock.feed, description: stock.description, multiplier: stock.multiplier })),
         staleness: { maxFeedAgeSeconds: FEED_MAX_AGE_MS / 1000, rule: "A NAV is not recorded if any feed's updatedAt is more than 24 hours and 15 minutes old: the feeds update on a 0.5% move or a 24-hour heartbeat." },
@@ -83,7 +83,7 @@ export async function GET(request: Request) {
           source: "Aerodrome Slipstream c-token/USDC pools on Base mainnet", factory: POOL_FACTORY, tickSpacing: POOL_TICK_SPACING,
           toleranceBps: { nav: POOL_TOLERANCE.navBps },
           rule: "A NAV is not recorded if its value at the pool prices differs by more than toleranceBps.nav; the limit applies to the NAV only, and when the pools cannot be read the record goes ahead with a warning. Pools trade around the clock; the comparison applies when a record is taken, which is only during the US session.",
-          pools: XSTOCK_POOLS.map((entry) => ({ symbol: entry.symbol, pool: entry.pool, token: entry.token, quote: entry.stable.symbol })),
+          pools: STOCK_POOLS.map((entry) => ({ symbol: entry.symbol, pool: entry.pool, token: entry.token, quote: entry.stable.symbol })),
         },
       },
       shares: {
@@ -129,7 +129,7 @@ export async function GET(request: Request) {
       },
       verify: {
         page: `${origin}/products/ustx/transparency`,
-        documents: `${origin}/api/xstocks`,
+        documents: `${origin}/api/stocks`,
         rule: "sha256 of the composition document equals holdingsHash, and the sum of token units × price equals perShareMicros.",
       },
       environment: "Base Sepolia record of a model basket. Shares are bought with demo dollars that have no value; not an offer.",

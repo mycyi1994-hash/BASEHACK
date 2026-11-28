@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PROOF_DEPLOYMENT, verifyComposition, type Check } from "@/lib/xstocks/proof";
-import { readLatestNav, type OnchainNav } from "@/lib/xstocks/onchain";
+import { PROOF_DEPLOYMENT, verifyComposition, type Check } from "@/lib/stocks/proof";
+import { readLatestNav, type OnchainNav } from "@/lib/stocks/onchain";
 import type { MarketSnapshot } from "@/lib/product-market";
-import type { Composition } from "@/lib/xstocks/basket";
+import type { Composition } from "@/lib/stocks/basket";
 
 export type RecordCheck = { source: MarketSnapshot; chain: Check; hash: Check; nav: Check; record: OnchainNav | null; canonical: string | null; error: string | null; composition: Composition | null; computedHash: string | null; computedNavMicros: string | null };
 export type RecordCheckState = "unavailable" | "failed" | "matched" | "waiting" | "loading";

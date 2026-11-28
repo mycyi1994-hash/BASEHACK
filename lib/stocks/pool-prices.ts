@@ -39,7 +39,7 @@ const POOLS: Record<string, string> = {
  * hold exactly the c-token and USDC, the pinned factory must name the same pool for them at the
  * pinned tick spacing, and both tokens must still have their decimals.
  */
-export const XSTOCK_POOLS: readonly PoolEntry[] = COINBASE_STOCKS.map(stock => ({ symbol: stock.symbol, token: stock.token, pool: POOLS[stock.symbol], stable: USDC }));
+export const STOCK_POOLS: readonly PoolEntry[] = COINBASE_STOCKS.map(stock => ({ symbol: stock.symbol, token: stock.token, pool: POOLS[stock.symbol], stable: USDC }));
 
 /**
  * The pools and the feeds normally agree within a few tenths of a percent during the session. A NAV
@@ -74,7 +74,7 @@ export type PoolPrice = { symbol: string; token: string; pool: string; stable: s
 export type PoolPrices = { blockNumber: number; blockTime: string; prices: PoolPrice[] };
 
 /** Reads every pool at one block, after confirming each pool, its tokens and their decimals on chain. */
-export async function readPoolPrices(fetcher: typeof fetch = fetch, entries: readonly PoolEntry[] = XSTOCK_POOLS): Promise<PoolPrices> {
+export async function readPoolPrices(fetcher: typeof fetch = fetch, entries: readonly PoolEntry[] = STOCK_POOLS): Promise<PoolPrices> {
   const head = await headBlock(fetcher);
   const call = (to: string, data: string): Call => ({ method: "eth_call", params: [{ to, data }, head.tag] });
   const calls: Call[] = [{ method: "eth_getBlockByNumber", params: [head.tag, false] }, call(USDC.address, DECIMALS)];

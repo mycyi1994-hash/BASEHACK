@@ -4,11 +4,11 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { EngineRepository } from "../lib/engine/repository.ts";
-import { NAV_PUBLISHED_TOPIC } from "../lib/xstocks/evidence.ts";
-import { XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
+import { NAV_PUBLISHED_TOPIC } from "../lib/stocks/evidence.ts";
+import { STOCKS_PRODUCT_KEY } from "../lib/stocks/onchain.ts";
 import { decodeMarketSnapshot, publicationHistory, publishedRecordCount } from "../lib/product-market.ts";
-import { appendSeries, downsampleSeries, mergeSeries, parseSeries, SERIES_LIMIT, STATE_SERIES, STATE_SERIES_CURSOR, updateNavSeries } from "../lib/xstocks/series.ts";
-import { runXStocksCycle, STATE_HISTORY } from "../lib/xstocks/cycle.ts";
+import { appendSeries, downsampleSeries, mergeSeries, parseSeries, SERIES_LIMIT, STATE_SERIES, STATE_SERIES_CURSOR, updateNavSeries } from "../lib/stocks/series.ts";
+import { runStocksCycle, STATE_HISTORY } from "../lib/stocks/cycle.ts";
 import { baseMarket } from "./fixtures/base-market.mjs";
 
 const REGISTRY = "0x" + "b".repeat(40);
@@ -37,7 +37,7 @@ function receiptFetcher(events, failOn = new Set()) {
     asked.push(tx);
     if (failOn.has(tx)) throw new TypeError("network down");
     const event = events.get(tx);
-    const logs = event ? [{ address: event.address ?? REGISTRY, topics: [NAV_PUBLISHED_TOPIC, event.key ?? XSTOCKS_PRODUCT_KEY, "0x" + "c".repeat(64)], data: "0x" + word(event.nav) + word(0) + word(event.seconds) }] : [];
+    const logs = event ? [{ address: event.address ?? REGISTRY, topics: [NAV_PUBLISHED_TOPIC, event.key ?? STOCKS_PRODUCT_KEY, "0x" + "c".repeat(64)], data: "0x" + word(event.nav) + word(0) + word(event.seconds) }] : [];
     return Response.json({ jsonrpc: "2.0", id: 1, result: { status: "0x1", logs } });
   };
   return { fetcher, asked };
@@ -111,7 +111,7 @@ test("a series failure never stops a NAV publication", async (t) => {
   const repo = memoryRepo();
   repo.confirmedNavSettlements = async () => { throw new Error("D1 unavailable"); };
   const settlement = { rpcUrl: "https://rpc.test", async settle() { return { id: "stl", payloadHash: "0x", blockNumber: null, status: "confirmed", txHash: "0x" + "ab".repeat(32), error: null }; } };
-  const result = await runXStocksCycle({ NAV_REGISTRY_ADDRESS: REGISTRY }, repo, settlement, "2026-11-30T15:00:00.000Z");
+  const result = await runStocksCycle({ NAV_REGISTRY_ADDRESS: REGISTRY }, repo, settlement, "2026-11-30T15:00:00.000Z");
   assert.equal(result.navsPublished, 1);
   assert.ok(result.warnings.some((warning) => warning.startsWith("NAV series not updated")));
   assert.equal(JSON.parse(repo.rows.get(STATE_HISTORY))[0].status, "confirmed");

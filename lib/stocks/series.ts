@@ -4,11 +4,11 @@
  * seven days. Older points are recovered from the NavPublished event in each confirmed
  * publication's transaction receipt, a few per cycle.
  */
-import { XSTOCKS_PRODUCT } from "./basket";
-import { decodeNavPublished, XSTOCKS_PRODUCT_KEY } from "./onchain";
+import { STOCKS_PRODUCT } from "./basket";
+import { decodeNavPublished, STOCKS_PRODUCT_KEY } from "./onchain";
 
-export const STATE_SERIES = "xstocks:series";
-export const STATE_SERIES_CURSOR = "xstocks:series-cursor";
+export const STATE_SERIES = "stocks:series";
+export const STATE_SERIES_CURSOR = "stocks:series-cursor";
 /** Seven days of five-minute publications. */
 export const SERIES_LIMIT = 2016;
 const BACKFILL_PER_CYCLE = 24;
@@ -79,7 +79,7 @@ async function receiptPoint(rpcUrl: string, registry: string, txHash: string, fe
   for (const log of receipt.logs ?? []) {
     if (log.address.toLowerCase() !== registry.toLowerCase()) continue;
     const event = decodeNavPublished(log);
-    if (event && event.productKey === XSTOCKS_PRODUCT_KEY) return [seconds(event.effectiveAt), event.navPerShareMicros];
+    if (event && event.productKey === STOCKS_PRODUCT_KEY) return [seconds(event.effectiveAt), event.navPerShareMicros];
   }
   return null;
 }
@@ -96,7 +96,7 @@ export async function updateNavSeries(repo: SeriesRepository, options: { rpcUrl:
   let backfilled = 0;
   const cursorState = (await repo.getState(STATE_SERIES_CURSOR))?.value ?? null;
   if (cursorState !== DONE && repo.confirmedNavSettlements && options.registry && /^0x[0-9a-f]{40}$/i.test(options.registry)) {
-    const rows = await repo.confirmedNavSettlements(`${XSTOCKS_PRODUCT.id}:`, cursorState, BACKFILL_PER_CYCLE);
+    const rows = await repo.confirmedNavSettlements(`${STOCKS_PRODUCT.id}:`, cursorState, BACKFILL_PER_CYCLE);
     let cursor = cursorState;
     const recovered: SeriesPoint[] = [];
     for (const row of rows) {

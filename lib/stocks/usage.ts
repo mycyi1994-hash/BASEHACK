@@ -1,13 +1,13 @@
 /**
- * USTX usage since launch, with the team's and the tests' wallets (lib/xstocks/team-wallets.ts) kept
+ * USTX usage since launch, with the team's and the tests' wallets (lib/stocks/team-wallets.ts) kept
  * apart, so the figures show what other wallets did. The activity cron carries it forward from the
- * rows its index adds (lib/xstocks/activity-index.ts), starting from nothing at the fund's
+ * rows its index adds (lib/stocks/activity-index.ts), starting from nothing at the fund's
  * deployment. GET /api/v1/ustx/usage serves it.
  */
 import type { ActivityIndex, ActivityKind, MarketActivity } from "./activity";
 import { teamWallets } from "./team-wallets";
 
-export const STATE_USAGE = "xstocks:usage";
+export const STATE_USAGE = "stocks:usage";
 
 const TRADE_KINDS = new Set<ActivityKind>(["invest", "redeem", "buy", "sell", "arbitrage", "rangeArbitrage", "v4Buy", "v4Sell"]);
 

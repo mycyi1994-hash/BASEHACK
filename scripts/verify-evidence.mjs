@@ -6,7 +6,7 @@
  *   npm run verify:evidence -- ustx-evidence.json --rpc <url>
  */
 import { readFile } from "node:fs/promises";
-import { parseEvidence, verifyEvidence } from "../lib/xstocks/evidence.ts";
+import { parseEvidence, verifyEvidence } from "../lib/stocks/evidence.ts";
 import { formatUsdMicros } from "../lib/nav-display.ts";
 
 const args = process.argv.slice(2);

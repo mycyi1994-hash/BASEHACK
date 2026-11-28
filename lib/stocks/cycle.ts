@@ -4,7 +4,7 @@
  * Never throws into the main cycle; failures become warnings and an unpublished state the proof
  * page shows as-is.
  *
- * A record is taken only while the US equity session is open (lib/xstocks/market-session.ts), every
+ * A record is taken only while the US equity session is open (lib/stocks/market-session.ts), every
  * feed has updated within its heartbeat, the Coinbase Tokenized Stocks API lists every constituent
  * as pinned, and the Base pools agree within 1%. Outside the session nothing is recorded, so the
  * last record passes the fund's one-hour limit and cash orders close until the session reopens.
@@ -19,24 +19,24 @@ import {
   deserializeBasket,
   evaluateBasket,
   serializeBasket,
-  XSTOCKS_PRODUCT,
+  STOCKS_PRODUCT,
   type Composition,
   type Evaluation,
 } from "./basket";
-import { fetchXStockQuotes, MAX_COOLDOWN_MS } from "./prices";
+import { fetchStockQuotes, MAX_COOLDOWN_MS } from "./prices";
 import { FEED_MAX_AGE_MS } from "./chainlink-prices";
 import { closedSessionText, marketSession, type MarketSession } from "./market-session";
-import { comparePrices, formatDifference, POOL_TOLERANCE, readPoolPrices, XSTOCK_POOLS, type PoolPrices } from "./pool-prices";
+import { comparePrices, formatDifference, POOL_TOLERANCE, readPoolPrices, STOCK_POOLS, type PoolPrices } from "./pool-prices";
 import { parseComposition } from "./proof";
 import { updateNavSeries } from "./series";
 import { fundRpc, parseStoredWalletTotals, readFundTotals, STATE_WALLET_SHARES } from "./fund";
 
-export const STATE_BASKET = "xstocks:basket";
-export const STATE_LATEST = "xstocks:latest";
-export const STATE_HISTORY = "xstocks:history";
-export const STATE_CONFIRMED = "xstocks:confirmed";
-export const STATE_DOCUMENT_PREFIX = "xstocks:document:";
-export const STATE_REBALANCE = "xstocks:rebalance";
+export const STATE_BASKET = "stocks:basket";
+export const STATE_LATEST = "stocks:latest";
+export const STATE_HISTORY = "stocks:history";
+export const STATE_CONFIRMED = "stocks:confirmed";
+export const STATE_DOCUMENT_PREFIX = "stocks:document:";
+export const STATE_REBALANCE = "stocks:rebalance";
 const HISTORY_LIMIT = 12;
 /** Publications whose outcome was unknown are asked about again, a few per cycle. */
 const RECONCILE_LIMIT = 3;
@@ -90,10 +90,10 @@ export type LatestState = {
   publication: Publication | null;
 };
 
-export type XStocksCycleResult = { navsPublished: number; settlementsQueued: number; warnings: string[] };
+export type StocksCycleResult = { navsPublished: number; settlementsQueued: number; warnings: string[] };
 
 export function maxQuoteAgeMinutes(env: EngineEnv): number {
-  const parsed = Number(env.XSTOCKS_MAX_QUOTE_AGE_MINUTES);
+  const parsed = Number(env.STOCKS_MAX_QUOTE_AGE_MINUTES);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_QUOTE_AGE_MINUTES;
 }
 
@@ -102,9 +102,9 @@ const unresolved = (status: SettlementResult["status"]) => status === "queued" |
 function navRequest(entry: Pick<Publication, "asOf" | "navPerShareMicros" | "holdingsHash" | "sharesOutstandingMicros">): SettlementRequest {
   return {
     entityType: "nav",
-    entityId: `${XSTOCKS_PRODUCT.id}:${entry.asOf}`,
+    entityId: `${STOCKS_PRODUCT.id}:${entry.asOf}`,
     action: "publish_nav",
-    productId: XSTOCKS_PRODUCT.id,
+    productId: STOCKS_PRODUCT.id,
     navPerShareMicros: entry.navPerShareMicros,
     // A retry sends the count stored with the publication, never a newer one.
     ...(entry.sharesOutstandingMicros && entry.sharesOutstandingMicros !== "0" ? { sharesOutstandingMicros: entry.sharesOutstandingMicros } : {}),
@@ -116,9 +116,9 @@ function navRequest(entry: Pick<Publication, "asOf" | "navPerShareMicros" | "hol
 function rebalanceRequest(evidence: RebalanceEvidence): SettlementRequest {
   return {
     entityType: "rebalance",
-    entityId: `${XSTOCKS_PRODUCT.id}:${evidence.fixedAt}`,
+    entityId: `${STOCKS_PRODUCT.id}:${evidence.fixedAt}`,
     action: "publish_rebalance",
-    productId: XSTOCKS_PRODUCT.id,
+    productId: STOCKS_PRODUCT.id,
     holdingsHash: evidence.holdingsHash,
     effectiveAt: evidence.effectiveAt,
   };
@@ -175,7 +175,7 @@ async function readWalletShares(repo: EngineRepository, now: string, warnings: s
     return totals.sharesMicros.toString();
   } catch {
     const last = parseStoredWalletTotals((await repo.getState(STATE_WALLET_SHARES))?.value);
-    if (last) warnings.push(`${XSTOCKS_PRODUCT.ticker} wallet shares could not be read on Base Sepolia; this record uses the value read at ${last.readAt}.`);
+    if (last) warnings.push(`${STOCKS_PRODUCT.ticker} wallet shares could not be read on Base Sepolia; this record uses the value read at ${last.readAt}.`);
     return last?.sharesMicros ?? null;
   }
 }
@@ -190,20 +190,20 @@ const readPoolsBounded = () => readPoolPrices((input, init) => fetch(input, { ..
  * feeds freeze, so this runs only in the session, which is the only time a record is taken.
  */
 async function poolDisagreement(composition: Composition, warnings: string[], read: () => Promise<PoolPrices>): Promise<string | null> {
-  if (!composition.holdings.every((holding) => XSTOCK_POOLS.some((pool) => pool.symbol === holding.symbol && pool.token === holding.address.toLowerCase()))) {
-    warnings.push(`${XSTOCKS_PRODUCT.ticker} prices were not compared with the Base pools: a holding has no pinned pool.`);
+  if (!composition.holdings.every((holding) => STOCK_POOLS.some((pool) => pool.symbol === holding.symbol && pool.token === holding.address.toLowerCase()))) {
+    warnings.push(`${STOCKS_PRODUCT.ticker} prices were not compared with the Base pools: a holding has no pinned pool.`);
     return null;
   }
   let pools: PoolPrices;
   try {
     pools = await read();
   } catch (error) {
-    warnings.push(`${XSTOCKS_PRODUCT.ticker} prices were not compared with the Base pools: ${error instanceof Error ? error.message : "unknown error"}`);
+    warnings.push(`${STOCKS_PRODUCT.ticker} prices were not compared with the Base pools: ${error instanceof Error ? error.message : "unknown error"}`);
     return null;
   }
   const comparison = comparePrices(composition, pools);
   if (!comparison) {
-    warnings.push(`${XSTOCKS_PRODUCT.ticker} prices were not compared with the Base pools: the pools returned no price for a holding.`);
+    warnings.push(`${STOCKS_PRODUCT.ticker} prices were not compared with the Base pools: the pools returned no price for a holding.`);
     return null;
   }
   if (comparison.agrees) return null;
@@ -211,7 +211,7 @@ async function poolDisagreement(composition: Composition, warnings: string[], re
   return `The NAV at the Base pools (block ${pools.blockNumber}) is ${formatDifference(comparison.navDifferenceBps)} from the NAV at the Coinbase NAV feeds, beyond ${POOL_TOLERANCE.navBps / 100}% (widest: ${widest.symbol} pool ${formatDifference(widest.differenceBps)})`;
 }
 
-export async function runXStocksCycle(env: EngineEnv, repo: EngineRepository, settlementClient: SettlementClient, now = new Date().toISOString(), sources: { poolPrices?: () => Promise<PoolPrices>; renewLease?: () => Promise<boolean> } = {}): Promise<XStocksCycleResult> {
+export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, settlementClient: SettlementClient, now = new Date().toISOString(), sources: { poolPrices?: () => Promise<PoolPrices>; renewLease?: () => Promise<boolean> } = {}): Promise<StocksCycleResult> {
   const cycleStarted = Date.now();
   // Reconciling earlier attempts needs no prices, so it runs even outside the session or in a cooldown.
   let settlementsQueued = await reconcileUnresolved(repo, settlementClient);
@@ -222,7 +222,7 @@ export async function runXStocksCycle(env: EngineEnv, repo: EngineRepository, se
     const blocker = `${closedSessionText(session)} No NAV is recorded until then, so cash orders at the fund close once the last record is an hour old.`;
     const closed: LatestState = { evaluatedAt: now, retryAt: null, status: "market_closed", session, blockers: [blocker], warnings: [], composition: null, canonical: null, holdingsHash: null, publication: null };
     await repo.setState(STATE_LATEST, JSON.stringify(closed));
-    const warnings = [`${XSTOCKS_PRODUCT.ticker} not published: ${blocker}`];
+    const warnings = [`${STOCKS_PRODUCT.ticker} not published: ${blocker}`];
     try {
       await updateNavSeries(repo, { rpcUrl: settlementClient.rpcUrl, registry: env.NAV_REGISTRY_ADDRESS, historyKey: STATE_HISTORY });
     } catch (error) {
@@ -238,14 +238,14 @@ export async function runXStocksCycle(env: EngineEnv, repo: EngineRepository, se
     return { navsPublished: 0, settlementsQueued, warnings: [`GMD USTX price provider cooldown until ${previousLatest!.retryAt}`] };
   }
   const constituents = constituentsWithAddresses();
-  const { quotes, warnings, blockers: gateBlockers, retryAt } = await fetchXStockQuotes(constituents);
+  const { quotes, warnings, blockers: gateBlockers, retryAt } = await fetchStockQuotes(constituents);
   // Reconciling earlier attempts can take a minute or two, and quotes are stamped with the block
   // they were read at. The calculation happens then, so its time moves on by the whole seconds the
   // cycle has run.
   const calculatedAt = new Date(Date.parse(now) + Math.floor((Date.now() - cycleStarted) / 1000) * 1000).toISOString();
   // Waiting for prices can outlast the job lease; renew it before any write so cycles never overlap.
   if (sources.renewLease && !(await sources.renewLease())) {
-    return { navsPublished: 0, settlementsQueued, warnings: [...warnings, `${XSTOCKS_PRODUCT.ticker} lease lost while waiting for prices; stopped before writing`] };
+    return { navsPublished: 0, settlementsQueued, warnings: [...warnings, `${STOCKS_PRODUCT.ticker} lease lost while waiting for prices; stopped before writing`] };
   }
   const previous = deserializeBasket((await repo.getState(STATE_BASKET))?.value);
   const limits = { maxQuoteAgeMinutes: maxQuoteAgeMinutes(env), maxFeedAgeMs: FEED_MAX_AGE_MS };
@@ -302,7 +302,7 @@ export async function runXStocksCycle(env: EngineEnv, repo: EngineRepository, se
     }
 
     const walletShares = await readWalletShares(repo, calculatedAt, warnings);
-    if (walletShares === null) warnings.push(`${XSTOCKS_PRODUCT.ticker} wallet shares could not be read; this record carries no share count.`);
+    if (walletShares === null) warnings.push(`${STOCKS_PRODUCT.ticker} wallet shares could not be read; this record carries no share count.`);
     const sharesOutstandingMicros = walletShares ?? "0";
     const asOf = evaluation.composition.asOf;
     const request = navRequest({ asOf, navPerShareMicros: evaluation.composition.navPerShareMicros, holdingsHash: evaluation.holdingsHash, sharesOutstandingMicros });
@@ -322,7 +322,7 @@ export async function runXStocksCycle(env: EngineEnv, repo: EngineRepository, se
     settlementsQueued += 1;
     if (settlement.status === "confirmed") navsPublished += 1;
     publication = { ...pending, status: settlement.status, txHash: settlement.txHash, error: settlement.error };
-    if (settlement.error) warnings.push(`${XSTOCKS_PRODUCT.ticker} NAV publication: ${settlement.error}`);
+    if (settlement.error) warnings.push(`${STOCKS_PRODUCT.ticker} NAV publication: ${settlement.error}`);
 
     // The stored document carries the final outcome, so a recovered record is not shown as queued.
     await repo.setState(`${STATE_DOCUMENT_PREFIX}${publication.holdingsHash}`, JSON.stringify(publication));
@@ -334,7 +334,7 @@ export async function runXStocksCycle(env: EngineEnv, repo: EngineRepository, se
     const keep = new Set([...nextHistory.map((entry) => entry.holdingsHash), ...(confirmedNow ? [confirmedNow.holdingsHash] : [])]);
     await repo.deleteStatesWithPrefix(STATE_DOCUMENT_PREFIX, [...keep].map((hash) => `${STATE_DOCUMENT_PREFIX}${hash}`));
   } else {
-    warnings.push(...evaluation.blockers.map((blocker) => `${XSTOCKS_PRODUCT.ticker} not published: ${blocker}`));
+    warnings.push(...evaluation.blockers.map((blocker) => `${STOCKS_PRODUCT.ticker} not published: ${blocker}`));
   }
 
   const latest: LatestState = {

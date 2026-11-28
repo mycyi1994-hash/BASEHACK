@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Composition } from "@/lib/xstocks/basket";
-import { addressExplorerUrl } from "@/lib/xstocks/mainnet";
-import { comparePrices, formatDifference, POOL_TOLERANCE, readPoolPrices, XSTOCK_POOLS, type PoolPrices } from "@/lib/xstocks/pool-prices";
+import type { Composition } from "@/lib/stocks/basket";
+import { addressExplorerUrl } from "@/lib/stocks/mainnet";
+import { comparePrices, formatDifference, POOL_TOLERANCE, readPoolPrices, STOCK_POOLS, type PoolPrices } from "@/lib/stocks/pool-prices";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { shortTime } from "@/lib/product-market";
 import { Icon } from "./Icons";
@@ -46,7 +46,7 @@ export default function PoolCheck({ composition, detailed = false }: { compositi
 /** Reuses the same RPC read as the visual explanation above it. */
 export function PoolCheckDetails({ check, detailed = false }: { check: PoolCheckResult; detailed?: boolean }) {
   const { state, comparison, pools, error, retry } = check;
-  const pool = (symbol: string) => XSTOCK_POOLS.find(entry => entry.symbol === symbol);
+  const pool = (symbol: string) => STOCK_POOLS.find(entry => entry.symbol === symbol);
   const tolerance = `${POOL_TOLERANCE.navBps / 100}%`;
   const titleId = detailed ? "verify-pools-title" : "pools-title";
   return <section className="gmd-proof-history gmd-pool-check" id={detailed ? "verify-pools" : "proof-pools"} aria-labelledby={titleId}>
