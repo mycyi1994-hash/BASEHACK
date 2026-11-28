@@ -11,9 +11,13 @@
  *      pointed at the generated pins: the relayer publishes an in-session NAV record (time travel to
  *      the next whole trading weeks, scripts/_calendar.ts), a wallet claims dUSD, invests, redeems
  *      part, adds v4 liquidity, swaps, supplies collateral and borrows, deposits into the call desk;
- *      an epoch starts after Friday's close and calls are bought; past expiry on the next Saturday the
- *      pools charge the closed-market fee and settlement waits; Monday's first record settles it and
- *      both sides claim. The app's readers then read the deployment back.
+ *      a writer deposits dUSD into the put desk, its epoch starts in the session and puts are bought;
+ *      after Friday's close the call epoch starts and calls are bought; a week later MAG7 falls, the
+ *      put epoch settles on the first in-session record at or after its expiry (a later record
+ *      submitted first is replaced by it) and both sides claim, the app's maths equal to the
+ *      contract's; past the call expiry on the next Saturday the pools charge the closed-market fee
+ *      and settlement waits; Monday's first record settles it and both sides claim. The app's readers
+ *      then read the deployment back.
  *   3. Writes the report into onchain/rehearsal/last-run.json (the `sepolia` part).
  *
  * Run: npm run rehearse (both parts) or npm run rehearse:sepolia
@@ -32,7 +36,8 @@ import { fundCalls, readFundAccount, readPoolMarket, type TransactionCall } from
 import { lendingCalls } from "../../lib/stocks/lending";
 import { readV4Pool, v4Calls, v4SwapCalls } from "../../lib/stocks/v4-liquidity";
 import { readRangePool } from "../../lib/stocks/range-liquidity";
-import { CALL_DESK_TERMS, callDeskCalls, checkPremium, firstRecordAtOrAfter, payoutFor, readCallDesk, strikeFor } from "../../lib/calls/desk";
+import { CALL_DESK_TERMS, callDeskCalls, checkPremium, checkSettlement, firstRecordAtOrAfter, payoutFor, readCallDesk, strikeFor, withPremiumSlippage } from "../../lib/calls/desk";
+import { PUT_DESK_TERMS, capacityFor, checkPutPremium, putDeskCalls, putDeskFilled, putPayoutFor, putPremiumCost, putStrikeFor, readPutDesk } from "../../lib/puts/desk";
 import { OPEN_MIN_FEE_PIPS, closedMarketFeePips } from "../../lib/stocks/closed-market";
 import type { Deployment } from "./_deployment";
 import { nextTradingWeeks } from "./_calendar";
@@ -57,7 +62,7 @@ async function main() {
   const startedAt = new Date().toISOString();
   await hre.network.provider.request({ method: "hardhat_reset", params: [] });
   const publicClient = (await hre.viem.getPublicClient()) as unknown as PublicClient;
-  const [admin, relayer, keeper, faucet, alice, bob, uniswap] = (await hre.viem.getWalletClients()) as unknown as WalletClient[];
+  const [admin, relayer, keeper, faucet, alice, bob, uniswap, carol, dave] = (await hre.viem.getWalletClients()) as unknown as WalletClient[];
   const addr = (wallet: WalletClient) => wallet.account!.address;
   const rpc = (method: string, params: unknown[]) => hre.network.provider.request({ method, params });
   const chainNow = async () => (await publicClient.getBlock()).timestamp;
@@ -161,7 +166,7 @@ async function main() {
   setTestDeployment(pins);
   const a = {
     registry: getAddress(pins.registry!), dollar: getAddress(pins.dollar!), fund: getAddress(pins.fund!), feed: getAddress(pins.feed!), guard: getAddress(pins.sessionGuard!),
-    lending: getAddress(pins.lending!), desk: getAddress(pins.callDesk!), hook: getAddress(pins.v4Pool!.hook), rangeHook: getAddress(pins.rangePool!.hook), poolManager,
+    lending: getAddress(pins.lending!), desk: getAddress(pins.callDesk!), putDesk: getAddress(pins.putDesk!), hook: getAddress(pins.v4Pool!.hook), rangeHook: getAddress(pins.rangePool!.hook), poolManager,
   };
   const at = <T>(name: string, address: Address) => hre.viem.getContractAt(name as never, address) as unknown as Promise<T>;
   type Reader = { read: Record<string, (args?: unknown[], options?: { blockNumber?: bigint }) => Promise<unknown>> };
@@ -170,6 +175,7 @@ async function main() {
   const hook = await at<Reader>("GrabitRwaLiquidityHook", a.hook);
   const lending = await at<Reader>("GrabitLendingMarket", a.lending);
   const desk = await at<Reader>("GrabitCallDesk", a.desk);
+  const putDesk = await at<Reader>("GrabitPutDesk", a.putDesk);
   const guard = await at<Reader>("GrabitSessionGuard", a.guard);
   const feed = await at<Reader>("GrabitNavFeed", a.feed);
   const journeyGas: Record<string, bigint> = {};
@@ -181,6 +187,9 @@ async function main() {
     journeyGas[label] = (journeyGas[label] ?? 0n) + receipt.gasUsed;
     return receipt;
   }
+  const toFundReceipt = (receipt: TransactionReceipt) => ({
+    hash: receipt.transactionHash, block: Number(receipt.blockNumber), status: receipt.status, logs: receipt.logs.map(log => ({ address: log.address, topics: [...log.topics], data: log.data })),
+  });
   async function reverts(label: string, wallet: WalletClient, call: TransactionCall, error: string) {
     try {
       await publicClient.call({ account: wallet.account!, to: call.to as Address, data: call.data as Hex });
@@ -202,7 +211,7 @@ async function main() {
     const swaps = parseEventLogs({ abi: POOL_MANAGER_EVENTS, logs: receipt.logs }).filter(event => event.args.id.toLowerCase() === poolId.toLowerCase());
     return Number(swaps.at(-1)!.args.fee);
   };
-  const aliceAddress = addr(alice), bobAddress = addr(bob);
+  const aliceAddress = addr(alice), bobAddress = addr(bob), carolAddress = addr(carol), daveAddress = addr(dave);
 
   console.log("\njourney (the app's own transactions, pointed at the generated pins)");
   await check("the relayer publishes an in-session NAV record", async () => {
@@ -284,6 +293,48 @@ async function main() {
     return `${formatUnits(deposited, 6)} MAG7 in epoch 1`;
   });
 
+  // The put desk: a writer's dUSD collateral, an epoch started in the session, puts bought.
+  type PutEpochRead = { expiry: bigint; strikeMicros: bigint; startNavMicros: bigint; collateralMicros: bigint; capacityShares: bigint; soldShares: bigint; premiumsMicros: bigint; settlementNavMicros: bigint; settlementEffectiveAt: bigint; payoutMicros: bigint };
+  const collateral = 5_000n * USD;
+  let putStrike = 0n;
+  let puts = 0n;
+  let putPremium = 0n;
+  let putExpiry = 0;
+  await check("a writer deposits dUSD into the put desk, the epoch starts in the session and puts are bought", async () => {
+    await send("claim dUSD", carol, fundCalls.claim());
+    await send("approve put desk dUSD", carol, putDeskCalls.approveDollars(collateral));
+    const deposit = await send("put desk deposit", carol, putDeskCalls.deposit(collateral));
+    if (!putDeskFilled(toFundReceipt(deposit), "deposit")) throw new Error("the app does not find the put desk's Deposited event");
+    // The relayer's next record, five minutes on (the last one was a minute ahead of the clock).
+    const now = (await chainNow()) + 300n;
+    await travel(Number(now) - 1);
+    if (!marketSession(Number(now) * 1000).open) throw new Error(`the session is closed at ${iso(now)}`);
+    await publish(100n * USD, now);
+    await send("put startEpoch", dave, putDeskCalls.startEpoch());
+    const epoch = (await putDesk.read.epoch([1n])) as PutEpochRead;
+    putStrike = epoch.strikeMicros;
+    putExpiry = Number(epoch.expiry);
+    if (putStrike !== putStrikeFor(100n * USD, PUT_DESK_TERMS.strikeBps)) throw new Error(`strike ${putStrike}`);
+    if (epoch.capacityShares !== capacityFor(collateral, putStrike)) throw new Error(`capacity ${epoch.capacityShares}, the app says ${capacityFor(collateral, putStrike)}`);
+    if (!marketSession(putExpiry * 1000).open) throw new Error(`the put expiry ${iso(putExpiry)} is outside the session`);
+    await send("claim dUSD", dave, fundCalls.claim());
+    // The app's own order: read the quote, approve the premium with the 1% tolerance, buy.
+    const { desk: state } = await readPutDesk(daveAddress, { rpc });
+    if (!state.quote || state.quote.perShareMicros === null) throw new Error("the app reads no put quote");
+    puts = 30n * SHARE;
+    const check = checkPutPremium(state.quote.perShareMicros, state.quote.navMicros, putStrike, putExpiry - state.time, state.terms);
+    if (!check.matches) throw new Error(`the app recomputes ${check.recomputedMicros} a put, the desk quotes ${state.quote.perShareMicros}`);
+    const maxCost = withPremiumSlippage(putPremiumCost(puts, state.quote.perShareMicros));
+    await send("approve put desk dUSD", dave, putDeskCalls.approveDollars(maxCost));
+    const bought = await send("buyPuts", dave, putDeskCalls.buyPuts(puts, maxCost));
+    if (!putDeskFilled(toFundReceipt(bought), "buyPuts")) throw new Error("the app does not find the PutsBought event");
+    putPremium = (await putDesk.read.premiumPaidOf([1n, daveAddress])) as bigint;
+    const mined = Number((await publicClient.getBlock({ blockNumber: bought.blockNumber })).timestamp);
+    const charged = checkPutPremium(putPremium * SHARE / puts, 100n * USD, putStrike, putExpiry - mined, PUT_DESK_TERMS);
+    if (putPremium > maxCost || !charged.matches) throw new Error(`paid ${putPremium} (allowed ${maxCost}); the app recomputes ${charged.recomputedMicros} a put`);
+    return `$5,000 of collateral secures ${formatUnits(epoch.capacityShares, 6)} MAG7 at the $${formatUnits(putStrike, 6)} strike; expiry ${iso(putExpiry)}; puts on ${formatUnits(puts, 6)} MAG7 for $${formatUnits(putPremium, 6)} (the app's Black–Scholes within ${check.differenceMicros} micros of the quote)`;
+  });
+
   // Friday: the last record of the session, then the epoch starts after the close.
   const fridayRecord = weeks.at(4, "19:55");
   let strike = 0n;
@@ -311,6 +362,48 @@ async function main() {
     const recheck = checkPremium(perShare, navMicros, strike, Number(epoch.expiry) - time, CALL_DESK_TERMS);
     if (!recheck.matches) throw new Error(`the app recomputes ${recheck.recomputedMicros} a call, the desk charged ${perShare}`);
     return `strike $${formatUnits(strike, 6)}, expiry ${iso(epoch.expiry)}; ${formatUnits(calls, 6)} calls for $${formatUnits(premium, 6)} (the app's Black–Scholes within ${recheck.differenceMicros} micros)`;
+  });
+
+  // A week after the put epoch started: MAG7 falls, and the first in-session record at or after
+  // expiry settles the puts even though a later record is submitted first.
+  await check("MAG7 falls; the put epoch settles on the first in-session record at or after expiry, and both sides claim", async () => {
+    await travel(putExpiry - 61);
+    await publish(97n * USD, BigInt(putExpiry - 60));
+    const lines = [await reverts("put submitLatestSettlement before expiry", dave, putDeskCalls.submitLatestSettlement(1), "NotExpired")];
+    await travel(putExpiry + 59);
+    const first = await publish(93n * USD, BigInt(putExpiry + 60));
+    await travel(putExpiry + 659);
+    await publish(95n * USD, BigInt(putExpiry + 660));
+    if (!marketSession((putExpiry + 60) * 1000).open) throw new Error("the first record after expiry is outside the session");
+    // Someone submits the latest record ($95); the app finds the first one ($93) and replaces it.
+    await send("put submitLatestSettlement", dave, putDeskCalls.submitLatestSettlement(1));
+    const found = await firstRecordAtOrAfter(rpc, a.registry, putExpiry);
+    if (!found || BigInt(found.effectiveAt) !== first || found.navMicros !== 93n * USD) throw new Error(`the app finds ${found?.navMicros} at ${found?.effectiveAt}`);
+    await send("put submitSettlement (first record)", carol, putDeskCalls.submitSettlement(1, found));
+    lines.push(await reverts("put settle in the challenge window", dave, putDeskCalls.settle(1), "ChallengeWindowOpen"));
+    await travel(putExpiry + 660 + 2 * 3_600 + 1);
+    const settledReceipt = await send("put settle", dave, putDeskCalls.settle(1));
+    if (!putDeskFilled(toFundReceipt(settledReceipt), "settle")) throw new Error("the app does not find the EpochSettled event");
+    const settled = (await putDesk.read.epoch([1n])) as PutEpochRead;
+    if (settled.settlementNavMicros !== 93n * USD || settled.settlementEffectiveAt !== first) throw new Error(`settled at ${settled.settlementNavMicros} on ${settled.settlementEffectiveAt}`);
+    const owed = putPayoutFor(puts, putStrike, 93n * USD);
+    if (settled.payoutMicros !== owed) throw new Error(`the desk reserved ${settled.payoutMicros}, the app's putPayoutFor says ${owed}`);
+    const { desk: state, account: buyer } = await readPutDesk(daveAddress, { rpc });
+    const verdict = await checkSettlement(state.history[0], { rpc });
+    if (verdict.state !== "match") throw new Error(`the app's settlement check says ${verdict.state}`);
+    if (buyer?.claims[0]?.dollars !== owed || buyer.claims[0].collateral !== 0n) throw new Error(`the app reads the buyer's claim as ${JSON.stringify(buyer?.claims, (_k, v) => typeof v === "bigint" ? v.toString() : v)}`);
+    const writer = (await readPutDesk(carolAddress, { rpc })).account!;
+    const expectedBack = collateral - owed;
+    if (writer.claims[0]?.collateral !== expectedBack || writer.claims[0].dollars !== settled.premiumsMicros) throw new Error("the app's writer claim differs from collateral − payout and the premiums");
+    const daveBefore = await balance(dollar, daveAddress);
+    const carolBefore = await balance(dollar, carolAddress);
+    await send("put claim (buyer)", dave, putDeskCalls.claim(1));
+    await send("put claim (writer)", carol, putDeskCalls.claim(1));
+    if ((await balance(dollar, daveAddress)) - daveBefore !== owed) throw new Error("the buyer's payout did not arrive");
+    if ((await balance(dollar, carolAddress)) - carolBefore !== expectedBack + putPremium) throw new Error("the writer's collateral and premium did not arrive");
+    const dust = await balance(dollar, a.putDesk);
+    if (dust > 2n) throw new Error(`the put desk keeps ${dust} micros`);
+    return `${lines.join("; ")}; settled on $93 at ${iso(first)} (the $95 record submitted first was replaced); the buyer claimed $${formatUnits(owed, 6)} (= the app's putPayoutFor), the writer $${formatUnits(expectedBack, 6)} of collateral and $${formatUnits(putPremium, 6)} of premium; ${dust} micros of dust`;
   });
 
   // The next Friday's last record (frozen over the weekend), then Saturday after expiry.
@@ -382,10 +475,12 @@ async function main() {
     const rangePool = (await readRangePool(pins.rangePool!, aliceAddress, { rpc })).pool;
     const deskState = (await readCallDesk(aliceAddress, { rpc })).desk;
     if (!market || deskState.current?.status !== "settled" || deskState.pendingEpoch !== 2) throw new Error(`desk reads ${deskState.current?.status}, pending ${deskState.pendingEpoch}`);
+    const putState = (await readPutDesk(carolAddress, { rpc })).desk;
+    if (putState.current?.status !== "settled" || putState.pendingEpoch !== 2) throw new Error(`put desk reads ${putState.current?.status}, pending ${putState.pendingEpoch}`);
     const v4Nav = v4Pool.nav.answer === null ? null : v4Pool.nav.navMicros;
     if (v4Nav !== 106n * USD || rangePool.navMicros !== 106n * USD) throw new Error(`the pools read NAVs ${v4Nav} and ${rangePool.navMicros}`);
     if (v4Pool.session.open !== true) throw new Error(`the v4 pool reads the session as ${JSON.stringify(v4Pool.session)}`);
-    return `pool market, v4 pool (NAV $106, session open by its guard), range pool and call desk (epoch 1 settled, epoch 2 pending) read`;
+    return `pool market, v4 pool (NAV $106, session open by its guard), range pool, call desk and put desk (each with epoch 1 settled, epoch 2 pending) read`;
   });
   setTestDeployment(null);
 

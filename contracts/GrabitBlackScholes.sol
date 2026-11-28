@@ -2,11 +2,13 @@
 pragma solidity ^0.8.28;
 
 /// @title GrabitBlackScholes
-/// @notice The Black–Scholes price of a European call in 18-decimal fixed point, for the covered call
-///         desk (GrabitCallDesk). It is the same formula as the app's `lib/calls/black-scholes.ts`,
-///         step for step, so a browser recomputes every premium the desk charges:
+/// @notice The Black–Scholes price of a European call or put in 18-decimal fixed point, for the
+///         covered call desk (GrabitCallDesk) and the cash-secured put desk (GrabitPutDesk). It is the
+///         same formula as the app's `lib/calls/black-scholes.ts`, step for step, so a browser
+///         recomputes every premium either desk charges:
 ///
 ///             C = S·N(d1) − K·e^(−rT)·N(d2),  d1 = (ln(S/K) + (r + σ²/2)·T) / (σ·√T),  d2 = d1 − σ·√T
+///             P = K·e^(−rT)·N(−d2) − S·N(−d1)
 ///
 ///         with N the standard normal distribution, approximated by Abramowitz and Stegun 26.2.17
 ///         (absolute error below 7.5e-8, the approximation the app uses too).
@@ -56,6 +58,30 @@ library GrabitBlackScholes {
         int256 d1 = _d1(ln(spotMicros * uint256(WAD) / strikeMicros), yearsWad, int256(volatilityWad), int256(rateWad), sigmaRootT);
         int256 discount = expWad(-(int256(rateWad) * yearsWad / WAD));
         int256 value = (int256(spotMicros) * normalCdf(d1) * WAD - int256(strikeMicros) * discount * normalCdf(d1 - sigmaRootT)) / (WAD * WAD);
+        return value > 0 ? uint256(value) : 0;
+    }
+
+    /// @notice The price of a put on one unit, in micros, rounded down: P = K·e^(−rT)·N(−d2) − S·N(−d1),
+    ///         computed directly rather than through put–call parity, so no difference of two large
+    ///         terms loses the small price of a far out-of-the-money put. At expiry, or with no
+    ///         volatility, it is what the put pays: max(K − S, 0).
+    function putPrice(uint256 spotMicros, uint256 strikeMicros, uint256 secondsToExpiry, uint256 volatilityWad, uint256 rateWad)
+        internal
+        pure
+        returns (uint256)
+    {
+        if (spotMicros == 0 || strikeMicros == 0) revert InvalidInput();
+        // The same bounds as callPrice.
+        if (spotMicros > 1e18 || strikeMicros > 1e18 || volatilityWad > 10e18 || rateWad > 1e18 || secondsToExpiry > 10 * YEAR) revert InvalidInput();
+        uint256 intrinsic = strikeMicros > spotMicros ? strikeMicros - spotMicros : 0;
+        if (secondsToExpiry == 0 || volatilityWad == 0) return intrinsic;
+
+        int256 yearsWad = int256(secondsToExpiry * uint256(WAD) / YEAR);
+        int256 sigmaRootT = int256(volatilityWad) * int256(sqrt(uint256(yearsWad) * uint256(WAD))) / WAD;
+        if (sigmaRootT == 0) return intrinsic;
+        int256 d1 = _d1(ln(spotMicros * uint256(WAD) / strikeMicros), yearsWad, int256(volatilityWad), int256(rateWad), sigmaRootT);
+        int256 discount = expWad(-(int256(rateWad) * yearsWad / WAD));
+        int256 value = (int256(strikeMicros) * discount * normalCdf(sigmaRootT - d1) - int256(spotMicros) * normalCdf(-d1) * WAD) / (WAD * WAD);
         return value > 0 ? uint256(value) : 0;
     }
 

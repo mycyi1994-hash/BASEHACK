@@ -1,8 +1,9 @@
 /**
- * Black–Scholes for the MAG7 covered call desk (contracts/GrabitCallDesk.sol). The contract prices
- * every call on chain with contracts/GrabitBlackScholes.sol; this is the same formula in double
- * precision, so a browser recomputes a premium from its inputs. onchain/test/GrabitCallDesk.test.ts
- * measures the two against each other over a grid of inputs.
+ * Black–Scholes for the MAG7 options desk: the covered call desk (contracts/GrabitCallDesk.sol) and
+ * the cash-secured put desk (contracts/GrabitPutDesk.sol). The contracts price every option on chain
+ * with contracts/GrabitBlackScholes.sol; this is the same formula in double precision, so a browser
+ * recomputes a premium from its inputs. onchain/test/GrabitCallDesk.test.ts and
+ * GrabitPutDesk.test.ts measure the two against each other over a grid of inputs.
  */
 
 /** Seconds in the contract's year (365 days). */
@@ -31,4 +32,21 @@ export function callPrice(spot: number, strike: number, years: number, volatilit
 /** callPrice in the contract's units: spot and strike in micros, time in seconds; the price in micros (not rounded). */
 export function callPriceMicros(spotMicros: bigint, strikeMicros: bigint, secondsToExpiry: number, volatility: number, rate: number): number {
   return callPrice(Number(spotMicros) / 1e6, Number(strikeMicros) / 1e6, secondsToExpiry / YEAR_SECONDS, volatility, rate) * 1e6;
+}
+
+/**
+ * A European put on one unit, P = K·e^(−rT)·N(−d2) − S·N(−d1), computed directly as on chain. At or
+ * after expiry, or with no volatility, it is worth what it pays.
+ */
+export function putPrice(spot: number, strike: number, years: number, volatility: number, rate: number): number {
+  if (years <= 0 || volatility <= 0) return Math.max(strike - spot, 0);
+  const root = volatility * Math.sqrt(years);
+  const d1 = (Math.log(spot / strike) + (rate + volatility * volatility / 2) * years) / root;
+  const d2 = d1 - root;
+  return Math.max(0, strike * Math.exp(-rate * years) * normalCdf(-d2) - spot * normalCdf(-d1));
+}
+
+/** putPrice in the contract's units: spot and strike in micros, time in seconds; the price in micros (not rounded). */
+export function putPriceMicros(spotMicros: bigint, strikeMicros: bigint, secondsToExpiry: number, volatility: number, rate: number): number {
+  return putPrice(Number(spotMicros) / 1e6, Number(strikeMicros) / 1e6, secondsToExpiry / YEAR_SECONDS, volatility, rate) * 1e6;
 }

@@ -4,7 +4,7 @@
  *
  *   GrabitNavRegistry (administrator ADMIN, publisher RELAYER) → GrabitDemoDollar → GrabitBasketFund
  *   (MAG7) → dUSD minter = fund → GrabitNavFeed → GrabitSessionGuard(feed) → GrabitLendingMarket
- *   (paused) → GrabitCallDesk → Uniswap v4 PoolManager (Uniswap's own on Base Sepolia, checked on
+ *   (paused) → GrabitCallDesk → GrabitPutDesk → Uniswap v4 PoolManager (Uniswap's own on Base Sepolia, checked on
  *   chain; deployed from v4-core's artifact only on a local chain) → GrabitMag7Pool +
  *   GrabitNavArbitrage → [a NAV record under 30 minutes old] → seed the pool at the NAV →
  *   GrabitRwaLiquidityHook (CREATE2, with the guard) + GrabitV4Router → seed → GrabitRangeLiquidityHook
@@ -40,6 +40,8 @@ export const LP_NAME = "Grabit MAG7-dUSD v4 LP";
 export const LP_SYMBOL = "MAG7-V4LP";
 /** The call desk's terms (CALL_DESK_TERMS in lib/calls/desk.ts): strike +2%, 30% volatility, 4% rate. */
 export const DESK_TERMS = { strikeBps: 200n, volatilityWad: 300_000_000_000_000_000n, rateWad: 40_000_000_000_000_000n } as const;
+/** The put desk's terms (PUT_DESK_TERMS in lib/puts/desk.ts): strike −2%, 30% volatility, 4% rate. */
+export const PUT_DESK_TERMS = { strikeBps: 200n, volatilityWad: 300_000_000_000_000_000n, rateWad: 40_000_000_000_000_000n } as const;
 
 /**
  * Uniswap's v4 PoolManager on Base Sepolia: docs.uniswap.org/contracts/v4/deployments, section
@@ -79,7 +81,7 @@ export const NAV_MAX_AGE_SECONDS = 1_800n;
  */
 export const GAS = {
   registry: 1_400_000n, dollar: 1_400_000n, fund: 2_400_000n, minter: 80_000n, feed: 1_100_000n, guard: 2_400_000n,
-  lending: 2_600_000n, callDesk: 3_400_000n, poolManager: 7_000_000n, pool: 2_000_000n, arbitrage: 1_500_000n,
+  lending: 2_600_000n, callDesk: 3_400_000n, putDesk: 3_400_000n, poolManager: 7_000_000n, pool: 2_000_000n, arbitrage: 1_500_000n,
   claim: 120_000n, approve: 80_000n, invest: 250_000n, addLiquidity: 350_000n,
   v4Hook: 7_500_000n, router: 1_500_000n, v4Deposit: 900_000n,
   rangeHook: 7_500_000n, rangeArbitrage: 2_500_000n, rangeOpen: 4_500_000n,
@@ -375,6 +377,7 @@ export async function plannedTransactions(hre: HardhatRuntimeEnvironment, measur
     ["sessionGuard", "deploy GrabitSessionGuard", GAS.guard, await size("GrabitSessionGuard", 32)],
     ["lending", "deploy GrabitLendingMarket", GAS.lending, await size("GrabitLendingMarket", 96)],
     ["callDesk", "deploy GrabitCallDesk", GAS.callDesk, await size("GrabitCallDesk", 128)],
+    ["putDesk", "deploy GrabitPutDesk", GAS.putDesk, await size("GrabitPutDesk", 128)],
     ["pool", "deploy GrabitMag7Pool", GAS.pool, await size("GrabitMag7Pool", 32)],
     ["arbitrage", "deploy GrabitNavArbitrage", GAS.arbitrage, await size("GrabitNavArbitrage", 32)],
     ["seed.claim", "claim 10,000 dUSD", GAS.claim, 4],
@@ -482,6 +485,13 @@ export async function runSepoliaStack(o: StackOptions): Promise<{ record: Deploy
   const desk = (await recorded(c.GrabitCallDesk?.address)) ?? await (async () => {
     const { address, step } = await r.deploy("callDesk", "GrabitCallDesk", deskArgs, GAS.callDesk);
     c.GrabitCallDesk = { address, deployedAt: at(), deploymentTransaction: step.hash!, block: step.block!, constructorArgs: deskArgs.map(String) };
+    r.save();
+    return address;
+  })();
+  const putDeskArgs = [fund, PUT_DESK_TERMS.strikeBps, PUT_DESK_TERMS.volatilityWad, PUT_DESK_TERMS.rateWad] as const;
+  const putDesk = (await recorded(c.GrabitPutDesk?.address)) ?? await (async () => {
+    const { address, step } = await r.deploy("putDesk", "GrabitPutDesk", putDeskArgs, GAS.putDesk);
+    c.GrabitPutDesk = { address, deployedAt: at(), deploymentTransaction: step.hash!, block: step.block!, constructorArgs: putDeskArgs.map(String) };
     r.save();
     return address;
   })();
@@ -659,7 +669,7 @@ export async function runSepoliaStack(o: StackOptions): Promise<{ record: Deploy
   await r.call("lending.seed.supply", "supply the first dUSD", lending, "GrabitLendingMarket", "supply", [SEED.lendingSupply], GAS.supply);
 
   log("wiring, read back from the chain");
-  const checks = await checkWiring(r, { registry, dollar, fund, feed, guard, lending, desk, poolManager, pool, arbitrage, hook, router, rangeHook, rangeArbitrage, admin, relayer, assetIsCurrency0 });
+  const checks = await checkWiring(r, { registry, dollar, fund, feed, guard, lending, desk, putDesk, poolManager, pool, arbitrage, hook, router, rangeHook, rangeArbitrage, admin, relayer, assetIsCurrency0 });
   for (const line of checks) log(`  ok    ${line}`);
   record.completedAt ??= at();
   r.save();
@@ -667,7 +677,7 @@ export async function runSepoliaStack(o: StackOptions): Promise<{ record: Deploy
 }
 
 /** Reads every role and link back from the chain; throws on the first that differs. Returns what it checked. */
-export async function checkWiring(r: Runner, a: Record<"registry" | "dollar" | "fund" | "feed" | "guard" | "lending" | "desk" | "poolManager" | "pool" | "arbitrage" | "hook" | "router" | "rangeHook" | "rangeArbitrage" | "admin" | "relayer", Address> & { assetIsCurrency0: boolean }): Promise<string[]> {
+export async function checkWiring(r: Runner, a: Record<"registry" | "dollar" | "fund" | "feed" | "guard" | "lending" | "desk" | "putDesk" | "poolManager" | "pool" | "arbitrage" | "hook" | "router" | "rangeHook" | "rangeArbitrage" | "admin" | "relayer", Address> & { assetIsCurrency0: boolean }): Promise<string[]> {
   const key = productKey(PRODUCT_ID);
   const expectations: Array<[string, Address, string, string, string]> = [
     ["registry.administrator", a.registry, "GrabitNavRegistry", "administrator", a.admin],
@@ -692,6 +702,12 @@ export async function checkWiring(r: Runner, a: Record<"registry" | "dollar" | "
     ["callDesk.strikeBps", a.desk, "GrabitCallDesk", "strikeBps", String(DESK_TERMS.strikeBps)],
     ["callDesk.volatilityWad", a.desk, "GrabitCallDesk", "volatilityWad", String(DESK_TERMS.volatilityWad)],
     ["callDesk.rateWad", a.desk, "GrabitCallDesk", "rateWad", String(DESK_TERMS.rateWad)],
+    ["putDesk.fund", a.putDesk, "GrabitPutDesk", "fund", a.fund],
+    ["putDesk.dollar", a.putDesk, "GrabitPutDesk", "dollar", a.dollar],
+    ["putDesk.registry", a.putDesk, "GrabitPutDesk", "registry", a.registry],
+    ["putDesk.strikeBps", a.putDesk, "GrabitPutDesk", "strikeBps", String(PUT_DESK_TERMS.strikeBps)],
+    ["putDesk.volatilityWad", a.putDesk, "GrabitPutDesk", "volatilityWad", String(PUT_DESK_TERMS.volatilityWad)],
+    ["putDesk.rateWad", a.putDesk, "GrabitPutDesk", "rateWad", String(PUT_DESK_TERMS.rateWad)],
     ["pool.fund", a.pool, "GrabitMag7Pool", "fund", a.fund],
     ["pool.dollar", a.pool, "GrabitMag7Pool", "dollar", a.dollar],
     ["arbitrage.pool", a.arbitrage, "GrabitNavArbitrage", "pool", a.pool],

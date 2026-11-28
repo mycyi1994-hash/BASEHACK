@@ -49,7 +49,7 @@ export function sepoliaComplete(record: SepoliaRecord): boolean {
   const c = record.contracts;
   return Boolean(
     record.completedAt && c.GrabitNavRegistry && c.GrabitDemoDollar && c.GrabitBasketFund && c.GrabitNavFeed && c.GrabitSessionGuard && c.GrabitMag7Pool &&
-      c.GrabitNavArbitrage && c.GrabitLendingMarket && c.GrabitCallDesk && c.UniswapV4PoolManager && c.GrabitRwaLiquidityHook?.seedTransaction &&
+      c.GrabitNavArbitrage && c.GrabitLendingMarket && c.GrabitCallDesk && c.GrabitPutDesk && c.UniswapV4PoolManager && c.GrabitRwaLiquidityHook?.seedTransaction &&
       c.GrabitV4Router && c.GrabitRangeLiquidityHook?.seedTransaction && c.GrabitRangeArbitrage,
   );
 }
@@ -80,12 +80,13 @@ export function pinsFromSepolia(record: SepoliaRecord): AppDeployment {
     arbitrage: c.GrabitNavArbitrage!.address.toLowerCase(),
     lending: c.GrabitLendingMarket!.address.toLowerCase(),
     callDesk: c.GrabitCallDesk!.address.toLowerCase(),
+    putDesk: c.GrabitPutDesk!.address.toLowerCase(),
     sessionGuard: c.GrabitSessionGuard!.address.toLowerCase(),
     administrator: record.admin.toLowerCase(),
     relayer: record.relayer.toLowerCase(),
     keeper: lower(record.keeper),
     faucet: lower(record.faucet),
-    blocks: { fund: block("fund"), pool: block("pool.seed.add"), v4Hook: block("v4.hook"), callDesk: block("callDesk") },
+    blocks: { fund: block("fund"), pool: block("pool.seed.add"), v4Hook: block("v4.hook"), callDesk: block("callDesk"), putDesk: block("putDesk") },
     poolLaunchedAt: steps["pool.seed.add"]?.blockTime ?? null,
     v4Pool: { poolManager, hook: c.GrabitRwaLiquidityHook!.address.toLowerCase(), router, asset: fund, dollar, assetIsCurrency0, poolId: v4PoolId, stateSlot: stateSlot(v4PoolId) },
     rangePool: {

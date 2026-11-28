@@ -64,7 +64,7 @@ test("the settlement rail is Base Sepolia, and its pins come only from the gener
     assert.deepEqual(BASE_SEPOLIA_DEPLOYMENT, UNDEPLOYED_DEPLOYMENT);
     const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
     assert.ok(Object.values(addresses).every(value => value === null));
-    assert.deepEqual([blocks, v4Pool, rangePool, poolLaunchedAt], [{ fund: null, pool: null, v4Hook: null, callDesk: null }, null, null, null]);
+    assert.deepEqual([blocks, v4Pool, rangePool, poolLaunchedAt], [{ fund: null, pool: null, v4Hook: null, callDesk: null, putDesk: null }, null, null, null]);
   } else {
     assert.equal(BASE_SEPOLIA_DEPLOYMENT, GENERATED_BASE_SEPOLIA);
     const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
