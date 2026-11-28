@@ -34,6 +34,8 @@ export type DeploymentName =
   | "lending"
   /** GrabitCallDesk: weekly covered calls on MAG7, sold for dUSD. */
   | "callDesk"
+  /** GrabitPutDesk: weekly cash-secured puts on MAG7, written against dUSD collateral and sold for dUSD. */
+  | "putDesk"
   /**
    * GrabitSessionGuard around the feed: the US session computed on chain, which both Uniswap v4
    * hooks take at construction (the closed-market rule, lib/stocks/closed-market.ts). The pools
@@ -48,7 +50,7 @@ export type DeploymentName =
 
 export type Deployment = Record<DeploymentName, string | null> & {
   /** Blocks the market activity, the pool launch and the pools' results are read from. */
-  blocks: { fund: number | null; pool: number | null; v4Hook: number | null; callDesk: number | null };
+  blocks: { fund: number | null; pool: number | null; v4Hook: number | null; callDesk: number | null; putDesk: number | null };
   /** The block time of the MAG7/dUSD pool's first deposit (blocks.pool), ISO 8601. */
   poolLaunchedAt: string | null;
   /** The Uniswap v4 pool held at the NAV (GrabitRwaLiquidityHook), once `npm run deploy:v4` has seeded it. */
@@ -67,12 +69,13 @@ export const UNDEPLOYED_DEPLOYMENT: Deployment = {
   arbitrage: null,
   lending: null,
   callDesk: null,
+  putDesk: null,
   sessionGuard: null,
   administrator: null,
   relayer: null,
   keeper: null,
   faucet: null,
-  blocks: { fund: null, pool: null, v4Hook: null, callDesk: null },
+  blocks: { fund: null, pool: null, v4Hook: null, callDesk: null, putDesk: null },
   poolLaunchedAt: null,
   v4Pool: null,
   rangePool: null,

@@ -83,7 +83,7 @@ export function WalletFundPosition({ address }: { address: string }) {
             <div className="grb-position-actions"><Link className="grb-small-button" prefetch={false} href="/pools#provide">Manage</Link></div>
           </div>}
         </div>
-        {loan && loan.suppliedMicros > 0n && lending && <p className="grb-caption">This wallet also lends {formatUsdMicros(loan.suppliedMicros, 2)} of demo dollars in the lending market, earning {formatWadPercent(lending.market.supplyRateWad)} a year. <Link prefetch={false} href="/borrow">Manage lending</Link></p>}
+        {loan && loan.suppliedMicros > 0n && lending && <p className="grb-caption">This wallet also lends {formatUsdMicros(loan.suppliedMicros, 2)} of demo dollars in the lending market, at a supply rate of {formatWadPercent(lending.market.supplyRateWad)} a year now. <Link prefetch={false} href="/borrow">Manage lending</Link></p>}
         {owned > 0n && composition && <div className="grb-inside-table">
           <BasketTable composition={composition} sharesMicros={owned} label={`The MAG7 ${places.length > 1 ? `${places.slice(0, -1).join(", ")} and ${places.at(-1)}` : places[0] ?? "in this wallet"}, looked through to each tokenized stock`} chart />
         </div>}

@@ -342,8 +342,8 @@ export type SettlementCheck =
   | { state: "mismatch"; record: NavRecord | null }
   | { state: "unavailable"; reason: string };
 
-/** Whether a final epoch settled on the first record at or after its expiry, checked from the registry's events. */
-export async function checkSettlement(epoch: CallEpoch, options: { rpc?: Rpc } = {}): Promise<SettlementCheck> {
+/** Whether a final epoch (of either desk) settled on the first record at or after its expiry, checked from the registry's events. */
+export async function checkSettlement(epoch: Pick<CallEpoch, "status" | "expiry" | "settlementEffectiveAt" | "settlementNavMicros">, options: { rpc?: Rpc } = {}): Promise<SettlementCheck> {
   if (epoch.status !== "settled") return { state: "unavailable", reason: "This epoch has not settled." };
   const rpc = options.rpc ?? fundRpc();
   try {

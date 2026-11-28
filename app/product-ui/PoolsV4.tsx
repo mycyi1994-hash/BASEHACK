@@ -91,7 +91,7 @@ export function V4PoolOverview({ deployment, reader }: { deployment: V4Deploymen
   };
   const wait = (width: number | string) => reader.failure && !pool ? "—" : <Skeleton width={width} />;
   return <section id="pool-v4" className="grb-fund grb-pool" aria-labelledby="pool-v4-title">
-    <header className="grb-section-heading"><div><h2 id="pool-v4-title">MAG7 / dUSD on Uniswap v4</h2><p>A pool held at the NAV recorded on Base Sepolia. Its liquidity moves to each new record, and providers earn a fee that rises as the record ages.</p></div><span className="grb-badge">Live on Base Sepolia</span></header>
+    <header className="grb-section-heading"><div><h2 id="pool-v4-title">MAG7 / dUSD on Uniswap v4</h2><p>A pool held at the NAV recorded on Base Sepolia. Its liquidity moves to each new record, and providers receive a fee that rises as the record ages.</p></div><span className="grb-badge">Live on Base Sepolia</span></header>
     {reader.failure && !pool && <p className="grb-inline-error" role="status">The pool could not be read right now. <button type="button" className="grb-text-button" onClick={reader.retry}>Try again</button></p>}
     <div className="grb-fund-grid" aria-busy={!pool && !reader.failure}>
       <article><span>Total value locked</span><strong>{tvl !== null ? formatUsdRounded(tvl) : pool ? "—" : wait(96)}</strong><small>{pool ? `${formatSharesShort(pool.sharesMicros, 4)} MAG7 and ${formatUsdRounded(pool.dollarsMicros)} dUSD, MAG7 at the NAV` : wait("80%")}</small></article>

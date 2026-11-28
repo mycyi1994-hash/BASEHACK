@@ -19,7 +19,7 @@ Worker (every page under `app/`, no wallet connected, nothing deployed):
 
 | Surface | Where |
 | --- | --- |
-| Pages | `/`, `/start`, `/products/mag7`, `/products/mag7/transparency`, `/pools`, `/borrow`, `/calls`, `/indexes`, `/indexes/<address>`, `/portfolio`, `/methodology`, `/limitations`, `/developers`, `/issuers`, `/embed/mag7`, the footer and header of `ProductShell` |
+| Pages | `/`, `/start`, `/products/mag7`, `/products/mag7/transparency`, `/pools`, `/borrow`, `/options` (`/calls` redirects there), `/options/puts`, `/indexes`, `/indexes/<address>`, `/portfolio`, `/methodology`, `/limitations`, `/developers`, `/issuers`, `/embed/mag7`, the footer and header of `ProductShell` |
 | Assistant | the prompts and the action labels of `app/product-ui/AskGrabit.tsx` |
 | API messages | `lib/geoblock.ts` (451 message), `NOT_DEPLOYED`, the OpenAPI document (`app/api/v1/openapi.json/route.ts`) |
 | MCP | `MCP_INSTRUCTIONS` (`lib/mcp/server.ts`) and every tool's title, description and input schema (`app/mcp/tools.ts`) |
@@ -47,10 +47,11 @@ Each string was checked for:
 | Methodology intro (`ProductGuide.tsx`) | "the combined value of the holdings represented by one share" | "the combined value of the token amounts one share tracks. On Base Sepolia, MAG7 holds none of these tokens and gives no claim on them." | 2 |
 | Fund overview (`Fund.tsx`) | "Investors", "Minimum investment $10" | "Holders", "Minimum order $10 in demo dollars" | 3 |
 | Pools heading (`Pools.tsx`, `app/pools/page.tsx`) | "Provide liquidity to MAG7 and earn a fee on every trade" | "Provide liquidity to MAG7 with demo dollars; providers receive a share of the fee on every trade" | 4 |
-| Covered calls heading (`CoveredCalls.tsx`) | "earn the premium of a call" | "receive the premium of a call … Neither has any value." | 4 |
+| Covered calls heading (`CoveredCalls.tsx`, now the Options page's Calls tab, `Options.tsx`) | "earn the premium of a call" | "receive the premium of a call … Neither has any value." (the Puts tab says the same of a put) | 4 |
 | Borrow heading (`Lending.tsx`, `app/borrow/page.tsx`) | "lend them and earn what borrowers pay" | "lend them and receive the interest borrowers pay, in demo dollars" | 4 |
 | Ask Grabit action (`AskGrabit.tsx`) | "Earn fees in a pool" | "Provide liquidity in a pool" | 4 |
 | Covered calls tiles (`CoveredCalls.tsx`) | "Premium for a week … N% a year if every week paid the same"; "Most a deposit makes" | "Of the starting NAV, for this week only, in demo dollars"; "Cap on a deposit’s gain" | 4: an annualised premium reads as a yield |
+| Cash-secured puts tile (`CashSecuredPuts.tsx`) | "Of the collateral; N% a year if every week paid the same" | "Of the collateral, for this week only, in demo dollars" | 4: the same, for a put |
 | Pools figures (`Pools.tsx`) | "Fee APR" (annualised) in the summary, the pool list and the pool card; "Over the last 7 days, annualized"; "Fees over 30 days: +$x at the current fee APR" | "Fees per LP token" / "Fees, last 7 days": the fees' growth over that window, not annualised; "… in demo dollars; past fees, not a forecast"; "Past fees on $1,000: +$x over the fee window above" | 4: an annualised or projected fee reads as income |
 | Ask Grabit on Pools (`AskGrabit.tsx`) | "The classic pool's fee APR is N% over 7 days" | "Over the last 7 days the classic pool's fees added N% to each LP token (a past figure in demo dollars, not a forecast)" | 4 |
 | OpenAPI, Integrations page, pools API rule | "fee APR" | "the fees of the last 7 days … past demo-dollar fees, not a forecast or a return"; the `feeApr` field keeps its name and its annualised value for API compatibility, described as for comparison only | 4 |
@@ -88,7 +89,8 @@ figure. The submission docs say which posts and links wait for a deploy (`docs/s
 | Invest / redeem (`/products/mag7`) | wallet sends only | `InvestPanel`, `WalletInvest`: `RegionNotice` |
 | Pools liquidity, claim dUSD (`/pools`) | wallet sends only | `LiquidityParts`: `RegionNotice` |
 | Borrow and lend (`/borrow`) | wallet sends only | `Lending`: `RegionNotice` |
-| Covered calls deposit, buy, settle, claim (`/calls`) | wallet sends only | `CoveredCalls`: `RegionNotice` |
+| Covered calls deposit, buy, settle, claim (`/options`, Calls tab) | wallet sends only | `CoveredCalls`: `RegionNotice` |
+| Cash-secured puts deposit, withdraw, buy, claim (`/options/puts`) | wallet sends only | `CashSecuredPuts`: `RegionNotice` |
 | `createIndex` on Base mainnet (`/indexes`) | wallet sends only | `Indexes`: `RegionNotice` (and the button only exists once the factory is pinned) |
 | Quick start (`/start`) | — | steps 3 and 4 "Unavailable" with the geoblock message |
 
@@ -107,7 +109,7 @@ honest visitors, not a security control.
 - scans every rendered product page, `llms.txt`, the OpenAPI document, the MCP instructions, every
   MCP tool description, `README.md` and `docs/submission/*.md` for banned claims ("partnered with
   Coinbase", "powered by Chainlink", "voting rights", "earn dividends", "own the underlying shares",
-  "guaranteed return", "risk-free", "real money fund", "a year if every week paid the same", "fee APR",
+  "guaranteed return", "risk-free", "real money fund", "a year if every week paid the same", "fee APR", "earn the premium", "earn a fee", "earn interest",
   "at the current fee APR", and similar); a negation in the same sentence
   ("not affiliated with, endorsed by …") is the disclaimer and passes, and a self-test checks that each
   pattern still catches its claim;

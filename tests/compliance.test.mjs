@@ -23,7 +23,7 @@ const text = html => html
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
   .replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;|’/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
-const PAGES = ["/", "/start", "/products/mag7", "/products/mag7/transparency", "/pools", "/borrow", "/calls", "/indexes", "/portfolio", "/methodology", "/limitations", "/developers", "/issuers"];
+const PAGES = ["/", "/start", "/products/mag7", "/products/mag7/transparency", "/pools", "/borrow", "/options", "/options/puts", "/indexes", "/portfolio", "/methodology", "/limitations", "/developers", "/issuers"];
 const COMPANIES = "coinbase|base|chainlink|aerodrome|uniswap|apple|microsoft|nvidia|amazon|meta|tesla|alphabet|google";
 
 /** Phrases public copy must never contain. Each is a claim the Rules or the FAQ forbid. */
@@ -45,6 +45,8 @@ const BANNED = [
   [/\ba year if every (week|day|epoch) paid the same\b|\bif every week paid the same\b/i, "an annualised yield"],
   [/\b(fee|premium|call|option)s? (APR|APY)\b|\b(APR|APY) (on|from) (your )?(deposit|premium|liquidity)/i, "an annualised yield"],
   [/\bat the current fee (APR|APY|rate)\b/i, "a projected return"],
+  // Premiums, fees and interest are received, not earned: "earn" reads as a promised income.
+  [/\bearn(s|ing)? (the |a |an |what )?(premiums?|fees?|interest|yields?|returns?|borrowers pay)\b/i, "a promised income"],
 ];
 
 function assertClean(label, value) {
@@ -59,6 +61,7 @@ test("the banned-phrase scan catches each kind of claim it exists for", () => {
     "Grabit is partnered with Coinbase", "Powered by Chainlink", "endorsed by Base", "an official Coinbase product",
     "holders get voting rights", "earn dividends every quarter", "you own the underlying shares", "a guaranteed return",
     "a risk-free yield", "a real money fund", "4.1% a year if every week paid the same", "Fee APR 6.62%", "+$5.44 at the current fee APR",
+    "earn the premiums of puts sold against it", "earn a fee on every trade",
   ]) assert.ok(BANNED.some(([pattern]) => pattern.test(phrase)), phrase);
   // The disclaimers themselves must pass.
   for (const phrase of ["It is not affiliated with, endorsed by or sponsored by Coinbase", "not affiliated with or endorsed by Coinbase, Base", "no shareholder, voting or dividend rights", "It has no partnership with, endorsement by or sponsorship from Coinbase"]) {
@@ -131,7 +134,7 @@ test("every wallet transaction in the app goes through a send that checks the US
     assert.ok(gate >= 0 && blocked > gate && sent > blocked, `${send} checks the geoblock before it sends`);
   }
   // Each page with transacting controls replaces them with the region notice for a blocked visitor.
-  for (const name of ["CoveredCalls.tsx", "Indexes.tsx", "Lending.tsx", "LiquidityParts.tsx", "InvestPanel.tsx", "WalletInvest.tsx", "GasNotice.tsx"]) {
+  for (const name of ["CoveredCalls.tsx", "CashSecuredPuts.tsx", "Indexes.tsx", "Lending.tsx", "LiquidityParts.tsx", "InvestPanel.tsx", "WalletInvest.tsx", "GasNotice.tsx"]) {
     assert.match(sources[name], /RegionNotice|useRegionBlocked/, name);
   }
   assert.match(sources["Start.tsx"], /eligibility\?\.canTransact === false/, "the quick start marks the transacting steps unavailable");

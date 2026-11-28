@@ -21,6 +21,7 @@ import { GET as readNavApi } from "../api/v1/mag7/route";
 import { GET as readPoolsApi } from "../api/v1/mag7/pools/route";
 import { GET as readActivityApi } from "../api/v1/mag7/activity/route";
 import { GET as readCallsApi } from "../api/v1/mag7/calls/route";
+import { GET as readPutsApi } from "../api/v1/mag7/puts/route";
 import { indexDetailResponse, indexListResponse } from "@/lib/stocks/indexes-api";
 import { FactoryNotDeployedError } from "@/lib/stocks/index-builder";
 
@@ -407,7 +408,35 @@ export function mag7Tools(origin: string): McpTool[] {
             recomputedPerShareUsd: quote.recomputedPerShareMicros ? usd(quote.recomputedPerShareMicros as string) : null, recomputationMatches: quote.recomputationMatches,
           },
           nextEpoch: { id: (body.pendingEpoch as Record<string, unknown>).id, depositedMag7: mag7((body.pendingEpoch as Record<string, string>).depositedSharesMicros) },
-          settled: (body.history as unknown[]).map(epoch), readAt: body.readAt, stale: body.stale, page: page("/calls"), explorerUrl: (body.desk as Record<string, unknown>).explorerUrl, environment: DEMO,
+          settled: (body.history as unknown[]).map(epoch), readAt: body.readAt, stale: body.stale, page: page("/options"), explorerUrl: (body.desk as Record<string, unknown>).explorerUrl, environment: DEMO,
+        };
+      },
+    },
+    {
+      name: "get_mag7_puts",
+      title: "MAG7 cash-secured put desk",
+      description: "The cash-secured put desk on Base Sepolia (GrabitPutDesk): writers deposit demo dollars as collateral for a weekly epoch and receive the premiums of one-week puts on MAG7 the desk sells against it. Returns the fixed terms (strike below the starting NAV, volatility, rate), the current epoch (strike, expiry, collateral, the MAG7 it secures and the puts sold, premiums), the price of one put now as the contract computes it by Black–Scholes with this server's recomputation beside it, the next epoch's collateral, and settled epochs. Puts settle in demo dollars against the first NAV record at or after expiry and never pay more than the collateral.",
+      inputSchema: NO_INPUT,
+      run: async () => {
+        const body = await json(await readPutsApi());
+        const epoch = (value: unknown) => {
+          if (!value) return null;
+          const e = value as Record<string, unknown> & { settlement: Record<string, unknown> | null };
+          return {
+            id: e.id, status: e.status, startedAt: e.startedAt, expiry: e.expiry, strikeUsd: usd(e.strikeMicros as string), startPremiumPerShareUsd: usd(e.startPremiumPerShareMicros as string),
+            collateralUsd: usd(e.collateralMicros as string), capacityMag7: mag7(e.capacitySharesMicros as string), soldMag7: mag7(e.soldSharesMicros as string), availableMag7: mag7(e.availableSharesMicros as string), premiumsUsd: usd(e.premiumsMicros as string),
+            settlement: e.settlement && { navUsd: usd(e.settlement.navMicros as string), effectiveAt: e.settlement.effectiveAt, final: e.settlement.final, payoutUsd: e.settlement.payoutMicros ? usd(e.settlement.payoutMicros as string) : null },
+          };
+        };
+        const quote = body.quote as Record<string, unknown> | null;
+        return {
+          terms: body.terms, currentEpoch: epoch(body.currentEpoch),
+          putPrice: !quote ? null : quote.perShareMicros === null ? { available: false, reason: quote.reason } : {
+            available: true, perShareUsd: usd(quote.perShareMicros as string), navUsd: usd(quote.navMicros as string), navEffectiveAt: quote.navEffectiveAt,
+            recomputedPerShareUsd: quote.recomputedPerShareMicros ? usd(quote.recomputedPerShareMicros as string) : null, recomputationMatches: quote.recomputationMatches,
+          },
+          nextEpoch: { id: (body.pendingEpoch as Record<string, unknown>).id, collateralUsd: usd((body.pendingEpoch as Record<string, string>).collateralMicros) },
+          settled: (body.history as unknown[]).map(epoch), readAt: body.readAt, stale: body.stale, page: page("/options/puts"), explorerUrl: (body.desk as Record<string, unknown>).explorerUrl, environment: DEMO,
         };
       },
     },

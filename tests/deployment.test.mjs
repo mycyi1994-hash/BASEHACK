@@ -64,7 +64,7 @@ test("the settlement rail is Base Sepolia, and its pins come only from the gener
     assert.deepEqual(BASE_SEPOLIA_DEPLOYMENT, UNDEPLOYED_DEPLOYMENT);
     const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
     assert.ok(Object.values(addresses).every(value => value === null));
-    assert.deepEqual([blocks, v4Pool, rangePool, poolLaunchedAt], [{ fund: null, pool: null, v4Hook: null, callDesk: null }, null, null, null]);
+    assert.deepEqual([blocks, v4Pool, rangePool, poolLaunchedAt], [{ fund: null, pool: null, v4Hook: null, callDesk: null, putDesk: null }, null, null, null]);
   } else {
     assert.equal(BASE_SEPOLIA_DEPLOYMENT, GENERATED_BASE_SEPOLIA);
     const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
@@ -151,7 +151,7 @@ test("the MCP tools say the contracts are not deployed rather than that the chai
       }))).json()).result;
       for (const [name, args] of [
         ["get_mag7_nav", {}], ["verify_mag7_nav", {}], ["quote_mag7_order", { side: "buy", amount: 100 }],
-        ["prepare_mag7_order", { side: "buy", amount: 100, wallet: `0x${"a".repeat(40)}` }], ["get_mag7_pools", {}], ["get_mag7_market_activity", {}], ["get_mag7_calls", {}],
+        ["prepare_mag7_order", { side: "buy", amount: 100, wallet: `0x${"a".repeat(40)}` }], ["get_mag7_pools", {}], ["get_mag7_market_activity", {}], ["get_mag7_calls", {}], ["get_mag7_puts", {}],
       ]) {
         const result = await call(name, args);
         assert.equal(result.isError, true, name);
@@ -175,6 +175,7 @@ test("usage counts the index factory alone once it is pinned, each other part sa
       const body = await response.json();
       assert.deepEqual(body.baseSepolia, { state: "unavailable", reason: NOT_DEPLOYED });
       assert.deepEqual(body.callDesk, { state: "unavailable", reason: `GrabitCallDesk: ${NOT_DEPLOYED}` });
+      assert.deepEqual(body.putDesk, { state: "unavailable", reason: `GrabitPutDesk: ${NOT_DEPLOYED}` });
       assert.deepEqual(body.indexes, { state: "unavailable", reason: "Base mainnet could not be read just now." });
       assert.equal(body.distinctWallets, 0);
       assert.equal(body.outside, undefined, "no Base Sepolia figures without the fund");

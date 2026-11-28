@@ -256,7 +256,7 @@ function PoolOverview({ snapshot, failure, retry, growth }: { snapshot: Snapshot
   const mix = pool && nav !== null && tvl !== null && tvl > 0n ? { pool, percent: Number(pool.sharesMicros * nav / ONE * 10_000n / tvl) / 100 } : null;
   const wait = (width: number | string) => failure && !pool ? "—" : <Skeleton width={width} />;
   return <section id="pool" className="grb-fund grb-pool" aria-labelledby="pool-title">
-    <header className="grb-section-heading"><div><h2 id="pool-title">MAG7 / dUSD, constant product</h2><p>The pool next to the fund where the reserves’ ratio sets the price. Providers earn {FEE_PERCENT} of every trade.</p></div><span className="grb-badge">Live on Base Sepolia</span></header>
+    <header className="grb-section-heading"><div><h2 id="pool-title">MAG7 / dUSD, constant product</h2><p>The pool next to the fund where the reserves’ ratio sets the price. Providers receive {FEE_PERCENT} of every trade, in demo dollars.</p></div><span className="grb-badge">Live on Base Sepolia</span></header>
     {failure && !pool && <p className="grb-inline-error" role="status">The pool could not be read right now. <button type="button" className="grb-text-button" onClick={retry}>Try again</button></p>}
     <div className="grb-fund-grid" aria-busy={!pool && !failure}>
       <article><span>Total value locked</span><strong>{tvl !== null ? formatUsdRounded(tvl) : pool ? "—" : wait(96)}</strong><small>{pool ? `${formatSharesShort(pool.sharesMicros, 4)} MAG7 and ${formatUsdRounded(pool.dollarsMicros)} dUSD${nav !== null ? ", MAG7 at the NAV" : ""}` : wait("80%")}</small></article>

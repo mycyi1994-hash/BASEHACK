@@ -74,10 +74,13 @@ real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in
   yet, so the page says so, and shows the two v4 pools' closed-market rule with the session by the
   app's calendar (`app/product-ui/PoolSession.tsx`; see "Weekend-aware v4 pools" below).
 - **Borrow** (`/borrow`, `lib/stocks/lending.ts`): dUSD loans against MAG7. Not deployed yet.
-- **Covered calls** (`/calls`, `app/product-ui/CoveredCalls.tsx`, `lib/calls/`): MAG7 deposits for a
-  weekly epoch and calls on them bought with dUSD (see "Covered call desk" below). While the desk is
-  not deployed the page says so and still explains the pricing from the latest MAG7 NAV the page
-  has (LIVE, STALE with its time, or UNAVAILABLE with the reason), or from a NAV the reader types.
+- **Options** (`/options` and `/options/puts`, `app/product-ui/Options.tsx`): one page, two tabs that are
+  links. Calls (`app/product-ui/CoveredCalls.tsx`, `lib/calls/`): MAG7 deposits for a weekly epoch and
+  calls on them bought with dUSD (see "Covered call desk" below). Puts (`app/product-ui/CashSecuredPuts.tsx`,
+  `lib/puts/`): dUSD collateral for a weekly epoch and puts against it bought with dUSD (see
+  "Cash-secured put desk" below). While a desk is not deployed its tab says so and still explains the
+  pricing from the latest MAG7 NAV the page has (LIVE, STALE with its time, or UNAVAILABLE with the
+  reason), or from a NAV the reader types. `/calls` and `/puts` redirect to the two tabs.
 - **Portfolio** (`/portfolio`): a connected or any public address; values its Coinbase tokenized
   stocks on Base mainnet read-only, with no payment or signature, and its MAG7 once the fund is
   deployed.
@@ -170,14 +173,15 @@ security control; the country is a network location a VPN changes.
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
   (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
   units of the stored basket fixing; needs no Base Sepolia deployment), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
-  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call desk's events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
+  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
+  `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
-  minute per address. Nine tools, none signs or sends (`get_index` reads user-created indexes, `get_mag7_calls` the covered call desk): `get_mag7_nav`, `verify_mag7_nav`,
+  minute per address. Ten tools, none signs or sends (`get_index` reads user-created indexes, `get_mag7_calls` the covered call desk, `get_mag7_puts` the put desk): `get_mag7_nav`, `verify_mag7_nav`,
   `get_mag7_holdings` (with `dexVsNav`, the gauge for the record's units), `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
-  user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`, `get_mag7_calls`.
+  user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`, `get_mag7_calls`, `get_mag7_puts`.
 - Internal JSON behind the pages: `/api/stocks` (records, history and the basket document),
   `/api/fund`, `/api/health`.
 
@@ -293,6 +297,26 @@ Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata 
 `callDesk` (and `blocks.callDesk`) in `lib/deployment.ts`, `null` now;
 `npm run deploy:sepolia` in `onchain/` deploys it with the rest of the stack (with the user's approval).
 
+### Cash-secured put desk (`contracts/GrabitPutDesk.sol`)
+
+`GrabitPutDesk` is the call desk's other half, with the same epochs, rules and settlement. Writers
+`deposit` dUSD as collateral for the pending epoch (withdrawable until it starts); `startEpoch()` sets
+the strike `strikeBps` (200) below `currentNav()`, rounded down, and the epoch's capacity at
+collateral / strike MAG7 shares, rounded down, so the puts can never pay more than the collateral.
+Anyone `buyPuts(size, maxPremium)` up to that capacity until a day before expiry, paying dUSD at
+`GrabitBlackScholes.putPrice` (the direct formula, P = K·e^(−rT)·N(−d2) − S·N(−d1)), which the app
+recomputes with `putPrice` in `lib/calls/black-scholes.ts` and flags above 2 micros
+(`PUT_PREMIUM_TOLERANCE_MICROS`; measured at most 0.9984 over 1,620 inputs). It settles on the first
+record at or after expiry exactly as the call desk does (`checkSettlement` and
+`firstRecordAtOrAfter` serve both). Each put pays dUSD `size × max(K − NAV, 0)`, the buyers' reserve
+capped at the collateral; writers get the collateral left and every premium pro rata (`claim`, or
+`claimAndDeposit` to roll the collateral), all rounded down. With no record 14 days after expiry
+anyone can `voidEpoch`. No owner, administrator, pause or setter. The app pins it as `putDesk` (and
+`blocks.putDesk`), `null` now; `npm run deploy:sepolia` deploys it after the call desk, and the
+rehearsal runs a put epoch from a writer's deposit to a fall in MAG7 settled on the first in-session
+record and both claims, checking the app's arithmetic against the contract's. Its events are market
+activity (`putDeposit`, `putWithdraw`, `putBuy`, `putClaim`) and usage (`putDesk`).
+
 ### Weekend-aware v4 pools (`lib/stocks/closed-market.ts`)
 
 Both Uniswap v4 hooks (`GrabitRwaLiquidityHook`, `GrabitRangeLiquidityHook`) take an optional
@@ -348,8 +372,8 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
 
 1. `npm run rehearse` in `onchain/` (no keys, nothing broadcast): the whole Base Sepolia stack and a
    user's journey on a local chain (deploy interrupted and resumed; claim, invest, redeem, v4
-   liquidity, swaps, collateral and a loan, the call desk through a weekend expiry settled on
-   Monday's record), the Base mainnet read-only set on a fork, and the live `deploy:sepolia` script
+   liquidity, swaps, collateral and a loan, a put epoch through a fall in MAG7 settled on the first
+   in-session record after expiry, the call desk through a weekend expiry settled on Monday's record), the Base mainnet read-only set on a fork, and the live `deploy:sepolia` script
    against a fork of Base Sepolia with Uniswap's real PoolManager. The report is
    `onchain/rehearsal/last-run.json`.
 2. `npm run deploy:sepolia` in `onchain/` (keys in `onchain/.env`, see `.env.example`): pre-flight
@@ -360,8 +384,8 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
    stops there (exit 2) until the relayer publishes one, or `-- --publish-first-record` publishes it
    from the relayer key in the US session. It writes the pins (`lib/deployment-generated.ts`), the
    keeper's addresses (`relayer/wrangler.keeper.jsonc`) and the Basescan files, verifies with
-   `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 30M gas, 0.00023 test ETH at
-   the fees of 28 Nov 2026.
+   `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 32M gas, 0.00028 test ETH at
+   the fees of 28 Nov 2026 (with the L1 data fee's upper bound).
 3. `npm run deploy:mainnet-readonly` in `onchain/` (`DEPLOYER_PRIVATE_KEY`, a key of its own):
    `GrabitFeedNav` with a fresh MAG7 fixing from the app's `evaluateBasket` at the deploy block,
    `GrabitSessionGuard` around it and `GrabitIndexFactory` with the 13-feed allowlist, after checking

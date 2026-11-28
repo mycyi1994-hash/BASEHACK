@@ -24,6 +24,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_mag7_pools: "pools",
   get_mag7_market_activity: "market activity",
   get_mag7_calls: "covered calls",
+  get_mag7_puts: "cash-secured puts",
   get_index: "user-created indexes",
 };
 
@@ -175,11 +176,11 @@ const GUIDE: Record<Screen, { questions: string[]; action?: { label: string; hre
     action: { label: "Provide liquidity in a pool", href: "/pools" },
   },
   pools: {
-    questions: ["How does a pool earn fees for me?", "What happens to a $1,000 deposit if the NAV moves 10%?", "How have the two pools done for providers?"],
+    questions: ["How do pool fees reach providers?", "What happens to a $1,000 deposit if the NAV moves 10%?", "How have the two pools done for providers?"],
     action: { label: "Add liquidity in one step", href: "/pools#provide" },
   },
   borrow: {
-    questions: ["How much could I borrow against 10 MAG7?", "What happens to a loan if the NAV falls 20%?", "What do lenders earn here?"],
+    questions: ["How much could I borrow against 10 MAG7?", "What happens to a loan if the NAV falls 20%?", "What interest do lenders receive here?"],
     action: { label: "Get MAG7 to post", href: "/products/mag7#investment" },
   },
   portfolio: {

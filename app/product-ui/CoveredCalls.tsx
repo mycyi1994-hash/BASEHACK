@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { DEMO_ORDER_EVENT, formatShares, parseShares } from "@/lib/demo/format";
@@ -15,7 +14,6 @@ import { Icon, Skeleton } from "./Icons";
 import GasNotice from "./GasNotice";
 import { useMarket } from "./MarketProvider";
 import { useWalletAccount } from "./WalletAccount";
-import { PageGuide } from "./ProductShell";
 import { NotDeployedNotice } from "./NotDeployed";
 import { TxLink, sendFromWallet, switchToTestnet, useWalletChain, useWalletProvider } from "./WalletInvest";
 import { RegionNotice, TransactGate } from "./Eligibility";
@@ -23,7 +21,7 @@ import { useTransactState } from "./ClientConfig";
 import { ChartHead, useWidth } from "./ChartParts";
 
 // Covered calls on MAG7 (contracts/GrabitCallDesk.sol): MAG7 holders deposit shares for a weekly
-// epoch and earn the premiums of the calls the desk sells on them; anyone buys those calls with
+// epoch and receive the premiums of the calls the desk sells on them; anyone buys those calls with
 // demo dollars at the Black–Scholes price the contract computes, which the page recomputes.
 // Demo dollars and MAG7 have no value.
 
@@ -33,18 +31,18 @@ const premiumUsd = (micros: bigint) => formatUsdMicros(micros, 4);
 const percent = (fraction: number, digits = 2) => `${(fraction * 100).toFixed(digits)}%`;
 
 /** A moment in New York time, as the US session is counted. */
-function newYork(seconds: number): string {
+export function newYork(seconds: number): string {
   if (!seconds) return "—";
   return `${new Date(seconds * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} New York`;
 }
 
 /** Six-decimal micros as plain input text. */
-const plain = (micros: bigint) => {
+export const plain = (micros: bigint) => {
   const fraction = (micros % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");
   return fraction ? `${micros / 1_000_000n}.${fraction}` : `${micros / 1_000_000n}`;
 };
 
-const parseUsdInput = (input: string): bigint | null => {
+export const parseUsdInput = (input: string): bigint | null => {
   const text = input.trim().replace(/^\$/, "").replaceAll(",", "");
   if (!/^\d+(\.\d{0,6})?$/.test(text)) return null;
   const [whole, fraction = ""] = text.split(".");
@@ -53,12 +51,12 @@ const parseUsdInput = (input: string): bigint | null => {
 
 // ---- The NAV the explainer starts from ----
 
-type NavPreview =
+export type NavPreview =
   | { state: "live" | "stale"; navMicros: bigint; asOf: string; source: string }
   | { state: "unavailable"; reason: string };
 
 /** The newest MAG7 NAV the page has: the Base Sepolia record, else the latest computed from the Base feeds. */
-function useNavPreview(): NavPreview | null {
+export function useNavPreview(): NavPreview | null {
   const { data, error, loading, now } = useMarket();
   if (!data) return loading && !error ? null : { state: "unavailable", reason: error || "The MAG7 NAV could not be read right now." };
   const recorded = data.onchain?.effectiveAt ? { navMicros: BigInt(data.onchain.navPerShareMicros), asOf: data.onchain.effectiveAt, source: "The latest record on Base Sepolia" } : null;
@@ -425,8 +423,8 @@ function CallDeskSection() {
 }
 
 
-/** Covered calls: the desk while deployed, its honest state while not, and the pricing explainer either way. */
-export function CoveredCallsScreen({ deployed }: { deployed: boolean }) {
+/** The Calls tab of the options desk: the call desk while deployed, its honest state while not, and the pricing explainer either way. */
+export function CoveredCallsTab({ deployed }: { deployed: boolean }) {
   const [terms, setTerms] = useState<CallDeskTerms>(CALL_DESK_TERMS);
   const [live, setLive] = useState<{ startNavMicros: bigint; strikeMicros: bigint } | null>(null);
   useEffect(() => {
@@ -440,8 +438,6 @@ export function CoveredCallsScreen({ deployed }: { deployed: boolean }) {
     return () => { cancelled = true; };
   }, [deployed]);
   return <>
-    <div className="grb-page-heading"><div><h1>Covered calls</h1><p>Deposit MAG7 for a week and receive the premium of a call sold on it, or buy that call with demo dollars. Neither has any value.</p></div><div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href="/products/mag7#investment"><Icon name="wallet" size={15} />Get MAG7</Link></div></div>
-    <PageGuide />
     {deployed ? <CallDeskSection /> : <NotDeployedNotice what="The MAG7 covered call desk" />}
     <PricingExplainer terms={terms} live={live} />
     <DeskTerms terms={terms} />

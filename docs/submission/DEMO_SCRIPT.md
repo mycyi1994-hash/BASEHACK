@@ -46,7 +46,7 @@ Show real states only. Never stage a figure the app does not show.
 
 Optional, if time allows (replace the options shot): invest 10 dUSD in MAG7 on
 `/products/mag7` during the session from the team's test wallet (say it is ours), then open the
-transaction on Basescan. If the put desk is merged, `/options/puts` can replace the call desk shot. Mention the Builder Code
+transaction on Basescan. The put desk's tab, `/options/puts`, can replace the call desk shot. Mention the Builder Code
 suffix only if `BASE_BUILDER_CODE` is set on the deployed Worker.
 
 ## States to show (checklist)

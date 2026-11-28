@@ -57,6 +57,8 @@
       // test/GrabitCallDesk.test.ts.
       "../lib/calls/black-scholes.ts": "cjs",
       "../lib/calls/desk.ts": "cjs",
+      // The put desk's client, compared with GrabitPutDesk in test/GrabitPutDesk.test.ts.
+      "../lib/puts/desk.ts": "cjs",
       "../lib/stocks/onchain.ts": "cjs"
     }
   },
@@ -77,6 +79,7 @@
     "../lib/builder-code.ts",
     "../lib/calls/black-scholes.ts",
     "../lib/calls/desk.ts",
+    "../lib/puts/desk.ts",
     // hardhat-viem writes contract types here on `npm run build`.
     "./artifacts/**/*.d.ts"
   ]

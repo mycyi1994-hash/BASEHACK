@@ -11,7 +11,7 @@ import { WalletAccountProvider, useWalletAccount } from "./WalletAccount";
 import { ClientConfigProvider } from "./ClientConfig";
 import { NavDelayNotice } from "./NavDelay";
 
-export type ProductSection = "markets" | "pools" | "borrow" | "calls" | "verify" | "portfolio" | "activity" | "indexes" | "start";
+export type ProductSection = "markets" | "pools" | "borrow" | "options" | "verify" | "portfolio" | "activity" | "indexes" | "start";
 export type DesignScreen = "markets" | "product" | "order" | "portfolio" | "holding" | "activity" | "transaction";
 export function designLink(screen: DesignScreen, scenario?: string) { return `/design-preview?screen=${screen}${scenario ? `&scenario=${scenario}` : ""}`; }
 
@@ -32,7 +32,7 @@ export function ProductHeader({ section = "markets", preview }: { section?: Prod
 
 const SIDEBAR: { label: string; links: { href: string; label: string; icon: IconName }[] }[] = [
   { label: "Start", links: [{ href: "/start", label: "Try it in 3 minutes", icon: "flag" }] },
-  { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/calls", label: "Covered calls", icon: "activity" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
+  { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/options", label: "Options", icon: "activity" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
   { label: "Verify", links: [{ href: "/products/mag7/transparency", label: "Transparency", icon: "check" }, { href: "/methodology", label: "Methodology", icon: "book" }, { href: "/limitations", label: "Risks", icon: "shield" }] },
   { label: "Build", links: [{ href: "/indexes", label: "Indexes", icon: "spark" }, { href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
 ];
@@ -77,7 +77,7 @@ function ProductSidebar({ preview }: { preview?: DesignScreen }) {
 export function PageGuide() { return <><NavDelayNotice /><AskGuide /></>; }
 
 export function ProductShell({ children, section = "markets", preview }: { children: ReactNode; section?: ProductSection; preview?: DesignScreen }) {
-  return <ClientConfigProvider><WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "verify" || section === "portfolio" || section === "calls" || section === "start"}><div className="grb-app"><AskProvider launcher={!preview}>
+  return <ClientConfigProvider><WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "verify" || section === "portfolio" || section === "options" || section === "start"}><div className="grb-app"><AskProvider launcher={!preview}>
     <a className="grb-skip" href="#product-main">Skip to content</a>
     {preview && <div className="grb-design-toolbar"><span><b>Design preview</b> Example account data. No transactions.</span><nav aria-label="Design screens">{(["markets", "product", "order", "portfolio", "transaction"] as const).map(screen => <Link prefetch={false} key={screen} href={designLink(screen)} aria-current={preview === screen ? "page" : undefined}>{({ markets: "Markets", product: "Product", order: "Order", portfolio: "Portfolio", transaction: "Transaction" })[screen]}</Link>)}</nav></div>}
     <ProductHeader section={section} preview={preview} />

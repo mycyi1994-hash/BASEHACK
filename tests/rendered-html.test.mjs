@@ -109,7 +109,7 @@ test("Pools says the pools are not deployed on Base Sepolia yet, and shows no fi
 });
 
 test("legacy URLs route to the dollar product, and the retired paper Lab's are gone", async () => {
-  for (const [path, target] of [["/?app=select", "/products/mag7"], ["/?app=portfolio", "/portfolio"], ["/proof", "/products/mag7/transparency"]]) {
+  for (const [path, target] of [["/?app=select", "/products/mag7"], ["/?app=portfolio", "/portfolio"], ["/proof", "/products/mag7/transparency"], ["/calls", "/options"], ["/puts", "/options/puts"]]) {
     const response = await render(path);
     assert.ok([307, 308].includes(response.status), `${path}: ${response.status}`);
     assert.equal(new URL(response.headers.get("location"), "http://localhost").pathname, target);
@@ -178,7 +178,7 @@ test("the developer page keeps the checks, the experiment on a local copy and th
 });
 
 test("public pages are in US dollars and say nothing of paper portfolios", async () => {
-  for (const path of ["/", "/start", "/pools", "/borrow", "/calls", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
     const html = visible(await (await render(path)).text());
     assert.doesNotMatch(html, /\bKRW\b|₩|paper portfolio|paper strateg|Strategy Lab|GRBCORE|share ledger|earlier work/i, path);
     if (!["/developers", "/issuers"].includes(path)) {
@@ -189,7 +189,7 @@ test("public pages are in US dollars and say nothing of paper portfolios", async
 
 test("public pages and llms.txt name no earlier network, wallet or token family", async () => {
   const earlier = /okx|onchainos|x[ -]?layer|\bokb\b|giwa|xstock|dojang/i;
-  for (const path of ["/", "/start", "/pools", "/borrow", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
     assert.doesNotMatch(visible(await (await render(path)).text()), earlier, path);
   }
   const { readFile } = await import("node:fs/promises");
@@ -200,10 +200,10 @@ test("public pages and llms.txt carry no earlier project or fund name", async ()
   // The project and the fund were renamed to Grabit and MAG7. The old names are spelled with a
   // character class here so that a repository-wide search for them finds nothing.
   const earlier = /gan[y]mede|us[ ]tech[ ]basket|us-tech[-]x|\bU[S]TX\b|\bg[m]d-|\bG[M]D\b/i;
-  for (const path of ["/", "/start", "/pools", "/borrow", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
     const html = await (await render(path)).text();
     assert.doesNotMatch(html, earlier, path);
-    if (path !== "/proof") assert.match(visible(html), /Grabit|MAG7/, path); // /proof redirects
+    if (path !== "/proof" && path !== "/calls") assert.match(visible(html), /Grabit|MAG7/, path); // /proof and /calls redirect
   }
   const { readFile } = await import("node:fs/promises");
   assert.doesNotMatch(await readFile(new URL("../public/llms.txt", import.meta.url), "utf8"), earlier, "llms.txt");
@@ -272,7 +272,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /Trade MAG7 on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);
   assert.match(developers, /quotes the fund and the three pools for each order and routes it to the best price/);
-  assert.match(developers, /Its nine tools read and never sign/);
+  assert.match(developers, /Its ten tools read and never sign/);
   assert.match(developers, /Use MAG7 as collateral/);
   assert.match(developers, /Provide liquidity/);
   assert.match(developers, /\/api\/v1\/mag7\/pools/);
@@ -337,18 +337,36 @@ test("every script carries the response's own nonce for the reported script poli
   assert.doesNotMatch(await chosen.text(), /nonce="chosen"/);
 });
 
-test("Covered calls says the desk is not deployed and still explains the pricing, with no figures of its own", async () => {
-  const response = await render("/calls");
+test("Options: the Calls tab says the call desk is not deployed and still explains the pricing, with no figures of its own", async () => {
+  const response = await render("/options");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
-  assert.match(html, /<h1[^>]*>Covered calls<\/h1>/);
+  assert.match(html, /<h1[^>]*>Options<\/h1>/);
   assert.match(html, /The MAG7 covered call desk: Not deployed on Base Sepolia yet\./);
   assert.match(html, /How a week’s call is priced/);
   assert.match(html, /How the desk works/);
   assert.match(html, /first MAG7 NAV record at or after expiry/);
   assert.doesNotMatch(html, /Your covered calls|Settled epochs|Ready to claim/, "no desk panel without the desk");
-  // The sidebar lists it under Invest, after Borrow, and marks it as the page shown.
-  assert.match(html, /href="\/borrow"[^>]*>[\s\S]*?Borrow[\s\S]*?href="\/calls" aria-current="page"[^>]*>[\s\S]*?Covered calls/);
+  // Both tabs are links, the Calls tab marked as the page shown.
+  assert.match(html, /<nav class="grb-options-tabs" aria-label="Options desk"><a[^>]*href="\/options" aria-current="page"[^>]*>Covered calls<\/a><a[^>]*href="\/options\/puts"[^>]*>Cash-secured puts<\/a><\/nav>/);
+  // The sidebar lists Options under Invest, after Borrow, and marks it as the page shown.
+  assert.match(html, /href="\/borrow"[^>]*>[\s\S]*?Borrow[\s\S]*?href="\/options" aria-current="page"[^>]*>[\s\S]*?Options/);
+});
+
+test("Options: the Puts tab says the put desk is not deployed and still explains a put's price and collateral, with no figures of its own", async () => {
+  const response = await render("/options/puts");
+  assert.equal(response.status, 200);
+  const html = visible(await response.text());
+  assert.match(html, /<h1[^>]*>Options<\/h1>/);
+  assert.match(html, /The MAG7 cash-secured put desk: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /How a week’s put is priced/);
+  assert.match(html, /How the put desk works/);
+  assert.match(html, /puts on as many MAG7 shares as the collateral pays for at the strike, never more/);
+  assert.match(html, /first MAG7 NAV record at or after expiry/);
+  assert.doesNotMatch(html, /Your puts|Settled put epochs|Ready to claim|coming soon/i, "no desk panel without the desk");
+  assert.match(html, /href="\/options\/puts" aria-current="page"[^>]*>Cash-secured puts/);
+  // The sidebar still marks Options as the page shown.
+  assert.match(html, /href="\/options" aria-current="page"[^>]*>[\s\S]*?Options/);
 });
 
 test("Indexes previews in the browser, and says the factory is not deployed on Base instead of offering a transaction", async () => {
@@ -378,13 +396,13 @@ test("the quick start walks the loop in order and says honestly what is not depl
   assert.match(html, /The MAG7 NAV record: Not deployed on Base Sepolia yet\./);
   assert.match(html, /The MAG7 fund: Not deployed on Base Sepolia yet\./);
   assert.match(html, /The NAV registry: Not deployed on Base Sepolia yet, so there is no record to verify yet\./);
-  assert.match(html, /The call desk: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /The options desk: Not deployed on Base Sepolia yet\. The page still prices a call and a put from a NAV you type\./);
   assert.match(html, /factory: not deployed on Base yet/);
   assert.match(html, /Usage since launch/);
   assert.match(html, /UNAVAILABLE/);
   assert.doesNotMatch(html, /grb-start-step is-done/, "no step is done before anything is read");
   assert.doesNotMatch(html, /\$\d|coming soon/i, "no figure without the contracts, and no promise");
-  for (const href of ["/products/mag7#investment", "/portfolio", "/products/mag7/transparency", "/indexes", "/calls", "/pools"]) assert.match(html, new RegExp(`href="${href}"`), href);
+  for (const href of ["/products/mag7#investment", "/portfolio", "/products/mag7/transparency", "/indexes", "/options", "/pools"]) assert.match(html, new RegExp(`href="${href}"`), href);
 });
 
 test("Markets and the sidebar lead to the quick start, and the phone menu lists every page", async () => {
@@ -394,17 +412,18 @@ test("Markets and the sidebar lead to the quick start, and the phone menu lists 
   assert.doesNotMatch(html, /Oracle|Palantir/);
   const menu = html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(menu, "the phone menu is rendered");
-  for (const href of ["/start", "/", "/pools", "/borrow", "/calls", "/portfolio", "/products/mag7/transparency", "/methodology", "/limitations", "/indexes", "/developers", "/issuers"]) assert.match(menu, new RegExp(`href="${href}"`), href);
+  for (const href of ["/start", "/", "/pools", "/borrow", "/options", "/portfolio", "/products/mag7/transparency", "/methodology", "/limitations", "/indexes", "/developers", "/issuers"]) assert.match(menu, new RegExp(`href="${href}"`), href);
   assert.match(html, /aria-controls="grb-mobile-menu-panel"/);
 });
 
 test("Integrations lists the Base primitives with their state and how to read each", async () => {
   const html = visible(await (await render("/developers")).text());
   assert.match(html, /What’s new on Base/);
-  for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
+  for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk", "Cash-secured put desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
   assert.match(html, /latestRoundData\(\) returns/);
   assert.match(html, /MarketClosed\(SessionState state, uint256 nextOpen\)/);
   assert.match(html, /GrabitCallDesk: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /GrabitPutDesk: Not deployed on Base Sepolia yet\./);
   assert.match(html, /address\(0\) \/\* GrabitIndexFactory: not deployed on base yet \*\//, "no address stands in for an undeployed contract");
   assert.doesNotMatch(html, /basescan\.org\/address\/0x0{40}/);
 });

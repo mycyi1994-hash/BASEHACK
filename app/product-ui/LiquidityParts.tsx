@@ -83,7 +83,7 @@ export function WalletGate({ provider, chain }: { provider: Provider | null; cha
   const transact = useTransactState(address);
   if (transact === "blocked") return <RegionNotice />;
   if (!connected || !provider) return <div className="grb-wallet-gate">
-    <p>Connect wallet to provide liquidity with MAG7 and demo dollars, which have no value, and earn the pool’s fees.</p>
+    <p>Connect wallet to provide liquidity with MAG7 and demo dollars, which have no value, and receive a share of the pool’s fees.</p>
     <button type="button" className="grb-button" disabled={busy} onClick={() => void connect()}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button>
     {message && <p className="grb-caption" role="status">{message}</p>}
   </div>;

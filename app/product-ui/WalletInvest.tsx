@@ -372,7 +372,7 @@ export function WalletInvest() {
       </div>}
       {bought && <button type="button" className="grb-text-button" onClick={() => watchToken(provider, FUND_DEPLOYMENT.fund, "MAG7")}>Show MAG7 in my wallet</button>}
       <Link prefetch={false} className="grb-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
-      {bought && <Link prefetch={false} className="grb-text-button" href="/pools#provide">Earn the pool’s fees with your MAG7</Link>}
+      {bought && <Link prefetch={false} className="grb-text-button" href="/pools#provide">Provide liquidity with your MAG7</Link>}
       <button type="button" className="grb-text-button" onClick={() => { setFilled(null); setPhase("form"); }}>Place another order</button>
     </div></>;
   }

@@ -86,7 +86,10 @@ merges) are quest-period work, dated 28 Nov 2026 (`git log --format='%h %ad %s' 
   `/indexes`, `GET /api/v1/indexes`, MCP `get_index`: `1943625`.
 - **`GrabitCallDesk` and `GrabitBlackScholes`.** Weekly covered calls on MAG7, the options desk page
   (`/options`; `/calls` redirects there), `GET /api/v1/mag7/calls`, MCP `get_mag7_calls`: `e80fbec`,
-  `de40ab6`. <!-- FILL AFTER MERGE: the put desk at `/options/puts` and its commits, if merged. -->
+  `de40ab6`.
+- **`GrabitPutDesk`.** Weekly cash-secured puts on MAG7 against demo-dollar collateral, the options
+  desk's Puts tab (`/options/puts`; `/puts` redirects there), `GET /api/v1/mag7/puts`, MCP
+  `get_mag7_puts`: `d069559`, `bef4178`.
 - **Coinbase's on-chain pause flag.** `GrabitFeedNav` and the publisher read each constituent's
   pause flag from Coinbase's OracleRegistry on Base (verified source, recorded reads, a fork run that
   pauses a token): `f419734`.

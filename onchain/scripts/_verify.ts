@@ -25,6 +25,7 @@ export const VERIFIABLE = {
   GrabitNavArbitrage: "contracts/GrabitNavArbitrage.sol:GrabitNavArbitrage",
   GrabitLendingMarket: "contracts/GrabitLendingMarket.sol:GrabitLendingMarket",
   GrabitCallDesk: "contracts/GrabitCallDesk.sol:GrabitCallDesk",
+  GrabitPutDesk: "contracts/GrabitPutDesk.sol:GrabitPutDesk",
   GrabitRwaLiquidityHook: "contracts/GrabitRwaLiquidityHook.sol:GrabitRwaLiquidityHook",
   GrabitV4Router: "contracts/GrabitV4Router.sol:GrabitV4Router",
   GrabitRangeLiquidityHook: "contracts/GrabitRangeLiquidityHook.sol:GrabitRangeLiquidityHook",

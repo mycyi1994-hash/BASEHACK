@@ -12,6 +12,7 @@ import { rangeArbitrages } from "./range-liquidity";
 import { V4_EVENTS, V4_SWAPPED_TOPIC, byToken, v4PoolDeployment } from "./v4-liquidity";
 import { deployedAddress, requireBlock } from "../deployment";
 import { CALL_DESK_EVENTS } from "../calls/desk";
+import { PUT_DESK_EVENTS } from "../puts/desk";
 
 /** GrabitBasketFund's deployment block (lib/deployment.ts): no market event is older. Throws while it is not deployed. */
 export const activityFirstBlock = (): number => requireBlock("fund");
@@ -46,10 +47,16 @@ function sources(): Record<string, readonly string[]> {
     ...Object.fromEntries(rangeArbitrages().map(address => [address, [ACTIVITY_EVENTS.arbitraged]])),
     // The covered call desk, once it is pinned: deposits, their withdrawals, calls bought and claims.
     ...(callDesk() ? { [callDesk()!]: DESK_TOPICS } : {}),
+    // The cash-secured put desk, once it is pinned: collateral deposited and taken back, puts bought
+    // and claims. Its Deposited, DepositWithdrawn and Claimed share the call desk's topics; the
+    // address tells the two apart.
+    ...(putDesk() ? { [putDesk()!]: PUT_DESK_TOPICS } : {}),
   };
 }
 const callDesk = () => deployedAddress("callDesk");
+const putDesk = () => deployedAddress("putDesk");
 const DESK_TOPICS = [CALL_DESK_EVENTS.deposited, CALL_DESK_EVENTS.depositWithdrawn, CALL_DESK_EVENTS.callsBought, CALL_DESK_EVENTS.claimed] as const;
+const PUT_DESK_TOPICS = [PUT_DESK_EVENTS.deposited, PUT_DESK_EVENTS.depositWithdrawn, PUT_DESK_EVENTS.putsBought, PUT_DESK_EVENTS.claimed] as const;
 const isRangeArbitrage = (address: string) => rangeArbitrages().includes(address);
 
 export type ActivityKind =
@@ -67,10 +74,15 @@ export type ActivityKind =
   | "deposit" | "withdrawCollateral" | "borrow" | "repay" | "lend" | "withdraw" | "liquidate"
   // At the covered call desk (lib/calls/desk.ts): MAG7 deposited for the next epoch or taken back,
   // calls bought with demo-dollar premiums, and a depositor's claim after settlement.
-  | "callDeposit" | "callWithdraw" | "callBuy" | "callClaim";
-const KINDS = new Set<string>(["invest", "redeem", "buy", "sell", "addLiquidity", "removeLiquidity", "arbitrage", "rangeArbitrage", "v4Buy", "v4Sell", "v4Deposit", "v4Withdraw", "deposit", "withdrawCollateral", "borrow", "repay", "lend", "withdraw", "liquidate", "callDeposit", "callWithdraw", "callBuy", "callClaim"]);
+  | "callDeposit" | "callWithdraw" | "callBuy" | "callClaim"
+  // At the cash-secured put desk (lib/puts/desk.ts): demo-dollar collateral deposited for the next
+  // epoch or taken back, puts bought with demo-dollar premiums, and a claim after settlement.
+  | "putDeposit" | "putWithdraw" | "putBuy" | "putClaim";
+const KINDS = new Set<string>(["invest", "redeem", "buy", "sell", "addLiquidity", "removeLiquidity", "arbitrage", "rangeArbitrage", "v4Buy", "v4Sell", "v4Deposit", "v4Withdraw", "deposit", "withdrawCollateral", "borrow", "repay", "lend", "withdraw", "liquidate", "callDeposit", "callWithdraw", "callBuy", "callClaim", "putDeposit", "putWithdraw", "putBuy", "putClaim"]);
 /** The covered call desk's rows. */
 export const CALL_DESK_KINDS: ReadonlySet<ActivityKind> = new Set<ActivityKind>(["callDeposit", "callWithdraw", "callBuy", "callClaim"]);
+/** The cash-secured put desk's rows. */
+export const PUT_DESK_KINDS: ReadonlySet<ActivityKind> = new Set<ActivityKind>(["putDeposit", "putWithdraw", "putBuy", "putClaim"]);
 /** The keeper's arbitrage, in either pool. */
 export const isArbitrage = (kind: ActivityKind) => kind === "arbitrage" || kind === "rangeArbitrage";
 
@@ -140,6 +152,7 @@ const indexed = (topic: string | undefined) => {
 /** One event as a row of its own, before its block time is known. */
 function eventRow(log: ChainLog): EventRow {
   if (log.address === callDesk()) return deskRow(log);
+  if (log.address === putDesk()) return putDeskRow(log);
   const row = { hash: log.hash, block: log.block, logIndex: log.logIndex, at: "", account: indexed(log.topics[1]), dollarsMicros: null, sharesMicros: null, navMicros: null, dollarsOutMicros: null, boughtInPool: null, borrower: null };
   const [topic] = log.topics;
   const V4 = v4PoolDeployment();
@@ -201,6 +214,18 @@ function deskRow(log: ChainLog): EventRow {
     case CALL_DESK_EVENTS.depositWithdrawn: return { ...row, kind: "callWithdraw", sharesMicros: words(log.data, 1)[0] };
     case CALL_DESK_EVENTS.callsBought: { const [shares, premium, nav] = words(log.data, 4); return { ...row, kind: "callBuy", sharesMicros: shares, dollarsMicros: premium, navMicros: nav }; }
     case CALL_DESK_EVENTS.claimed: { const [shares, dollars] = words(log.data, 3); return { ...row, kind: "callClaim", sharesMicros: shares, dollarsMicros: dollars }; }
+    default: throw invalid();
+  }
+}
+
+/** A put desk event: the epoch is its first indexed topic and the wallet its second. Amounts are demo dollars; a purchase also counts the MAG7 shares it covers. */
+function putDeskRow(log: ChainLog): EventRow {
+  const row = { hash: log.hash, block: log.block, logIndex: log.logIndex, at: "", account: indexed(log.topics[2]), dollarsMicros: null, sharesMicros: null, navMicros: null, dollarsOutMicros: null, boughtInPool: null, borrower: null };
+  switch (log.topics[0]) {
+    case PUT_DESK_EVENTS.deposited: return { ...row, kind: "putDeposit", dollarsMicros: words(log.data, 1)[0] };
+    case PUT_DESK_EVENTS.depositWithdrawn: return { ...row, kind: "putWithdraw", dollarsMicros: words(log.data, 1)[0] };
+    case PUT_DESK_EVENTS.putsBought: { const [shares, premium, nav] = words(log.data, 4); return { ...row, kind: "putBuy", sharesMicros: shares, dollarsMicros: premium, navMicros: nav }; }
+    case PUT_DESK_EVENTS.claimed: { const [collateral, dollars] = words(log.data, 3); return { ...row, kind: "putClaim", dollarsMicros: collateral + dollars }; }
     default: throw invalid();
   }
 }

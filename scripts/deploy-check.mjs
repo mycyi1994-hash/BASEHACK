@@ -79,7 +79,7 @@ const mainnetRecord = exists("onchain/deployments/base-mainnet.json") ? JSON.par
 const pins = BASE_SEPOLIA_DEPLOYMENT;
 const sepoliaPins = {
   registry: "GrabitNavRegistry", dollar: "GrabitDemoDollar", fund: "GrabitBasketFund", feed: "GrabitNavFeed", pool: "GrabitMag7Pool", arbitrage: "GrabitNavArbitrage",
-  lending: "GrabitLendingMarket", callDesk: "GrabitCallDesk", sessionGuard: "GrabitSessionGuard",
+  lending: "GrabitLendingMarket", callDesk: "GrabitCallDesk", putDesk: "GrabitPutDesk", sessionGuard: "GrabitSessionGuard",
 };
 if (!sepoliaRecord) {
   row("pins", "Base Sepolia", Object.keys(sepoliaPins).some(key => pins[key] !== null) ? "MISMATCH" : "not deployed", "no onchain/deployments/base-sepolia.json: run `npm run deploy:sepolia` in onchain/");

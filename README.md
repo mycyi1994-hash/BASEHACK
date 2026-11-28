@@ -53,6 +53,7 @@ Grabit adds what a protocol needs to build on those feeds:
 | `GrabitIndexFactory` | Anyone creates an index of 1 to 10 of 13 Coinbase tokenized stocks; each index is its own `GrabitFeedNav`. | [`contracts/GrabitIndexFactory.sol`](contracts/GrabitIndexFactory.sol), [`app/product-ui/Indexes.tsx`](app/product-ui/Indexes.tsx) |
 | Weekend-aware v4 hooks | While the session guard says closed, swaps away from the last NAV pay 1% rising to 5%; swaps toward it pay 0.30%. | [`contracts/GrabitRwaLiquidityHook.sol`](contracts/GrabitRwaLiquidityHook.sol), [`contracts/GrabitRangeLiquidityHook.sol`](contracts/GrabitRangeLiquidityHook.sol), [`lib/stocks/closed-market.ts`](lib/stocks/closed-market.ts) |
 | `GrabitCallDesk` | Weekly covered calls on MAG7, priced by Black–Scholes on chain, settled on the first NAV record at or after expiry. No administrator. | [`contracts/GrabitCallDesk.sol`](contracts/GrabitCallDesk.sol), [`contracts/GrabitBlackScholes.sol`](contracts/GrabitBlackScholes.sol), [`lib/calls/`](lib/calls/) |
+| `GrabitPutDesk` | Weekly cash-secured puts on MAG7: dUSD collateral, puts on at most collateral ÷ strike shares, Black–Scholes on chain, settled in dUSD on the same first record. No administrator. | [`contracts/GrabitPutDesk.sol`](contracts/GrabitPutDesk.sol), [`lib/puts/`](lib/puts/) |
 | Base pricing gates | A NAV record is taken only in the US session, with fresh feeds, the Coinbase Tokenized Stocks API agreeing, no constituent paused in Coinbase's on-chain OracleRegistry, and the Base pools within 1%. | [`lib/stocks/cycle.ts`](lib/stocks/cycle.ts), [`lib/stocks/coinbase-api.ts`](lib/stocks/coinbase-api.ts), [`lib/stocks/oracle-registry.ts`](lib/stocks/oracle-registry.ts) |
 | DEX-vs-NAV gauge | Each constituent's Aerodrome pool against its NAV feed, and the basket at the pools against the feeds. Labels frozen feeds off-hours. | [`lib/stocks/dex-nav-gauge.ts`](lib/stocks/dex-nav-gauge.ts), [`app/product-ui/DexNavGauge.tsx`](app/product-ui/DexNavGauge.tsx) |
 | Base Account and EIP-6963 wallets | One wallet picker: injected wallets found with EIP-6963, plus Base Account (`@base-org/account` 2.6.0). | [`lib/wallet/providers.ts`](lib/wallet/providers.ts), [`app/product-ui/WalletAccount.tsx`](app/product-ui/WalletAccount.tsx) |
@@ -75,7 +76,7 @@ Open **`/start`**, the judge quick start, on the live app:
 3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.
 4. Build an index (`/indexes`): pick stocks and weights, and see units per share and the value from
    live Base mainnet feeds.
-5. Open Covered calls (`/calls`) to see how a week's call is priced from the latest NAV.
+5. Open Options (`/options`) to see how a week's call, and on the Puts tab a week's put, is priced from the latest NAV.
 6. Open Transparency (`/products/mag7/transparency`) and let the browser re-check the latest record.
 
 No wallet is needed for any of these. A wallet on Base Sepolia, and test ETH from the in-app faucet,
