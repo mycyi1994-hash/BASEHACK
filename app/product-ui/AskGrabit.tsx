@@ -24,6 +24,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_mag7_pools: "pools",
   get_mag7_market_activity: "market activity",
   get_mag7_calls: "covered calls",
+  get_mag7_puts: "cash-secured puts",
   get_index: "user-created indexes",
 };
 

@@ -2119,7 +2119,14 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 .grb-attestation-check { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 1.45; cursor: pointer; }
 .grb-attestation-check input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--grb-accent); }
 
-/* Covered calls (app/product-ui/CoveredCalls.tsx). */
+/* The options desk's tabs (app/product-ui/Options.tsx). */
+.grb-options-tabs { display: flex; gap: 4px; margin: 4px 0 18px; border-bottom: 1px solid var(--grb-line); }
+.grb-options-tabs a { padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--grb-copy); font-size: 16px; text-decoration: none; }
+.grb-options-tabs a:hover { color: var(--grb-ink); }
+.grb-options-tabs a[aria-current="page"] { color: var(--grb-ink); font-weight: 600; border-bottom-color: var(--grb-accent); }
+.grb-options-tabs a:focus-visible { outline: 2px solid var(--grb-accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Covered calls and cash-secured puts (app/product-ui/CoveredCalls.tsx, CashSecuredPuts.tsx). */
 .grb-calls-explainer { margin-top: 20px; }
 .grb-calls-nav { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: end; justify-content: space-between; }
 .grb-calls-nav > div { display: grid; gap: 2px; min-width: 0; }

@@ -99,6 +99,7 @@ const ICONS: Record<ActivityKind, Parameters<typeof Icon>[0]["name"]> = {
   v4Buy: "arrow", v4Sell: "back", v4Deposit: "market", v4Withdraw: "market",
   deposit: "lock", withdrawCollateral: "back", borrow: "wallet", repay: "check", lend: "arrow", withdraw: "back", liquidate: "info",
   callDeposit: "lock", callWithdraw: "back", callBuy: "activity", callClaim: "check",
+  putDeposit: "lock", putWithdraw: "back", putBuy: "shield", putClaim: "check",
 };
 
 /** What a row says: its title, the detail under it, and the amount beside it. */
@@ -137,6 +138,10 @@ function describe(row: MarketActivity): { title: string; detail: string; amount:
     case "callWithdraw": return { title: "Took back a call desk deposit", detail: "Before its epoch started", amount: mag7(row.sharesMicros) };
     case "callBuy": return { title: "Bought covered calls", detail: `On ${mag7(row.sharesMicros)}, NAV ${usd(row.navMicros)}`, amount: usd(row.dollarsMicros) };
     case "callClaim": return { title: "Claimed from the call desk", detail: `${mag7(row.sharesMicros)} and premiums`, amount: usd(row.dollarsMicros) };
+    case "putDeposit": return { title: "Deposited at the put desk", detail: "Demo-dollar collateral for the next weekly epoch", amount: usd(row.dollarsMicros) };
+    case "putWithdraw": return { title: "Took back a put desk deposit", detail: "Before its epoch started", amount: usd(row.dollarsMicros) };
+    case "putBuy": return { title: "Bought cash-secured puts", detail: `On ${mag7(row.sharesMicros)}, NAV ${usd(row.navMicros)}`, amount: usd(row.dollarsMicros) };
+    case "putClaim": return { title: "Claimed from the put desk", detail: "Collateral, premiums or a payout", amount: usd(row.dollarsMicros) };
   }
 }
 

@@ -17,6 +17,7 @@ export type UsageBody = {
   since?: string | null;
   outside?: { wallets: number; activeLast7Days: number; actions: number; volumeMicros: string };
   callDesk?: Part & { wallets?: number; callsBought?: number; premiumsMicros?: string };
+  putDesk?: Part & { wallets?: number; putsBought?: number; premiumsMicros?: string };
   indexes?: Part & { total?: number; creators?: number };
   distinctWallets?: number;
   error?: string;
@@ -65,6 +66,7 @@ export function UsageSinceLaunch({ compact = false }: { compact?: boolean }) {
         <Figure label="Actions on Base Sepolia" value={sepolia ? sepolia.actions.toLocaleString("en-US") : "—"} note={sepolia ? `${sepolia.activeLast7Days} wallets active in 7 days` : body.baseSepolia?.reason} />
         <Figure label="Demo-dollar volume" value={sepolia ? formatUsdMicros(sepolia.volumeMicros, 0) : "—"} note={sepolia ? "Orders and pool trades" : undefined} />
         <Figure label="Covered calls bought" value={body.callDesk?.state === "live" ? String(body.callDesk.callsBought ?? 0) : "—"} note={body.callDesk?.state === "live" ? `${body.callDesk.wallets ?? 0} wallets, ${formatUsdMicros(body.callDesk.premiumsMicros ?? "0", 2)} in premiums` : body.callDesk?.reason} />
+        <Figure label="Cash-secured puts bought" value={body.putDesk?.state === "live" ? String(body.putDesk.putsBought ?? 0) : "—"} note={body.putDesk?.state === "live" ? `${body.putDesk.wallets ?? 0} wallets, ${formatUsdMicros(body.putDesk.premiumsMicros ?? "0", 2)} in premiums` : body.putDesk?.reason} />
         <Figure label="Indexes created on Base" value={body.indexes && body.indexes.state !== "unavailable" ? String(body.indexes.total ?? 0) : "—"} note={body.indexes && body.indexes.state !== "unavailable" ? `${body.indexes.creators ?? 0} creators` : body.indexes?.reason} />
       </dl>}
     <p className="grb-caption">{body?.since ? `Counting since ${shortTime(body.since)}. ` : ""}Demo dollars have no value. <a className="grb-inline-link" href="/api/v1/mag7/usage" target="_blank" rel="noreferrer">How it is counted<span className="grb-sr-only"> (opens in a new tab)</span></a></p>

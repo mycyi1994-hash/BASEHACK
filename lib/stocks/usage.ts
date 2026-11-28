@@ -4,7 +4,7 @@
  * rows its index adds (lib/stocks/activity-index.ts), starting from nothing at the fund's
  * deployment. GET /api/v1/mag7/usage serves it.
  */
-import { CALL_DESK_KINDS, type ActivityIndex, type ActivityKind, type MarketActivity } from "./activity";
+import { CALL_DESK_KINDS, PUT_DESK_KINDS, type ActivityIndex, type ActivityKind, type MarketActivity } from "./activity";
 import { teamWallets } from "./team-wallets";
 
 export const STATE_USAGE = "stocks:usage";
@@ -26,6 +26,8 @@ export type Usage = {
    * actions by wallet outside the team's, and the premiums those wallets paid for calls, in micros.
    */
   callDesk?: { wallets: Record<string, number>; premiumsMicros: string };
+  /** The cash-secured put desk's, likewise (absent in usage counted before the put desk was indexed). */
+  putDesk?: { wallets: Record<string, number>; premiumsMicros: string };
 };
 
 /** Usage before the index has counted anything. */
@@ -44,6 +46,13 @@ function countRows(usage: Usage, rows: MarketActivity[], team: Record<string, st
       next.callDesk = {
         wallets: { ...desk.wallets, [row.account]: (desk.wallets[row.account] ?? 0) + 1 },
         premiumsMicros: row.kind === "callBuy" ? add(desk.premiumsMicros, row.dollarsMicros ?? 0n) : desk.premiumsMicros,
+      };
+    }
+    if (PUT_DESK_KINDS.has(row.kind) && !ours) {
+      const desk = next.putDesk ?? { wallets: {}, premiumsMicros: "0" };
+      next.putDesk = {
+        wallets: { ...desk.wallets, [row.account]: (desk.wallets[row.account] ?? 0) + 1 },
+        premiumsMicros: row.kind === "putBuy" ? add(desk.premiumsMicros, row.dollarsMicros ?? 0n) : desk.premiumsMicros,
       };
     }
     const kind = next.kinds[row.kind] ?? { all: 0, outside: 0 };
@@ -88,6 +97,8 @@ export type UsageSummary = {
   kinds: Record<string, { all: number; outside: number }>;
   /** The covered call desk: its actions (all wallets, and outside the team's), the wallets outside the team's that used it, and the premiums they paid. */
   callDesk: { actions: number; outsideActions: number; wallets: number; callsBought: number; premiumsMicros: string };
+  /** The cash-secured put desk, likewise. */
+  putDesk: { actions: number; outsideActions: number; wallets: number; putsBought: number; premiumsMicros: string };
 };
 
 export function summarizeUsage(usage: Usage, nowMs: number, team: Record<string, string> = teamWallets()): UsageSummary {
@@ -111,6 +122,13 @@ export function summarizeUsage(usage: Usage, nowMs: number, team: Record<string,
       wallets: Object.keys(usage.callDesk?.wallets ?? {}).length,
       callsBought: usage.kinds.callBuy?.outside ?? 0,
       premiumsMicros: usage.callDesk?.premiumsMicros ?? "0",
+    },
+    putDesk: {
+      actions: [...PUT_DESK_KINDS].reduce((sum, kind) => sum + (usage.kinds[kind]?.all ?? 0), 0),
+      outsideActions: [...PUT_DESK_KINDS].reduce((sum, kind) => sum + (usage.kinds[kind]?.outside ?? 0), 0),
+      wallets: Object.keys(usage.putDesk?.wallets ?? {}).length,
+      putsBought: usage.kinds.putBuy?.outside ?? 0,
+      premiumsMicros: usage.putDesk?.premiumsMicros ?? "0",
     },
   };
 }

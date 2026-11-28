@@ -118,11 +118,12 @@ export const OPENAPI = {
       get: {
         operationId: "getMag7Usage",
         summary: "Usage since launch, the team's wallets apart",
-        description: "Every event of the MAG7 fund, both pools, the lending market and the covered call desk on Base Sepolia since launch: wallets outside the team's list, their actions and demo-dollar volume, the team's and test wallets' actions, actions by kind, the call desk's use, the indexes created on Base mainnet, distinct wallets across both chains, and questions asked of Ask Grabit. A part that cannot be read has state unavailable and a reason; 503 not_deployed while neither the fund nor the index factory is deployed.",
+        description: "Every event of the MAG7 fund, both pools, the lending market, the covered call desk and the cash-secured put desk on Base Sepolia since launch: wallets outside the team's list, their actions and demo-dollar volume, the team's and test wallets' actions, actions by kind, the call desk's and the put desk's use, the indexes created on Base mainnet, distinct wallets across both chains, and questions asked of Ask Grabit. A part that cannot be read has state unavailable and a reason; 503 not_deployed while neither the fund nor the index factory is deployed.",
         responses: {
-          200: { description: "The usage", content: { "application/json": { schema: { type: "object", required: ["baseSepolia", "callDesk", "indexes", "distinctWallets"], properties: {
+          200: { description: "The usage", content: { "application/json": { schema: { type: "object", required: ["baseSepolia", "callDesk", "putDesk", "indexes", "distinctWallets"], properties: {
             baseSepolia: { type: "object", properties: { state: { type: "string", enum: ["live", "unavailable"] }, reason: { type: "string" } } },
             callDesk: { type: "object", properties: { state: { type: "string", enum: ["live", "unavailable"] }, reason: { type: "string" }, actions: { type: "integer" }, outsideActions: { type: "integer" }, wallets: { type: "integer" }, callsBought: { type: "integer" }, premiumsMicros: micros } },
+            putDesk: { type: "object", properties: { state: { type: "string", enum: ["live", "unavailable"] }, reason: { type: "string" }, actions: { type: "integer" }, outsideActions: { type: "integer" }, wallets: { type: "integer" }, putsBought: { type: "integer" }, premiumsMicros: micros } },
             indexes: { type: "object", properties: { state: { type: "string", enum: ["live", "stale", "unavailable"] }, reason: { type: "string" }, total: { type: "integer" }, counted: { type: "integer" }, creators: { type: "integer" }, factory: address, readAt: iso } },
             distinctWallets: { type: "integer" },
             fromBlock: { type: "integer" }, toBlock: { type: "integer" }, since: { type: ["string", "null"], format: "date-time" },
@@ -160,6 +161,32 @@ export const OPENAPI = {
             ...readMeta,
           } } } } },
           503: { description: "Base Sepolia could not be read (code calls_unavailable), or the desk is not deployed (code not_deployed)", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
+    "/api/v1/mag7/puts": {
+      get: {
+        operationId: "getMag7Puts",
+        summary: "The MAG7 cash-secured put desk: terms, the current epoch, the price of a put now and settled epochs",
+        description: "GrabitPutDesk on Base Sepolia. Writers deposit demo dollars (dUSD) as collateral for a weekly epoch; the desk sells one-week puts on MAG7 struck strikeBps below the epoch's starting NAV, on at most collateral / strike shares (capacitySharesMicros), for demo dollars, priced by Black–Scholes computed in the contract at the latest NAV (at most an hour old), the time left, and a volatility and rate fixed at deployment. quote.recomputedPerShareMicros is the same price recomputed by this server in double precision; recomputationMatches says whether the two agree within 2 micros. Puts settle in dUSD against the first NAV record at or after expiry, each paying shares × max(strike − NAV, 0) and never more than the collateral; an expiry outside the US session settles on the next session's first record. Amounts are micros (6 decimals).",
+        responses: {
+          200: { description: "The desk", content: { "application/json": { schema: { type: "object", required: ["desk", "terms", "pendingEpoch", "currentEpoch", "quote", "history"], properties: {
+            desk: { type: "object", properties: { address, chainId: { const: 84532 }, network: { type: "string" }, explorerUrl: { type: "string", format: "uri" } } },
+            terms: { type: "object", required: ["strikeBps", "volatility", "rate", "epochDays"], properties: { strikeBps: { type: "integer" }, volatility: { type: "number" }, rate: { type: "number" }, epochDays: { type: "integer" }, salesCloseHoursBeforeExpiry: { type: "integer" }, challengeHours: { type: "integer" }, voidAfterDays: { type: "integer" }, collateral: { type: "string" }, pricing: { type: "string" }, settlement: { type: "string" } } },
+            block: { type: "integer" }, blockTime: iso,
+            pendingEpoch: { type: "object", required: ["id", "collateralMicros"], properties: { id: { type: "integer" }, collateralMicros: micros } },
+            currentEpoch: { type: ["object", "null"], description: "The latest epoch that started, live or final; null before the first.", properties: {
+              id: { type: "integer" }, status: { enum: ["live", "settled", "voided"] }, startedAt: iso, expiry: iso, strikeMicros: micros, startPremiumPerShareMicros: micros,
+              collateralMicros: micros, capacitySharesMicros: micros, soldSharesMicros: micros, availableSharesMicros: micros, premiumsMicros: micros,
+              settlement: { type: ["object", "null"], properties: { navMicros: micros, effectiveAt: iso, submittedAt: iso, final: { type: "boolean" }, payoutMicros: { type: ["string", "null"] } } },
+            } },
+            quote: { type: ["object", "null"], description: "The price of one put now while an epoch is live; perShareMicros is null with a reason when it cannot be bought (sales closed, a NAV over an hour old).", properties: {
+              perShareMicros: { type: ["string", "null"] }, navMicros: micros, navEffectiveAt: iso, secondsToExpiry: { type: "integer" }, recomputedPerShareMicros: { type: ["string", "null"] }, recomputationMatches: { type: ["boolean", "null"] }, reason: { type: "string" },
+            } },
+            history: { type: "array", items: { type: "object", properties: { id: { type: "integer" }, status: { enum: ["settled", "voided"] } } } },
+            ...readMeta,
+          } } } } },
+          503: { description: "Base Sepolia could not be read (code puts_unavailable), or the desk is not deployed (code not_deployed)", content: { "application/json": { schema: error } } },
         },
       },
     },
@@ -201,7 +228,7 @@ export const OPENAPI = {
       post: {
         operationId: "mcp",
         summary: "Model Context Protocol (Streamable HTTP, JSON responses)",
-        description: "JSON-RPC 2.0: initialize, ping, tools/list and tools/call. Tools: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order, prepare_mag7_order, get_mag7_pools, get_mag7_market_activity, get_index, get_mag7_calls. All read only; prepare_mag7_order returns unsigned transactions.",
+        description: "JSON-RPC 2.0: initialize, ping, tools/list and tools/call. Tools: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order, prepare_mag7_order, get_mag7_pools, get_mag7_market_activity, get_index, get_mag7_calls, get_mag7_puts. All read only; prepare_mag7_order returns unsigned transactions.",
         requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["jsonrpc", "method"], properties: { jsonrpc: { const: "2.0" }, id: { type: ["string", "integer"] }, method: { type: "string" }, params: { type: "object" } } },
           examples: { quote: { value: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "quote_mag7_order", arguments: { side: "buy", amount: 500 } } } } } } } },
         responses: { 200: { description: "A JSON-RPC response" }, 202: { description: "Notifications accepted" } },

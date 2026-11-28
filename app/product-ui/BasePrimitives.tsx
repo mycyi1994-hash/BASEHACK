@@ -9,6 +9,7 @@ import { closedSessionText } from "@/lib/stocks/market-session";
 import { frozenLabel } from "@/lib/stocks/dex-nav-gauge";
 import { guardText, readSessionGuard, type GuardStatus } from "@/lib/stocks/session-guard";
 import { isCallDeskDeployed } from "@/lib/calls/api";
+import { isPutDeskDeployed } from "@/lib/puts/api";
 import { Icon } from "./Icons";
 import { useDexNavGauge } from "./DexNavGauge";
 import { useMarketSession } from "./NavDelay";
@@ -55,6 +56,7 @@ export function BasePrimitives() {
   const { indexFactory } = mainnetDeployment();
   const sepoliaGuard = deployedAddress("sessionGuard");
   const desk = deployedAddress("callDesk");
+  const putDesk = deployedAddress("putDesk");
   const calendar = session ? session.open ? `US session open by the app’s calendar${session.closesAt ? ` until ${shortTime(session.closesAt)}` : ""}.` : closedSessionText(session, shortTime) : "";
 
   const feeds: State = gauge.state === "loading" ? { tone: "checking", text: "Reading the seven feeds from Base…" }
@@ -122,6 +124,14 @@ address guard = hook.sessionGuard();  // the GrabitSessionGuard it reads`}>
 (uint256 perShare, uint256 premium, uint256 nav, uint64 navAt) = desk.quote(1e6); // one MAG7 call
 desk.buyCalls(1e6, premium * 101 / 100); // dUSD approved first; reverts if the price rose past 1%`}>
         Weekly covered calls on MAG7: holders deposit, anyone buys calls priced on chain with Black–Scholes from the latest NAV, and each epoch settles on the first NAV record after expiry. No owner, administrator or pause.
+      </Primitive>
+
+      <Primitive id="put-desk" name="Cash-secured put desk" chain="Base Sepolia" state={isPutDeskDeployed() ? { tone: "live", text: "Pinned. GET /api/v1/mag7/puts serves the current epoch." } : { tone: "unavailable", text: `GrabitPutDesk: ${NOT_DEPLOYED}.` }}
+        link={putDesk ? { href: explorerUrlOf("putDesk")!, label: "GrabitPutDesk on Basescan" } : null}
+        code={`IGrabitPutDesk desk = IGrabitPutDesk(${sepoliaSolidity(putDesk, "GrabitPutDesk")});
+(uint256 perShare, uint256 premium, uint256 nav, uint64 navAt) = desk.quote(1e6); // a put on one MAG7
+desk.buyPuts(1e6, premium * 101 / 100); // dUSD approved first; pays max(strike − NAV, 0) in dUSD at expiry`}>
+        Weekly cash-secured puts on MAG7: writers deposit demo dollars, the desk sells puts on at most collateral ÷ strike shares, priced on chain with Black–Scholes, and each epoch settles in dUSD on the first NAV record after expiry. No owner, administrator or pause.
       </Primitive>
     </div>
   </section>;

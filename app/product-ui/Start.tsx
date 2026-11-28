@@ -9,6 +9,7 @@ import { closedSessionText } from "@/lib/stocks/market-session";
 import { FUND_DEPLOYMENT, FUND_WALLET_CHAIN, fundErrorMessage, fundRpc, quantity, readFundAccount, type FundAccount } from "@/lib/stocks/fund";
 import { FAUCET_TERMS, formatTestEth } from "@/lib/faucet-terms";
 import { isCallDeskDeployed } from "@/lib/calls/api";
+import { isPutDeskDeployed } from "@/lib/puts/api";
 import { frozenLabel } from "@/lib/stocks/dex-nav-gauge";
 import { Icon } from "./Icons";
 import { PageGuide } from "./ProductShell";
@@ -112,6 +113,7 @@ export function StartScreen() {
 
   // 6. One programmable piece; it is never marked done here, since trying it is the reader's choice.
   const desk = isCallDeskDeployed();
+  const putDesk = isPutDeskDeployed();
   const factory = mainnetDeployment().indexFactory;
   const closed = session && !session.open ? closedSessionText(session, shortTime) : null;
 
@@ -175,7 +177,7 @@ export function StartScreen() {
       <Step n={6} title="Try one programmable piece" state="todo">
         <ul className="grb-start-options">
           <li><b>Build an index</b><span>Pick up to ten Coinbase tokenized stocks and weights; the preview prices it live from the feeds.{factory ? "" : ` Creating it on chain waits for the factory: ${NOT_DEPLOYED_MAINNET.replace(/^N/, "n")}.`}</span><Link prefetch={false} className="grb-inline-link" href="/indexes">Indexes <Icon name="arrow" size={14} /></Link></li>
-          <li><b>Sell or buy a covered call</b><span>{desk ? "Deposit MAG7 for a week’s premium, or buy a call priced on chain with Black–Scholes." : `The call desk: ${NOT_DEPLOYED}. The page still prices a call from a NAV you type.`}</span><Link prefetch={false} className="grb-inline-link" href="/calls">Covered calls <Icon name="arrow" size={14} /></Link></li>
+          <li><b>Write or buy an option</b><span>{desk || putDesk ? "Deposit MAG7 for a covered call’s premium or demo dollars for a cash-secured put’s, or buy either, priced on chain with Black–Scholes." : `The options desk: ${NOT_DEPLOYED}. The page still prices a call and a put from a NAV you type.`}{(desk || putDesk) && !(desk && putDesk) ? ` The ${desk ? "put" : "call"} desk: ${NOT_DEPLOYED}.` : ""}</span><Link prefetch={false} className="grb-inline-link" href="/options">Options <Icon name="arrow" size={14} /></Link></li>
           <li><b>See the weekend rule</b><span>{session ? session.open ? `The US session is open now${session.closesAt ? ` until ${shortTime(session.closesAt)}` : ""}. ` : `${closedSessionText(session, shortTime)} ` : ""}When it is closed, the v4 pools keep trading on the last NAV with a fee that rises the further a trade pushes the price away.</span><Link prefetch={false} className="grb-inline-link" href="/pools">Pools <Icon name="arrow" size={14} /></Link></li>
         </ul>
       </Step>
