@@ -133,7 +133,7 @@ export function ustxTools(origin: string): McpTool[] {
             registry, chainId: FUND_DEPLOYMENT.chainId, transactionHash: publication?.txHash ?? null,
             explorerUrl: publication?.txHash ? `${FUND_DEPLOYMENT.explorerUrl}/tx/${publication.txHash}` : null,
           },
-          note: "Ganymede's server ran these checks against a direct read of Base Sepolia. Anyone can run the same checks in a browser at the Transparency page, or on a downloaded evidence file with `npm run verify:evidence`. They show the record is consistent with its document; they cannot show the prices themselves are right, which the publisher compares with the xStocks' Base Sepolia pools before recording.",
+          note: "Ganymede's server ran these checks against a direct read of Base Sepolia. Anyone can run the same checks in a browser at the Transparency page, or on a downloaded evidence file with `npm run verify:evidence`. They show the record is consistent with its document; they cannot show the prices themselves are right, which the publisher compares with the tokens' Aerodrome pools on Base mainnet before recording.",
           verifyYourself: page("/products/ustx/transparency"), environment: DEMO,
         };
       },
