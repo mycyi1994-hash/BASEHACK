@@ -20,6 +20,7 @@
     "fork:lending": "hardhat run scripts/fork-lending.ts",
     "fork:vault": "hardhat run scripts/fork-vault.ts",
     "fork:feed-nav": "HARDHAT_CHAIN_ID=8453 hardhat run scripts/fork-feed-nav.ts",
+    "fork:index-factory": "HARDHAT_CHAIN_ID=8453 hardhat run scripts/fork-index-factory.ts",
     "fork:v4": "hardhat run scripts/fork-v4.ts",
     "fork:range": "hardhat run scripts/deploy-range.ts",
     "fork:range-arbitrage": "hardhat run scripts/deploy-range-arbitrage.ts",

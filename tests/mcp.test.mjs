@@ -85,9 +85,9 @@ test("malformed requests are refused, GET offers no stream, and any origin may c
   assert.match(preflight.headers.get("access-control-allow-headers"), /Mcp-Protocol-Version/);
 });
 
-test("the server offers its seven tools, all reads, all for MAG7", async () => {
+test("the server offers its eight tools, all reads", async () => {
   const listed = await (await POST(post(rpc("tools/list")))).json();
-  assert.deepEqual(listed.result.tools.map(tool => tool.name), ["get_mag7_nav", "verify_mag7_nav", "get_mag7_holdings", "quote_mag7_order", "prepare_mag7_order", "get_mag7_pools", "get_mag7_market_activity"]);
+  assert.deepEqual(listed.result.tools.map(tool => tool.name), ["get_mag7_nav", "verify_mag7_nav", "get_mag7_holdings", "quote_mag7_order", "prepare_mag7_order", "get_mag7_pools", "get_index", "get_mag7_market_activity"]);
   assert.ok(listed.result.tools.every(tool => tool.annotations.readOnlyHint && tool.inputSchema.type === "object" && tool.description.length > 40));
 });
 

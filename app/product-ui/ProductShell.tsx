@@ -11,7 +11,7 @@ import { WalletAccountProvider, useWalletAccount } from "./WalletAccount";
 import { ClientConfigProvider } from "./ClientConfig";
 import { NavDelayNotice } from "./NavDelay";
 
-export type ProductSection = "markets" | "pools" | "borrow" | "verify" | "portfolio" | "activity";
+export type ProductSection = "markets" | "pools" | "borrow" | "verify" | "portfolio" | "activity" | "indexes";
 export type DesignScreen = "markets" | "product" | "order" | "portfolio" | "holding" | "activity" | "transaction";
 export function designLink(screen: DesignScreen, scenario?: string) { return `/design-preview?screen=${screen}${scenario ? `&scenario=${scenario}` : ""}`; }
 
@@ -33,7 +33,7 @@ export function ProductHeader({ section = "markets", preview }: { section?: Prod
 const SIDEBAR: { label: string; links: { href: string; label: string; icon: IconName }[] }[] = [
   { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
   { label: "Verify", links: [{ href: "/products/mag7/transparency", label: "Transparency", icon: "check" }, { href: "/methodology", label: "Methodology", icon: "book" }, { href: "/limitations", label: "Risks", icon: "shield" }] },
-  { label: "Build", links: [{ href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
+  { label: "Build", links: [{ href: "/indexes", label: "Indexes", icon: "spark" }, { href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
 ];
 
 /** The workspace's sidebar on a wide screen, grouped as a console groups its pages; on a phone the bottom bar stands in. */

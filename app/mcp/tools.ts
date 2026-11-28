@@ -20,6 +20,8 @@ import { FAUCET_TERMS } from "@/lib/faucet-terms";
 import { GET as readNavApi } from "../api/v1/mag7/route";
 import { GET as readPoolsApi } from "../api/v1/mag7/pools/route";
 import { GET as readActivityApi } from "../api/v1/mag7/activity/route";
+import { indexDetailResponse, indexListResponse } from "@/lib/stocks/indexes-api";
+import { FactoryNotDeployedError } from "@/lib/stocks/index-builder";
 
 // The tools Grabit's MCP server offers (lib/mcp/server.ts): reads of MAG7 on Base Sepolia for AI
 // agents, built on the public APIs and the same checks the Transparency page runs. None signs or
@@ -343,6 +345,21 @@ export function mag7Tools(origin: string): McpTool[] {
           explorerUrl: pool.explorerUrl,
         }));
         return { pools, lpResultsWindow: body.lpResults, page: page("/pools"), environment: DEMO };
+      },
+    },
+    {
+      name: "get_index",
+      title: "User-created stock indexes on Base",
+      description: "Indexes anyone created with Grabit's index factory on Base mainnet: each is a basket of up to ten Coinbase tokenized stocks with chosen weights, started at $100 and priced on chain from the Coinbase Chainlink NAV feeds as its own Chainlink-compatible feed. Without an address: the newest indexes and their NAV now. With an address: its constituents, weights and units, its on-chain NAV and the NAV recomputed from the same feed reads. While the factory is not deployed on Base, it says so.",
+      inputSchema: { type: "object", properties: { address: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$", description: "an index's address; omit for the list" } }, additionalProperties: false },
+      run: async (args) => {
+        if (args.address !== undefined && (typeof args.address !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(args.address))) throw new ToolInputError("address must be 0x followed by 40 hexadecimal characters.");
+        const response = args.address === undefined ? await indexListResponse() : await indexDetailResponse(args.address as string);
+        const body = await response.json() as Record<string, unknown>;
+        if (body.code === "not_deployed") throw new FactoryNotDeployedError();
+        if (body.code === "not_found") throw new ToolInputError(String(body.error));
+        if (!response.ok) throw new Error(String(body.error ?? "Base could not be read."));
+        return { ...body, page: page(args.address === undefined ? "/indexes" : `/indexes/${String(args.address).toLowerCase()}`), environment: "Base mainnet, read only. An index is a price feed, not a fund: nothing here holds or sells its stocks." };
       },
     },
     {

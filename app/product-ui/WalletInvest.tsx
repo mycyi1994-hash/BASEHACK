@@ -128,6 +128,44 @@ export async function sendFromWallet(provider: Provider, from: string, request: 
   return sendWalletTransaction(provider, from, attributed(request, isSmartWallet(provider) ? null : currentBuilderSuffix()));
 }
 
+/** Base mainnet, for the one call the app asks a wallet to send there: creating an index (GrabitIndexFactory). */
+export const BASE_WALLET_CHAIN = {
+  chainId: "0x2105",
+  chainName: "Base",
+  rpcUrls: ["https://mainnet.base.org"],
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  blockExplorerUrls: ["https://basescan.org"],
+};
+
+export async function switchToBase(provider: Provider) {
+  try {
+    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_WALLET_CHAIN.chainId }] });
+  } catch (error) {
+    const code = (error as { code?: number }).code;
+    const message = String((error as { message?: unknown }).message ?? "");
+    if (code !== 4902 && !/unrecognized|not been added|not added|unknown chain/i.test(message)) throw error;
+    await provider.request({ method: "wallet_addEthereumChain", params: [BASE_WALLET_CHAIN] });
+  }
+}
+
+/**
+ * Sends one call from the connected wallet on Base mainnet, with the same gates as sendFromWallet:
+ * the chain checked right before signing, the geoblock and the attestation, and the Builder Code
+ * suffix. It sends no value; the wallet chooses the fee and nonce (Base mainnet has none of the
+ * testnet's dropped transactions that sendWalletTransaction works around).
+ */
+export async function sendFromWalletOnBase(provider: Provider, from: string, request: TransactionCall): Promise<string> {
+  const chain = String(await provider.request({ method: "eth_chainId" })).toLowerCase();
+  if (chain !== BASE_WALLET_CHAIN.chainId) throw new Error("Switch your wallet to Base, then try again.");
+  const allowed = walletMayTransact(from);
+  if (allowed === "blocked") throw new Error(GEOBLOCK_MESSAGE);
+  if (allowed !== "ready") throw new Error("Confirm that you are not a U.S. person and not in the United States, then try again.");
+  const call = attributed(request, isSmartWallet(provider) ? null : currentBuilderSuffix());
+  const hash = await provider.request({ method: "eth_sendTransaction", params: [{ from, to: call.to, data: call.data, value: "0x0", chainId: BASE_WALLET_CHAIN.chainId }] });
+  if (typeof hash !== "string") throw new Error("The wallet did not return a transaction.");
+  return hash;
+}
+
 /** Asks the wallet to list a token; wallets that do not support it simply decline. */
 function watchToken(provider: Provider, address: string, symbol: string) {
   void provider.request({ method: "wallet_watchAsset", params: { type: "ERC20", options: { address, symbol, decimals: 6 } } } as unknown as { method: string; params?: unknown[] }).catch(() => {});

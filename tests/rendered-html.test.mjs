@@ -267,7 +267,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /Trade MAG7 on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);
   assert.match(developers, /quotes the fund and the three pools for each order and routes it to the best price/);
-  assert.match(developers, /Its seven tools read and never sign/);
+  assert.match(developers, /Its eight tools read and never sign/);
   assert.match(developers, /Use MAG7 as collateral/);
   assert.match(developers, /Provide liquidity/);
   assert.match(developers, /\/api\/v1\/mag7\/pools/);
@@ -331,3 +331,16 @@ test("every script carries the response's own nonce for the reported script poli
   assert.notEqual(nonceOf(chosen), "chosen");
   assert.doesNotMatch(await chosen.text(), /nonce="chosen"/);
 });
+
+test("Indexes previews in the browser, and says the factory is not deployed on Base instead of offering a transaction", async () => {
+  const html = visible(await (await render("/indexes")).text());
+  assert.match(html, /<h1>Indexes<\/h1>/);
+  assert.match(html, /Build your own index of Coinbase tokenized stocks/);
+  assert.match(html, /Index factory not deployed on Base yet/);
+  assert.doesNotMatch(html, /Create on Base|coming soon/i);
+  for (const symbol of ["NVDAc", "ANTc", "SPCXc"]) assert.match(html, new RegExp(symbol));
+  assert.doesNotMatch(html, /COINc/);
+  const detail = visible(await (await render(`/indexes/0x${"1".repeat(40)}`)).text());
+  assert.match(detail, /Index factory not deployed on Base yet, so no index exists to read/);
+});
+
