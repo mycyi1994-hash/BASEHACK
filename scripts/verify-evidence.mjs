@@ -1,9 +1,9 @@
 /**
- * Re-checks an evidence file downloaded from the USTX verification page. No credentials:
+ * Re-checks an evidence file downloaded from the MAG7 verification page. No credentials:
  *
- *   npm run verify:evidence -- ustx-evidence.json            # document checks + Base Sepolia receipt
- *   npm run verify:evidence -- ustx-evidence.json --offline  # document checks only
- *   npm run verify:evidence -- ustx-evidence.json --rpc <url>
+ *   npm run verify:evidence -- mag7-evidence.json            # document checks + Base Sepolia receipt
+ *   npm run verify:evidence -- mag7-evidence.json --offline  # document checks only
+ *   npm run verify:evidence -- mag7-evidence.json --rpc <url>
  */
 import { readFile } from "node:fs/promises";
 import { parseEvidence, verifyEvidence } from "../lib/stocks/evidence.ts";

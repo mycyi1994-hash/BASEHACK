@@ -318,7 +318,7 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
   const [actionNotice, setActionNotice] = useState("");
 
   const openView = useCallback((nextView: View, anchor?: string) => {
-    if (nextView === "select") { window.location.assign("/products/ustx"); return; }
+    if (nextView === "select") { window.location.assign("/products/mag7"); return; }
     setAppOpen(true);
     setView(nextView);
     const url = `${nextView === "portfolio" ? "/lab" : `/?app=${nextView}`}${anchor ? `#${anchor}` : ""}`;
@@ -332,7 +332,7 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
 
   // Links between these views are handled here: a client navigation to the same page would keep the current view.
   const viewLink = (nextView: View, anchor?: string) => ({
-    href: `${nextView === "portfolio" ? "/lab" : nextView === "select" ? "/products/ustx" : `/?app=${nextView}`}${anchor ? `#${anchor}` : ""}`,
+    href: `${nextView === "portfolio" ? "/lab" : nextView === "select" ? "/products/mag7" : `/?app=${nextView}`}${anchor ? `#${anchor}` : ""}`,
     onNavigate: (event: { preventDefault: () => void }) => { event.preventDefault(); openView(nextView, anchor); },
   });
 
@@ -502,13 +502,13 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
         {view === "select" ? (
           <main className="etf-select-page product-market-page">
             <header className="etf-page-intro product-market-intro">
-              <div><p className="section-kicker">The USTX basket</p><h1>Start with what’s inside.</h1><p>Seven Coinbase tokenized US stocks. Inspect their composition, then follow the published NAV to its evidence.</p></div>
+              <div><p className="section-kicker">The MAG7 basket</p><h1>Start with what’s inside.</h1><p>Seven Coinbase tokenized US stocks. Inspect their composition, then follow the published NAV to its evidence.</p></div>
               <span className="catalog-environment"><i /> Testnet models</span>
             </header>
             <BasketOverview /><aside className="journey-lab-link"><span>Looking for crypto simulations?</span><Link {...viewLink("portfolio", "paper-strategy-lab")} prefetch={false}>Explore Paper lab</Link></aside>
           </main>
         ) : view === "portfolio" ? (
-          <><PortfolioView data={portfolio} loading={portfolioLoading} error={portfolioError} actionError={removeError} actionRejection={removeRejected} removing={removing} onRetry={() => void refreshPortfolio()} onBrowse={() => document.getElementById("paper-strategy-lab")?.scrollIntoView()} onOpen={(position) => window.location.assign(`/lab/strategies/${position.slug}`)} onRedeem={(position) => setPendingRedeem(position)} basketLink={viewLink("select", "ustx-basket")} /><div className="lab-catalog"><section className="paper-strategy-lab" id="paper-strategy-lab" aria-labelledby="paper-lab-title"><div className="collection-heading"><div><h2 id="paper-lab-title">Paper strategy lab</h2><p>Four digital-asset simulations, separate from the USTX basket and its NAV evidence. Compare strategies and save sample allocations.</p></div><span>Simulation only</span></div>
+          <><PortfolioView data={portfolio} loading={portfolioLoading} error={portfolioError} actionError={removeError} actionRejection={removeRejected} removing={removing} onRetry={() => void refreshPortfolio()} onBrowse={() => document.getElementById("paper-strategy-lab")?.scrollIntoView()} onOpen={(position) => window.location.assign(`/lab/strategies/${position.slug}`)} onRedeem={(position) => setPendingRedeem(position)} basketLink={viewLink("select", "mag7-basket")} /><div className="lab-catalog"><section className="paper-strategy-lab" id="paper-strategy-lab" aria-labelledby="paper-lab-title"><div className="collection-heading"><div><h2 id="paper-lab-title">Paper strategy lab</h2><p>Four digital-asset simulations, separate from the MAG7 basket and its NAV evidence. Compare strategies and save sample allocations.</p></div><span>Simulation only</span></div>
             <div className="product-market-toolbar">
               <div className="etf-filters strategy-filters" role="group" aria-label="Filter ETF strategies">{filters.map((filter) => <button key={filter.id} type="button" className={activeFilter === filter.id ? "is-active" : ""} aria-pressed={activeFilter === filter.id} onClick={() => { setActiveFilter(filter.id); rememberFilter(filter.id); }}>{filter.label}</button>)}</div>
               <div className="market-toolbar-status"><button type="button" className="choice-guide-trigger" onClick={() => setGuideOpen(true)}>Help me choose <span>?</span></button><p aria-live="polite" aria-atomic="true">{marketError ? market ? "Showing last loaded NAV" : "NAV unavailable" : market?.updatedAt ? `NAV updated ${displayTime(market.updatedAt)}` : "Loading indicative NAV…"}</p></div>

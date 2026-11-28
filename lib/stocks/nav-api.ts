@@ -1,5 +1,5 @@
 /**
- * What GET /api/v1/ustx serves, read from Base Sepolia and the engine state: the latest USTX record in the
+ * What GET /api/v1/mag7 serves, read from Base Sepolia and the engine state: the latest MAG7 record in the
  * registry, the transaction and calculation time this server logged for it, and the shares now in
  * wallets. The once-a-minute cron stores it as a snapshot (see ./snapshot), so
  * the public API reads the database instead of the chain for each request. While the registry is

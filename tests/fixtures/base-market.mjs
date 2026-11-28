@@ -115,9 +115,9 @@ export function baseMarket(options = {}) {
 
 /**
  * Quotes for the seven pinned constituents as the NAV-feed reader makes them, for tests that need a
- * document the USTX verifier accepts. `price(index)` gives each one's micros.
+ * document the MAG7 verifier accepts. `price(index)` gives each one's micros.
  */
-export function ustxQuotes(time, price = (index) => 231_250_001n + BigInt(index), feedUpdatedAt = time) {
+export function mag7Quotes(time, price = (index) => 231_250_001n + BigInt(index), feedUpdatedAt = time) {
   return new Map(COINBASE_STOCKS.map((stock, index) => [stock.symbol, {
     symbol: stock.symbol, address: stock.token, priceMicros: price(index), time, source: "coinbase-chainlink-nav-feed-base",
     feed: stock.feed, feedUpdatedAt, multiplier: stock.multiplier,

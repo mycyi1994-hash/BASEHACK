@@ -1,5 +1,5 @@
 /**
- * Wallet investing in USTX on Base Sepolia. GrabitBasketFund issues USTX when a wallet
+ * Wallet investing in MAG7 on Base Sepolia. GrabitBasketFund issues MAG7 when a wallet
  * invests demo dollars at the NAV recorded in the registry, and redeems at that NAV;
  * GrabitDemoDollar (dUSD) has no value. Addresses come from lib/deployment.ts and are never
  * accepted from an API response; each one throws NotDeployedError ("Not deployed on Base
@@ -16,10 +16,10 @@ export const FUND_DEPLOYMENT = {
   get dollar() { return requireDeployed("dollar"); },
   // GrabitNavFeed: the same registry record in the Chainlink AggregatorV3Interface, for other contracts.
   get feed() { return requireDeployed("feed"); },
-  // GrabitMag7Pool (the USTX/dUSD market) and GrabitNavArbitrage, which closes its gap to the NAV.
+  // GrabitMag7Pool (the MAG7/dUSD market) and GrabitNavArbitrage, which closes its gap to the NAV.
   get pool() { return requireDeployed("pool"); },
   get arbitrage() { return requireDeployed("arbitrage"); },
-  // GrabitLendingMarket: dUSD loans against USTX valued at the fund's NAV.
+  // GrabitLendingMarket: dUSD loans against MAG7 valued at the fund's NAV.
   get lending() { return requireDeployed("lending"); },
   // The arbitrage keeper's wallet (relayer/src/keeper.ts): no role on any contract, test ETH and demo dollars only.
   get keeper() { return requireDeployed("keeper"); },
@@ -97,7 +97,7 @@ export const fundCalls = {
   redeem: (sharesMicros: bigint, minDollarsMicros: bigint): TransactionCall => ({ to: FUND_DEPLOYMENT.fund, data: `${FUND_SELECTORS.redeem}${word(sharesMicros)}${word(minDollarsMicros)}` }),
 };
 
-/** Orders on the USTX/dUSD pool. The pool pulls demo dollars (buying) or USTX (selling) approved to it. */
+/** Orders on the MAG7/dUSD pool. The pool pulls demo dollars (buying) or MAG7 (selling) approved to it. */
 export const poolCalls = {
   approveDollars: (dollarsMicros: bigint): TransactionCall => ({ to: FUND_DEPLOYMENT.dollar, data: `${FUND_SELECTORS.approve}${addressWord(FUND_DEPLOYMENT.pool)}${word(dollarsMicros)}` }),
   approveShares: (sharesMicros: bigint): TransactionCall => ({ to: FUND_DEPLOYMENT.fund, data: `${FUND_SELECTORS.approve}${addressWord(FUND_DEPLOYMENT.pool)}${word(sharesMicros)}` }),
@@ -124,9 +124,9 @@ export type Venue = "fund" | "pool";
 export type OrderRoute = { fund: bigint | null; pool: bigint | null; best: Venue | null };
 
 /**
- * Routes an order to the better of the fund, at the NAV recorded on Base Sepolia, and the USTX/dUSD
+ * Routes an order to the better of the fund, at the NAV recorded on Base Sepolia, and the MAG7/dUSD
  * pool, at its price after the fee and the order's own price impact. Buying, `amount` is demo
- * dollars and the quotes are USTX; selling, the reverse. The fund takes no buy under $10 and
+ * dollars and the quotes are MAG7; selling, the reverse. The fund takes no buy under $10 and
  * nothing without a usable NAV. A tie goes to the fund.
  */
 export function routeOrder(side: "buy" | "sell", amount: bigint, navMicros: bigint | null, pool: PoolReserves): OrderRoute {
@@ -139,7 +139,7 @@ export function routeOrder(side: "buy" | "sell", amount: bigint, navMicros: bigi
   return { fund, pool: onPool, best };
 }
 
-/** Demo-dollar micros per USTX for a trade of `dollarsMicros` against `sharesMicros`; 0 without shares. */
+/** Demo-dollar micros per MAG7 for a trade of `dollarsMicros` against `sharesMicros`; 0 without shares. */
 export const pricePerShare = (dollarsMicros: bigint, sharesMicros: bigint) => sharesMicros > 0n ? dollarsMicros * 1_000_000n / sharesMicros : 0n;
 
 export type Rpc = (method: string, params: unknown[]) => Promise<unknown>;
@@ -194,7 +194,7 @@ export type FundAccount = {
   dollarsMicros: bigint;
   /** Demo dollars approved to the fund. */
   allowanceMicros: bigint;
-  /** Demo dollars and USTX approved to the pool. */
+  /** Demo dollars and MAG7 approved to the pool. */
   poolDollarAllowanceMicros: bigint;
   poolShareAllowanceMicros: bigint;
   nextClaimAt: number;
@@ -252,14 +252,14 @@ export type PoolMarket = {
   block: number;
   sharesMicros: bigint;
   dollarsMicros: bigint;
-  /** Mid price in demo-dollar micros per USTX, before the 0.3% fee; 0 while the pool is empty. */
+  /** Mid price in demo-dollar micros per MAG7, before the 0.3% fee; 0 while the pool is empty. */
   priceMicros: bigint;
   navMicros: bigint | null;
   /** The mid price against the NAV in parts per million (-2700 is 0.27% below); null without both. */
   premiumPpm: bigint | null;
 };
 
-/** The USTX pool's reserves, mid price and gap to the NAV, read at one block. */
+/** The MAG7 pool's reserves, mid price and gap to the NAV, read at one block. */
 export async function readPoolMarket(options: { rpc?: Rpc } = {}): Promise<PoolMarket> {
   const rpc = options.rpc ?? fundRpc();
   const block = await readBlock(rpc);
@@ -297,7 +297,7 @@ export function parseStoredWalletTotals(value: string | null | undefined): Store
   } catch { return null; }
 }
 
-/** USTX issued on chain and the number of wallets holding it, read at one block. */
+/** MAG7 issued on chain and the number of wallets holding it, read at one block. */
 export async function readFundTotals(options: { rpc?: Rpc } = {}): Promise<FundTotals> {
   const rpc = options.rpc ?? fundRpc();
   const block = await readBlock(rpc);

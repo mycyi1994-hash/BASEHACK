@@ -24,8 +24,8 @@ export default function BasketOverview() {
   const composition = data?.latest?.composition;
   const total = composition?.holdings.reduce((sum, holding) => sum + BigInt(holding.valueMicros), 0n);
   const active = composition?.holdings.find(holding => holding.symbol === selected);
-  return <section className="basket-overview" id="ustx-basket" aria-labelledby="ustx-basket-title">
-    <header><div><h2 id="ustx-basket-title">What makes up one model share?</h2><p>Select a holding to inspect its contribution. Prices come from Coinbase’s Chainlink NAV feeds on Base mainnet.</p></div></header>
+  return <section className="basket-overview" id="mag7-basket" aria-labelledby="mag7-basket-title">
+    <header><div><h2 id="mag7-basket-title">What makes up one model share?</h2><p>Select a holding to inspect its contribution. Prices come from Coinbase’s Chainlink NAV feeds on Base mainnet.</p></div></header>
     <div className="basket-overview-facts"><span><b>{STOCKS_CONSTITUENTS.length} tokenized stocks</b>US technology companies</span><span><b>Equal weight at fixing</b>Weights drift as prices change</span><span><b>Quarterly review</b>Token units are re-fixed</span></div>
     <div className="proof-table-wrap"><table className="proof-table"><thead><tr><th scope="col">Token</th><th scope="col">Weight at fixing</th><th scope="col">Token price / USD</th><th scope="col">Value per model share</th></tr></thead><tbody>{STOCKS_CONSTITUENTS.map(item => {
       const holding = composition?.holdings.find(row => row.symbol === item.symbol);

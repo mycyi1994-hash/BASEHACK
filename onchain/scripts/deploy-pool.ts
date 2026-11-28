@@ -1,13 +1,13 @@
 /**
- * Deploys the USTX secondary market on Base Sepolia, next to the fund that
+ * Deploys the MAG7 secondary market on Base Sepolia, next to the fund that
  * `npm run deploy:fund` recorded, and seeds it at the NAV:
  *
- *   GrabitMag7Pool       USTX / dUSD constant-product pool, 0.3% fee to liquidity providers
+ *   GrabitMag7Pool       MAG7 / dUSD constant-product pool, 0.3% fee to liquidity providers
  *   GrabitNavArbitrage   closes the pool's gap to the NAV through the fund in one transaction
  *
  * Seeding, from the administrator wallet: claim 10,000 demo dollars, invest
- * SEED_DOLLARS at the fund, and add the USTX received with the same value in
- * demo dollars, so the pool opens at the NAV. Demo dollars and USTX have no value.
+ * SEED_DOLLARS at the fund, and add the MAG7 received with the same value in
+ * demo dollars, so the pool opens at the NAV. Demo dollars and MAG7 have no value.
  *
  * The public RPC is load-balanced and a node can lag behind the last receipt, so
  * each transaction carries its own nonce and gas limit instead of asking a node.
@@ -19,12 +19,12 @@ import { writeFileSync } from "node:fs";
 import type { Abi, Address, Hash, Hex } from "viem";
 import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 
-const SEED_DOLLARS = 5_000_000_000n; // $5,000 of USTX, plus the same in demo dollars
+const SEED_DOLLARS = 5_000_000_000n; // $5,000 of MAG7, plus the same in demo dollars
 const ONE_SHARE = 1_000_000n;
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "base-sepolia") throw new Error("The USTX pool is deployed on Base Sepolia only.");
+  if (rail.key !== "base-sepolia") throw new Error("The MAG7 pool is deployed on Base Sepolia only.");
   const deployment = loadDeployment(rail);
   const { GrabitDemoDollar: dollarRecord, GrabitBasketFund: fundRecord, GrabitMag7Pool: existing } = deployment.contracts;
   if (!dollarRecord || !fundRecord) throw new Error("No fund is recorded. Run `npm run deploy:fund` first.");
@@ -47,7 +47,7 @@ async function main() {
   const dollar = await hre.viem.getContractAt("GrabitDemoDollar", dollarAddress);
   console.log(`network      ${rail.name} (chainId ${chainId})`);
   console.log(`admin        ${adminAddress}`);
-  console.log(`USTX fund    ${fundAddress}`);
+  console.log(`MAG7 fund    ${fundAddress}`);
   console.log(`dUSD         ${dollarAddress}\n`);
 
   let nonce = await publicClient.getTransactionCount({ address: adminAddress, blockTag: "pending" });
@@ -88,7 +88,7 @@ async function main() {
   await send("approve fund", options => dollar.write.approve([fundAddress, SEED_DOLLARS], { account: admin.account, ...options }), 80_000n);
   await send("invest at the NAV", options => fund.write.invest([SEED_DOLLARS, expectedShares], { account: admin.account, ...options }), 250_000n);
   await send("approve pool dUSD", options => dollar.write.approve([pool.address, seedDollars], { account: admin.account, ...options }), 80_000n);
-  await send("approve pool USTX", options => fund.write.approve([pool.address, expectedShares], { account: admin.account, ...options }), 80_000n);
+  await send("approve pool MAG7", options => fund.write.approve([pool.address, expectedShares], { account: admin.account, ...options }), 80_000n);
   const seed = await send(
     "add liquidity",
     options => pool.write.addLiquidity([expectedShares, seedDollars, expectedShares, seedDollars, now + 900n], { account: admin.account, ...options }),
@@ -110,7 +110,7 @@ async function main() {
     if (actual.toLowerCase() !== expected.toLowerCase()) throw new Error(`wiring failed: ${label} is ${actual}, expected ${expected}`);
     console.log(`  ok  ${label} = ${actual}`);
   }
-  console.log(`  pool price ${await pool.read.price(at)} micros per USTX; NAV ${nav}`);
+  console.log(`  pool price ${await pool.read.price(at)} micros per MAG7; NAV ${nav}`);
 
   deployment.contracts.GrabitMag7Pool = {
     address: poolDeployment.address,

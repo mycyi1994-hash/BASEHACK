@@ -11,6 +11,6 @@ Quest period: 5 November – 12 December 2026.
 
 ## Status
 
-USTX is priced from Coinbase's Chainlink NAV feeds on Base mainnet for seven Coinbase tokenized
+MAG7 is priced from Coinbase's Chainlink NAV feeds on Base mainnet for seven Coinbase tokenized
 stocks, gated by the US market session, feed staleness and the Coinbase Tokenized Stocks API, with
 Base pool prices as a second check. The contracts are not deployed on Base Sepolia yet.

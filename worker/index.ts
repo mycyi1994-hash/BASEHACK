@@ -1,7 +1,7 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
-import { runUstxNavCycle } from "../lib/engine/runner";
+import { runMag7NavCycle } from "../lib/engine/runner";
 import type { EngineEnv } from "../lib/engine/types";
 import { ACTIVITY_CRON, runActivityIndex, runLpMarkout } from "../lib/stocks/activity-index";
 import { POOLS_CRON, runPoolsSnapshot } from "../lib/stocks/pools-api";
@@ -123,8 +123,8 @@ const worker = {
       }));
       return;
     }
-    // The USTX NAV record only: the earlier engine's paper strategies run through the operator API.
-    ctx.waitUntil(runUstxNavCycle(env).catch((error) => {
+    // The MAG7 NAV record only: the earlier engine's paper strategies run through the operator API.
+    ctx.waitUntil(runMag7NavCycle(env).catch((error) => {
       console.error("Ganymede scheduled NAV record failed", error);
       throw error;
     }));

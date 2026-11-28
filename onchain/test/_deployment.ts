@@ -3,7 +3,7 @@
  * yet, so lib/deployment.ts pins every address to null. Importing this module first points the app's
  * modules at these addresses; none of them exists on any chain. The tests put the code of locally
  * deployed contracts at them where the app's calldata names them (hardhat_setCode). The fund's
- * address is below the demo dollar's, as on a v4 pool with USTX as currency0, and each hook ends in
+ * address is below the demo dollar's, as on a v4 pool with MAG7 as currency0, and each hook ends in
  * its permission bits (…28c0).
  */
 import { encodeAbiParameters, keccak256 } from "viem";

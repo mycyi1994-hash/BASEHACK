@@ -18,7 +18,7 @@ function json(value: unknown, status: number, cache: string): Response {
 
 const unavailable = () => json({ error: "Market activity is still being read from Base Sepolia. Try again in a few minutes.", code: "activity_unavailable" }, 503, "no-store");
 
-/** The latest USTX market activity on Base Sepolia, as the scheduled job last read it. Reads only. */
+/** The latest MAG7 market activity on Base Sepolia, as the scheduled job last read it. Reads only. */
 export async function GET() {
   if (!isFundDeployed() || !isDeployed("pool", "arbitrage", "lending")) return json(notDeployedBody(), 503, "no-store");
   const V4_POOL_DEPLOYMENT = v4PoolDeployment();
@@ -40,7 +40,7 @@ export async function GET() {
       day: activityDayJson(activityDay(index, Date.now())),
       rows: index.rows.slice(0, ACTIVITY_LIMIT).map(row => ({ ...activityJson(row), explorerUrl: fundExplorer.tx(row.hash) })),
       highlights: index.rows.filter(isHighlight).slice(0, ACTIVITY_HIGHLIGHTS).map(row => ({ ...activityJson(row), explorerUrl: fundExplorer.tx(row.hash) })),
-      environment: "Base Sepolia. Demo dollars and USTX have no value.",
+      environment: "Base Sepolia. Demo dollars and MAG7 have no value.",
     }, 200, "public, max-age=30");
   } catch (error) {
     console.error("Public market activity read failed", error instanceof Error ? error.message : String(error));

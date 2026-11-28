@@ -2,7 +2,7 @@
  * A made-up Base Sepolia deployment for tests that read the pinned contracts: nothing is deployed on
  * Base Sepolia yet, so lib/deployment.ts pins every address to null. Importing this module, first,
  * points the app's modules at these addresses (setTestDeployment); none of them exists on any chain.
- * The fund's address is below the demo dollar's, so USTX is currency0 in both v4 pools, and each
+ * The fund's address is below the demo dollar's, so MAG7 is currency0 in both v4 pools, and each
  * hook ends in its permission bits (…28c0).
  */
 import { encodeAbiParameters, keccak256 } from "viem";

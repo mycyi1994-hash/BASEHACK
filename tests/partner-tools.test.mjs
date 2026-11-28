@@ -162,7 +162,7 @@ test("the OpenAPI document lists every public read, and none of the retired ones
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
   const body = await response.json();
   assert.equal(body.openapi, OPENAPI.openapi);
-  for (const path of ["/api/v1/ustx", "/api/v1/ustx/pools", "/api/v1/ustx/activity", "/api/v1/ustx/usage", "/mcp"]) assert.ok(body.paths[path], path);
-  for (const path of ["/api/v1/ustx/dex-quotes", "/api/v1/funds"]) assert.equal(body.paths[path], undefined, path);
+  for (const path of ["/api/v1/mag7", "/api/v1/mag7/pools", "/api/v1/mag7/activity", "/api/v1/mag7/usage", "/mcp"]) assert.ok(body.paths[path], path);
+  for (const path of ["/api/v1/mag7/dex-quotes", "/api/v1/funds"]) assert.equal(body.paths[path], undefined, path);
   assert.deepEqual(body.servers, [{ url: "/", description: "This deployment" }], "no site address is pinned");
 });

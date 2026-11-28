@@ -15,9 +15,9 @@ import { useMarket } from "./MarketProvider";
 import { Icon, Skeleton } from "./Icons";
 import { useWalletAccount } from "./WalletAccount";
 
-// Market activity for USTX on Base Sepolia: orders at the fund, trades in the pool, the keeper's
-// arbitrage and the lending market, on the USTX page and in brief on Markets. The app's scheduled job
-// keeps the latest rows and their 24-hour figures (GET /api/v1/ustx/activity); a page reads the
+// Market activity for MAG7 on Base Sepolia: orders at the fund, trades in the pool, the keeper's
+// arbitrage and the lending market, on the MAG7 page and in brief on Markets. The app's scheduled job
+// keeps the latest rows and their 24-hour figures (GET /api/v1/mag7/activity); a page reads the
 // blocks since, every minute and after an order here, and adds them to both.
 
 const SHOWN = 8;
@@ -34,7 +34,7 @@ function useActivityLoader(): Activity {
   useEffect(() => {
     const controller = new AbortController();
     (async () => {
-      const body = await fetch("/api/v1/ustx/activity", { cache: "no-store", signal: controller.signal })
+      const body = await fetch("/api/v1/mag7/activity", { cache: "no-store", signal: controller.signal })
         .then(response => response.ok ? response.json() as Promise<{ day?: unknown; highlights?: unknown }> : null)
         .catch(() => null);
       const served = parseActivityIndex(body);
@@ -90,7 +90,7 @@ export function useChartEvents(): ChartEvent[] {
 const usd = (micros: bigint | null) => micros === null ? "—" : formatUsdMicros(micros, 2);
 /** Earnings of under a cent keep four decimals, so they do not read as $0.00. */
 const earnedUsd = (micros: bigint) => formatUsdMicros(micros, micros > 0n && micros < 10_000n ? 4 : 2);
-const ustx = (micros: bigint | null) => micros === null ? "—" : `${formatSharesShort(micros, 4)} USTX`;
+const mag7 = (micros: bigint | null) => micros === null ? "—" : `${formatSharesShort(micros, 4)} MAG7`;
 const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
 const ICONS: Record<ActivityKind, Parameters<typeof Icon>[0]["name"]> = {
@@ -103,12 +103,12 @@ const ICONS: Record<ActivityKind, Parameters<typeof Icon>[0]["name"]> = {
 function describe(row: MarketActivity): { title: string; detail: string; amount: string } {
   const price = row.dollarsMicros !== null && row.sharesMicros ? formatUsdMicros(pricePerShare(row.dollarsMicros, row.sharesMicros), 2) : "—";
   switch (row.kind) {
-    case "invest": return { title: "Invested at the NAV", detail: `${ustx(row.sharesMicros)} at ${usd(row.navMicros)}`, amount: usd(row.dollarsMicros) };
-    case "redeem": return { title: "Redeemed at the NAV", detail: `${ustx(row.sharesMicros)} at ${usd(row.navMicros)}`, amount: usd(row.dollarsMicros) };
-    case "buy": return { title: "Bought in the pool", detail: `${ustx(row.sharesMicros)} at ${price}`, amount: usd(row.dollarsMicros) };
-    case "sell": return { title: "Sold in the pool", detail: `${ustx(row.sharesMicros)} at ${price}`, amount: usd(row.dollarsMicros) };
-    case "addLiquidity": return { title: "Added pool liquidity", detail: `With ${ustx(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
-    case "removeLiquidity": return { title: "Removed pool liquidity", detail: `With ${ustx(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
+    case "invest": return { title: "Invested at the NAV", detail: `${mag7(row.sharesMicros)} at ${usd(row.navMicros)}`, amount: usd(row.dollarsMicros) };
+    case "redeem": return { title: "Redeemed at the NAV", detail: `${mag7(row.sharesMicros)} at ${usd(row.navMicros)}`, amount: usd(row.dollarsMicros) };
+    case "buy": return { title: "Bought in the pool", detail: `${mag7(row.sharesMicros)} at ${price}`, amount: usd(row.dollarsMicros) };
+    case "sell": return { title: "Sold in the pool", detail: `${mag7(row.sharesMicros)} at ${price}`, amount: usd(row.dollarsMicros) };
+    case "addLiquidity": return { title: "Added pool liquidity", detail: `With ${mag7(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
+    case "removeLiquidity": return { title: "Removed pool liquidity", detail: `With ${mag7(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
     case "arbitrage":
     case "rangeArbitrage": {
       const profit = row.dollarsOutMicros !== null && row.dollarsMicros !== null && row.dollarsOutMicros > row.dollarsMicros ? row.dollarsOutMicros - row.dollarsMicros : 0n;
@@ -116,21 +116,21 @@ function describe(row: MarketActivity): { title: string; detail: string; amount:
       const pool = row.kind === "rangeArbitrage" ? "the range pool" : "the pool";
       return {
         title: row.kind === "rangeArbitrage" ? "Closed the range pool’s gap to the NAV" : "Closed the gap to the NAV",
-        detail: row.boughtInPool ? `Bought ${ustx(row.sharesMicros)} in ${pool}, redeemed at the fund, ${earned}` : `Invested at the fund, sold ${ustx(row.sharesMicros)} in ${pool}, ${earned}`,
+        detail: row.boughtInPool ? `Bought ${mag7(row.sharesMicros)} in ${pool}, redeemed at the fund, ${earned}` : `Invested at the fund, sold ${mag7(row.sharesMicros)} in ${pool}, ${earned}`,
         amount: usd(row.dollarsMicros),
       };
     }
-    case "v4Buy": return { title: "Bought in the v4 pool", detail: `${ustx(row.sharesMicros)} at ${price}`, amount: usd(row.dollarsMicros) };
-    case "v4Sell": return { title: "Sold in the v4 pool", detail: `${ustx(row.sharesMicros)} at ${price}`, amount: usd(row.dollarsMicros) };
-    case "v4Deposit": return { title: "Deposited in the v4 pool", detail: `With ${ustx(row.sharesMicros)}, LP tokens at the next NAV record`, amount: usd(row.dollarsMicros) };
-    case "v4Withdraw": return { title: "Withdrew from the v4 pool", detail: `With ${ustx(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
-    case "deposit": return { title: "Deposited collateral", detail: "USTX to borrow against", amount: ustx(row.sharesMicros) };
-    case "withdrawCollateral": return { title: "Withdrew collateral", detail: "USTX back to the wallet", amount: ustx(row.sharesMicros) };
-    case "borrow": return { title: "Borrowed", detail: "Demo dollars against USTX", amount: usd(row.dollarsMicros) };
+    case "v4Buy": return { title: "Bought in the v4 pool", detail: `${mag7(row.sharesMicros)} at ${price}`, amount: usd(row.dollarsMicros) };
+    case "v4Sell": return { title: "Sold in the v4 pool", detail: `${mag7(row.sharesMicros)} at ${price}`, amount: usd(row.dollarsMicros) };
+    case "v4Deposit": return { title: "Deposited in the v4 pool", detail: `With ${mag7(row.sharesMicros)}, LP tokens at the next NAV record`, amount: usd(row.dollarsMicros) };
+    case "v4Withdraw": return { title: "Withdrew from the v4 pool", detail: `With ${mag7(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
+    case "deposit": return { title: "Deposited collateral", detail: "MAG7 to borrow against", amount: mag7(row.sharesMicros) };
+    case "withdrawCollateral": return { title: "Withdrew collateral", detail: "MAG7 back to the wallet", amount: mag7(row.sharesMicros) };
+    case "borrow": return { title: "Borrowed", detail: "Demo dollars against MAG7", amount: usd(row.dollarsMicros) };
     case "repay": return { title: "Repaid a loan", detail: "Demo dollars, with interest", amount: usd(row.dollarsMicros) };
     case "lend": return { title: "Lent demo dollars", detail: "Earning what borrowers pay", amount: usd(row.dollarsMicros) };
     case "withdraw": return { title: "Withdrew lent dollars", detail: "With interest", amount: usd(row.dollarsMicros) };
-    case "liquidate": return { title: "Liquidated a loan", detail: `Repaid for ${row.borrower ? short(row.borrower) : "a borrower"}, took ${ustx(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
+    case "liquidate": return { title: "Liquidated a loan", detail: `Repaid for ${row.borrower ? short(row.borrower) : "a borrower"}, took ${mag7(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
   }
 }
 
@@ -195,17 +195,17 @@ export function MarketActivitySection() {
       : rows.length === 0 ? <p className="gmd-empty-note">No trades yet. Orders, pool trades and loans appear here as they are recorded.</p>
       : <ActivityList rows={expanded ? rows : rows.slice(0, SHOWN)} clock={clock} mine={mine} />}
     {rows.length > SHOWN && <button type="button" className="gmd-text-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer" : `Show all ${rows.length}`}</button>}
-    <p className="gmd-caption">{loaded && !loaded.complete ? "Earlier activity appears as it is read from Base Sepolia. " : ""}Each row opens its transaction on Basescan. Demo dollars and USTX have no value.</p>
+    <p className="gmd-caption">{loaded && !loaded.complete ? "Earlier activity appears as it is read from Base Sepolia. " : ""}Each row opens its transaction on Basescan. Demo dollars and MAG7 have no value.</p>
   </section>;
 }
 
-/** Markets: the last 24 hours and the latest four rows, with the full list on the USTX page. */
+/** Markets: the last 24 hours and the latest four rows, with the full list on the MAG7 page. */
 export function MarketPulse() {
   const { loaded, failed, clock, mine } = useActivityView();
-  // Markets stays as it was when the chain cannot be read; the USTX page says why.
+  // Markets stays as it was when the chain cannot be read; the MAG7 page says why.
   if (failed && !loaded) return null;
   return <section className="gmd-market-pulse" aria-labelledby="pulse-title">
-    <header className="gmd-section-heading"><div><h2 id="pulse-title">Market activity</h2><p>The latest orders, arbitrage and loans in USTX on Base Sepolia.</p></div><Link prefetch={false} href="/products/ustx#activity">View all <Icon name="arrow" size={16} /></Link></header>
+    <header className="gmd-section-heading"><div><h2 id="pulse-title">Market activity</h2><p>The latest orders, arbitrage and loans in MAG7 on Base Sepolia.</p></div><Link prefetch={false} href="/products/mag7#activity">View all <Icon name="arrow" size={16} /></Link></header>
     {loaded?.day && <DayFigures day={loaded.day} />}
     {!loaded ? <ActivityLoading rows={4} />
       : loaded.rows.length === 0 ? <p className="gmd-empty-note">No trades yet. Orders, pool trades and loans appear here as they are recorded.</p>
@@ -223,7 +223,7 @@ export function useActivityDay(): { day: ActivityDay | null; pending: boolean } 
   return { day: activity?.loaded?.day ?? null, pending: Boolean(activity && !activity.loaded && !activity.failed) };
 }
 
-/** Pools: the latest trades, arbitrage and liquidity in the USTX/dUSD pool. */
+/** Pools: the latest trades, arbitrage and liquidity in the MAG7/dUSD pool. */
 export function PoolActivitySection({ pool = "live" }: { pool?: "live" | "v4" }) {
   const { loaded, failed, retry, clock, mine } = useActivityView();
   const [expanded, setExpanded] = useState(false);
@@ -232,11 +232,11 @@ export function PoolActivitySection({ pool = "live" }: { pool?: "live" | "v4" })
   return <section id="pool-activity" className="gmd-fund gmd-market-activity" aria-labelledby="pool-activity-title">
     <header className="gmd-section-heading"><div><h2 id="pool-activity-title">Pool activity</h2><p>{pool === "v4"
       ? "Trades through the router and deposits and withdrawals in the Uniswap v4 pool, as recorded on Base Sepolia."
-      : "Trades, arbitrage and liquidity in the USTX/dUSD pool, as recorded on Base Sepolia."}</p></div></header>
+      : "Trades, arbitrage and liquidity in the MAG7/dUSD pool, as recorded on Base Sepolia."}</p></div></header>
     {!loaded ? failed ? <p className="gmd-inline-error" role="status">Pool activity could not be read right now. <button type="button" className="gmd-text-button" onClick={retry}>Try again</button></p> : <ActivityLoading rows={5} figures={false} />
       : rows.length === 0 ? <p className="gmd-empty-note">No pool trades among the latest market activity. Trades and deposits appear here as they are recorded.</p>
       : <ActivityList rows={expanded ? rows : rows.slice(0, SHOWN)} clock={clock} mine={mine} label="Latest pool activity" />}
     {rows.length > SHOWN && <button type="button" className="gmd-text-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer" : `Show all ${rows.length}`}</button>}
-    <p className="gmd-caption">Each row opens its transaction on Basescan. <Link prefetch={false} href="/products/ustx#activity">All market activity</Link></p>
+    <p className="gmd-caption">Each row opens its transaction on Basescan. <Link prefetch={false} href="/products/mag7#activity">All market activity</Link></p>
   </section>;
 }

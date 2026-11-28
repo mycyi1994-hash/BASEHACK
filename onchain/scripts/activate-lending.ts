@@ -1,10 +1,10 @@
 /**
- * Activates the USTX lending market that `npm run deploy:lending` recorded: the
+ * Activates the MAG7 lending market that `npm run deploy:lending` recorded: the
  * administrator calls unpause(), after the same call has run as a simulation
  * against the latest block. Activating needs the user's approval (AGENTS.md).
  *
  * Supplying the first demo dollars to lend is left to lenders; this script only
- * unpauses. Demo dollars and USTX have no value.
+ * unpauses. Demo dollars and MAG7 have no value.
  *
  * Run: npm run activate:lending
  */

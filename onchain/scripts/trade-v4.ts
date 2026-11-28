@@ -1,11 +1,11 @@
 /**
- * Demo trades on the Uniswap v4 USTX/dUSD pool on Base Sepolia, from the administrator wallet:
- * a purchase of USTX with demo dollars and a sale of part of it back through GrabitV4Router, and a
+ * Demo trades on the Uniswap v4 MAG7/dUSD pool on Base Sepolia, from the administrator wallet:
+ * a purchase of MAG7 with demo dollars and a sale of part of it back through GrabitV4Router, and a
  * small deposit that becomes LP tokens at the next NAV record (a later run claims them). It gives the
  * pool's Pools panel, its results for providers (lib/stocks/lp-markout.ts) and its activity real
  * trades to show. Each swap is quoted first and takes at least 99% of the quote.
  *
- * Demo dollars and USTX have no value; these are trades, not administrator actions.
+ * Demo dollars and MAG7 have no value; these are trades, not administrator actions.
  *
  * Run: npm run trade:v4   (TRADE_DOLLARS=25 to change the size of the purchase, in demo dollars;
  *      CLAIM_ONLY=1 only claims the LP tokens of a converted deposit)
@@ -68,25 +68,25 @@ async function main() {
     await send("approve router dUSD", options => dollar.write.approve([router.address, maxUint256], { account: wallet.account, ...options }), 80_000n);
   }
   if ((await fund.read.allowance([trader, router.address])) < tradeDollars) {
-    await send("approve router USTX", options => fund.write.approve([router.address, maxUint256], { account: wallet.account, ...options }), 80_000n);
+    await send("approve router MAG7", options => fund.write.approve([router.address, maxUint256], { account: wallet.account, ...options }), 80_000n);
   }
 
-  // Buy USTX with demo dollars: the dollar is currency1 when USTX is currency0.
+  // Buy MAG7 with demo dollars: the dollar is currency1 when MAG7 is currency0.
   const buy = !assetIsCurrency0;
   const quotedShares = (await router.simulate.quoteExactInput([key, buy, tradeDollars], { account: trader })).result;
-  const bought = await send(`buy $${Number(tradeDollars) / 1e6} of USTX`, options =>
+  const bought = await send(`buy $${Number(tradeDollars) / 1e6} of MAG7`, options =>
     router.write.swapExactInput([key, buy, tradeDollars, quotedShares * 99n / 100n, deadline()], { account: wallet.account, ...options }), 900_000n);
   const [boughtEvent] = parseEventLogs({ abi: router.abi, logs: bought.logs, eventName: "Swapped" });
   const shares = boughtEvent.args.amountOut;
-  console.log(`    ${Number(shares) / 1e6} USTX for $${Number(tradeDollars) / 1e6}: $${(Number(tradeDollars) / Number(shares)).toFixed(4)} each`);
+  console.log(`    ${Number(shares) / 1e6} MAG7 for $${Number(tradeDollars) / 1e6}: $${(Number(tradeDollars) / Number(shares)).toFixed(4)} each`);
 
   // Sell half of it back.
   const half = shares / 2n;
   const quotedDollars = (await router.simulate.quoteExactInput([key, !buy, half], { account: trader })).result;
-  const sold = await send(`sell ${Number(half) / 1e6} USTX`, options =>
+  const sold = await send(`sell ${Number(half) / 1e6} MAG7`, options =>
     router.write.swapExactInput([key, !buy, half, quotedDollars * 99n / 100n, deadline()], { account: wallet.account, ...options }), 900_000n);
   const [soldEvent] = parseEventLogs({ abi: router.abi, logs: sold.logs, eventName: "Swapped" });
-  console.log(`    $${Number(soldEvent.args.amountOut) / 1e6} for ${Number(half) / 1e6} USTX`);
+  console.log(`    $${Number(soldEvent.args.amountOut) / 1e6} for ${Number(half) / 1e6} MAG7`);
 
   // A small deposit of the rest with demo dollars at the holdings' ratio: LP tokens at the next record.
   const rest = shares - half;
@@ -98,9 +98,9 @@ async function main() {
       await send("approve hook dUSD", options => dollar.write.approve([hook.address, maxUint256], { account: wallet.account, ...options }), 80_000n);
     }
     if ((await fund.read.allowance([trader, hook.address])) < takeShares) {
-      await send("approve hook USTX", options => fund.write.approve([hook.address, maxUint256], { account: wallet.account, ...options }), 80_000n);
+      await send("approve hook MAG7", options => fund.write.approve([hook.address, maxUint256], { account: wallet.account, ...options }), 80_000n);
     }
-    await send(`deposit ${Number(takeShares) / 1e6} USTX + $${(Number(pairedDollars) / 1e6).toFixed(2)}`, options =>
+    await send(`deposit ${Number(takeShares) / 1e6} MAG7 + $${(Number(pairedDollars) / 1e6).toFixed(2)}`, options =>
       hook.write.deposit([take0, take1, deadline()], { account: wallet.account, ...options }), 900_000n);
   }
   console.log("\nThe deposit becomes LP tokens at the next NAV record; run again later to claim them.");

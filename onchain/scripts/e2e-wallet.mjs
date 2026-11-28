@@ -108,10 +108,10 @@ const step = async (name, run) => {
 };
 
 if (process.env.READ_ONLY) {
-  await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(SITE + "/products/mag7", { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.getByRole("button", { name: "Connect wallet" }).first().click();
-  await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
-  for (const path of ["/pools", "/portfolio", "/products/ustx/transparency", "/"]) { await page.goto(SITE + path, { waitUntil: "networkidle", timeout: 90000 }).catch(() => {}); await page.waitForTimeout(4000); }
+  await page.getByText("MAG7 in wallet").waitFor({ timeout: 60000 });
+  for (const path of ["/pools", "/portfolio", "/products/mag7/transparency", "/"]) { await page.goto(SITE + path, { waitUntil: "networkidle", timeout: 90000 }).catch(() => {}); await page.waitForTimeout(4000); }
   console.log("problems", JSON.stringify([...new Set(problems)], null, 1));
   await browser.close();
   process.exit(0);
@@ -151,10 +151,10 @@ const lendingStep = async (label, amount, useMax = false) => {
 };
 if (process.env.E2E_FLOW === "lending") {
   try {
-    await step("open USTX and connect", async () => {
-      await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
+    await step("open MAG7 and connect", async () => {
+      await page.goto(SITE + "/products/mag7", { waitUntil: "domcontentloaded", timeout: 90000 });
       await page.getByRole("button", { name: "Connect wallet" }).first().click();
-      await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
+      await page.getByText("MAG7 in wallet").waitFor({ timeout: 60000 });
     });
     await claimDemoDollars("#investment");
     await step("buy $80 at the fund", () => buyAtFund(80));
@@ -164,10 +164,10 @@ if (process.env.E2E_FLOW === "lending") {
       if (await connect.isVisible().catch(() => false)) await connect.click();
       await page.locator("#borrow .gmd-lending-summary").getByText(/supplied ·/).waitFor({ timeout: 60000 });
     });
-    await step("deposit 0.5 USTX as collateral", () => lendingStep("Deposit USTX", "0.5"));
+    await step("deposit 0.5 MAG7 as collateral", () => lendingStep("Deposit MAG7", "0.5"));
     await step("borrow $12", () => lendingStep("Borrow dUSD", "12"));
     await step("repay the loan (max)", () => lendingStep("Repay dUSD", null, true));
-    await step("withdraw collateral (max)", () => lendingStep("Withdraw USTX", null, true));
+    await step("withdraw collateral (max)", () => lendingStep("Withdraw MAG7", null, true));
     await step("lend $20", () => lendingStep("Lend dUSD", "20"));
     await step("withdraw lent dUSD (max)", () => lendingStep("Withdraw dUSD", null, true));
   } catch {}
@@ -176,7 +176,7 @@ if (process.env.E2E_FLOW === "lending") {
     await step("open Pools and connect", async () => {
       await page.goto(SITE + "/pools", { waitUntil: "domcontentloaded", timeout: 90000 });
       const provide = page.locator("#provide");
-      if (!(await provide.count())) await page.getByText(/Constant product|USTX\/dUSD/).first().click();
+      if (!(await provide.count())) await page.getByText(/Constant product|MAG7\/dUSD/).first().click();
       const connect = page.locator("#provide").getByRole("button", { name: "Connect wallet" });
       if (await connect.isVisible().catch(() => false)) await connect.click();
       await page.locator("#liquidity-simple").waitFor({ timeout: WAIT });
@@ -200,10 +200,10 @@ if (process.env.E2E_FLOW === "lending") {
     });
   } catch {}
 } else try {
-  await step("open USTX and connect", async () => {
-    await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await step("open MAG7 and connect", async () => {
+    await page.goto(SITE + "/products/mag7", { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.getByRole("button", { name: "Connect wallet" }).first().click();
-    await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
+    await page.getByText("MAG7 in wallet").waitFor({ timeout: 60000 });
   });
   await claimDemoDollars("#investment");
   for (const venue of ["fund", "pool", "v4"]) {

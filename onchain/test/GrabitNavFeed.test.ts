@@ -4,7 +4,7 @@ import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, parseAbi, zeroAddress } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const OTHER = productKey("core-20");
 const HOLDINGS = toBytes32("3858e1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c296fb");
 const NAV = 99_449_929n; // $99.449929 per share, 6 decimals in the registry
@@ -22,10 +22,10 @@ async function deploy() {
   const [admin, relayer] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
   const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
-  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"], { client: { wallet: admin } });
+  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, MAG7, "MAG7 / USD"], { client: { wallet: admin } });
 
   // Each record needs a later effective time than the last, as the registry requires.
-  async function publish(nav: bigint, product = USTX) {
+  async function publish(nav: bigint, product = MAG7) {
     await time.increase(60);
     const effectiveAt = BigInt(await time.latest());
     await registry.write.publishNav([product, nav, 0n, HOLDINGS, effectiveAt], { account: relayer.account });
@@ -38,10 +38,10 @@ describe("GrabitNavFeed", () => {
   it("describes itself as an 8-decimal USD feed for one product", async () => {
     const { feed, registry } = await deploy();
     expect(await feed.read.decimals()).to.equal(8);
-    expect(await feed.read.description()).to.equal("USTX / USD");
+    expect(await feed.read.description()).to.equal("MAG7 / USD");
     expect(await feed.read.version()).to.equal(1n);
     expect(getAddress(await feed.read.registry())).to.equal(getAddress(registry.address));
-    expect(await feed.read.productId()).to.equal(USTX);
+    expect(await feed.read.productId()).to.equal(MAG7);
   });
 
   it("has no answer before the first record", async () => {
@@ -87,7 +87,7 @@ describe("GrabitNavFeed", () => {
     const read = <F extends "decimals" | "description" | "version" | "latestRoundData">(functionName: F) =>
       publicClient.readContract({ address: feed.address, abi: AGGREGATOR_V3, functionName });
     expect(await read("decimals")).to.equal(8);
-    expect(await read("description")).to.equal("USTX / USD");
+    expect(await read("description")).to.equal("MAG7 / USD");
     expect(await read("version")).to.equal(1n);
     expect(await read("latestRoundData")).to.deep.equal([round, NAV * 100n, round, round, round]);
     expect(
@@ -95,12 +95,12 @@ describe("GrabitNavFeed", () => {
     ).to.deep.equal([round, NAV * 100n, round, round, round]);
   });
 
-  it("prices USTX exactly as the fund trades it", async () => {
+  it("prices MAG7 exactly as the fund trades it", async () => {
     const { feed, registry, admin, publish } = await deploy();
     const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
     const fund = await hre.viem.deployContract(
       "GrabitBasketFund",
-      ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address],
+      ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address],
       { client: { wallet: admin } },
     );
     const effectiveAt = await publish(NAV);
@@ -114,9 +114,9 @@ describe("GrabitNavFeed", () => {
   it("needs a registry and a product", async () => {
     const { registry, admin } = await deploy();
     const options = { client: { wallet: admin } };
-    await expect(hre.viem.deployContract("GrabitNavFeed", [zeroAddress, USTX, "USTX / USD"], options)).to.be.rejectedWith("InvalidAddress");
+    await expect(hre.viem.deployContract("GrabitNavFeed", [zeroAddress, MAG7, "MAG7 / USD"], options)).to.be.rejectedWith("InvalidAddress");
     await expect(
-      hre.viem.deployContract("GrabitNavFeed", [registry.address, `0x${"0".repeat(64)}`, "USTX / USD"], options),
+      hre.viem.deployContract("GrabitNavFeed", [registry.address, `0x${"0".repeat(64)}`, "MAG7 / USD"], options),
     ).to.be.rejectedWith("InvalidProduct");
   });
 });

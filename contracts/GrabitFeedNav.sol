@@ -4,7 +4,7 @@ pragma solidity ^0.8.28;
 /// @title GrabitFeedNav
 /// @notice A basket's NAV per share computed on chain from its constituents' Chainlink price feeds,
 ///         in the AggregatorV3Interface shape, so any protocol on Base that reads a Chainlink price
-///         can read the basket. For USTX the constituents are the seven Coinbase tokenized stocks and
+///         can read the basket. For MAG7 the constituents are the seven Coinbase tokenized stocks and
 ///         their Coinbase NAV feeds ("Coinbase <TICKER>", 8 decimals, the answer already includes the
 ///         token's multiplier); the units are those of the app's basket fixing (lib/stocks/basket.ts).
 ///         It has no owner, no setters and no pause: the constituents, units and staleness limit are
@@ -28,7 +28,7 @@ pragma solidity ^0.8.28;
 ///      staleness check on `updatedAt` is at least as strict as it would be on every feed. Feeds
 ///      update on a 0.5% move or a 24-hour heartbeat in US market hours and freeze outside them, so
 ///      `updatedAt` is often hours old while the answer is current; this contract's own limit is
-///      `maxFeedAge` (24 h 15 min for USTX, the app's FEED_MAX_AGE_MS).
+///      `maxFeedAge` (24 h 15 min for MAG7, the app's FEED_MAX_AGE_MS).
 contract GrabitFeedNav {
     uint8 public constant decimals = 8;
     uint256 public constant version = 1;
@@ -82,7 +82,7 @@ contract GrabitFeedNav {
     /// @param unitsWad Whole-token units per share, 18 decimals, in the order of `feeds`.
     /// @param expectedDescriptions What each feed's `description()` must return, checked here so a
     ///        wrong address cannot be deployed; pass an empty array to skip the check.
-    /// @param navDescription This feed's own description, e.g. "Grabit USTX / USD".
+    /// @param navDescription This feed's own description, e.g. "Grabit MAG7 / USD".
     /// @param feedMaxAge The oldest `updatedAt` accepted from any feed, in seconds.
     constructor(
         address[] memory feeds,
@@ -203,7 +203,7 @@ contract GrabitFeedNav {
         if (feedUpdatedAt > block.timestamp) return (Status.UpdateInFuture, 0, 0, 0);
         if (block.timestamp - feedUpdatedAt > maxFeedAge) return (Status.StaleFeed, 0, 0, 0);
         // An answeredInRound below the round ID is an answer carried over from an earlier round. OCR
-        // feeds always report the two equal (all seven USTX feeds did on the fork run), so this only
+        // feeds always report the two equal (all seven MAG7 feeds did on the fork run), so this only
         // refuses a feed that has stopped producing fresh rounds.
         if (answeredInRound < feedRoundId) return (Status.IncompleteRound, 0, 0, 0);
         if (uint256(feedAnswer) > type(uint256).max / entry.unitsWad) return (Status.AnswerTooLarge, 0, 0, 0);

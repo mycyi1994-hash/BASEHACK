@@ -24,8 +24,8 @@ import { closedSessionNotice, delayText, useMarketSession, useNavDelay } from ".
 const V4_POOL_DEPLOYMENT = v4PoolDeployment();
 const RANGE_POOL_DEPLOYMENT = rangePoolDeployment();
 
-// Investing from the visitor's own wallet on Base Sepolia: demo dollars (no value) buy USTX
-// from the fund contract at the NAV recorded on Base Sepolia, on the USTX/dUSD constant-product pool or
+// Investing from the visitor's own wallet on Base Sepolia: demo dollars (no value) buy MAG7
+// from the fund contract at the NAV recorded on Base Sepolia, on the MAG7/dUSD constant-product pool or
 // on the Uniswap v4 pool held at the NAV, whichever gives the most, and the shares land in the
 // wallet. Selling works the same way: redeem at the fund or sell in either pool.
 
@@ -38,12 +38,12 @@ type Place = Venue | "v4" | "range";
 type Filled = { venue: Place; bought: boolean; sharesMicros: bigint; dollarsMicros: bigint; navMicros: bigint | null; navEffectiveAt: string | null; hash: string; block: number };
 
 const VENUE_NAMES: Record<Side, Record<Place, string>> = {
-  buy: { fund: "Fund at the NAV", pool: "USTX/dUSD pool", v4: "Uniswap v4 pool", range: "Range pool" },
+  buy: { fund: "Fund at the NAV", pool: "MAG7/dUSD pool", v4: "Uniswap v4 pool", range: "Range pool" },
   sell: { fund: "Redeem at the NAV", pool: "Sell in the pool", v4: "Sell in the v4 pool", range: "Sell in the range pool" },
 };
 const ORDER_LABELS: Record<Side, Record<Place, string>> = {
-  buy: { fund: "Invest in USTX", pool: "Buy USTX in the pool", v4: "Buy USTX in the v4 pool", range: "Buy USTX in the range pool" },
-  sell: { fund: "Redeem USTX", pool: "Sell USTX in the pool", v4: "Sell USTX in the v4 pool", range: "Sell USTX in the range pool" },
+  buy: { fund: "Invest in MAG7", pool: "Buy MAG7 in the pool", v4: "Buy MAG7 in the v4 pool", range: "Buy MAG7 in the range pool" },
+  sell: { fund: "Redeem MAG7", pool: "Sell MAG7 in the pool", v4: "Sell MAG7 in the v4 pool", range: "Sell MAG7 in the range pool" },
 };
 const REVIEW_HEADINGS: Record<Side, Record<Place, string>> = {
   buy: { fund: "Review investment", pool: "Review purchase", v4: "Review purchase", range: "Review purchase" },
@@ -185,7 +185,7 @@ export function WalletInvest() {
   const shares = side === "sell" ? parseShares(amount) : null;
   const problem = !account ? null
     : side === "buy" ? (usd === null ? "Enter an amount in dollars, such as 1,000." : usd < FUND_MIN_INVESTMENT_MICROS ? "The minimum order is $10." : usd > dollars ? "That is more than your demo dollars." : null)
-    : (held === 0n ? "This wallet holds no USTX yet." : shares === null || shares === 0n ? "Enter a number of shares, up to six decimals." : shares > held ? "That is more than this wallet holds." : null);
+    : (held === 0n ? "This wallet holds no MAG7 yet." : shares === null || shares === 0n ? "Enter a number of shares, up to six decimals." : shares > held ? "That is more than this wallet holds." : null);
   const amountIn = side === "buy" ? usd : shares;
   // Every venue priced for this order; the pools still trade while the fund waits for a NAV record.
   const priced = account && !problem && amountIn ? routeOrder(side, amountIn, nav, account.pool) : null;
@@ -220,7 +220,7 @@ export function WalletInvest() {
   const lastNav = composition ? BigInt(composition.navPerShareMicros) : null;
   const drift = nav === null && lastNav !== null && lastNav > 0n && route?.best && route[route.best] !== null
     ? Number((priceOf(route.best, route[route.best]!) - lastNav) * 10_000n / lastNav) / 100 : null;
-  const outText = (out: bigint) => side === "buy" ? `${formatShares(out)} USTX` : `${formatUsdMicros(out, 2)} dUSD`;
+  const outText = (out: bigint) => side === "buy" ? `${formatShares(out)} MAG7` : `${formatUsdMicros(out, 2)} dUSD`;
 
   async function switchNetwork() {
     if (!provider) return;
@@ -260,7 +260,7 @@ export function WalletInvest() {
     const approval = v4Calls ? (side === "buy" ? v4Calls.approveDollars(size) : v4Calls.approveShares(size))
       : side === "buy" ? (at === "fund" ? fundCalls.approve(size) : poolCalls.approveDollars(size)) : poolCalls.approveShares(size);
     const mark = (key: Step["key"], state: Step["state"], hash?: string) => setSteps(current => current.map(step => step.key === key ? { ...step, state, hash: hash ?? step.hash } : step));
-    setSteps([...(needsApproval ? [{ key: "approve", label: side === "buy" ? "Approve demo dollars" : "Approve USTX", state: "idle" } as Step] : []), { key: "order", label: ORDER_LABELS[side][at], state: "idle" }]);
+    setSteps([...(needsApproval ? [{ key: "approve", label: side === "buy" ? "Approve demo dollars" : "Approve MAG7", state: "idle" } as Step] : []), { key: "order", label: ORDER_LABELS[side][at], state: "idle" }]);
     setPhase("working"); setFailure(null);
     let block = Math.max(watermark, account.block);
     try {
@@ -303,7 +303,7 @@ export function WalletInvest() {
     }
   }
 
-  const heading = phase === "filled" ? "Order filled" : phase === "working" ? "Confirm in your wallet" : phase === "review" && venue ? REVIEW_HEADINGS[side][venue] : "Invest in USTX";
+  const heading = phase === "filled" ? "Order filled" : phase === "working" ? "Confirm in your wallet" : phase === "review" && venue ? REVIEW_HEADINGS[side][venue] : "Invest in MAG7";
   const head = <div className="gmd-order-heading"><h2 id="invest-title">{heading}</h2><Icon name="wallet" /></div>;
   // Before a wallet is connected, the panel already says when orders at the fund are waiting for a record.
   const closed = closedSessionNotice(session, delay);
@@ -314,12 +314,12 @@ export function WalletInvest() {
     <div className="gmd-wallet-gate-actions"><a className="gmd-button is-secondary" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={16} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></div>
   </div></>;
   if (!connected) return <>{head}{paused}<div className="gmd-wallet-gate">
-    <p>Connect wallet to invest on Base Sepolia. You pay with demo dollars, which have no value, and your USTX goes straight to your wallet.</p>
+    <p>Connect wallet to invest on Base Sepolia. You pay with demo dollars, which have no value, and your MAG7 goes straight to your wallet.</p>
     <button type="button" className="gmd-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
     {message && <p className="gmd-caption" role="status">{message}</p>}
   </div></>;
   if (!onTestnet) return <>{head}<div className="gmd-wallet-gate">
-    <p>{chain ? "Your wallet is on another network. USTX lives on Base Sepolia." : "Checking your wallet’s network…"}</p>
+    <p>{chain ? "Your wallet is on another network. MAG7 lives on Base Sepolia." : "Checking your wallet’s network…"}</p>
     <button type="button" className="gmd-button" disabled={switching || !chain} onClick={() => void switchNetwork()}>{switching ? "Switching…" : "Switch to Base Sepolia"}</button>
     {switchFailure && <p className="gmd-inline-error" role="alert">{switchFailure}</p>}
   </div></>;
@@ -332,7 +332,7 @@ export function WalletInvest() {
     const { bought, hash, block } = fill;
     return <>{head}<div className="gmd-order-review" role="status">
       <span>{bought ? "You bought" : fill.venue === "fund" ? "You redeemed" : "You sold"}</span>
-      <strong>{formatShares(fill.sharesMicros)}</strong><span>USTX</span>
+      <strong>{formatShares(fill.sharesMicros)}</strong><span>MAG7</span>
       <dl className="gmd-facts">
         <div><dt>{bought ? "Paid" : "Received"}</dt><dd>{formatUsdMicros(fill.dollarsMicros, 2)} dUSD</dd></div>
         {fill.navMicros !== null && fill.navEffectiveAt !== null ? <>
@@ -341,9 +341,9 @@ export function WalletInvest() {
           <div><dt>Recorded on Base Sepolia</dt><dd>{shortTime(fill.navEffectiveAt)}</dd></div>
         </> : <>
           <div><dt>Price per share</dt><dd>{formatUsdMicros(pricePerShare(fill.dollarsMicros, fill.sharesMicros), 4)}</dd></div>
-          <div><dt>Traded on</dt><dd>{fill.venue === "v4" ? "Uniswap v4 pool, held at the NAV" : fill.venue === "range" ? "Range pool, providers’ own positions" : "USTX/dUSD pool, 0.3% fee"}</dd></div>
+          <div><dt>Traded on</dt><dd>{fill.venue === "v4" ? "Uniswap v4 pool, held at the NAV" : fill.venue === "range" ? "Range pool, providers’ own positions" : "MAG7/dUSD pool, 0.3% fee"}</dd></div>
         </>}
-        <div><dt>USTX in your wallet</dt><dd>{account.block >= block ? formatShares(account.sharesMicros) : "Updating…"}</dd></div>
+        <div><dt>MAG7 in your wallet</dt><dd>{account.block >= block ? formatShares(account.sharesMicros) : "Updating…"}</dd></div>
         <div><dt>Transaction</dt><dd><TxLink hash={hash} /></dd></div>
       </dl>
       {composition && <div className="gmd-order-basket">
@@ -351,9 +351,9 @@ export function WalletInvest() {
         <BasketList composition={composition} sharesMicros={fill.sharesMicros} label={bought ? "Tokens this order added" : "Tokens this order removed"} />
         <p className="gmd-caption">{holdingsHash && fill.navMicros !== null && composition.navPerShareMicros === fill.navMicros.toString() ? "At the prices in the record your order filled at." : "Token amounts per share are fixed until the next rebalance; values use the latest Coinbase NAV feed prices."}</p>
       </div>}
-      {bought && <button type="button" className="gmd-text-button" onClick={() => watchToken(provider, FUND_DEPLOYMENT.fund, "USTX")}>Show USTX in my wallet</button>}
+      {bought && <button type="button" className="gmd-text-button" onClick={() => watchToken(provider, FUND_DEPLOYMENT.fund, "MAG7")}>Show MAG7 in my wallet</button>}
       <Link prefetch={false} className="gmd-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
-      {bought && <Link prefetch={false} className="gmd-text-button" href="/pools#provide">Earn the pool’s fees with your USTX</Link>}
+      {bought && <Link prefetch={false} className="gmd-text-button" href="/pools#provide">Earn the pool’s fees with your MAG7</Link>}
       <button type="button" className="gmd-text-button" onClick={() => { setFilled(null); setPhase("form"); }}>Place another order</button>
     </div></>;
   }
@@ -365,7 +365,7 @@ export function WalletInvest() {
 
   if (phase === "review" && quote !== null && venue !== null && amountIn !== null) return <>{head}<div className="gmd-order-review">
     <span>{side === "buy" ? "You pay" : venue === "fund" ? "You redeem" : "You sell"}</span>
-    <strong>{side === "buy" ? formatUsdMicros(amountIn, 2) : formatShares(amountIn)}</strong><span>{side === "buy" ? "demo dollars (dUSD)" : "USTX"}</span>
+    <strong>{side === "buy" ? formatUsdMicros(amountIn, 2) : formatShares(amountIn)}</strong><span>{side === "buy" ? "demo dollars (dUSD)" : "MAG7"}</span>
     <dl className="gmd-facts">
       <div><dt>Venue</dt><dd>{VENUE_NAMES[side][venue]}{route?.best === venue && route.count > 1 ? " · best price" : ""}</dd></div>
       {venue === "fund" && nav !== null ? <>
@@ -393,7 +393,7 @@ export function WalletInvest() {
   return <>{head}
     <div className="gmd-wallet-balances">
       <div><span>Demo dollars</span><b>{formatUsdMicros(dollars, 2)}</b><small>dUSD, no value</small></div>
-      <div><span>USTX in wallet</span><b>{formatShares(held)}</b><small>{nav !== null && held > 0n ? formatUsdRounded(dollarsFor(held, nav)) : "Base Sepolia"}</small></div>
+      <div><span>MAG7 in wallet</span><b>{formatShares(held)}</b><small>{nav !== null && held > 0n ? formatUsdRounded(dollarsFor(held, nav)) : "Base Sepolia"}</small></div>
     </div>
     <div className="gmd-wallet-claim">{claim?.state === "wallet" ? <span role="status">Confirm in your wallet…</span>
       : claim?.state === "chain" ? <span role="status">Sending demo dollars on Base Sepolia…</span>
@@ -408,8 +408,8 @@ export function WalletInvest() {
     </div>
     <div className="gmd-order-input">
       <label htmlFor="wallet-amount">{side === "buy" ? "You pay" : "Shares to sell"}</label>
-      <div><input id="wallet-amount" inputMode="decimal" autoComplete="off" value={amount} onChange={event => { setAmount(event.target.value); setFailure(null); }} aria-invalid={Boolean(problem)} aria-describedby="wallet-help" /><span>{side === "buy" ? "dUSD" : "USTX"}</span></div>
-      <p id="wallet-help">{problem ?? (side === "buy" ? `In your wallet: ${formatUsdMicros(dollars, 2)} dUSD` : `In your wallet: ${formatShares(held)} USTX`)}</p>
+      <div><input id="wallet-amount" inputMode="decimal" autoComplete="off" value={amount} onChange={event => { setAmount(event.target.value); setFailure(null); }} aria-invalid={Boolean(problem)} aria-describedby="wallet-help" /><span>{side === "buy" ? "dUSD" : "MAG7"}</span></div>
+      <p id="wallet-help">{problem ?? (side === "buy" ? `In your wallet: ${formatUsdMicros(dollars, 2)} dUSD` : `In your wallet: ${formatShares(held)} MAG7`)}</p>
     </div>
     <div className="gmd-order-presets" aria-label={side === "buy" ? "Investment amounts" : "Amounts to sell"}>
       {side === "buy"
@@ -434,7 +434,7 @@ export function WalletInvest() {
     <dl className="gmd-facts">
       <div><dt>NAV per share</dt><dd>{nav === null ? "—" : formatUsdMicros(nav, 4)}</dd></div>
       <div><dt>Recorded on Base Sepolia</dt><dd>{navAt ? shortTime(navAt) : "—"}</dd></div>
-      <div><dt>Shares issued by</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">USTX contract<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
+      <div><dt>Shares issued by</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">MAG7 contract<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
     </dl>
     <button type="button" className="gmd-button" disabled={Boolean(problem) || quote === null} onClick={() => { setFailure(null); setPhase("review"); }}>Review order <Icon name="arrow" size={17} /></button>
     <p className="gmd-caption">On Base Sepolia with demo dollars, which have no value. Network fees are paid in test ETH.</p>

@@ -17,22 +17,22 @@ import { useNavDelay } from "./NavDelay";
 import { PageGuide } from "./ProductShell";
 import { TxLink, sendFromWallet, switchToTestnet, useInjectedWallet, useWalletChain } from "./WalletInvest";
 
-// Borrowing against USTX on Base Sepolia: post USTX as collateral in GrabitLendingMarket and
+// Borrowing against MAG7 on Base Sepolia: post MAG7 as collateral in GrabitLendingMarket and
 // borrow demo dollars (no value) up to half of its value at the NAV recorded on Base Sepolia, or lend
 // demo dollars and earn what borrowers pay.
 
 type Step = { key: "approve" | "action"; label: string; state: "idle" | "wallet" | "chain" | "done"; hash?: string };
 
 const ACTIONS: Array<{ key: LendingAction; label: string; verb: string }> = [
-  { key: "deposit", label: "Deposit USTX", verb: "Deposit USTX as collateral" },
+  { key: "deposit", label: "Deposit MAG7", verb: "Deposit MAG7 as collateral" },
   { key: "borrow", label: "Borrow", verb: "Borrow demo dollars" },
   { key: "repay", label: "Repay", verb: "Repay the loan" },
-  { key: "withdrawCollateral", label: "Withdraw USTX", verb: "Withdraw USTX to your wallet" },
+  { key: "withdrawCollateral", label: "Withdraw MAG7", verb: "Withdraw MAG7 to your wallet" },
   { key: "lend", label: "Lend dUSD", verb: "Lend demo dollars" },
   { key: "withdraw", label: "Withdraw dUSD", verb: "Withdraw lent demo dollars" },
 ];
 const inShares = (action: LendingAction) => action === "deposit" || action === "withdrawCollateral";
-const TITLES: Record<LendingAction, string> = { deposit: "Deposit USTX", withdrawCollateral: "Withdraw USTX", borrow: "Borrow dUSD", repay: "Repay dUSD", lend: "Lend dUSD", withdraw: "Withdraw dUSD" };
+const TITLES: Record<LendingAction, string> = { deposit: "Deposit MAG7", withdrawCollateral: "Withdraw MAG7", borrow: "Borrow dUSD", repay: "Repay dUSD", lend: "Lend dUSD", withdraw: "Withdraw dUSD" };
 const PAIRS: Record<LendingAction, [LendingAction, LendingAction]> = {
   deposit: ["deposit", "withdrawCollateral"], withdrawCollateral: ["deposit", "withdrawCollateral"],
   borrow: ["borrow", "repay"], repay: ["borrow", "repay"], lend: ["lend", "withdraw"], withdraw: ["lend", "withdraw"],
@@ -73,15 +73,15 @@ export const plain = (micros: bigint) => {
   return fraction ? `${micros / 1_000_000n}.${fraction}` : `${micros / 1_000_000n}`;
 };
 
-type Token = "USTX" | "dUSD";
+type Token = "MAG7" | "dUSD";
 
 function TokenMark({ token }: { token: Token }) {
-  return <span className={`gmd-token-mark is-${token === "USTX" ? "ustx" : "dusd"}`} aria-hidden="true">{token === "USTX" ? "U" : "$"}</span>;
+  return <span className={`gmd-token-mark is-${token === "MAG7" ? "mag7" : "dusd"}`} aria-hidden="true">{token === "MAG7" ? "M" : "$"}</span>;
 }
 
 /** An asset in a table row: its mark, its ticker and what it is. */
 function TokenCell({ token }: { token: Token }) {
-  return <span className="gmd-token"><TokenMark token={token} /><span><b>{token}</b><small>{token === "USTX" ? "US Tech Basket share" : "Demo dollar"}</small></span></span>;
+  return <span className="gmd-token"><TokenMark token={token} /><span><b>{token}</b><small>{token === "MAG7" ? "Magnificent 7 Basket share" : "Demo dollar"}</small></span></span>;
 }
 
 export function LendingSection() {
@@ -175,17 +175,17 @@ export function LendingSection() {
   const problem = !account || !market ? null
     : !fresh ? "Updating your position…"
     : paused ? "Lending is paused right now."
-    : size === null || size === 0n ? `Enter an amount in ${shares ? "USTX" : "demo dollars"}.`
-    : action === "deposit" && size > account.sharesMicros ? (account.sharesMicros === 0n ? "This wallet holds no USTX yet. Buy some on the USTX page first." : "That is more USTX than this wallet holds.")
+    : size === null || size === 0n ? `Enter an amount in ${shares ? "MAG7" : "demo dollars"}.`
+    : action === "deposit" && size > account.sharesMicros ? (account.sharesMicros === 0n ? "This wallet holds no MAG7 yet. Buy some on the MAG7 page first." : "That is more MAG7 than this wallet holds.")
     : action === "borrow" && nav === null ? "Borrowing reopens with the next NAV record, which values the collateral."
-    : action === "borrow" && account.collateralMicros === 0n ? "Deposit USTX first. You can borrow up to 50% of its value."
+    : action === "borrow" && account.collateralMicros === 0n ? "Deposit MAG7 first. You can borrow up to 50% of its value."
     : action === "borrow" && account.debtMicros + size < LENDING_TERMS.minBorrowMicros ? "A loan starts at $10."
     : action === "borrow" && max !== null && size > max ? `You can borrow up to ${formatUsdMicros(max, 2)} now.`
     : action === "repay" && account.debtMicros === 0n ? "This wallet has no loan to repay."
     : action === "repay" && size > account.dollarsMicros ? "That is more than your demo dollars."
     : action === "repay" && size > account.debtMicros ? `The loan is ${formatUsdMicros(account.debtMicros, 2)}. Use Max to repay all of it.`
-    : action === "withdrawCollateral" && account.collateralMicros === 0n ? "This wallet has no USTX deposited."
-    : action === "withdrawCollateral" && max !== null && size > max ? `You can withdraw up to ${formatShares(max)} USTX while the loan is open.`
+    : action === "withdrawCollateral" && account.collateralMicros === 0n ? "This wallet has no MAG7 deposited."
+    : action === "withdrawCollateral" && max !== null && size > max ? `You can withdraw up to ${formatShares(max)} MAG7 while the loan is open.`
     : action === "lend" && size > account.dollarsMicros ? "That is more than your demo dollars."
     : action === "withdraw" && account.suppliedMicros === 0n ? "This wallet has nothing lent."
     : action === "withdraw" && max !== null && size > max ? `You can withdraw up to ${formatUsdMicros(max, 2)} now.`
@@ -239,7 +239,7 @@ export function LendingSection() {
     const approval = needsApproval && approveFor !== null ? (action === "deposit" ? lendingCalls.approveShares(approveFor) : lendingCalls.approveDollars(approveFor)) : null;
     const taken = action;
     const mark = (key: Step["key"], state: Step["state"], hash?: string) => setSteps(current => current.map(step => step.key === key ? { ...step, state, hash: hash ?? step.hash } : step));
-    setSteps([...(approval ? [{ key: "approve", label: taken === "deposit" ? "Approve USTX" : "Approve demo dollars", state: "idle" } as Step] : []), { key: "action", label: ACTIONS.find(item => item.key === taken)!.verb, state: "idle" }]);
+    setSteps([...(approval ? [{ key: "approve", label: taken === "deposit" ? "Approve MAG7" : "Approve demo dollars", state: "idle" } as Step] : []), { key: "action", label: ACTIONS.find(item => item.key === taken)!.verb, state: "idle" }]);
     setPhase("working"); setFailure(null);
     let block = Math.max(watermark, market?.block ?? 0);
     try {
@@ -284,7 +284,7 @@ export function LendingSection() {
   if (!provider) {
     gate = <p>Borrow from your own wallet on Base Sepolia. Install a browser wallet extension, or open this page in your wallet app’s browser. <a className="gmd-inline-link" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></p>;
   } else if (!connected) {
-    gate = <><p>Connect wallet to deposit USTX, borrow against it, or lend demo dollars.</p>
+    gate = <><p>Connect wallet to deposit MAG7, borrow against it, or lend demo dollars.</p>
       <button type="button" className="gmd-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
       {message && <p className="gmd-caption" role="status">{message}</p>}</>;
   } else if (!onTestnet) {
@@ -303,13 +303,13 @@ export function LendingSection() {
   const health = ltv === null ? "is-none" : ltv >= LIQUIDATION ? "is-danger" : ltv > LIMIT ? "is-caution" : "is-safe";
   const healthLabel = ltv === null ? "" : ltv >= LIQUIDATION ? "Can be liquidated" : ltv > LIMIT ? "Above the borrow limit" : "Healthy";
 
-  const unit: Token = shares ? "USTX" : "dUSD";
-  const amountOf = (micros: bigint, inUstx: boolean) => inUstx ? `${formatShares(micros)} USTX` : usd(micros);
+  const unit: Token = shares ? "MAG7" : "dUSD";
+  const amountOf = (micros: bigint, inMag7: boolean) => inMag7 ? `${formatShares(micros)} MAG7` : usd(micros);
   // The figures an action changes, before and after it, as a transaction overview.
   const overview: Array<[string, string, string | null]> = [];
   if (account) {
     if (action === "deposit" || action === "withdrawCollateral") {
-      overview.push(["Collateral", `${formatShares(account.collateralMicros)} USTX`, after ? `${formatShares(after.collateral)} USTX` : null]);
+      overview.push(["Collateral", `${formatShares(account.collateralMicros)} MAG7`, after ? `${formatShares(after.collateral)} MAG7` : null]);
       overview.push(["Borrow limit", position ? usd(position.borrowLimitMicros) : "—", after?.next ? usd(after.next.borrowLimitMicros) : null]);
     } else if (action === "borrow" || action === "repay") {
       overview.push(["Borrowed", usd(account.debtMicros), after ? usd(after.debt) : null]);
@@ -358,7 +358,7 @@ export function LendingSection() {
       <h2 id="lending-you">Your position</h2>
       <dl>
         <div><dt>Net worth</dt><dd><strong>{net === null ? "—" : usd(net)}</strong><small>{account && supplied !== null ? `${usd(supplied)} supplied · ${usd(account.debtMicros)} borrowed` : "Supplied less borrowed"}</small></dd></div>
-        <div><dt>Borrow limit used</dt><dd><strong>{account ? `${used.toFixed(2)}%` : "—"}</strong><span className="gmd-lending-meter" role="meter" aria-label="Borrow limit used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, used)}><i style={{ width: `${Math.min(100, used)}%` }} /></span><small>{position ? `of ${usd(position.borrowLimitMicros)} · ${usd(position.borrowableMicros)} available` : `Up to ${LIMIT}% of your USTX’s value`}</small></dd></div>
+        <div><dt>Borrow limit used</dt><dd><strong>{account ? `${used.toFixed(2)}%` : "—"}</strong><span className="gmd-lending-meter" role="meter" aria-label="Borrow limit used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, used)}><i style={{ width: `${Math.min(100, used)}%` }} /></span><small>{position ? `of ${usd(position.borrowLimitMicros)} · ${usd(position.borrowableMicros)} available` : `Up to ${LIMIT}% of your MAG7’s value`}</small></dd></div>
         <div className={`gmd-lending-health ${health}`}><dt>Loan to value</dt><dd><strong>{ltv === null ? (account ? "No loan" : "—") : `${ltv.toFixed(2)}%`}</strong><small>{ltv === null ? `Liquidation above ${LIQUIDATION}%` : `${healthLabel}${position?.liquidationNavMicros ? ` · liquidated if the NAV falls to ${usd(position.liquidationNavMicros)}` : ""}`}</small></dd></div>
         <div><dt>Borrow APY</dt><dd><strong>{borrowRate}</strong><small>Rising with use</small></dd></div>
         <div><dt>Supply APY</dt><dd><strong>{supplyRate}</strong><small>Paid by borrowers</small></dd></div>
@@ -371,7 +371,7 @@ export function LendingSection() {
         {!account || (account.collateralMicros === 0n && account.suppliedMicros === 0n) ? empty("Nothing supplied yet.") : <div className="gmd-data-table-scroll"><table className="gmd-table gmd-lending-table">
           <thead><tr><th scope="col">Asset</th><th scope="col">Balance</th><th scope="col">APY</th><th scope="col">Collateral</th><th scope="col"><span className="gmd-sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {account.collateralMicros > 0n && <tr><th scope="row"><TokenCell token="USTX" /></th><td><b>{formatShares(account.collateralMicros)}</b><small>{usd(collateralValue)}</small></td><td>—</td><td>{yes}</td><td>{actionButton("withdrawCollateral", "Withdraw", "Withdraw USTX")}</td></tr>}
+            {account.collateralMicros > 0n && <tr><th scope="row"><TokenCell token="MAG7" /></th><td><b>{formatShares(account.collateralMicros)}</b><small>{usd(collateralValue)}</small></td><td>—</td><td>{yes}</td><td>{actionButton("withdrawCollateral", "Withdraw", "Withdraw MAG7")}</td></tr>}
             {account.suppliedMicros > 0n && <tr><th scope="row"><TokenCell token="dUSD" /></th><td><b>{usd(account.suppliedMicros)}</b><small>Lent</small></td><td>{supplyRate}</td><td>No</td><td>{actionButton("withdraw", "Withdraw", "Withdraw dUSD")}</td></tr>}
           </tbody></table></div>}
       </section>
@@ -387,7 +387,7 @@ export function LendingSection() {
         <div className="gmd-data-table-scroll"><table className="gmd-table gmd-lending-table">
           <thead><tr><th scope="col">Asset</th><th scope="col">Wallet balance</th><th scope="col">APY</th><th scope="col">Can be collateral</th><th scope="col"><span className="gmd-sr-only">Actions</span></th></tr></thead>
           <tbody>
-            <tr><th scope="row"><TokenCell token="USTX" /></th><td>{account ? <b>{formatShares(account.sharesMicros)}</b> : "—"}</td><td>—</td><td>{yes}</td><td>{actionButton("deposit", "Deposit", "Deposit USTX", true)}</td></tr>
+            <tr><th scope="row"><TokenCell token="MAG7" /></th><td>{account ? <b>{formatShares(account.sharesMicros)}</b> : "—"}</td><td>—</td><td>{yes}</td><td>{actionButton("deposit", "Deposit", "Deposit MAG7", true)}</td></tr>
             <tr><th scope="row"><TokenCell token="dUSD" /></th><td>{account ? <b>{usd(account.dollarsMicros)}</b> : "—"}</td><td>{supplyRate}</td><td>No</td><td>{actionButton("lend", "Lend", "Lend dUSD")}</td></tr>
           </tbody></table></div>
       </section>
@@ -400,7 +400,7 @@ export function LendingSection() {
       </section>
     </div>
     <section className="gmd-lending-market" aria-labelledby="lending-title">
-      <header className="gmd-section-heading"><div><h2 id="lending-title">USTX lending market</h2><p>Loans of demo dollars against USTX, valued at the NAV recorded on Base Sepolia.</p></div><span className="gmd-badge">{status}</span></header>
+      <header className="gmd-section-heading"><div><h2 id="lending-title">MAG7 lending market</h2><p>Loans of demo dollars against MAG7, valued at the NAV recorded on Base Sepolia.</p></div><span className="gmd-badge">{status}</span></header>
       {readFailure && !market && <p className="gmd-inline-error" role="status">The lending market could not be read right now. <button type="button" className="gmd-text-button" onClick={() => setReload(value => value + 1)}>Try again</button></p>}
       <div className="gmd-fund-grid" aria-busy={!market && !readFailure}>
         <article><span>Available to borrow</span><strong>{market ? usd(market.cashMicros) : wait(92)}</strong><small>Demo dollars in the market</small></article>
@@ -409,14 +409,14 @@ export function LendingSection() {
         <article><span>Lending rate</span><strong>{market ? formatWadPercent(market.supplyRateWad) : wait(56)}</strong><small>A year, paid by borrowers</small></article>
       </div>
       <dl className="gmd-fund-facts gmd-lending-terms">
-        <div><dt>Borrow up to</dt><dd>50% of the USTX value</dd></div>
+        <div><dt>Borrow up to</dt><dd>50% of the MAG7 value</dd></div>
         <div><dt>Collateral priced at</dt><dd>The NAV recorded on Base Sepolia</dd></div>
         <div><dt>Liquidation</dt><dd>When the loan passes 65%</dd></div>
-        <div><dt>Liquidator bonus</dt><dd>8%, paid in USTX</dd></div>
+        <div><dt>Liquidator bonus</dt><dd>8%, paid in MAG7</dd></div>
         <div><dt>Smallest loan</dt><dd>$10</dd></div>
         <div><dt>View lending market</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.lending)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
       </dl>
-      <p className="gmd-caption">If the NAV falls far enough that a loan passes 65% of its collateral, anyone can repay up to half of it and take USTX worth 8% more, which the fund redeems at the NAV. Demo dollars and USTX have no value.</p>
+      <p className="gmd-caption">If the NAV falls far enough that a loan passes 65% of its collateral, anyone can repay up to half of it and take MAG7 worth 8% more, which the fund redeems at the NAV. Demo dollars and MAG7 have no value.</p>
     </section>
     {open && <div className="gmd-lending-overlay" onPointerDown={event => { if (event.target === event.currentTarget) close(); }}>
       <div ref={dialogRef} className="gmd-lending-dialog" role="dialog" aria-modal="true" aria-labelledby="lending-dialog-title" tabIndex={-1} onKeyDown={onDialogKey}>
@@ -431,7 +431,7 @@ export function LendingSection() {
 /** Borrow, a page of its own, laid out as Aave's and Venus's dashboards: the wallet's position, what it supplied and borrowed, what it can supply and borrow, then the market's terms. */
 export function BorrowScreen() {
   return <>
-    <div className="gmd-page-heading"><div><h1>Borrow</h1><p>Post USTX as collateral and borrow demo dollars, or lend them and earn what borrowers pay.</p></div><div className="gmd-page-actions"><Link prefetch={false} className="gmd-pill" href="/products/ustx#investment"><Icon name="wallet" size={15} />Get USTX</Link></div></div>
+    <div className="gmd-page-heading"><div><h1>Borrow</h1><p>Post MAG7 as collateral and borrow demo dollars, or lend them and earn what borrowers pay.</p></div><div className="gmd-page-actions"><Link prefetch={false} className="gmd-pill" href="/products/mag7#investment"><Icon name="wallet" size={15} />Get MAG7</Link></div></div>
     <PageGuide />
     <LendingSection />
   </>;

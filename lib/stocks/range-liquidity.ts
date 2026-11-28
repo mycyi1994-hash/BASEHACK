@@ -6,16 +6,16 @@ import {
 import { deployment } from "../deployment";
 import { hookRevert, tickToUsd, v4PriceMicros, type V4Amounts, type V4Deployment } from "./v4-liquidity";
 
-// The USTX/dUSD pool where every liquidity provider holds positions of their own
+// The MAG7/dUSD pool where every liquidity provider holds positions of their own
 // (contracts/GrabitRangeLiquidityHook.sol), on the same Uniswap v4 PoolManager as the pool held
-// at the NAV: a position is a run of bins either side of the price, demo dollars below it and USTX
+// at the NAV: a position is a run of bins either side of the price, demo dollars below it and MAG7
 // above, spread evenly (Spot), heaviest next to the price (Curve), heaviest at the far ends
 // (Bid-Ask), or bin by bin as the provider draws it (Custom, openCustom). Swaps need a NAV under an
 // hour old, and none may leave the price more than 5% from it; GrabitRangeArbitrage, which the
 // keeper runs, brings the price back to the NAV. Closing a position pays its tokens and fees at any
 // NAV, and opens only within the caller's tick limits. rangePoolDeployment() reads the pin of the
 // deployment `npm run deploy:range` records from lib/deployment.ts; onchain/test/AppRangeClient.test.ts
-// checks a seeded pin. Demo dollars and USTX have no value.
+// checks a seeded pin. Demo dollars and MAG7 have no value.
 
 export type RangeDeployment = V4Deployment & { arbitrage: string };
 
@@ -60,7 +60,7 @@ export const RANGE_ERRORS: Record<string, string> = {
   "0x724cdd8c": "The NAV record is timed ahead of the chain’s clock. Try again in a minute.",
   "0xb25c0b55": "That trade would move the pool more than 5% from the NAV. Try a smaller amount.",
   "0x8199f5f3": "The pool moved before this was confirmed. Review it again.",
-  "0x2d4627e0": "The pool’s price moved before your position opened. Review it again: the USTX you bought stays in your wallet.",
+  "0x2d4627e0": "The pool’s price moved before your position opened. Review it again: the MAG7 you bought stays in your wallet.",
   "0x203d82d8": "This took too long to confirm. Try again.",
 };
 
@@ -247,7 +247,7 @@ export class RangePriceMoved extends Error {
   readonly seenTick: number;
   readonly tick: number;
   constructor(seenTick: number, tick: number) {
-    super("The pool’s price moved before your position opened. Review it again: the USTX you bought stays in your wallet.");
+    super("The pool’s price moved before your position opened. Review it again: the MAG7 you bought stays in your wallet.");
     this.name = "RangePriceMoved";
     this.seenTick = seenTick;
     this.tick = tick;
@@ -342,7 +342,7 @@ export type PreviewBin = { fromUsd: number; toUsd: number; side: "dollars" | "sh
  * Where a position's dollars would sit by price before it opens, as the hook spreads them: each
  * side's amount shared by its bins' weights (lowest price first, as openCustom takes them), in bins
  * of `binTicks` ticks either side of the price, skipping the interval the price is in. Prices in
- * dollars per USTX; values in dollars.
+ * dollars per MAG7; values in dollars.
  */
 export function previewWeights(weights: readonly number[], binTicks: number, binsBelow: number, binsAbove: number, dollars: number, sharesValue: number, priceUsd: number): PreviewBin[] {
   const below = weights.slice(0, binsBelow), above = weights.slice(binsBelow, binsBelow + binsAbove);

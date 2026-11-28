@@ -1,5 +1,5 @@
 /**
- * A portable evidence file for one published USTX record: the exact document bytes, the
+ * A portable evidence file for one published MAG7 record: the exact document bytes, the
  * record the browser read from Base Sepolia and the transaction that published it. Anyone can
  * re-run the checks with `npm run verify:evidence -- <file>`, including after the record
  * is no longer the latest, because the transaction receipt carries the NavPublished event.
@@ -83,7 +83,7 @@ export async function verifyEvidence(bundle: EvidenceBundle, options: { offline?
   const registry = deployedAddress("registry");
   const pinned = registry !== null && bundle.network.chainId === PROOF_DEPLOYMENT.chainId && bundle.network.registry.toLowerCase() === registry && bundle.product.key.toLowerCase() === STOCKS_PRODUCT_KEY;
   results.push(pinned
-    ? { label: "Deployment", state: "pass", detail: `The file names the pinned USTX registry ${registry} on chain ${PROOF_DEPLOYMENT.chainId}.` }
+    ? { label: "Deployment", state: "pass", detail: `The file names the pinned MAG7 registry ${registry} on chain ${PROOF_DEPLOYMENT.chainId}.` }
     : { label: "Deployment", state: "fail", detail: registry === null ? `This verifier pins no registry: ${NOT_DEPLOYED}.` : "The file names a different network, registry or product than this verifier pins." });
   const record: OnchainNav = { navPerShareMicros: bundle.record.navPerShareMicros, sharesOutstandingMicros: "0", holdingsHash: bundle.record.holdingsHash, effectiveAt: bundle.record.effectiveAt, publishedAt: null };
   const layers = await layeredChecks(bundle.document, record);

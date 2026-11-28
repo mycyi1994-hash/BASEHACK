@@ -11,7 +11,7 @@ import { useMarket } from "./MarketProvider";
 import { AssetMark, assetColors, assetNames, assetStyle, Icon } from "./Icons";
 import { useConstituentDrawer } from "./ConstituentDrawer";
 
-// A USTX share is a slice of the basket: fixed token units of seven Coinbase tokenized stocks. These views show
+// A MAG7 share is a slice of the basket: fixed token units of seven Coinbase tokenized stocks. These views show
 // what a number of shares holds of each one, at the prices in the record on Base Sepolia.
 
 const percent = (bps: number) => `${(bps / 100).toFixed(2)}%`;

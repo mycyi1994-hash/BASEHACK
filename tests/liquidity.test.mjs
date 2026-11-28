@@ -12,7 +12,7 @@ const ALICE = "0x00000000000000000000000000000000000a11ce";
 const USD = 1_000_000n;
 const WAD = 10n ** 18n;
 const POOL = FUND_DEPLOYMENT.pool;
-/** A recorded pool state: 50.524455 USTX, $4,970.520110, 500.586653 LP. */
+/** A recorded pool state: 50.524455 MAG7, $4,970.520110, 500.586653 LP. */
 const LIVE = { sharesMicros: 50_524_455n, dollarsMicros: 4_970_520_110n, supply: 500_586_653n };
 
 /** Base Sepolia answering from `states`, keyed by block: the pool's reserves and supply, the NAV and the wallet. */
@@ -58,11 +58,11 @@ test("deposits and withdrawals are quoted with the pool's own arithmetic", () =>
   // The first deposit takes both amounts and mints their geometric mean less the 1,000 locked.
   assert.deepEqual(quoteAddLiquidity(50n * USD, 5_000n * USD, { sharesMicros: 0n, dollarsMicros: 0n, supply: 0n }), { sharesMicros: 50n * USD, dollarsMicros: 5_000n * USD, liquidity: 500_000_000n - POOL_MINIMUM_LIQUIDITY });
   assert.equal(quoteAddLiquidity(1n, 1_000_000n, { sharesMicros: 0n, dollarsMicros: 0n, supply: 0n }), null, "√(1 × 10^6) is not above the locked 1,000");
-  // Later deposits take the ratio: 1 USTX needs $98.3785, floored.
+  // Later deposits take the ratio: 1 MAG7 needs $98.3785, floored.
   const dollars = pairedDollars(USD, LIVE);
   assert.equal(dollars, 98_378_500n);
   assert.deepEqual(quoteAddLiquidity(USD, dollars, LIVE), { sharesMicros: USD, dollarsMicros: dollars, liquidity: 9_907_809n });
-  // Offered more dollars than the ratio needs, the pool takes only what the USTX needs; offered fewer, it takes all the dollars and less USTX.
+  // Offered more dollars than the ratio needs, the pool takes only what the MAG7 needs; offered fewer, it takes all the dollars and less MAG7.
   assert.deepEqual(quoteAddLiquidity(USD, 500n * USD, LIVE), quoteAddLiquidity(USD, dollars, LIVE));
   const fewer = quoteAddLiquidity(USD, 49n * USD, LIVE);
   assert.equal(fewer.dollarsMicros, 49n * USD);
@@ -86,11 +86,11 @@ test("a position and the pool are valued at the NAV", () => {
   assert.deepEqual(liquidityPosition(0n, LIVE, nav), { sharesMicros: 0n, dollarsMicros: 0n, valueMicros: 0n, sharePpm: 0n });
 });
 
-test("a deposit of demo dollars alone splits so the USTX it buys at the fund fits the pool's ratio", () => {
+test("a deposit of demo dollars alone splits so the MAG7 it buys at the fund fits the pool's ratio", () => {
   // With the pool at the NAV, half is invested.
   const atNav = { sharesMicros: 50n * USD, dollarsMicros: 5_000n * USD };
   assert.deepEqual(splitDollarsOnly(1_000n * USD, 100n * USD, atNav), { investMicros: 500n * USD, sharesMicros: 5n * USD, dollarsMicros: 500n * USD });
-  // The live pool prices USTX below a $100 NAV: the fund's USTX costs more than the pool values it,
+  // The live pool prices MAG7 below a $100 NAV: the fund's MAG7 costs more than the pool values it,
   // so a little over half goes to the fund, and the deposit still sits at the ratio.
   const split = splitDollarsOnly(1_000n * USD, 100n * USD, LIVE);
   assert.deepEqual(split, { investMicros: 504_086_883n, sharesMicros: 5_040_868n, dollarsMicros: 495_913_117n });

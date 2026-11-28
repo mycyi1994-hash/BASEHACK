@@ -32,7 +32,7 @@ export default function VerifyYourself() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
     const link = window.document.createElement("a");
     link.href = url;
-    link.download = `ustx-evidence-${bundle.record.effectiveAt.replace(/[:.]/g, "-")}.json`;
+    link.download = `mag7-evidence-${bundle.record.effectiveAt.replace(/[:.]/g, "-")}.json`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }

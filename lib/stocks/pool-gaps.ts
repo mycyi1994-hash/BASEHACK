@@ -1,17 +1,17 @@
 /**
- * The USTX pools' mid prices against the NAV, as GET /api/v1/ustx/pools serves them: the
+ * The MAG7 pools' mid prices against the NAV, as GET /api/v1/mag7/pools serves them: the
  * constant-product pool, the Uniswap v4 pool held at the NAV and the range pool, each against the NAV
  * its own read carries. A pool without a price or a usable NAV (a record over an hour old) has no gap.
  */
-export type PoolGapId = "ustx-dusd" | "ustx-dusd-v4" | "ustx-dusd-range";
+export type PoolGapId = "mag7-dusd" | "mag7-dusd-v4" | "mag7-dusd-range";
 export type PoolGap = { id: PoolGapId; name: string; short: string; priceMicros: bigint; navMicros: bigint; premiumPpm: bigint };
 /** One pool as read at one block, with its gap, or null without a price or a usable NAV. */
 export type PoolRead = { id: PoolGapId; block: number; gap: PoolGap | null };
 
 const POOLS: { id: PoolGapId; name: string; short: string }[] = [
-  { id: "ustx-dusd", name: "Constant product", short: "Classic" },
-  { id: "ustx-dusd-v4", name: "Uniswap v4, held at the NAV", short: "v4" },
-  { id: "ustx-dusd-range", name: "Range pool", short: "Range" },
+  { id: "mag7-dusd", name: "Constant product", short: "Classic" },
+  { id: "mag7-dusd-v4", name: "Uniswap v4, held at the NAV", short: "v4" },
+  { id: "mag7-dusd-range", name: "Range pool", short: "Range" },
 ];
 
 const micros = (value: unknown): bigint | null => typeof value === "string" && /^\d+$/.test(value) ? BigInt(value) : null;

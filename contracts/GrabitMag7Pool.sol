@@ -14,7 +14,7 @@ interface IPoolFund {
 }
 
 /// @title GrabitMag7Pool
-/// @notice The secondary market for USTX on Base Sepolia: a constant-product pool of USTX and
+/// @notice The secondary market for MAG7 on Base Sepolia: a constant-product pool of MAG7 and
 ///         demo dollars (dUSD), next to the fund, which issues and redeems at NAV. Liquidity
 ///         providers earn a 0.3% fee on every trade. The pool's price moves only with trades, so it
 ///         drifts from the NAV as the NAV moves; GrabitNavArbitrage closes the gap through the
@@ -23,8 +23,8 @@ interface IPoolFund {
 ///      are tracked, not read from balances, so tokens sent to the pool directly are ignored. The
 ///      first MINIMUM_LIQUIDITY of liquidity is locked. Amounts are in micros (6 decimals).
 contract GrabitMag7Pool {
-    string public constant name = "Grabit USTX-dUSD LP";
-    string public constant symbol = "USTX-LP";
+    string public constant name = "Grabit MAG7-dUSD LP";
+    string public constant symbol = "MAG7-LP";
     uint8 public constant decimals = 6;
 
     uint256 public constant FEE_BPS = 30;
@@ -74,7 +74,7 @@ contract GrabitMag7Pool {
 
     // ---- Liquidity ----
 
-    /// @notice Adds USTX and demo dollars (both approved to this pool) at the pool's ratio; the first
+    /// @notice Adds MAG7 and demo dollars (both approved to this pool) at the pool's ratio; the first
     ///         deposit sets the price. Takes at most the desired amounts and at least the minimums.
     function addLiquidity(uint256 sharesDesired, uint256 dollarsDesired, uint256 minShares, uint256 minDollars, uint256 deadline)
         external
@@ -135,7 +135,7 @@ contract GrabitMag7Pool {
 
     // ---- Trading ----
 
-    /// @notice Buys USTX with `dollarsIn` demo dollars (approved to this pool).
+    /// @notice Buys MAG7 with `dollarsIn` demo dollars (approved to this pool).
     function buy(uint256 dollarsIn, uint256 minSharesOut, uint256 deadline) external beforeDeadline(deadline) returns (uint256 sharesOut) {
         sharesOut = quoteBuy(dollarsIn);
         if (sharesOut == 0 || sharesOut < minSharesOut) revert SlippageExceeded();
@@ -148,7 +148,7 @@ contract GrabitMag7Pool {
         emit Reserves(rs, rd);
     }
 
-    /// @notice Sells `sharesIn` USTX (approved to this pool) for demo dollars.
+    /// @notice Sells `sharesIn` MAG7 (approved to this pool) for demo dollars.
     function sell(uint256 sharesIn, uint256 minDollarsOut, uint256 deadline) external beforeDeadline(deadline) returns (uint256 dollarsOut) {
         dollarsOut = quoteSell(sharesIn);
         if (dollarsOut == 0 || dollarsOut < minDollarsOut) revert SlippageExceeded();
@@ -161,12 +161,12 @@ contract GrabitMag7Pool {
         emit Reserves(rs, rd);
     }
 
-    /// @notice USTX received for `dollarsIn` demo dollars now, after the fee.
+    /// @notice MAG7 received for `dollarsIn` demo dollars now, after the fee.
     function quoteBuy(uint256 dollarsIn) public view returns (uint256 sharesOut) {
         return _amountOut(dollarsIn, reserveDollars, reserveShares);
     }
 
-    /// @notice Demo dollars received for `sharesIn` USTX now, after the fee.
+    /// @notice Demo dollars received for `sharesIn` MAG7 now, after the fee.
     function quoteSell(uint256 sharesIn) public view returns (uint256 dollarsOut) {
         return _amountOut(sharesIn, reserveShares, reserveDollars);
     }
@@ -177,7 +177,7 @@ contract GrabitMag7Pool {
         return (reserveShares, reserveDollars);
     }
 
-    /// @notice The pool's mid price in demo-dollar micros per USTX, before the fee; 0 while empty.
+    /// @notice The pool's mid price in demo-dollar micros per MAG7, before the fee; 0 while empty.
     function price() public view returns (uint256) {
         uint256 rs = reserveShares;
         return rs == 0 ? 0 : reserveDollars * ONE_SHARE / rs;

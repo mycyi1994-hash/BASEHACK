@@ -3,7 +3,7 @@ import { changedPriceCopy, compensatedEditCopy, consistentEditCopy, layeredCheck
 import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateBasket, constituentsWithAddresses } from "../lib/stocks/basket.ts";
-import { ustxQuotes } from "./fixtures/base-market.mjs";
+import { mag7Quotes } from "./fixtures/base-market.mjs";
 import { verifyComposition, PROOF_DEPLOYMENT } from "../lib/stocks/proof.ts";
 import { readLatestNav } from "../lib/stocks/onchain.ts";
 import { sha256Hex } from "../lib/engine/fixed.ts";
@@ -12,7 +12,7 @@ import { pricingStatus, elapsedTime, formatRecordTime } from "../lib/nav-status.
 const now = "2026-09-23T12:26:11.456Z";
 async function fixture() {
   const constituents = constituentsWithAddresses();
-  const quotes = ustxQuotes(now);
+  const quotes = mag7Quotes(now);
   const evaluation = await evaluateBasket({ constituents, quotes, previous: null, now, maxQuoteAgeMinutes: 60 });
   return { canonical: evaluation.canonical, record: { navPerShareMicros: evaluation.composition.navPerShareMicros, holdingsHash: evaluation.holdingsHash, effectiveAt: "2026-09-23T12:26:11Z", publishedAt: now, sharesOutstandingMicros: "0" } };
 }

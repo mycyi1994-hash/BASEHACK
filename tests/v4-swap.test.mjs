@@ -9,7 +9,7 @@ const ALICE = "0x00000000000000000000000000000000000a11ce";
 const word = (value) => (BigInt(value) & ((1n << 256n) - 1n)).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;
 const pad = (address) => address.slice(2).padStart(64, "0");
-// USTX (the fund) is currency0 on Base Sepolia; FLIPPED is the same pool with the dollar first.
+// MAG7 (the fund) is currency0 on Base Sepolia; FLIPPED is the same pool with the dollar first.
 const D = {
   poolManager: "0x00000000000000000000000000000000000000aa", hook: "0x00000000000000000000000000000000000028c0", router: "0x00000000000000000000000000000000000000bb",
   asset: FUND_DEPLOYMENT.fund, dollar: FUND_DEPLOYMENT.dollar, assetIsCurrency0: true, poolId: `0x${"4".repeat(64)}`, stateSlot: `0x${"5".repeat(64)}`,
@@ -22,18 +22,18 @@ const key = (deployment) => {
 
 test("swaps go through the router with the pool key, the direction by the pool's currency order", () => {
   const calls = v4SwapCalls(D);
-  // Buying USTX pays demo dollars, currency1 here: not zero for one.
+  // Buying MAG7 pays demo dollars, currency1 here: not zero for one.
   assert.deepEqual(calls.swap("buy", 25n * USD, 248_000n, 1_790_000_600), {
     to: D.router, data: `${V4_SELECTORS.swapExactInput}${key(D)}${word(0)}${word(25n * USD)}${word(248_000n)}${word(1_790_000_600)}`,
   });
-  assert.equal(calls.swap("sell", USD, 0n, 1).data.slice(10 + 5 * 64, 10 + 6 * 64), word(1), "selling USTX, currency0, is zero for one");
+  assert.equal(calls.swap("sell", USD, 0n, 1).data.slice(10 + 5 * 64, 10 + 6 * 64), word(1), "selling MAG7, currency0, is zero for one");
   assert.equal(v4SwapCalls(FLIPPED).swap("buy", USD, 0n, 1).data, `${V4_SELECTORS.swapExactInput}${key(FLIPPED)}${word(1)}${word(USD)}${word(0)}${word(1)}`);
   // Approvals are the router's, which takes the input with transferFrom.
   assert.deepEqual(calls.approveDollars(5n), { to: D.dollar, data: `${FUND_SELECTORS.approve}${pad(D.router)}${word(5)}` });
   assert.deepEqual(calls.approveShares(6n), { to: D.asset, data: `${FUND_SELECTORS.approve}${pad(D.router)}${word(6)}` });
 });
 
-/** The router quotes $25 for 0.249877 USTX; with `stale`, the hook refuses the swap, and `dust` quotes nothing. */
+/** The router quotes $25 for 0.249877 MAG7; with `stale`, the hook refuses the swap, and `dust` quotes nothing. */
 function chain({ stale = false, dust = false } = {}) {
   const calls = [];
   const fetcher = async (_url, init) => {

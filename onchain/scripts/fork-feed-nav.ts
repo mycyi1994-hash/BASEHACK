@@ -32,7 +32,7 @@ import { feedQuotes } from "../../lib/stocks/prices";
 
 const FORK_RPC = process.env.FORK_RPC_URL || BASE_MAINNET.rpcUrl;
 const FORK_BLOCK = BigInt(process.env.FORK_BLOCK || "63287574");
-const DESCRIPTION = "Ganymede USTX / USD";
+const DESCRIPTION = "Ganymede MAG7 / USD";
 const MAX_FEED_AGE = BigInt(FEED_MAX_AGE_MS / 1000);
 const STATUS = ["Ok", "FeedCallFailed", "WrongDecimals", "NonPositiveAnswer", "NoUpdateTime", "UpdateInFuture", "StaleFeed", "IncompleteRound", "AnswerTooLarge", "RoundIdOverflow"];
 const feedAbi = parseAbi(["function latestRoundData() view returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)"]);

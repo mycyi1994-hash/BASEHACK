@@ -40,20 +40,20 @@ interface IRangeDollar {
 
 /// @title GrabitRangeArbitrage
 /// @notice Brings GrabitRangeLiquidityHook's pool back to the NAV through the fund, in one
-///         transaction: below the NAV it buys USTX in the pool and redeems it at the fund, above it
-///         sells USTX into the pool that it invests for at the fund. The swap stops where the pool's
+///         transaction: below the NAV it buys MAG7 in the pool and redeems it at the fund, above it
+///         sells MAG7 into the pool that it invests for at the fund. The swap stops where the pool's
 ///         price, net of its fee, meets the NAV, so the last unit traded still pays. Every demo
-///         dollar left over, and any USTX the fund's $10 minimum investment bought beyond what the
+///         dollar left over, and any MAG7 the fund's $10 minimum investment bought beyond what the
 ///         pool took, goes to the caller; the transaction reverts unless the demo dollars come to at
 ///         least `minProfit`. Where no position holds liquidity between the price and the NAV, the
 ///         swap moves the price across that empty stretch and trades nothing, for a profit of 0.
 ///         Where the pool pays less than the fund needs, the caller makes up the difference from
 ///         demo dollars they have approved to this contract, for a profit of 0: selling into less
-///         than the fund's $10 minimum investment, when the USTX bought beyond what the pool took is
+///         than the fund's $10 minimum investment, when the MAG7 bought beyond what the pool took is
 ///         worth at the NAV at least what they put in, or a rounding remainder of up to a cent when
 ///         buying in the pool. So the pool never stays stuck away from the NAV, where positions
 ///         cannot open.
-/// @dev Holds nothing between transactions and has no owner. The USTX token is the fund itself.
+/// @dev Holds nothing between transactions and has no owner. The MAG7 token is the fund itself.
 ///      Only the caller's own demo dollars are ever drawn, and only within their call.
 contract GrabitRangeArbitrage is IUnlockCallback {
     using StateLibrary for IPoolManager;
@@ -107,7 +107,7 @@ contract GrabitRangeArbitrage is IUnlockCallback {
         if (msg.sender != address(poolManager)) revert NotPoolManager();
         (bool buyInPool, uint160 limit, address caller) = abi.decode(data, (bool, uint160, address));
         PoolKey memory key = hook.poolKey();
-        // Buying USTX in the pool pays demo dollars for it; selling pays USTX for demo dollars.
+        // Buying MAG7 in the pool pays demo dollars for it; selling pays MAG7 for demo dollars.
         bool zeroForOne = buyInPool ? !assetIsCurrency0 : assetIsCurrency0;
         BalanceDelta delta = poolManager.swap(key, SwapParams(zeroForOne, -int256(uint256(type(uint128).max >> 1)), limit), "");
         (int128 assetDelta, int128 dollarDelta) = assetIsCurrency0 ? (delta.amount0(), delta.amount1()) : (delta.amount1(), delta.amount0());
@@ -139,7 +139,7 @@ contract GrabitRangeArbitrage is IUnlockCallback {
         uint256 invest = (owedShares * navMicros + ONE_SHARE - 1) / ONE_SHARE + 1;
         if (invest < MIN_INVESTMENT) invest = MIN_INVESTMENT;
         // Less than the fund's minimum came out of the pool: the caller makes up the rest, and the
-        // USTX it buys beyond what the pool took goes to them, worth at the NAV what they put in and
+        // MAG7 it buys beyond what the pool took goes to them, worth at the NAV what they put in and
         // what the pool paid over the NAV.
         if (invest > received) _draw(caller, invest - received);
         fund.invest(invest, owedShares);
@@ -154,7 +154,7 @@ contract GrabitRangeArbitrage is IUnlockCallback {
         (, , uint160 navSqrt) = hook.nav();
         uint24 fee = hook.currentFee();
         (uint160 poolSqrt, , , ) = poolManager.getSlot0(hook.poolKey().toId());
-        // Pool prices are currency1 per currency0; USTX is cheap in the pool when its price in demo
+        // Pool prices are currency1 per currency0; MAG7 is cheap in the pool when its price in demo
         // dollars is below the NAV.
         bool assetCheap = assetIsCurrency0 ? poolSqrt < navSqrt : poolSqrt > navSqrt;
         uint256 lowSqrt = uint256(navSqrt) * _sqrt((PIPS - fee) * PIPS) / PIPS;

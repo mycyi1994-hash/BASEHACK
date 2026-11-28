@@ -34,7 +34,7 @@ interface IRwaPoolToken {
 /// @title GrabitRwaLiquidityHook
 /// @notice A Uniswap v4 pool for a real-world-asset token against a dollar token, run around the
 ///         asset's NAV, and the vault of the liquidity providers who fund it: on Base Sepolia,
-///         USTX against dUSD, priced by GrabitNavFeed. The hook owns all of the pool's liquidity
+///         MAG7 against dUSD, priced by GrabitNavFeed. The hook owns all of the pool's liquidity
 ///         and issues ERC-20 shares for it. Liquidity providers deposit both tokens at the ratio the
 ///         hook holds them and withdraw their share of everything it holds, fees included. Deposits
 ///         are priced forward, like a fund's subscriptions: each one waits for the first NAV record

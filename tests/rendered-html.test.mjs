@@ -19,14 +19,14 @@ test("Markets renders the actual product path without fabricated values or the v
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = visible(await response.text());
-  assert.match(html, /US Tech Basket/);
+  assert.match(html, /Magnificent 7 Basket/);
   assert.match(html, />Invest </);
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
   assert.match(html, /Connect wallet/);
   assert.match(html, /<abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV<\/abbr> per share/);
   assert.match(html, /Priced by Coinbase Chainlink NAV feeds on Base/);
   assert.doesNotMatch(html, /Try to break it|Recent investor activity|Built on Base|What you can do/, "no pitch or developer material on the customer page");
-  assert.match(html, /href="\/products\/ustx#investment"/);
+  assert.match(html, /href="\/products\/mag7#investment"/);
   assert.doesNotMatch(html, /Try verification|Try changing one price|<img\b[^>]*clearform-stack/);
   assert.doesNotMatch(html, /\$12,454|Example account/);
 });
@@ -44,13 +44,13 @@ test("a tab from before a deploy loads the page it was opening again, once, when
 });
 
 test("public product routes share navigation and select the right destination before hydration", async () => {
-  const expected = [["/", "Markets"], ["/pools", "Pools"], ["/borrow", "Borrow"], ["/portfolio", "Portfolio"], ["/products/ustx/transparency", "Transparency"]];
+  const expected = [["/", "Markets"], ["/pools", "Pools"], ["/borrow", "Borrow"], ["/portfolio", "Portfolio"], ["/products/mag7/transparency", "Transparency"]];
   for (const [path, current, heading] of [
-    ["/", "/", "US Tech Basket"],
-    ["/pools", "/pools", "Provide liquidity to USTX"],
-    ["/borrow", "/borrow", "USTX lending market"],
-    ["/products/ustx", "/", "Fund overview"],
-    ["/products/ustx/transparency", "/products/ustx/transparency", "Transparency"],
+    ["/", "/", "Magnificent 7 Basket"],
+    ["/pools", "/pools", "Provide liquidity to MAG7"],
+    ["/borrow", "/borrow", "MAG7 lending market"],
+    ["/products/mag7", "/", "Fund overview"],
+    ["/products/mag7/transparency", "/products/mag7/transparency", "Transparency"],
     ["/portfolio", "/portfolio", "Your wallet"],
   ]) {
     const response = await render(path);
@@ -68,23 +68,23 @@ test("public product routes share navigation and select the right destination be
 });
 
 test("product pages offer investing from a wallet on Base Sepolia next to the verification", async () => {
-  for (const path of ["/", "/products/ustx", "/products/ustx/transparency"]) {
+  for (const path of ["/", "/products/mag7", "/products/mag7/transparency"]) {
     const html = visible(await (await render(path)).text());
     assert.doesNotMatch(html, /Subscriptions not open|Investment access|Know what you own|before investing|USDC/, path);
-    assert.match(html, /href="\/products\/ustx\/transparency"/, path);
+    assert.match(html, /href="\/products\/mag7\/transparency"/, path);
     assert.match(html, /Base Sepolia/, path);
   }
   // Nothing is deployed on Base Sepolia yet: the order panel and the Borrow page say so, with no figures.
-  const product = visible(await (await render("/products/ustx")).text());
+  const product = visible(await (await render("/products/mag7")).text());
   assert.match(product, /<h2 id="invest-title">Invest<\/h2>/);
-  assert.match(product, /The USTX fund: Not deployed on Base Sepolia yet\./);
-  assert.match(product, /href="\/borrow"/, "the USTX page's Borrow tab opens the Borrow page");
-  assert.doesNotMatch(product, /USTX lending market/, "the lending market has its own page");
+  assert.match(product, /The MAG7 fund: Not deployed on Base Sepolia yet\./);
+  assert.match(product, /href="\/borrow"/, "the MAG7 page's Borrow tab opens the Borrow page");
+  assert.doesNotMatch(product, /MAG7 lending market/, "the lending market has its own page");
   const borrow = visible(await (await render("/borrow")).text());
   assert.match(borrow, /<h1[^>]*>Borrow<\/h1>/);
-  assert.match(borrow, /The USTX lending market: Not deployed on Base Sepolia yet\./);
+  assert.match(borrow, /The MAG7 lending market: Not deployed on Base Sepolia yet\./);
   assert.doesNotMatch(borrow, /Borrow up to|Your position|id="borrow"/, "no lending panel without the market");
-  assert.match(product, /href="\/pools"/, "the USTX page links to its liquidity pools");
+  assert.match(product, /href="\/pools"/, "the MAG7 page links to its liquidity pools");
   assert.match(product, /You are on Base Sepolia/);
   assert.match(product, /No real stocks or money/);
   assert.doesNotMatch(product, /Demo balance|demo balance|Use demo balance/, "no balance held for a visitor off chain");
@@ -100,8 +100,8 @@ test("Pools says the pools are not deployed on Base Sepolia yet, and shows no fi
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<h1>Pools<\/h1>/);
-  assert.match(html, /Provide liquidity to USTX and earn a fee on every trade\./);
-  assert.match(html, /The USTX\/dUSD pools: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /Provide liquidity to MAG7 and earn a fee on every trade\./);
+  assert.match(html, /The MAG7\/dUSD pools: Not deployed on Base Sepolia yet\./);
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
   assert.doesNotMatch(html, /\$\d|Example account|\$12,454|Try to break it|npm run|viem|parseAbi|addLiquidity\(|coming soon/i, "no figure or promise without the pools");
   assert.match(html, /<title>Pools · Ganymede<\/title>/);
@@ -109,7 +109,7 @@ test("Pools says the pools are not deployed on Base Sepolia yet, and shows no fi
 });
 
 test("legacy URLs, the retired paper Lab's among them, route to the dollar product", async () => {
-  for (const [path, target] of [["/?app=select", "/products/ustx"], ["/?app=portfolio", "/portfolio"], ["/proof", "/products/ustx/transparency"], ["/etfs/gmd-core", "/products/ustx"], ["/lab", "/portfolio"], ["/lab/strategies/gmd-core", "/products/ustx"], ["/lab/verification", "/developers"], ["/activity", "/products/ustx"], [`/activity/0x${"a".repeat(64)}`, "/products/ustx"]]) {
+  for (const [path, target] of [["/?app=select", "/products/mag7"], ["/?app=portfolio", "/portfolio"], ["/proof", "/products/mag7/transparency"], ["/etfs/gmd-core", "/products/mag7"], ["/lab", "/portfolio"], ["/lab/strategies/gmd-core", "/products/mag7"], ["/lab/verification", "/developers"], ["/activity", "/products/mag7"], [`/activity/0x${"a".repeat(64)}`, "/products/mag7"]]) {
     const response = await render(path);
     assert.ok([307, 308].includes(response.status), `${path}: ${response.status}`);
     assert.equal(new URL(response.headers.get("location"), "http://localhost").pathname, target);
@@ -121,7 +121,7 @@ test("public Portfolio does not contain the local example account or simulated b
   assert.doesNotMatch(html, /12,454|125\.250000|Example account|Preview processing/);
   const operations = visible(await (await render("/?app=operations")).text());
   assert.doesNotMatch(operations, /Operator workspace|Fund operations|operator access/i, "the old operator console is not served to the public");
-  assert.match(operations, /US Tech Basket/);
+  assert.match(operations, /Magnificent 7 Basket/);
   const missing = await render("/not-a-page");
   assert.equal(missing.status, 404);
   assert.match(visible(await missing.text()), /Page not found/);
@@ -130,10 +130,10 @@ test("public Portfolio does not contain the local example account or simulated b
 });
 
 test("transparency is a customer proof page that starts unverified and states its scope", async () => {
-  const response = await render("/products/ustx/transparency");
+  const response = await render("/products/mag7/transparency");
   const html = visible(await response.text());
   assert.equal(response.status, 200);
-  assert.match(html, /Checking the USTX price/);
+  assert.match(html, /Checking the MAG7 price/);
   assert.match(html, /Coinbase NAV feeds/);
   assert.match(html, /Base pool prices/);
   assert.doesNotMatch(html, /OKX|X Layer|xStock/);
@@ -171,7 +171,7 @@ test("the developer page keeps the checks, the experiment on a local copy and th
 });
 
 test("public pages are in US dollars and say nothing of paper portfolios", async () => {
-  for (const path of ["/", "/pools", "/borrow", "/products/ustx", "/products/ustx/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
+  for (const path of ["/", "/pools", "/borrow", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
     const html = visible(await (await render(path)).text());
     assert.doesNotMatch(html, /\bKRW\b|₩|paper portfolio|paper strateg|Strategy Lab|GMDCORE|share ledger|earlier work/i, path);
     if (!["/developers", "/issuers"].includes(path)) {
@@ -182,7 +182,7 @@ test("public pages are in US dollars and say nothing of paper portfolios", async
 
 test("public pages and llms.txt name no earlier network, wallet or token family", async () => {
   const earlier = /okx|onchainos|x[ -]?layer|\bokb\b|giwa|xstock|dojang/i;
-  for (const path of ["/", "/pools", "/borrow", "/products/ustx", "/products/ustx/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/ustx", "/proof"]) {
+  for (const path of ["/", "/pools", "/borrow", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
     assert.doesNotMatch(visible(await (await render(path)).text()), earlier, path);
   }
   const { readFile } = await import("node:fs/promises");
@@ -199,12 +199,12 @@ test("Portfolio reads real tokenized stocks read-only and offers the basket calc
   assert.match(html, /Or view any public address/);
   assert.match(html, /does not request a payment or signature/);
   assert.match(html, /<h2>Your wallet<\/h2>/);
-  assert.doesNotMatch(html, /Size a USTX-weighted basket/);
-  assert.doesNotMatch(html, /GMDCORE|testnet share records|Invest in USTX/);
+  assert.doesNotMatch(html, /Size a MAG7-weighted basket/);
+  assert.doesNotMatch(html, /GMDCORE|testnet share records|Invest in MAG7/);
 });
 
 test("the product page shows fund figures and Markets shows the price source and Base Sepolia", async () => {
-  const product = visible(await (await render("/products/ustx")).text());
+  const product = visible(await (await render("/products/mag7")).text());
   assert.match(product, /Fund overview/);
   assert.match(product, /href="#overview"/);
   assert.match(product, /Minimum investment/);
@@ -217,16 +217,16 @@ test("the product page shows fund figures and Markets shows the price source and
   assert.match(product, /Reading market activity from Base Sepolia/);
   const markets = visible(await (await render("/")).text());
   assert.match(markets, /Coinbase Chainlink NAV feeds on Base/);
-  // The cross-check sits on Markets; the USTX page links to Transparency instead of repeating it.
+  // The cross-check sits on Markets; the MAG7 page links to Transparency instead of repeating it.
   assert.doesNotMatch(product, /gmd-price-confidence/);
   for (const html of [markets]) {
     assert.match(html, /gmd-price-confidence is-compact/);
     assert.match(html, /Two price sources/);
     assert.doesNotMatch(html, /Price checks complete/, "price comparison starts unchecked");
   }
-  // Markets shows the latest activity in brief and links to the full list on the USTX page.
+  // Markets shows the latest activity in brief and links to the full list on the MAG7 page.
   assert.match(markets, /<section class="gmd-market-pulse" aria-labelledby="pulse-title">/);
-  assert.match(markets, /href="\/products\/ustx#activity"/);
+  assert.match(markets, /href="\/products\/mag7#activity"/);
   assert.match(markets, /href="\/issuers"/);
   assert.match(markets, /href="\/developers"/);
 });
@@ -239,33 +239,33 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(issuers, /No paid issuer service or real-money fund is currently offered/);
   assert.doesNotMatch(issuers, /Roadmap|The road to mainnet|How Ganymede earns|database writes|configuration file|SHA-256/);
   const developers = visible(await (await render("/developers")).text());
-  assert.match(developers, /\/api\/v1\/ustx/);
+  assert.match(developers, /\/api\/v1\/mag7/);
   assert.match(developers, /latestNav/);
   assert.match(developers, /href="\/api\/v1\/openapi.json"/);
   assert.match(developers, /href="\/llms.txt"/);
-  assert.match(developers, /\/embed\/ustx/);
+  assert.match(developers, /\/embed\/mag7/);
   assert.match(developers, /verify:evidence/);
   assert.match(developers, /Invest from a wallet or a contract/);
   // No contract is deployed on Base Sepolia yet: the samples and links say so instead of naming an address.
   assert.match(developers, /const fund = &quot;&lt;not deployed on base sepolia yet&gt;&quot;;/);
-  assert.match(developers, /USTX token on Basescan: Not deployed on Base Sepolia yet/);
+  assert.match(developers, /MAG7 token on Basescan: Not deployed on Base Sepolia yet/);
   assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* not deployed on base sepolia yet \*\/\)/);
   assert.doesNotMatch(developers, /0x[0-9a-f]{40}(?![0-9a-f])/i, "no contract address is named before it is deployed");
   assert.match(developers, /Read the NAV from a contract/);
-  assert.match(developers, /Trade USTX on Base Sepolia/);
+  assert.match(developers, /Trade MAG7 on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);
   assert.match(developers, /quotes the fund and the three pools for each order and routes it to the best price/);
   assert.match(developers, /Its seven tools read and never sign/);
-  assert.match(developers, /Use USTX as collateral/);
+  assert.match(developers, /Use MAG7 as collateral/);
   assert.match(developers, /Provide liquidity/);
-  assert.match(developers, /\/api\/v1\/ustx\/pools/);
+  assert.match(developers, /\/api\/v1\/mag7\/pools/);
   assert.match(developers, /npm run fork:v4/);
   assert.match(developers, /http:\/\/localhost(?::3000)?\/mcp/, "examples name the site that served the page");
   assert.doesNotMatch(developers, /never signs/, "a wallet signs orders on Base Sepolia");
-  const embed = await render("/embed/ustx");
+  const embed = await render("/embed/mag7");
   assert.equal(embed.status, 200);
   const badge = visible(await embed.text());
-  assert.match(badge, /<h1>USTX · US Tech Basket<\/h1>/);
+  assert.match(badge, /<h1>MAG7 · Magnificent 7 Basket<\/h1>/);
   assert.match(badge, /Checking the record/);
   assert.doesNotMatch(badge, /Primary navigation/);
   assert.equal(embed.headers.get("x-frame-options"), null, "partners can frame the badge");
@@ -274,22 +274,22 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.equal((await render("/embed/basket?config=/baskets/mag3/basket.json")).status, 404);
 });
 
-test("Markets shows USTX alone, and the other funds' pages are gone", async () => {
+test("Markets shows MAG7 alone, and the other funds' pages are gone", async () => {
   const markets = visible(await (await render("/")).text());
   assert.doesNotMatch(markets, /All products|RWA baskets|Covered-call|Structured notes|M7X|SPYC|ELS1/);
-  for (const id of ["spy-covered-call", "qqq-covered-call", "spy-qqq-autocall-1", "magnificent-7", "ai-chips", "crypto-economy", "us-core", "retail-favorites", "us-tech-x"]) {
+  for (const id of ["spy-covered-call", "qqq-covered-call", "spy-qqq-autocall-1", "magnificent-7", "ai-chips", "crypto-economy", "us-core", "retail-favorites", "mag7"]) {
     assert.equal((await render(`/funds/${id}`)).status, 404, id);
   }
 });
 
 test("pages refuse to be framed while the badges may be, and every response carries the security headers", async () => {
-  const page = await render("/products/ustx");
+  const page = await render("/products/mag7");
   assert.equal(page.headers.get("x-frame-options"), "DENY");
   assert.match(page.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
   assert.match(page.headers.get("content-security-policy") ?? "", /object-src 'none'/);
   assert.equal(page.headers.get("x-content-type-options"), "nosniff");
   assert.equal(page.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
-  const badge = await render("/embed/ustx");
+  const badge = await render("/embed/mag7");
   assert.equal(badge.status, 200);
   assert.equal(badge.headers.get("x-frame-options"), null);
   assert.match(badge.headers.get("content-security-policy") ?? "", /frame-ancestors \*/);
@@ -300,7 +300,7 @@ test("pages refuse to be framed while the badges may be, and every response carr
 
 test("every script carries the response's own nonce for the reported script policy, and a client cannot choose it", async () => {
   const nonceOf = (response) => /^script-src 'self' 'nonce-([A-Za-z0-9+/=]+)'$/.exec(response.headers.get("content-security-policy-report-only") ?? "")?.[1];
-  for (const pathname of ["/", "/pools", "/embed/ustx"]) {
+  for (const pathname of ["/", "/pools", "/embed/mag7"]) {
     const response = await render(pathname);
     const nonce = nonceOf(response);
     assert.ok(nonce && nonce.length >= 22, `${pathname} has a script nonce`);

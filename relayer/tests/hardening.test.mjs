@@ -143,7 +143,7 @@ test("when the oldest transaction ahead of the chain waits past the stall window
   assert.equal(h.writes[3].maxPriorityFeePerGas, 4_000_000n);
 });
 
-// At 02:00 UTC on 7 October 2026 the USTX record missed its cycle: the object, evicted since the last
+// At 02:00 UTC on 7 October 2026 the MAG7 record missed its cycle: the object, evicted since the last
 // cycle, had forgotten that nodes still held copies up to nonce 10715, read the pending count from a node
 // that held none, and its send at 9938 reached one that did ("replacement transaction underpriced").
 test("a send refused by a node that holds a copy is sent again at its nonce, paying double, within the same request", async () => {

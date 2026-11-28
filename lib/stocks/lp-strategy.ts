@@ -32,7 +32,7 @@ export const LP_STRATEGIES: Strategy[] = [
   { id: "spot", name: "Spot", label: "Even at every price", pool: "pooled", v4Percent: 0, summary: "All of it in the constant-product pool: liquidity at every price, so it earns on any trade and never leaves its range, but little of it works near the NAV." },
   { id: "curve", name: "Curve", label: "Concentrated at the NAV", pool: "pooled", v4Percent: 100, summary: "All of it in the v4 pool: the hook keeps it within about 2% of the NAV and moves it to each NAV record, so far more of each dollar meets trades near the NAV." },
   { id: "spot-curve", name: "Spot + Curve", label: "Half in each", pool: "pooled", v4Percent: 50, summary: "Half in each pool: a peak at the NAV from the v4 pool on a low, even base from the constant-product pool." },
-  { id: "bid-ask", name: "Bid-Ask", label: "Heaviest at the ends", pool: "range", v4Percent: 0, summary: "A position of your own: demo dollars below the price and USTX above it, more in each bin the farther it is from the price, out to 3% either side. It buys more as the price falls and sells more as it rises, earning most from large moves that come back." },
+  { id: "bid-ask", name: "Bid-Ask", label: "Heaviest at the ends", pool: "range", v4Percent: 0, summary: "A position of your own: demo dollars below the price and MAG7 above it, more in each bin the farther it is from the price, out to 3% either side. It buys more as the price falls and sells more as it rises, earning most from large moves that come back." },
   { id: "custom", name: "Custom", label: "Your own range", pool: "range", v4Percent: 0, summary: "A position of your own, set as you like: its shape, a preset or drawn block by block, how far it reaches either side of the price, how many bins, and whether it fills both sides or only one." },
 ];
 
@@ -125,7 +125,7 @@ export function drawingProblem(own: OwnRange): string | null {
 }
 
 /**
- * A deposit of demo dollars for a position of one's own: the part invested at the fund for the USTX
+ * A deposit of demo dollars for a position of one's own: the part invested at the fund for the MAG7
  * above the price and the demo dollars kept for the bins below it, split by `aboveShare` (half each
  * unless a drawing says otherwise, ownAboveShare). Null without a NAV, or when the part invested is
  * under the fund's $10 minimum.
@@ -141,11 +141,11 @@ export function planRange(dollarsMicros: bigint, navMicros: bigint | null, sides
 export const strategyById = (id: StrategyId) => LP_STRATEGIES.find(item => item.id === id) ?? LP_STRATEGIES[0];
 
 type Reserves = { sharesMicros: bigint; dollarsMicros: bigint };
-/** One pool's part of a deposit: the dollars invested at the fund, the USTX they buy, and the dollars deposited with it. */
+/** One pool's part of a deposit: the dollars invested at the fund, the MAG7 they buy, and the dollars deposited with it. */
 export type StrategyPart = { totalMicros: bigint; investMicros: bigint; sharesMicros: bigint; dollarsMicros: bigint };
 export type StrategyPlan = { constantProduct: StrategyPart | null; v4: StrategyPart | null; investMicros: bigint; sharesMicros: bigint };
 
-/** A part of `dollarsMicros`: invested at the NAV in the pool's value ratio, the rest kept to deposit with the USTX. */
+/** A part of `dollarsMicros`: invested at the NAV in the pool's value ratio, the rest kept to deposit with the MAG7. */
 function part(dollarsMicros: bigint, navMicros: bigint, pool: Reserves): StrategyPart | null {
   if (dollarsMicros <= 0n || pool.sharesMicros === 0n || pool.dollarsMicros === 0n) return null;
   const investMicros = dollarsMicros * navMicros * pool.sharesMicros / (ONE * pool.dollarsMicros + navMicros * pool.sharesMicros);
@@ -155,7 +155,7 @@ function part(dollarsMicros: bigint, navMicros: bigint, pool: Reserves): Strateg
 /**
  * Splits a deposit of demo dollars: `v4Percent` to the v4 pool, the rest to the constant-product
  * pool, each part invested at the fund in that pool's ratio so it goes in whole. One investment buys
- * the USTX for both, so the fund's $10 minimum applies to the two together. Null without a NAV, with
+ * the MAG7 for both, so the fund's $10 minimum applies to the two together. Null without a NAV, with
  * an empty pool that the split needs, or under that minimum.
  */
 export function planStrategy(dollarsMicros: bigint, v4Percent: number, navMicros: bigint | null, constantProduct: Reserves | null, v4: Reserves | null): StrategyPlan | null {
@@ -171,7 +171,7 @@ export function planStrategy(dollarsMicros: bigint, v4Percent: number, navMicros
   return { constantProduct: cp, v4: pegged, investMicros, sharesMicros: investMicros * ONE / navMicros };
 }
 
-/** The USTX one investment bought, shared between the parts in proportion to what each invested; the v4 part takes the rounding. */
+/** The MAG7 one investment bought, shared between the parts in proportion to what each invested; the v4 part takes the rounding. */
 export function allocateShares(plan: StrategyPlan, receivedMicros: bigint): { constantProduct: bigint; v4: bigint } {
   if (!plan.constantProduct) return { constantProduct: 0n, v4: plan.v4 ? receivedMicros : 0n };
   if (!plan.v4) return { constantProduct: receivedMicros, v4: 0n };
@@ -179,17 +179,17 @@ export function allocateShares(plan: StrategyPlan, receivedMicros: bigint): { co
   return { constantProduct, v4: receivedMicros - constantProduct };
 }
 
-/** A price range a pool's liquidity sits in, in dollars per USTX, with its liquidity in the pools' 6-decimal units. */
+/** A price range a pool's liquidity sits in, in dollars per MAG7, with its liquidity in the pools' 6-decimal units. */
 export type PriceRange = { lower: number; upper: number; liquidity: number };
 export type ShapeBin = { from: number; to: number; side: "dollars" | "shares"; constantProduct: number; v4: number };
 
-/** Dollars a range holds between two prices, at the current price: demo dollars below it, USTX (valued at the bin's middle) above. */
+/** Dollars a range holds between two prices, at the current price: demo dollars below it, MAG7 (valued at the bin's middle) above. */
 function inBin(range: PriceRange, price: number, from: number, to: number): number {
   const low = Math.max(from, range.lower), high = Math.min(to, range.upper);
   if (!(high > low) || range.liquidity <= 0) return 0;
   const l = range.liquidity / 1e6;
   let value = 0;
-  // Below the price the range holds demo dollars, above it USTX.
+  // Below the price the range holds demo dollars, above it MAG7.
   const below = Math.min(high, price);
   if (below > low) value += l * (Math.sqrt(below) - Math.sqrt(low));
   const above = Math.max(low, price);

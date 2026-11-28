@@ -6,8 +6,8 @@ import "./globals.css";
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
   const imageUrl = `${siteOrigin(requestHeaders)}/images/clearform-stack.webp`;
-  const title = "Ganymede — US Tech Basket";
-  const description = "Invest in seven US tech leaders in one share. The US Tech Basket tracks Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet through Coinbase tokenized stocks, priced from Coinbase Chainlink NAV feeds on Base and recorded on Base Sepolia so you can verify every NAV. Demo dollars on Base Sepolia.";
+  const title = "Ganymede — Magnificent 7 Basket";
+  const description = "Invest in seven US tech leaders in one share. The Magnificent 7 Basket tracks Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet through Coinbase tokenized stocks, priced from Coinbase Chainlink NAV feeds on Base and recorded on Base Sepolia so you can verify every NAV. Demo dollars on Base Sepolia.";
 
   return {
     title,
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title,
       description,
-      images: [{ url: imageUrl, width: 1254, height: 1254, alt: "Six transparent layers representing the Ganymede US tech model basket" }],
+      images: [{ url: imageUrl, width: 1254, height: 1254, alt: "Six transparent layers representing the Grabit MAG7 model basket" }],
     },
     twitter: { card: "summary_large_image", title, description, images: [imageUrl] },
   };

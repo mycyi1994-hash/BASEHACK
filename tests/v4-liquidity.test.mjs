@@ -53,8 +53,8 @@ test("calls are encoded for the pinned hook, in the pool's currency order", () =
   assert.equal(calls.withdraw(7n, { sharesMicros: 1n, dollarsMicros: 2n }, 9).data, `${V4_SELECTORS.withdraw}${word(7n)}${word(1n)}${word(2n)}${word(9)}`);
 });
 
-test("the pool's price and ranges read in dollars per USTX", () => {
-  // √100 × 2^96 is $100 per USTX with USTX as currency0, and $0.01 the other way round.
+test("the pool's price and ranges read in dollars per MAG7", () => {
+  // √100 × 2^96 is $100 per MAG7 with MAG7 as currency0, and $0.01 the other way round.
   assert.equal(v4PriceMicros(10n * Q96, true), 100n * USD);
   assert.equal(v4PriceMicros(10n * Q96, false), 10_000n);
   assert.equal(v4PriceMicros(0n, true), 0n);
@@ -71,15 +71,15 @@ test("deposits are quoted with the hook's arithmetic: the holdings' ratio, each 
   // The first deposit takes both in full and mints its value less 1,000 locked; under $10 it is refused.
   assert.deepEqual(v4DepositQuote({ sharesMicros: 50n * USD, dollarsMicros: 5_000n * USD }, { supply: 0n, sharesMicros: 0n, dollarsMicros: 0n, nav }), { sharesMicros: 50n * USD, dollarsMicros: 5_000n * USD, lpEstimateMicros: 10_000n * USD - 1_000n });
   assert.equal(v4DepositQuote({ sharesMicros: 0n, dollarsMicros: 9n * USD }, { supply: 0n, sharesMicros: 0n, dollarsMicros: 0n, nav }), null);
-  // Later: 50.1 USTX and $4,980 held for 10,000 LP tokens.
+  // Later: 50.1 MAG7 and $4,980 held for 10,000 LP tokens.
   const pool = { supply: 10_000n * USD, sharesMicros: 50_100_000n, dollarsMicros: 4_980n * USD, nav };
   const dollars = v4PairedDollars(3n * USD, pool);
   assert.equal(dollars, 298_203_593n, "3 × 4,980 / 50.1, rounded up");
   const quote = v4DepositQuote({ sharesMicros: 3n * USD, dollarsMicros: dollars }, pool);
-  // 3 USTX buys 598.802395 units of the holdings; each side is that share of what is held, rounded up.
+  // 3 MAG7 buys 598.802395 units of the holdings; each side is that share of what is held, rounded up.
   assert.deepEqual(quote, { sharesMicros: 3n * USD, dollarsMicros: 298_203_593n, lpEstimateMicros: (3n * 100n * USD + 298_203_593n) * pool.supply / (50_100_000n * 100n + 4_980n * USD) });
   assert.ok(quote.sharesMicros <= 3n * USD && quote.dollarsMicros <= dollars, "never more than the maxima");
-  // Typed as dollars, the USTX follows; the deposit is sized by whichever side binds.
+  // Typed as dollars, the MAG7 follows; the deposit is sized by whichever side binds.
   const shares = v4PairedShares(300n * USD, pool);
   assert.equal(shares, 3_018_073n);
   assert.ok(v4DepositQuote({ sharesMicros: shares, dollarsMicros: 300n * USD }, pool).dollarsMicros <= 300n * USD);

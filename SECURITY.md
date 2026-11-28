@@ -1,20 +1,20 @@
 # Security
 
-USTX is a demo fund on Base Sepolia. It is bought with demo dollars (dUSD) that have no value, and no real asset, deposit or payment is held anywhere. The contracts are not audited. This file says who can do what, what we trust, how it is tested, and how to report a problem.
+MAG7 is a demo fund on Base Sepolia. It is bought with demo dollars (dUSD) that have no value, and no real asset, deposit or payment is held anywhere. The contracts are not audited. This file says who can do what, what we trust, how it is tested, and how to report a problem.
 
 ## Who can do what
 
-Every role below can be read from the contracts on Base Sepolia once they are deployed there (none is yet); the developer page (`/developers#proof-controls`) reads them in your browser and shows whether anything is paused. No administrator can issue USTX, change a recorded NAV or move anyone's USTX or demo dollars.
+Every role below can be read from the contracts on Base Sepolia once they are deployed there (none is yet); the developer page (`/developers#proof-controls`) reads them in your browser and shows whether anything is paused. No administrator can issue MAG7, change a recorded NAV or move anyone's MAG7 or demo dollars.
 
 | Contract | Roles | What they can do | What nobody can do |
 | --- | --- | --- | --- |
 | `GrabitNavRegistry` | administrator, publisher (the settlement relayer) | The publisher adds NAV records. The administrator can pause new records, name the publisher, and hand over administration in two steps. | Edit or delete a published record. |
-| `GrabitBasketFund` (USTX) | administrator | Pause investing and redeeming; hand over administration in two steps. | Issue USTX except by investing at the latest recorded NAV; redeem at another price; move a holder's USTX. |
-| `GrabitDemoDollar` (dUSD) | administrator, minter (the USTX fund) | Anyone claims 10,000 dUSD once a day. The minter issues dUSD for redemptions; the administrator names the minter. | Give dUSD a value or exchange it for money. |
-| `GrabitLendingMarket` | administrator | Pause new lending, borrowing and collateral; hand over administration in two steps. | Block repaying, withdrawing or liquidating (a pause never does); move a depositor's USTX or dUSD. |
+| `GrabitBasketFund` (MAG7) | administrator | Pause investing and redeeming; hand over administration in two steps. | Issue MAG7 except by investing at the latest recorded NAV; redeem at another price; move a holder's MAG7. |
+| `GrabitDemoDollar` (dUSD) | administrator, minter (the MAG7 fund) | Anyone claims 10,000 dUSD once a day. The minter issues dUSD for redemptions; the administrator names the minter. | Give dUSD a value or exchange it for money. |
+| `GrabitLendingMarket` | administrator | Pause new lending, borrowing and collateral; hand over administration in two steps. | Block repaying, withdrawing or liquidating (a pause never does); move a depositor's MAG7 or dUSD. |
 | `GrabitMag7Pool` | none | — | Pause it, change its 0.30% fee or move its liquidity. |
 | `GrabitNavArbitrage` | none | Anyone closes the pool's gap to the NAV through the fund in one transaction. | Keep anything between trades. |
-| `GrabitNavFeed` | none | Serves the registry's USTX NAV in Chainlink's `AggregatorV3Interface`. | Configure it. |
+| `GrabitNavFeed` | none | Serves the registry's MAG7 NAV in Chainlink's `AggregatorV3Interface`. | Configure it. |
 | `GrabitRwaLiquidityHook` | none | Moves its Uniswap v4 pool to each NAV record and holds liquidity for its depositors. | Call its hooks except through Uniswap's PoolManager; move depositors' liquidity. |
 | `GrabitV4Router` | none | Swaps on a v4 pool for whoever calls it, with the least they accept and a deadline. | Keep anything between transactions. |
 | `GrabitRangeLiquidityHook` | none | Opens each provider's bins near the NAV and closes them for their owner at any time, with their tokens and fees. | Call its hooks except through Uniswap's PoolManager; move another provider's position; let a swap leave the price more than about 5% from the NAV. |

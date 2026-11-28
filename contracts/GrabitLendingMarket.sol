@@ -15,15 +15,15 @@ interface IMarketFund {
 }
 
 /// @title GrabitLendingMarket
-/// @notice Demo-dollar loans against USTX on Base Sepolia. Lenders supply dUSD and earn the
-///         interest borrowers pay. Borrowers post USTX, valued at the NAV the fund trades at, and
+/// @notice Demo-dollar loans against MAG7 on Base Sepolia. Lenders supply dUSD and earn the
+///         interest borrowers pay. Borrowers post MAG7, valued at the NAV the fund trades at, and
 ///         borrow dUSD against it. When a loan grows past LIQUIDATION_THRESHOLD of its collateral
-///         value, anyone can repay part of it and take USTX at a discount, which the fund redeems
+///         value, anyone can repay part of it and take MAG7 at a discount, which the fund redeems
 ///         at NAV.
 /// @dev Starts paused: nothing can be supplied or borrowed until the administrator unpauses it.
 ///      Pausing never blocks repaying, withdrawing or liquidating. Debt left after all of a
 ///      borrower's collateral is seized stays on that account; there is no bad-debt auction.
-///      Amounts are in micros (6 decimals, like dUSD and USTX); indices, rates and factors are
+///      Amounts are in micros (6 decimals, like dUSD and MAG7); indices, rates and factors are
 ///      scaled by 1e18. Rounding always favours the market.
 contract GrabitLendingMarket {
     uint256 private constant WAD = 1e18;
@@ -97,7 +97,7 @@ contract GrabitLendingMarket {
 
     constructor(address demoDollar, address basketFund, address initialAdministrator) {
         if (demoDollar == address(0) || basketFund == address(0) || initialAdministrator == address(0)) revert InvalidAddress();
-        // Loans are in the dollar the fund redeems into, so seized USTX can always be sold back.
+        // Loans are in the dollar the fund redeems into, so seized MAG7 can always be sold back.
         if (IMarketFund(basketFund).dollar() != demoDollar) revert InvalidAddress();
         dollar = IMarketDollar(demoDollar);
         fund = IMarketFund(basketFund);
@@ -143,7 +143,7 @@ contract GrabitLendingMarket {
 
     // ---- Borrowers ----
 
-    /// @notice Posts `shares` USTX (approved to this market) as collateral.
+    /// @notice Posts `shares` MAG7 (approved to this market) as collateral.
     function supplyCollateral(uint256 shares) external whenNotPaused {
         if (shares == 0) revert InvalidAmount();
         collateralOf[msg.sender] += shares;
@@ -152,7 +152,7 @@ contract GrabitLendingMarket {
         emit CollateralSupplied(msg.sender, shares);
     }
 
-    /// @notice Takes back USTX collateral, as long as what stays still covers the loan;
+    /// @notice Takes back MAG7 collateral, as long as what stays still covers the loan;
     ///         `type(uint256).max` takes back all of it.
     function withdrawCollateral(uint256 shares) external returns (uint256 withdrawn) {
         accrueInterest();
@@ -167,7 +167,7 @@ contract GrabitLendingMarket {
         emit CollateralWithdrawn(msg.sender, withdrawn);
     }
 
-    /// @notice Borrows `amount` dUSD against the caller's USTX, up to BORROW_COLLATERAL_FACTOR of
+    /// @notice Borrows `amount` dUSD against the caller's MAG7, up to BORROW_COLLATERAL_FACTOR of
     ///         its value at the current NAV. A loan starts at MIN_BORROW.
     function borrow(uint256 amount) external whenNotPaused {
         if (amount == 0) revert InvalidAmount();
@@ -204,9 +204,9 @@ contract GrabitLendingMarket {
     // ---- Liquidators ----
 
     /// @notice Repays part of `borrower`'s loan once its debt exceeds LIQUIDATION_THRESHOLD of the
-    ///         collateral value, and takes USTX worth the repayment plus LIQUIDATION_BONUS at the
+    ///         collateral value, and takes MAG7 worth the repayment plus LIQUIDATION_BONUS at the
     ///         current NAV. Repays at most CLOSE_FACTOR of the debt and at most `maxRepay`, and
-    ///         reverts unless at least `minShares` USTX are received.
+    ///         reverts unless at least `minShares` MAG7 are received.
     function liquidate(address borrower, uint256 maxRepay, uint256 minShares) external returns (uint256 repaid, uint256 seized) {
         if (borrower == msg.sender) revert InvalidAddress();
         accrueInterest();

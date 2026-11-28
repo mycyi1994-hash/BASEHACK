@@ -61,7 +61,7 @@ export interface Deployment {
       symbol: string;
       constructorArgs: unknown[];
     };
-    // The USTX NAV in the AggregatorV3Interface shape (scripts/deploy-feed.ts).
+    // The MAG7 NAV in the AggregatorV3Interface shape (scripts/deploy-feed.ts).
     GrabitNavFeed?: {
       address: string;
       deployedAt: string;
@@ -70,7 +70,7 @@ export interface Deployment {
       description: string;
       constructorArgs: unknown[];
     };
-    // The USTX secondary market (scripts/deploy-pool.ts).
+    // The MAG7 secondary market (scripts/deploy-pool.ts).
     GrabitMag7Pool?: {
       address: string;
       deployedAt: string;
@@ -79,9 +79,9 @@ export interface Deployment {
       constructorArgs: unknown[];
     };
     GrabitNavArbitrage?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
-    // Lending against USTX (scripts/deploy-lending.ts). Written and tested; not deployed.
+    // Lending against MAG7 (scripts/deploy-lending.ts). Written and tested; not deployed.
     GrabitLendingMarket?: { address: string; deployedAt: string; deploymentTransaction?: string; constructorArgs: unknown[]; activatedAt?: string; unpauseTransaction?: string };
-    // USTX liquidity on Uniswap v4 (scripts/deploy-v4.ts): Uniswap's pool manager, the hook that
+    // MAG7 liquidity on Uniswap v4 (scripts/deploy-v4.ts): Uniswap's pool manager, the hook that
     // runs the pool around the NAV and holds its liquidity, and a router. Written and tested on a
     // fork; not deployed.
     UniswapV4PoolManager?: { address: string; deployedAt: string; deploymentTransaction: string; source: string; constructorArgs: unknown[] };
@@ -96,7 +96,7 @@ export interface Deployment {
       constructorArgs: unknown[];
     };
     GrabitV4Router?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
-    // USTX liquidity in positions of one's own, Spot, Curve or Bid-Ask, on the same pool manager
+    // MAG7 liquidity in positions of one's own, Spot, Curve or Bid-Ask, on the same pool manager
     // (scripts/deploy-range.ts), and the arbitrage that brings that pool back to the NAV.
     GrabitRangeLiquidityHook?: {
       address: string;

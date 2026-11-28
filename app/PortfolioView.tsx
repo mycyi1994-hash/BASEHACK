@@ -43,7 +43,7 @@ export default function PortfolioView({ data, loading, error, actionError, actio
       <div className="portfolio-heading-actions"><button type="button" className="portfolio-refresh" disabled={loading || removing} onClick={onRetry}>{loading ? "Refreshing…" : "Refresh"} <span aria-hidden="true">↻</span></button><button type="button" className="portfolio-primary" onClick={onBrowse}>Explore strategies <span aria-hidden="true">↗</span></button></div>
     </header>
 
-    <aside className="portfolio-context"><p>This workspace holds crypto strategy simulations. USTX is an inspectable model basket and cannot be purchased or allocated here.</p><Link {...basketLink} prefetch={false}>Explore USTX</Link><a href="/proof">Inspect NAV ↗</a></aside>
+    <aside className="portfolio-context"><p>This workspace holds crypto strategy simulations. MAG7 is an inspectable model basket and cannot be purchased or allocated here.</p><Link {...basketLink} prefetch={false}>Explore MAG7</Link><a href="/proof">Inspect NAV ↗</a></aside>
 
     {error && data && <DataNotice title="Portfolio refresh is unavailable." onRetry={onRetry} loading={loading}>Showing your last loaded snapshot. Values and request statuses may have changed.</DataNotice>}
     {actionError && !error && <DataNotice title="We couldn’t confirm the removal." onRetry={onRetry} loading={loading}>Refresh your portfolio to check the request before trying again. No real funds move in this simulation.</DataNotice>}

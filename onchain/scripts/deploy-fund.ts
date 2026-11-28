@@ -1,14 +1,14 @@
 /**
- * Deploys wallet investing for USTX on Base Sepolia, next to the NAV registry
+ * Deploys wallet investing for MAG7 on Base Sepolia, next to the NAV registry
  * that `npm run deploy` recorded:
  *
  *   GrabitDemoDollar   administrator = ADMIN   (constructor)
  *                        minter        = fund    (setMinter, this script)
  *
  *   GrabitBasketFund   administrator = ADMIN   (constructor)
- *                        prices from   = GrabitNavRegistry, product "us-tech-x"
+ *                        prices from   = GrabitNavRegistry, product "mag7"
  *
- * Demo dollars have no value. The fund issues USTX only when someone invests at
+ * Demo dollars have no value. The fund issues MAG7 only when someone invests at
  * the NAV recorded in the registry, and pays redemptions in newly minted demo
  * dollars; no key can issue shares directly.
  *
@@ -20,9 +20,9 @@ import type { Address } from "viem";
 import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 import { productKey } from "../../relayer/src/ids";
 
-const FUND_PRODUCT_ID = "us-tech-x";
-const FUND_NAME = "Ganymede US Tech Basket";
-const FUND_SYMBOL = "USTX";
+const FUND_PRODUCT_ID = "mag7";
+const FUND_NAME = "Grabit MAG7 Basket";
+const FUND_SYMBOL = "MAG7";
 
 async function main() {
   const rail = railFor(hre.network.name);

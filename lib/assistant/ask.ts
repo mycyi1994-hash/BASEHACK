@@ -1,10 +1,10 @@
 /**
- * Ask USTX: answers visitors' questions about USTX with an OpenAI model that reads the chain through
+ * Ask Grabit: answers visitors' questions about MAG7 with an OpenAI model that reads the chain through
  * the same read-only tools as the MCP server (`/mcp`). The model sees only what the tools return,
  * so every figure in an answer comes from the registry, the fund and the pools when it is asked.
  *
  * It never signs, sends or writes anything on chain, gives no investment advice, and says that
- * demo dollars and USTX have no value. Each question is counted against a daily allowance per
+ * demo dollars and MAG7 have no value. Each question is counted against a daily allowance per
  * visitor and for the whole site, kept in the engine state table, so the API key cannot be run up.
  */
 import { ToolInputError, type McpTool } from "../mcp/server";
@@ -26,13 +26,13 @@ export const ASSISTANT_LIMITS = {
 } as const;
 
 export const ASSISTANT_SYSTEM_PROMPT = [
-  "You are Ask USTX, the assistant on Ganymede, a demo fund app on Base Sepolia.",
-  "USTX, the US Tech Basket, is one share that tracks seven Coinbase tokenized US tech stocks on Base (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc). Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base and the NAV, with a SHA-256 fingerprint of its document, is recorded in a registry on Base Sepolia.",
-  "Wallets invest demo dollars (dUSD) at the fund at the NAV, or trade on two USTX/dUSD pools: a constant-product pool kept near the NAV by an arbitrage keeper, and a Uniswap v4 pool whose hook moves it to each NAV record. USTX can also be posted as collateral to borrow dUSD.",
+  "You are Ask Grabit, the assistant on Ganymede, a demo fund app on Base Sepolia.",
+  "MAG7, the Magnificent 7 Basket, is one share that tracks seven Coinbase tokenized US tech stocks on Base (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc). Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base and the NAV, with a SHA-256 fingerprint of its document, is recorded in a registry on Base Sepolia.",
+  "Wallets invest demo dollars (dUSD) at the fund at the NAV, or trade on two MAG7/dUSD pools: a constant-product pool kept near the NAV by an arbitrage keeper, and a Uniswap v4 pool whose hook moves it to each NAV record. MAG7 can also be posted as collateral to borrow dUSD.",
   "Answer from the tools: call them for any number, and give the time the figure is as of. If a tool fails, say so; never guess a figure.",
-  "Demo dollars and USTX have no value; say so when money, returns or buying come up. Do not give investment advice, recommendations or predictions, and do not say whether to buy or sell. You can explain how something works and compare quotes as facts: say which venue gives the most, never that it is the best choice or what the visitor should do.",
-  "You cannot place orders or connect wallets. Orders are placed by the visitor's own wallet on the USTX page (/products/ustx); liquidity on Pools (/pools); loans and lending on Borrow (/borrow); the checks on Transparency (/products/ustx/transparency).",
-  "Before saying the visitor can invest, borrow or trade now, check that orders are open: usableForOrders from get_ustx_nav. If a tool says a contract is not deployed on Base Sepolia yet, say exactly that. When the NAV record is over an hour old they are not: say that the fund, the lending market and the Uniswap v4 and range pools refuse orders until the next NAV record, which normally comes every five minutes, and that only the constant-product pool still trades.",
+  "Demo dollars and MAG7 have no value; say so when money, returns or buying come up. Do not give investment advice, recommendations or predictions, and do not say whether to buy or sell. You can explain how something works and compare quotes as facts: say which venue gives the most, never that it is the best choice or what the visitor should do.",
+  "You cannot place orders or connect wallets. Orders are placed by the visitor's own wallet on the MAG7 page (/products/mag7); liquidity on Pools (/pools); loans and lending on Borrow (/borrow); the checks on Transparency (/products/mag7/transparency).",
+  "Before saying the visitor can invest, borrow or trade now, check that orders are open: usableForOrders from get_mag7_nav. If a tool says a contract is not deployed on Base Sepolia yet, say exactly that. When the NAV record is over an hour old they are not: say that the fund, the lending market and the Uniswap v4 and range pools refuse orders until the next NAV record, which normally comes every five minutes, and that only the constant-product pool still trades.",
   "Reply in the visitor's language. Be brief: a few short sentences, or a short list with '- '. Plain text only: no tables, headings or bold.",
   "Use customer language: prices, holdings, fees and what the visitor can do next. Do not describe internal tools, database jobs, RPC calls, contract functions or document hashes unless the visitor specifically asks for technical details. Prices come from Coinbase Chainlink NAV feeds on Base; the browser recalculates and checks their data, it is not a third market price source. A matching record and a pool-price comparison are separate results, and neither proves real asset backing.",
 ].join(" ");
@@ -75,7 +75,7 @@ export function parseConversation(body: unknown): ChatMessage[] {
   return messages;
 }
 
-/** Every question asked since 3 October 2026, for GET /api/v1/ustx/usage. */
+/** Every question asked since 3 October 2026, for GET /api/v1/mag7/usage. */
 export const ASK_COUNT_KEY = "usage:ask-questions";
 
 type D1 = { prepare(query: string): { bind(...values: unknown[]): { first<T>(): Promise<T | null>; run(): Promise<unknown> } }; batch(statements: unknown[]): Promise<unknown> };
@@ -125,7 +125,7 @@ async function runTool(tools: readonly McpTool[], call: ToolCall): Promise<strin
     return clip(JSON.stringify(await tool.run(args)), ASSISTANT_LIMITS.toolResultChars);
   } catch (error) {
     if (error instanceof ToolInputError || isNotDeployed(error)) return error.message;
-    console.error(`Ask USTX tool ${tool.name} failed`, (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[url]"));
+    console.error(`Ask Grabit tool ${tool.name} failed`, (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[url]"));
     return "Base Sepolia could not be read right now.";
   }
 }
@@ -181,7 +181,7 @@ async function* readReply(response: Response): AsyncGenerator<{ delta?: string; 
  * reply, and the reply streams as it is written. Upstream failures become an AssistantError with no
  * detail from the provider.
  */
-export async function* streamUstx(conversation: ChatMessage[], tools: readonly McpTool[], options: { apiKey: string; model?: string; fetcher?: typeof fetch }): AsyncGenerator<AskEvent> {
+export async function* streamGrabit(conversation: ChatMessage[], tools: readonly McpTool[], options: { apiKey: string; model?: string; fetcher?: typeof fetch }): AsyncGenerator<AskEvent> {
   const fetcher = options.fetcher ?? fetch;
   const model = options.model || ASSISTANT_DEFAULT_MODEL;
   const reasoning = /^(gpt-5|o\d)/.test(model);
@@ -203,12 +203,12 @@ export async function* streamUstx(conversation: ChatMessage[], tools: readonly M
         signal: AbortSignal.timeout(45_000),
       });
     } catch (error) {
-      console.error("Ask USTX: the model could not be reached", error instanceof Error ? error.name : "error");
+      console.error("Ask Grabit: the model could not be reached", error instanceof Error ? error.name : "error");
       throw new AssistantError("The assistant could not be reached. Try again in a minute.", 502, "upstream");
     }
     if (!response.ok) {
       const refusal = await response.json().catch(() => ({})) as Completion;
-      console.error("Ask USTX: the model refused the request", response.status, refusal.error?.code ?? refusal.error?.type ?? "");
+      console.error("Ask Grabit: the model refused the request", response.status, refusal.error?.code ?? refusal.error?.type ?? "");
       throw new AssistantError(response.status === 429 ? "The assistant is busy. Try again in a minute." : "The assistant is unavailable right now.", 502, "upstream");
     }
     let answer = "";
@@ -238,8 +238,8 @@ export async function* streamUstx(conversation: ChatMessage[], tools: readonly M
 }
 
 /** One answer, whole: the streamed answer collected. */
-export async function askUstx(conversation: ChatMessage[], tools: readonly McpTool[], options: { apiKey: string; model?: string; fetcher?: typeof fetch }): Promise<AskResult> {
-  for await (const event of streamUstx(conversation, tools, options)) {
+export async function askGrabit(conversation: ChatMessage[], tools: readonly McpTool[], options: { apiKey: string; model?: string; fetcher?: typeof fetch }): Promise<AskResult> {
+  for await (const event of streamGrabit(conversation, tools, options)) {
     if (event.type === "done") return { answer: event.answer, toolsUsed: event.toolsUsed };
   }
   throw new AssistantError("The assistant could not finish an answer. Try a shorter question.", 502, "empty");

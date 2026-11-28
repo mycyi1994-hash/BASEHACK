@@ -1,5 +1,5 @@
 /**
- * Who controls each USTX contract on Base Sepolia, read from the contracts themselves: the
+ * Who controls each MAG7 contract on Base Sepolia, read from the contracts themselves: the
  * administrator, the record publisher, the dUSD minter and whether the contract is paused, with what
  * each role can and cannot do by the contracts' verified source. A reader can check every line on
  * Basescan; nothing here is taken from this server. Only deployed contracts are listed.
@@ -30,7 +30,7 @@ export function knownAddresses(): Record<string, string> {
   const named: Array<[string | null, string]> = [
     [pins.administrator, "Ganymede administrator"],
     [pins.relayer, "Settlement relayer"],
-    [pins.fund, "USTX fund contract"],
+    [pins.fund, "MAG7 fund contract"],
     [pins.keeper, "Arbitrage keeper"],
   ];
   return Object.fromEntries(named.filter((entry): entry is [string, string] => entry[0] !== null));
@@ -46,21 +46,21 @@ export function controlSpecs(): Spec[] {
     ...at("registry", () => ({ name: "NAV registry", address: PROOF_DEPLOYMENT.registry, roles: [["Administrator", "administrator"], ["Publisher", "publisher"]], pausable: true,
       can: "The publisher adds NAV records. The administrator can pause new records, name the publisher, and hand over administration in two steps.",
       cannot: "No function edits or deletes a record once published." })),
-    ...at("fund", () => ({ name: "USTX fund", address: FUND_DEPLOYMENT.fund, roles: [["Administrator", "administrator"]], pausable: true,
+    ...at("fund", () => ({ name: "MAG7 fund", address: FUND_DEPLOYMENT.fund, roles: [["Administrator", "administrator"]], pausable: true,
       can: "The administrator can pause investing and redeeming, and hand over administration in two steps.",
-      cannot: "Nobody can issue USTX except by investing at the latest recorded NAV, change that NAV, or move a holder's USTX." })),
+      cannot: "Nobody can issue MAG7 except by investing at the latest recorded NAV, change that NAV, or move a holder's MAG7." })),
     ...at("dollar", () => ({ name: "dUSD demo dollar", address: FUND_DEPLOYMENT.dollar, roles: [["Administrator", "administrator"], ["Minter", "minter"]], pausable: false,
-      can: "Anyone can claim demo dollars once a day. The minter (the USTX fund) issues them for redemptions; the administrator names the minter.",
+      can: "Anyone can claim demo dollars once a day. The minter (the MAG7 fund) issues them for redemptions; the administrator names the minter.",
       cannot: "dUSD has no value and cannot be exchanged for money." })),
     ...at("lending", () => ({ name: "Lending market", address: FUND_DEPLOYMENT.lending, roles: [["Administrator", "administrator"]], pausable: true,
       can: "The administrator can pause new lending and borrowing, and hand over administration in two steps.",
-      cannot: "A pause never blocks repaying, withdrawing or liquidating, and nobody can move a depositor's USTX or demo dollars." })),
-    ...at("pool", () => ({ name: "USTX/dUSD pool", address: FUND_DEPLOYMENT.pool, roles: [], pausable: false,
+      cannot: "A pause never blocks repaying, withdrawing or liquidating, and nobody can move a depositor's MAG7 or demo dollars." })),
+    ...at("pool", () => ({ name: "MAG7/dUSD pool", address: FUND_DEPLOYMENT.pool, roles: [], pausable: false,
       can: "Trades and liquidity at the pool's own rules.", cannot: "It has no administrator: nobody can pause it, change its fee or move its liquidity." })),
     ...at("arbitrage", () => ({ name: "NAV arbitrage", address: FUND_DEPLOYMENT.arbitrage, roles: [], pausable: false,
       can: "Anyone can close the pool's gap to the NAV through the fund in one transaction.", cannot: "It has no administrator and holds nothing between trades." })),
     ...at("feed", () => ({ name: "NAV feed", address: FUND_DEPLOYMENT.feed, roles: [], pausable: false,
-      can: "Serves the registry's latest USTX NAV in the Chainlink interface.", cannot: "It has no owner and nothing to configure." })),
+      can: "Serves the registry's latest MAG7 NAV in the Chainlink interface.", cannot: "It has no owner and nothing to configure." })),
   ];
   const V4_POOL_DEPLOYMENT = v4PoolDeployment();
   if (V4_POOL_DEPLOYMENT) {

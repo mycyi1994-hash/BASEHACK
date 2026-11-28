@@ -1,7 +1,7 @@
 /** Customer-facing contract for the next transaction integration, not a trading API. */
 export type TransactionStage = "review" | "wallet" | "submitted" | "funding" | "execution" | "settled" | "payout" | "completed" | "rejected" | "recovery";
 export type ProductCapability = {
-  productId: "us-tech-x";
+  productId: "mag7";
   environment: "testnet";
   canSubscribe: false;
   canRedeem: false;
@@ -13,8 +13,8 @@ export type ProductCapability = {
 // Real-money subscriptions stay closed. Testnet orders with demo dollars (lib/stocks/fund.ts) are
 // not funded investments. Replace this capability only when a backend can return
 // authenticated executable terms for real money.
-export const USTX_CAPABILITY: ProductCapability = {
-  productId: "us-tech-x", environment: "testnet", canSubscribe: false, canRedeem: false,
+export const MAG7_CAPABILITY: ProductCapability = {
+  productId: "mag7", environment: "testnet", canSubscribe: false, canRedeem: false,
   settlementAsset: null, custodyAddress: null,
   reason: "Subscriptions and redemptions are not open for this basket.",
 };

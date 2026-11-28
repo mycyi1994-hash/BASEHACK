@@ -4,11 +4,11 @@ import {
 } from "./fund";
 import { deployment, requireBlock } from "../deployment";
 
-// Liquidity in the USTX/dUSD pool on Base Sepolia (contracts/GrabitMag7Pool.sol): a provider
-// deposits USTX and demo dollars at the pool's ratio, receives its LP token (USTX-LP, six decimals)
+// Liquidity in the MAG7/dUSD pool on Base Sepolia (contracts/GrabitMag7Pool.sol): a provider
+// deposits MAG7 and demo dollars at the pool's ratio, receives its LP token (MAG7-LP, six decimals)
 // and earns the 0.3% fee on every trade, which stays in the reserves. Withdrawing burns LP tokens
 // for their part of both reserves. The app carries no keccak, so selectors are pinned here and tied
-// to the compiled pool in onchain/test/AppFundClient.test.ts. Demo dollars and USTX have no value.
+// to the compiled pool in onchain/test/AppFundClient.test.ts. Demo dollars and MAG7 have no value.
 
 const ONE = 1_000_000n;
 const WAD = 10n ** 18n;
@@ -124,7 +124,7 @@ export type AddQuote = { sharesMicros: bigint; dollarsMicros: bigint; liquidity:
 /**
  * What addLiquidity takes and mints for these maxima, with the pool's own arithmetic: the first
  * deposit takes both and mints their geometric mean less the locked 1,000; a later one takes the
- * desired USTX and the demo dollars at the ratio, or the desired dollars and the USTX at the ratio,
+ * desired MAG7 and the demo dollars at the ratio, or the desired dollars and the MAG7 at the ratio,
  * whichever fits. Null where the pool would refuse it.
  */
 export function quoteAddLiquidity(sharesDesired: bigint, dollarsDesired: bigint, state: PoolState): AddQuote | null {
@@ -150,11 +150,11 @@ export function quoteRemoveLiquidity(lpMicros: bigint, state: PoolState): PoolRe
   return shares === 0n && dollars === 0n ? null : { sharesMicros: shares, dollarsMicros: dollars };
 }
 
-/** The demo dollars that go with `sharesMicros` USTX at the pool's ratio, and the reverse; null while the pool is empty. */
+/** The demo dollars that go with `sharesMicros` MAG7 at the pool's ratio, and the reverse; null while the pool is empty. */
 export const pairedDollars = (sharesMicros: bigint, state: PoolReserves) => state.sharesMicros > 0n && state.dollarsMicros > 0n ? sharesMicros * state.dollarsMicros / state.sharesMicros : null;
 export const pairedShares = (dollarsMicros: bigint, state: PoolReserves) => state.sharesMicros > 0n && state.dollarsMicros > 0n ? dollarsMicros * state.sharesMicros / state.dollarsMicros : null;
 
-/** Both reserves valued at the NAV: USTX at the NAV, demo dollars at face value. */
+/** Both reserves valued at the NAV: MAG7 at the NAV, demo dollars at face value. */
 export const poolValueMicros = (state: PoolReserves, navMicros: bigint) => state.sharesMicros * navMicros / ONE + state.dollarsMicros;
 
 /** One LP token's part of the reserves valued at the NAV, in micros; 0 while there are none. */
@@ -178,22 +178,22 @@ export function liquidityPosition(lpMicros: bigint, state: PoolState, navMicros:
 }
 
 export type DollarsOnlySplit = {
-  /** Invested at the fund at the NAV, and the USTX that buys at the fund's own rounding. */
+  /** Invested at the fund at the NAV, and the MAG7 that buys at the fund's own rounding. */
   investMicros: bigint;
   sharesMicros: bigint;
-  /** Demo dollars deposited with that USTX. */
+  /** Demo dollars deposited with that MAG7. */
   dollarsMicros: bigint;
 };
 
 /**
  * Splits `dollarsMicros` for a deposit of demo dollars alone: part invests at the fund at the NAV,
- * with no fee, and the USTX it buys goes into the pool with the rest at the pool's ratio. With the
+ * with no fee, and the MAG7 it buys goes into the pool with the rest at the pool's ratio. With the
  * pool at the NAV that is half each. Null where the pool is empty, there is no usable NAV, or the
  * part to invest is under the fund's $10 minimum.
  */
 export function splitDollarsOnly(dollarsMicros: bigint, navMicros: bigint | null, state: PoolReserves): DollarsOnlySplit | null {
   if (navMicros === null || navMicros <= 0n || dollarsMicros <= 0n || state.sharesMicros === 0n || state.dollarsMicros === 0n) return null;
-  // invest × 10^6 / NAV USTX, at the ratio, needs (dollars − invest) demo dollars.
+  // invest × 10^6 / NAV MAG7, at the ratio, needs (dollars − invest) demo dollars.
   const investMicros = dollarsMicros * navMicros * state.sharesMicros / (ONE * state.dollarsMicros + navMicros * state.sharesMicros);
   if (investMicros < FUND_MIN_INVESTMENT_MICROS) return null;
   return { investMicros, sharesMicros: investMicros * ONE / navMicros, dollarsMicros: dollarsMicros - investMicros };
@@ -220,7 +220,7 @@ export type PoolYield = {
   aprWad: bigint;
   /**
    * One LP token's part of the reserves valued at the NAV, at the start and at the end; and the same
-   * USTX and demo dollars held outside the pool, at the end's NAV. Null where a NAV was not usable.
+   * MAG7 and demo dollars held outside the pool, at the end's NAV. Null where a NAV was not usable.
    */
   lpValueFromMicros: bigint | null;
   lpValueToMicros: bigint | null;
@@ -228,7 +228,7 @@ export type PoolYield = {
 };
 
 /**
- * √(USTX × dollars) per LP token, 18 decimals. Deposits and withdrawals leave it unchanged (up to
+ * √(MAG7 × dollars) per LP token, 18 decimals. Deposits and withdrawals leave it unchanged (up to
  * rounding in the pool's favour); prices move it not at all; only the fee on each trade raises it.
  */
 export function invariantPerLp(state: PoolState): bigint {
@@ -279,7 +279,7 @@ export async function readPoolYield(options: { rpc?: Rpc; windowSeconds?: number
 /** Change from `from` to `to` as an 18-decimal fraction; null without both. */
 export const changeWad = (from: bigint | null, to: bigint | null) => from === null || to === null || from === 0n ? null : (to - from) * WAD / from;
 
-/** The 0.3% fee on a trade into the pool, in demo dollars: on the dollars paid in, or on the USTX paid in valued at what it sold for. */
+/** The 0.3% fee on a trade into the pool, in demo dollars: on the dollars paid in, or on the MAG7 paid in valued at what it sold for. */
 export const buyFeeMicros = (dollarsInMicros: bigint) => dollarsInMicros * POOL_FEE_BPS / BPS;
 export const sellFeeMicros = (dollarsOutMicros: bigint) => dollarsOutMicros * POOL_FEE_BPS / (BPS - POOL_FEE_BPS);
 

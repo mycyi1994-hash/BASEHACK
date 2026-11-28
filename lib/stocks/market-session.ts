@@ -1,5 +1,5 @@
 /**
- * The US equity session USTX records in: Monday to Friday, 04:00 to 20:00 America/New_York
+ * The US equity session MAG7 records in: Monday to Friday, 04:00 to 20:00 America/New_York
  * (pre-market through after-hours), except NYSE full-day holidays. Outside it the Coinbase NAV
  * feeds freeze and Base's docs say never to settle against a frozen feed, so the publisher records
  * nothing, the last record passes the fund's one-hour limit, and cash orders at the fund close until

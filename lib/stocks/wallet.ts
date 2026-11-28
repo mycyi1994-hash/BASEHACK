@@ -1,6 +1,6 @@
 /**
  * Values a wallet's Coinbase tokenized stocks on Base mainnet with the prices of a published,
- * verified USTX document, and sizes a USTX-weighted basket for a given amount. Integer arithmetic
+ * verified MAG7 document, and sizes a MAG7-weighted basket for a given amount. Integer arithmetic
  * throughout: token units in base units (8 decimals for every c-token), USD in micros.
  */
 import type { Composition } from "./basket";
@@ -72,10 +72,10 @@ export function buildStatement(balances: WalletBalances, valuation: WalletValuat
     generatedAt: now.toISOString(),
     owner: balances.owner,
     balances: { network: "Base mainnet", chainId: BASE_MAINNET.chainId, blockNumber: balances.blockNumber, blockTime: balances.blockTime },
-    prices: { source: "Published USTX composition document, verified in the browser against Base Sepolia", registry: deployedAddress("registry"), ...record },
+    prices: { source: "Published MAG7 composition document, verified in the browser against Base Sepolia", registry: deployedAddress("registry"), ...record },
     holdings: valuation.rows.map(row => ({ symbol: row.symbol, token: row.address, units: row.units, decimals: CTOKEN_DECIMALS, priceMicros: row.priceMicros, valueMicros: row.valueMicros })),
     totalValueMicros: valuation.totalMicros,
     method: `valueMicros = floor(units × priceMicros / 10^${CTOKEN_DECIMALS}) per token; the total is their sum. Re-read each balanceOf at blockNumber on Base mainnet and each price from the document with this holdingsHash.`,
-    scope: `A valuation of the ${STOCK_TOKENS.length} Coinbase tokenized stocks in USTX at the recorded prices. It is not an executable quote and does not cover other assets or prove ownership.`,
+    scope: `A valuation of the ${STOCK_TOKENS.length} Coinbase tokenized stocks in MAG7 at the recorded prices. It is not an executable quote and does not cover other assets or prove ownership.`,
   };
 }

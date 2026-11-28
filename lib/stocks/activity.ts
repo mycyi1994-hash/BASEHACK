@@ -1,6 +1,6 @@
 /**
- * Market activity for USTX on Base Sepolia, read from the contracts' own events: orders at the
- * fund, trades in the USTX/dUSD pool, the keeper's arbitrage and the lending market. Logs are read
+ * Market activity for MAG7 on Base Sepolia, read from the contracts' own events: orders at the
+ * fund, trades in the MAG7/dUSD pool, the keeper's arbitrage and the lending market. Logs are read
  * at most 100 blocks per request, so the app's scheduled job keeps the latest rows
  * (lib/stocks/activity-index.ts) and a page reads only the blocks since. Topics are pinned here because the app bundle carries no keccak;
  * onchain/test/AppFundClient.test.ts ties them to the compiled contracts.
@@ -50,7 +50,7 @@ const isRangeArbitrage = (address: string) => rangeArbitrages().includes(address
 export type ActivityKind =
   // At the fund, at the NAV.
   | "invest" | "redeem"
-  // In the USTX/dUSD pool.
+  // In the MAG7/dUSD pool.
   | "buy" | "sell" | "addLiquidity" | "removeLiquidity"
   // Both in one transaction, by GrabitNavArbitrage.
   | "arbitrage"
@@ -74,7 +74,7 @@ export type MarketActivity = {
   at: string;
   /** The wallet that sent it: investor, trader, liquidity provider, borrower, lender or liquidator. */
   account: string;
-  /** Demo dollars and USTX that moved, in micros; null where the event has none. An arbitrage's
+  /** Demo dollars and MAG7 that moved, in micros; null where the event has none. An arbitrage's
    *  dollars are what went in, its shares what went through the pool. */
   dollarsMicros: bigint | null;
   sharesMicros: bigint | null;
@@ -141,7 +141,7 @@ function eventRow(log: ChainLog): EventRow {
     case ACTIVITY_EVENTS.liquidityRemoved: { const [shares, dollars] = words(log.data, 3); return { ...row, kind: "removeLiquidity", dollarsMicros: dollars, sharesMicros: shares }; }
     case ACTIVITY_EVENTS.arbitraged: {
       if (isRangeArbitrage(log.address)) {
-        // The USTX it moved through the range pool and what it earned; the dollars come from its fund order.
+        // The MAG7 it moved through the range pool and what it earned; the dollars come from its fund order.
         const [bought, shares, earned, nav] = words(log.data, 4);
         if (bought > 1n) throw invalid();
         return { ...row, kind: "rangeArbitrage", sharesMicros: shares, navMicros: nav, boughtInPool: bought === 1n, earnedMicros: earned };
@@ -154,7 +154,7 @@ function eventRow(log: ChainLog): EventRow {
       if (!V4) throw invalid();
       const [direction, amountIn, amountOut] = words(log.data, 3);
       if (direction > 1n) throw invalid();
-      // Buying USTX pays demo dollars: currency1 to currency0 when USTX is currency0.
+      // Buying MAG7 pays demo dollars: currency1 to currency0 when MAG7 is currency0.
       const bought = (direction === 1n) !== V4.assetIsCurrency0;
       return bought ? { ...row, kind: "v4Buy", dollarsMicros: amountIn, sharesMicros: amountOut } : { ...row, kind: "v4Sell", sharesMicros: amountIn, dollarsMicros: amountOut };
     }
@@ -191,8 +191,8 @@ const half = (row: MarketActivity) => (row.account === FUND_DEPLOYMENT.arbitrage
   || (isRangeArbitrage(row.account) && (row.kind === "invest" || row.kind === "redeem"));
 
 /**
- * A range arbitrage as one row: it bought USTX in the range pool and redeemed it at the fund, or
- * invested at the fund and sold the USTX there. Its fund order gives the dollars, and what it earned
+ * A range arbitrage as one row: it bought MAG7 in the range pool and redeemed it at the fund, or
+ * invested at the fund and sold the MAG7 there. Its fund order gives the dollars, and what it earned
  * the other side. A run that moved the price across a stretch with no liquidity traded nothing.
  */
 function rangeArbitrageRow({ earnedMicros = 0n, ...report }: EventRow, order: MarketActivity | undefined): MarketActivity[] {
@@ -208,7 +208,7 @@ function rangeArbitrageRow({ earnedMicros = 0n, ...report }: EventRow, order: Ma
 
 /**
  * Rows from decoded events, newest first. An arbitrage is one row: its pool trade and fund order
- * are folded into the Arbitraged event that follows them, which gains the USTX the pool traded.
+ * are folded into the Arbitraged event that follows them, which gains the MAG7 the pool traded.
  */
 function rowsFromEvents(events: ChainEvent[], times: Map<number, number>): MarketActivity[] {
   const byTransaction = new Map<string, EventRow[]>();
@@ -342,7 +342,7 @@ export type ActivityDay = {
   earnedMicros: bigint;
   /** Lending steps: deposits and withdrawals of collateral, loans, repayments, lending and liquidations. */
   loans: number;
-  /** Trades in the USTX/dUSD pool, an arbitrage's included: how many, the demo dollars that went in
+  /** Trades in the MAG7/dUSD pool, an arbitrage's included: how many, the demo dollars that went in
    *  or came out, and the 0.3% fee they left with the pool's liquidity providers. */
   poolTrades: number;
   poolVolumeMicros: bigint;

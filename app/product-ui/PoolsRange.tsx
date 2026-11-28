@@ -57,7 +57,7 @@ export function RangePositions({ positions, pool, disabled, onClose }: { positio
       const fees = rangeValueMicros(position.fees, nav);
       return <li key={String(position.id)}>
         <div><b>{SHAPE_LABELS[position.shape]} #{String(position.id)}</b><small>{reach(position, priceUsd)} · {position.binsBelow + position.binsAbove} bins</small></div>
-        <div><strong>{formatUsdRounded(rangeValueMicros(position.amounts, nav))}</strong><small>{formatSharesShort(position.amounts.sharesMicros, 4)} USTX · {formatUsdRounded(position.amounts.dollarsMicros)}{fees > 0n ? ` · fees ${formatUsdRounded(fees)}` : ""}</small></div>
+        <div><strong>{formatUsdRounded(rangeValueMicros(position.amounts, nav))}</strong><small>{formatSharesShort(position.amounts.sharesMicros, 4)} MAG7 · {formatUsdRounded(position.amounts.dollarsMicros)}{fees > 0n ? ` · fees ${formatUsdRounded(fees)}` : ""}</small></div>
         <button type="button" className="gmd-small-button" disabled={disabled} onClick={() => onClose(position)}>Close</button>
       </li>;
     })}</ul>

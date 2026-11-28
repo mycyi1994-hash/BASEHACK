@@ -68,7 +68,7 @@ test("appending newer points gives the same series as a full merge", () => {
 });
 
 test("confirmed history is added and older publications are recovered from their receipts", async () => {
-  const settlements = Array.from({ length: 30 }, (_, i) => ({ entityId: `us-tech-x:${iso(base + i * 300)}`, txHash: "0x" + String(i).padStart(64, "0") }));
+  const settlements = Array.from({ length: 30 }, (_, i) => ({ entityId: `mag7:${iso(base + i * 300)}`, txHash: "0x" + String(i).padStart(64, "0") }));
   const events = new Map(settlements.map((row, i) => [row.txHash, { nav: 100_000_000 + i, seconds: base + i * 300 }]));
   // A legacy paper product shares the registry; its events must be ignored.
   events.set(settlements[5].txHash, { nav: 959_948_631, seconds: base + 5 * 300, key: "0x" + "7".repeat(64) });
@@ -94,7 +94,7 @@ test("confirmed history is added and older publications are recovered from their
 });
 
 test("an unreadable receipt stops the walk so it is retried, without losing points already read", async () => {
-  const settlements = Array.from({ length: 5 }, (_, i) => ({ entityId: `us-tech-x:${iso(base + i * 300)}`, txHash: "0x" + String(i).padStart(64, "0") }));
+  const settlements = Array.from({ length: 5 }, (_, i) => ({ entityId: `mag7:${iso(base + i * 300)}`, txHash: "0x" + String(i).padStart(64, "0") }));
   const events = new Map(settlements.map((row, i) => [row.txHash, { nav: 100 + i, seconds: base + i * 300 }]));
   const repo = memoryRepo(settlements);
   const failing = receiptFetcher(events, new Set([settlements[2].txHash]));
@@ -117,24 +117,24 @@ test("a series failure never stops a NAV publication", async (t) => {
   assert.equal(JSON.parse(repo.rows.get(STATE_HISTORY))[0].status, "confirmed");
 });
 
-test("the settlement query returns confirmed USTX publications newest first", async () => {
+test("the settlement query returns confirmed MAG7 publications newest first", async () => {
   const sql = new DatabaseSync(":memory:");
   sql.exec(readFileSync(new URL("../drizzle/0000_giant_speedball.sql", import.meta.url), "utf8"));
   const db = { prepare(query) { const prepared = sql.prepare(query); let args = []; return { bind(...values) { args = values; return this; }, async all() { return { results: prepared.all(...args) }; }, async first() { return prepared.get(...args) ?? null; }, async run() { prepared.run(...args); return { success: true }; } }; } };
   const insert = sql.prepare("INSERT INTO settlements (id, entity_type, entity_id, action, payload_hash, status, tx_hash) VALUES (?, ?, ?, ?, '0x', ?, ?)");
-  insert.run("1", "nav", "us-tech-x:2026-09-23T11:15:00.000Z", "publish_nav", "confirmed", "0x01");
-  insert.run("2", "nav", "us-tech-x:2026-09-23T11:20:00.000Z", "publish_nav", "confirmed", "0x02");
-  insert.run("3", "nav", "us-tech-x:2026-09-23T11:25:00.000Z", "publish_nav", "queued", null);
+  insert.run("1", "nav", "mag7:2026-09-23T11:15:00.000Z", "publish_nav", "confirmed", "0x01");
+  insert.run("2", "nav", "mag7:2026-09-23T11:20:00.000Z", "publish_nav", "confirmed", "0x02");
+  insert.run("3", "nav", "mag7:2026-09-23T11:25:00.000Z", "publish_nav", "queued", null);
   insert.run("4", "nav", "gmd-core:2026-09-23T11:30:00.000Z", "publish_nav", "confirmed", "0x04");
-  insert.run("5", "rebalance", "us-tech-x:2026-09-23T11:35:00.000Z", "publish_rebalance", "confirmed", "0x05");
+  insert.run("5", "rebalance", "mag7:2026-09-23T11:35:00.000Z", "publish_rebalance", "confirmed", "0x05");
   const repo = new EngineRepository(db);
-  assert.deepEqual(await repo.confirmedNavSettlements("us-tech-x:", null, 10), [{ entityId: "us-tech-x:2026-09-23T11:20:00.000Z", txHash: "0x02" }, { entityId: "us-tech-x:2026-09-23T11:15:00.000Z", txHash: "0x01" }]);
-  assert.deepEqual(await repo.confirmedNavSettlements("us-tech-x:", "us-tech-x:2026-09-23T11:20:00.000Z", 10), [{ entityId: "us-tech-x:2026-09-23T11:15:00.000Z", txHash: "0x01" }]);
+  assert.deepEqual(await repo.confirmedNavSettlements("mag7:", null, 10), [{ entityId: "mag7:2026-09-23T11:20:00.000Z", txHash: "0x02" }, { entityId: "mag7:2026-09-23T11:15:00.000Z", txHash: "0x01" }]);
+  assert.deepEqual(await repo.confirmedNavSettlements("mag7:", "mag7:2026-09-23T11:20:00.000Z", 10), [{ entityId: "mag7:2026-09-23T11:15:00.000Z", txHash: "0x01" }]);
   sql.close();
 });
 
 test("the chart merges the long series with exact recent records", () => {
-  const snapshot = decodeMarketSnapshot({ product: { id: "us-tech-x" }, pricing: { constituents: [] }, registry: {}, latest: null, history: [], onchain: null, onchainError: null, series: [[base, "100000000"], [base + 300, "100100000"]] });
+  const snapshot = decodeMarketSnapshot({ product: { id: "mag7" }, pricing: { constituents: [] }, registry: {}, latest: null, history: [], onchain: null, onchainError: null, series: [[base, "100000000"], [base + 300, "100100000"]] });
   assert.deepEqual(publicationHistory(snapshot).map((point) => point.micros), ["100000000", "100100000"]);
   assert.throws(() => decodeMarketSnapshot({ ...snapshot, series: [["x", "1"]] }), /series is invalid/);
 });
@@ -145,7 +145,7 @@ test("the chart counts every stored record, not only the thinned points it draws
   assert.ok(thin.length < full.length);
   const entry = (seconds) => ({ asOf: iso(seconds), navPerShareMicros: "123", holdingsHash: "0x" + "a".repeat(64), canonical: "{}", status: "confirmed", txHash: "0x" + "b".repeat(64) });
   // One exact record inside the thinned range and one newer than the stored series.
-  const snapshot = decodeMarketSnapshot({ product: { id: "us-tech-x" }, pricing: { constituents: [] }, registry: {}, latest: null, history: [entry(base + 400 * 300), entry(base + 300)], onchain: null, onchainError: null, series: thin, seriesCount: full.length });
+  const snapshot = decodeMarketSnapshot({ product: { id: "mag7" }, pricing: { constituents: [] }, registry: {}, latest: null, history: [entry(base + 400 * 300), entry(base + 300)], onchain: null, onchainError: null, series: thin, seriesCount: full.length });
   const points = publicationHistory(snapshot);
   assert.equal(points.length, thin.length + 2);
   assert.equal(publishedRecordCount(snapshot, points), full.length + 1);

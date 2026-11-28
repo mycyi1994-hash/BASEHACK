@@ -4,7 +4,7 @@ import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, parseEventLogs, type Hash } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const HOLDINGS = toBytes32("3858e1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c296fb");
 const USD = 1_000_000n;
 const NAV = 99_449_929n; // $99.449929 per share
@@ -16,7 +16,7 @@ async function deploy() {
   const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
   const fund = await hre.viem.deployContract(
     "GrabitBasketFund",
-    ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address],
+    ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address],
     { client: { wallet: admin } },
   );
   await dollar.write.setMinter([fund.address], { account: admin.account });
@@ -24,7 +24,7 @@ async function deploy() {
   // Each record needs a later effective time than the last, as the registry requires.
   async function publish(nav: bigint) {
     await time.increase(60);
-    await registry.write.publishNav([USTX, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
+    await registry.write.publishNav([MAG7, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
   }
   async function fundWallet(wallet: typeof alice, approve = 10_000n * USD) {
     await dollar.write.claim({ account: wallet.account });
@@ -64,14 +64,14 @@ describe("GrabitDemoDollar", () => {
 });
 
 describe("GrabitBasketFund", () => {
-  it("prices the fund from the USTX record in the registry", async () => {
+  it("prices the fund from the MAG7 record in the registry", async () => {
     const { fund, registry, dollar } = await deploy();
-    // keccak256("us-tech-x"), the key the app publishes USTX under.
-    expect(USTX).to.equal("0x7fd4bda948705c478ec63926a4cdececd33422c85c3e35f414251992b48c2a20");
-    expect(await fund.read.productId()).to.equal(USTX);
+    // keccak256("mag7"), the key the app publishes MAG7 under.
+    expect(MAG7).to.equal("0xd22512a47fd6ce9e1c1519b067407f8444449a563d2d516d5fcb6f12c082419b");
+    expect(await fund.read.productId()).to.equal(MAG7);
     expect(getAddress(await fund.read.registry())).to.equal(getAddress(registry.address));
     expect(getAddress(await fund.read.dollar())).to.equal(getAddress(dollar.address));
-    expect(await fund.read.symbol()).to.equal("USTX");
+    expect(await fund.read.symbol()).to.equal("MAG7");
     expect(await fund.read.decimals()).to.equal(6);
   });
 
@@ -79,7 +79,7 @@ describe("GrabitBasketFund", () => {
     const { fund, dollar, alice, publish, fundWallet, logs } = await deploy();
     await publish(NAV);
     await fundWallet(alice);
-    const expected = (1_000n * USD * 1_000_000n) / NAV; // 10.055311 USTX
+    const expected = (1_000n * USD * 1_000_000n) / NAV; // 10.055311 MAG7
     expect(await fund.read.previewInvest([1_000n * USD])).to.equal(expected);
 
     const events = await logs(await fund.write.invest([1_000n * USD, expected], { account: alice.account }));

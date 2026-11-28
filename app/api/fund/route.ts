@@ -8,7 +8,7 @@ import { isFundDeployed, notDeployedBody } from "@/lib/deployment";
 export const dynamic = "force-dynamic";
 
 /**
- * USTX fund totals from Base Sepolia: the shares the fund contract has issued to wallets, the
+ * MAG7 fund totals from Base Sepolia: the shares the fund contract has issued to wallets, the
  * wallets holding them, and the last 24 hours of orders at the fund, from the market activity index
  * the cron reads from the contracts' events. Reads only.
  */

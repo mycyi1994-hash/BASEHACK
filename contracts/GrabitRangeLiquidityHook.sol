@@ -36,7 +36,7 @@ interface IRangePoolToken {
 ///         liquidity provider holds positions of their own, shaped as Meteora shapes them: a run of
 ///         equal-width bins either side of the pool's price, the dollar token in the bins below it
 ///         and the asset in the bins above, spread evenly (Spot), heaviest next to the price (Curve)
-///         or heaviest at the far ends (Bid-Ask). On Base Sepolia: USTX against dUSD, priced by
+///         or heaviest at the far ends (Bid-Ask). On Base Sepolia: MAG7 against dUSD, priced by
 ///         GrabitNavFeed.
 ///
 ///         The NAV guards the pool rather than moving it. Positions open only while the pool's price

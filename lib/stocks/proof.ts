@@ -31,8 +31,8 @@ export const PRICE_CLOCK_TOLERANCE_MS = 60_000;
  * the token multiplier.
  */
 export type ReportProfile = { productId: string; pricingChainIndex: string; symbols: readonly string[]; addresses?: Readonly<Record<string, string>>; feeds?: Readonly<Record<string, string>> };
-/** USTX: the seven pinned c-tokens on Base mainnet, each priced from its pinned NAV feed. */
-const USTX_PROFILE: ReportProfile = {
+/** MAG7: the seven pinned c-tokens on Base mainnet, each priced from its pinned NAV feed. */
+const MAG7_PROFILE: ReportProfile = {
   productId: STOCKS_PRODUCT.id,
   pricingChainIndex: STOCKS_CHAIN.chainIndex,
   symbols: STOCKS_CONSTITUENTS.map(item => item.symbol),
@@ -40,8 +40,8 @@ const USTX_PROFILE: ReportProfile = {
   feeds: Object.fromEntries(COINBASE_STOCKS.map(stock => [stock.symbol, stock.feed])),
 };
 
-/** The live path always uses the pinned USTX profile. */
-export function parseComposition(canonical: string): Composition { return parseReport(canonical, USTX_PROFILE); }
+/** The live path always uses the pinned MAG7 profile. */
+export function parseComposition(canonical: string): Composition { return parseReport(canonical, MAG7_PROFILE); }
 
 /** Explicit profile for offline examples; it never changes the live deployment. */
 export function parseReport(canonical: string, profile: ReportProfile): Composition {
@@ -71,7 +71,7 @@ export function parseReport(canonical: string, profile: ReportProfile): Composit
 }
 
 export async function verifyComposition(canonical: string, record: OnchainNav): Promise<CompositionVerification> {
-  return verifyReport(canonical, record, USTX_PROFILE, "chain");
+  return verifyReport(canonical, record, MAG7_PROFILE, "chain");
 }
 
 /** Shared arithmetic and byte checks. Offline records are explicitly not chain evidence. */

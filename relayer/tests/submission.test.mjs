@@ -5,7 +5,7 @@ import { Submitter } from "../src/submitter.ts";
 import { NAV_REGISTRY_ABI, classifyRevert } from "../src/contracts.ts";
 import { SubmissionQueue, navPayloadHash } from "../src/publication-evidence.ts";
 
-const request = { entityType: "nav", entityId: "example:1", action: "publish_nav", productId: "us-tech-x", navPerShareMicros: "100000000", holdingsHash: "0x" + "a".repeat(64), effectiveAt: "2026-09-24T00:00:00Z" };
+const request = { entityType: "nav", entityId: "example:1", action: "publish_nav", productId: "mag7", navPerShareMicros: "100000000", holdingsHash: "0x" + "a".repeat(64), effectiveAt: "2026-09-24T00:00:00Z" };
 const tx = "0x" + "b".repeat(64);
 function harness(overrides = {}, initial = null) {
   let row = initial; const writes = []; let broadcasts = 0;

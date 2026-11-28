@@ -1,5 +1,5 @@
 /**
- * One USTX pricing pass inside the engine cycle: price the basket from the Coinbase NAV feeds on
+ * One MAG7 pricing pass inside the engine cycle: price the basket from the Coinbase NAV feeds on
  * Base mainnet, persist the composition, and publish NAV evidence through the settlement relayer.
  * Never throws into the main cycle; failures become warnings and an unpublished state the proof
  * page shows as-is.
@@ -54,7 +54,7 @@ export type Publication = {
   /** When the NAV was calculated; absent on records from before this field existed. */
   calculatedAt?: string;
   navPerShareMicros: string;
-  /** USTX outstanding when the NAV was taken: the shares the fund contract has issued to wallets on
+  /** MAG7 outstanding when the NAV was taken: the shares the fund contract has issued to wallets on
    *  Base Sepolia. Recorded beside the NAV on Base Sepolia. (Records before 6 October 2026 also counted
    *  shares held with the retired demo balances.) */
   sharesOutstandingMicros?: string;
@@ -164,7 +164,7 @@ async function reconcileUnresolved(repo: EngineRepository, settlementClient: Set
 }
 
 /**
- * USTX held in wallets, as issued by the fund contract on Base Sepolia. When the chain cannot be
+ * MAG7 held in wallets, as issued by the fund contract on Base Sepolia. When the chain cannot be
  * read, the last value read stands in, with a warning; before any successful read, none.
  */
 async function readWalletShares(repo: EngineRepository, now: string, warnings: string[]): Promise<string | null> {
@@ -235,7 +235,7 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
   // Cycles start a few seconds either side of each five-minute mark, so a wait that ends within the
   // next minute counts as over: a ten-minute cooldown then skips one cycle, not two.
   if (cooldownMs > COOLDOWN_TOLERANCE_MS && cooldownMs <= MAX_COOLDOWN_MS) {
-    return { navsPublished: 0, settlementsQueued, warnings: [`GMD USTX price provider cooldown until ${previousLatest!.retryAt}`] };
+    return { navsPublished: 0, settlementsQueued, warnings: [`GMD MAG7 price provider cooldown until ${previousLatest!.retryAt}`] };
   }
   const constituents = constituentsWithAddresses();
   const { quotes, warnings, blockers: gateBlockers, retryAt } = await fetchStockQuotes(constituents);

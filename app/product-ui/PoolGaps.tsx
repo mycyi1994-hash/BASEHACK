@@ -7,8 +7,8 @@ import { gapsOf, newestReads, poolRead, poolReads, signedGap, withPoolRead, type
 import { Icon } from "./Icons";
 
 /**
- * One read of GET /api/v1/ustx/pools for the whole page, so the USTX card on Markets, the gauge on
- * the product and pool pages and Ask USTX show the same gaps. It is read every minute while the page
+ * One read of GET /api/v1/mag7/pools for the whole page, so the MAG7 card on Markets, the gauge on
+ * the product and pool pages and Ask Grabit show the same gaps. It is read every minute while the page
  * is visible and something shows it, and after an order; a pool this page has itself read from Base Sepolia
  * at a later block, as it does after an order, stands in for the API's read of it until the API catches up.
  */
@@ -26,7 +26,7 @@ function publish(next: Pools) {
 
 function load(force = false) {
   if (loading || (!force && Date.now() - loadedAt < 30_000)) return;
-  loading = fetch("/api/v1/ustx/pools", { cache: "no-store" })
+  loading = fetch("/api/v1/mag7/pools", { cache: "no-store" })
     .then(response => response.ok ? response.json() as Promise<unknown> : null)
     .catch(() => null)
     .then(body => {
@@ -68,7 +68,7 @@ export function usePools(): Pools | null {
   return useSyncExternalStore(subscribe, () => pools, () => null);
 }
 
-/** Each USTX pool's price against the NAV, from its newest read; null before the first. */
+/** Each MAG7 pool's price against the NAV, from its newest read; null before the first. */
 export function usePoolGaps(): PoolGap[] | null {
   const state = usePools();
   return state ? gapsOf(state.reads) : null;

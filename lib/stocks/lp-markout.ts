@@ -1,9 +1,9 @@
 /**
- * What liquidity providers made or lost on each USTX/dUSD pool's trades, valued at the NAV in effect
+ * What liquidity providers made or lost on each MAG7/dUSD pool's trades, valued at the NAV in effect
  * when each trade landed: the constant-product pool (GrabitMag7Pool) and the Uniswap v4 pool held at
  * the NAV (GrabitRwaLiquidityHook), over the same blocks, from the v4 pool's deployment on.
  *
- * A trade's result for the providers is what the pool took in less what it paid out, USTX counted at
+ * A trade's result for the providers is what the pool took in less what it paid out, MAG7 counted at
  * that NAV and demo dollars at face value. It holds the fee the trade paid, less whatever the trader
  * gained by trading at a price other than the NAV. A trade at a stale price after a NAV record (the
  * keeper's arbitrage of the constant-product pool) shows as a loss; the hook moves its pool to each
@@ -12,18 +12,18 @@
  * The app's scheduled job keeps the running totals (lib/stocks/activity-index.ts), reading the
  * pools', the arbitrage contract's, the pool manager's and the registry's events in block order.
  * Topics are pinned; onchain/test/AppFundClient.test.ts and AppV4Client.test.ts tie them to the
- * compiled contracts. Demo dollars and USTX have no value.
+ * compiled contracts. Demo dollars and MAG7 have no value.
  */
 import { ACTIVITY_EVENTS } from "./activity";
 import { FUND_DEPLOYMENT, POOL_EVENTS, atBlock, hexBlock, quantity, readBlock, readNav, words, type Rpc } from "./fund";
 import { V4_EVENTS, byToken, v4PoolDeployment, type V4Deployment } from "./v4-liquidity";
 import { requireBlock, requireDeployed } from "../deployment";
 
-// The registry (lib/deployment.ts) and USTX's key in it, as lib/stocks/onchain.ts pins it, and its
+// The registry (lib/deployment.ts) and MAG7's key in it, as lib/stocks/onchain.ts pins it, and its
 // NavPublished topic (lib/stocks/evidence.ts); repeated so the contract tests can load this module
 // alone. tests/lp-markout.test.mjs checks they agree.
 export const markoutRegistry = (): string => requireDeployed("registry");
-export const MARKOUT_PRODUCT_KEY = "0x7fd4bda948705c478ec63926a4cdececd33422c85c3e35f414251992b48c2a20";
+export const MARKOUT_PRODUCT_KEY = "0xd22512a47fd6ce9e1c1519b067407f8444449a563d2d516d5fcb6f12c082419b";
 export const MARKOUT_NAV_TOPIC = "0x7473313be7106e5141b2da10837d77c93ad5b7e1fa646edaaafcb7493432298b";
 
 /** keccak256("Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)"): the pool manager's swaps. */
@@ -57,7 +57,7 @@ export type LpMarkout = {
   fromTime: number;
   toBlock: number;
   toTime: number;
-  /** The NAV in effect at `toBlock`, and the USTX records published since `fromBlock`. */
+  /** The NAV in effect at `toBlock`, and the MAG7 records published since `fromBlock`. */
   navMicros: bigint;
   navRecords: number;
   /** The times the hook moved its pool to a new NAV record. */
@@ -70,7 +70,7 @@ const empty = (): PoolResult => ({ trades: 0, volumeMicros: 0n, resultMicros: 0n
 const invalid = () => new Error("Base Sepolia returned an invalid pool event.");
 const HASH = /^0x[0-9a-f]{64}$/;
 const signed = (value: bigint) => (value >= TWO_255 ? value - TWO_256 : value);
-/** USTX at the NAV, rounded toward zero. */
+/** MAG7 at the NAV, rounded toward zero. */
 const atNav = (sharesMicros: bigint, navMicros: bigint) => sharesMicros * navMicros / ONE;
 
 type Log = { address: string; topics: string[]; data: string; block: number; logIndex: number; hash: string };
@@ -117,7 +117,7 @@ export function applyEvents(markout: LpMarkout, events: Log[], deployment: V4Dep
   for (const log of [...events].sort((a, b) => a.block - b.block || a.logIndex - b.logIndex)) {
     const [topic] = log.topics;
     if (log.address === registry) {
-      // The registry also records other products; only USTX's NAV prices these pools.
+      // The registry also records other products; only MAG7's NAV prices these pools.
       if (log.topics[1] !== MARKOUT_PRODUCT_KEY) continue;
       const [nav] = words(log.data, 3);
       if (nav === 0n) throw invalid();
@@ -163,7 +163,7 @@ export async function updateLpMarkout(markout: LpMarkout | null, rpc: Rpc, optio
   if (!current) {
     // The NAV in effect when counting starts: the fund's, read at the block before.
     const nav = await atBlock(() => readNav(rpc, hexBlock(firstBlock - 1)), ATTEMPTS);
-    if (nav.navMicros === null) throw new Error("No USTX NAV was in effect where the pool results start.");
+    if (nav.navMicros === null) throw new Error("No MAG7 NAV was in effect where the pool results start.");
     const fromTime = await blockTime(rpc, firstBlock);
     current = { fromBlock: firstBlock, fromTime, toBlock: firstBlock - 1, toTime: fromTime, navMicros: nav.navMicros, navRecords: 0, repegs: 0, constantProduct: empty(), v4: empty() };
   }

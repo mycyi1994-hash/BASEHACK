@@ -19,7 +19,7 @@ import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRwaLiquidity
 // against a local PoolManager and hook, the way it will run once the pool is deployed.
 
 const USD = 1_000_000n;
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;
 /** The app's RPC shape, answered by the Hardhat network, which reports Base Sepolia's chain id. */
 const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x14a34") : hre.network.provider.request({ method, params });
@@ -51,12 +51,12 @@ describe("App v4 pool client", () => {
     const publicClient = await hre.viem.getPublicClient();
     const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
     const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
-    const fund = await hre.viem.deployContract("GrabitBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+    const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address]);
     await dollar.write.setMinter([fund.address]);
-    const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"]);
+    const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, MAG7, "MAG7 / USD"]);
     const publish = async (nav: bigint) => {
       await time.increase(60);
-      await registry.write.publishNav([USTX, nav, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
+      await registry.write.publishNav([MAG7, nav, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
     };
     await publish(100n * USD);
     await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });
@@ -66,7 +66,7 @@ describe("App v4 pool client", () => {
       wallet: admin, publicClient,
       hookArtifact: { abi: hookArtifact.abi, bytecode: hookArtifact.bytecode as Hex },
       routerArtifact: { abi: routerArtifact.abi, bytecode: routerArtifact.bytecode as Hex },
-      asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede USTX-dUSD v4 LP", symbol: "USTX-V4LP",
+      asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
     });
     const assetIsCurrency0 = BigInt(fund.address) < BigInt(dollar.address);
     const poolId = poolIdOf({
@@ -118,7 +118,7 @@ describe("App v4 pool client", () => {
     const held = v4ValueMicros(pool, pool.nav.answer!);
     expect(held <= 10_000n * USD && 10_000n * USD - held <= 1_000n, `held ${held}`).to.equal(true);
 
-    // A provider types 3 USTX: the app pairs demo dollars at the holdings' ratio, and the hook takes exactly the quote.
+    // A provider types 3 MAG7: the app pairs demo dollars at the holdings' ratio, and the hook takes exactly the quote.
     const dollars = v4PairedDollars(3n * USD, pool)!;
     const quote = v4DepositQuote({ sharesMicros: 3n * USD, dollarsMicros: dollars }, pool)!;
     await send(provider, calls.approveShares(3n * USD));
@@ -158,7 +158,7 @@ describe("App v4 pool client", () => {
     expect(claimed.claimedLpMicros).to.equal(converted.lpMicros);
     // The pool's trades as lib/stocks/lp-markout.ts counts them for its providers. The re-peg's own
     // swap, which moves the empty pool, is not one; a purchase's result at the NAV is what the buyer
-    // paid less the USTX they received at that NAV, read here from their balances.
+    // paid less the MAG7 they received at that NAV, read here from their balances.
     const logsOf = async (hash: string) => (await publicClient.getTransactionReceipt({ hash: hash as Hex })).logs.map(log => ({
       address: log.address.toLowerCase(), topics: log.topics.map(topic => topic.toLowerCase()), data: log.data.toLowerCase(),
       block: Number(log.blockNumber), logIndex: log.logIndex, hash: log.transactionHash.toLowerCase(),
@@ -233,7 +233,7 @@ describe("App v4 pool client", () => {
     expect(pin).to.deep.equal(TEST_DEPLOYMENT.v4Pool);
     expect(pin.stateSlot).to.equal(poolStateSlot(pin.poolId as Hex));
     expect(isPinnedToFund(pin)).to.equal(true);
-    // The lower address is currency0; a wrong flag would swap every USTX and dUSD amount the app reads and sends.
+    // The lower address is currency0; a wrong flag would swap every MAG7 and dUSD amount the app reads and sends.
     expect(pin.assetIsCurrency0).to.equal(BigInt(pin.asset) < BigInt(pin.dollar));
   });
 });

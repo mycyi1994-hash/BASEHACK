@@ -1,8 +1,8 @@
 /**
- * The scheduled job that keeps USTX market activity (lib/stocks/activity.ts) for the USTX page and
- * GET /api/v1/ustx/activity, and the pools' results for their liquidity providers
- * (lib/stocks/lp-markout.ts) for Pools and GET /api/v1/ustx/pools, and usage since launch
- * (lib/stocks/usage.ts) for GET /api/v1/ustx/usage. It runs on a cron of its own
+ * The scheduled job that keeps MAG7 market activity (lib/stocks/activity.ts) for the MAG7 page and
+ * GET /api/v1/mag7/activity, and the pools' results for their liquidity providers
+ * (lib/stocks/lp-markout.ts) for Pools and GET /api/v1/mag7/pools, and usage since launch
+ * (lib/stocks/usage.ts) for GET /api/v1/mag7/usage. It runs on a cron of its own
  * (worker/index.ts), so its requests and any failure stay apart from the cycle that records the NAV.
  */
 import { EngineRepository } from "../engine/repository";

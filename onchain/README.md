@@ -61,8 +61,8 @@ The later steps add to the same record, each reading the earlier contracts from 
 
 | Script | Deploys |
 | --- | --- |
-| `npm run deploy:fund` | `GrabitDemoDollar` and `GrabitBasketFund` (USTX), with the fund as the demo dollar's minter |
-| `npm run deploy:feed` | `GrabitNavFeed` for `us-tech-x` ("USTX / USD", 8 decimals) |
+| `npm run deploy:fund` | `GrabitDemoDollar` and `GrabitBasketFund` (MAG7), with the fund as the demo dollar's minter |
+| `npm run deploy:feed` | `GrabitNavFeed` for `mag7` ("MAG7 / USD", 8 decimals) |
 | `npm run deploy:pool` | `GrabitMag7Pool` and `GrabitNavArbitrage`, then seeds the pool at the NAV |
 | `npm run deploy:lending` | `GrabitLendingMarket`, paused; `npm run activate:lending` unpauses it as a separate decision |
 | `npm run deploy:v4` | Uniswap v4-core's PoolManager, `GrabitRwaLiquidityHook` and `GrabitV4Router`, then seeds the pool |

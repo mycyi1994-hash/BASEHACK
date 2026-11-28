@@ -15,8 +15,8 @@ import { Icon, Skeleton } from "./Icons";
 import Holdings from "./Holdings";
 import { useNotePoolRead, usePools } from "./PoolGaps";
 
-// Fund figures for USTX, all from Base Sepolia: size and shares outstanding from the NAV record,
-// the wallets holding USTX from the fund contract, and the last 24 hours of orders at the fund from
+// Fund figures for MAG7, all from Base Sepolia: size and shares outstanding from the NAV record,
+// the wallets holding MAG7 from the fund contract, and the last 24 hours of orders at the fund from
 // its events. Demo dollars (dUSD) only; totals, never single orders.
 
 type Flows = { investedMicros: string; redeemedMicros: string; orders: number; complete: boolean; since: string };
@@ -55,7 +55,7 @@ function useFundTotals() {
   return state;
 }
 
-/** The USTX/dUSD pool's price read from Base Sepolia, refreshing every minute and after an order. */
+/** The MAG7/dUSD pool's price read from Base Sepolia, refreshing every minute and after an order. */
 function usePoolMarket() {
   const [state, setState] = useState<{ market: PoolMarket | null; failed: boolean }>({ market: null, failed: false });
   useEffect(() => {
@@ -95,7 +95,7 @@ export function FundStats() {
   const flows = figures.fund?.last24h ?? null;
   const net = flows ? BigInt(flows.investedMicros) - BigInt(flows.redeemedMicros) : null;
   const wait = (width: number) => figures.pending ? <Skeleton width={width} /> : "—";
-  return <dl className="gmd-fund-stats" aria-label="USTX fund figures" aria-busy={figures.pending}>
+  return <dl className="gmd-fund-stats" aria-label="MAG7 fund figures" aria-busy={figures.pending}>
     <div><dt>Fund size</dt><dd>{figures.size === null ? wait(76) : formatUsdRounded(figures.size)}</dd></div>
     <div><dt>Investors</dt><dd>{figures.fund ? figures.fund.investors.toLocaleString("en-US") : wait(34)}</dd></div>
     <div><dt>Net flows, 24h</dt><dd className={net === null || net === 0n ? "" : net > 0n ? "gmd-positive" : "gmd-negative"}>{net === null ? wait(64) : `${net > 0n ? "+" : ""}${formatUsdRounded(net)}`}</dd></div>
@@ -108,7 +108,7 @@ const GAUGE_PPM = 10_000;
 
 const capitalized = (text: string) => text === "at the NAV" ? "At the NAV" : text;
 
-const MARKS: Record<PoolGapId, string> = { "ustx-dusd": "is-cp", "ustx-dusd-v4": "is-v4", "ustx-dusd-range": "is-range" };
+const MARKS: Record<PoolGapId, string> = { "mag7-dusd": "is-cp", "mag7-dusd-v4": "is-v4", "mag7-dusd-range": "is-range" };
 
 /**
  * The pools' prices against the NAV on one scale, with the band of the constant-product pool's 0.3%
@@ -117,11 +117,11 @@ const MARKS: Record<PoolGapId, string> = { "ustx-dusd": "is-cp", "ustx-dusd-v4":
  * constant-product pool as `market` read it from Base Sepolia when that read is later and against the same NAV.
  */
 export function PremiumGauge({ market }: { market: PoolMarket | null }) {
-  useNotePoolRead("ustx-dusd", market?.block ?? null, market?.priceMicros ?? null, market?.navMicros ?? null);
+  useNotePoolRead("mag7-dusd", market?.block ?? null, market?.priceMicros ?? null, market?.navMicros ?? null);
   const pools = usePools();
   const held = pools?.reads ?? [];
-  const rows = gapsOf(market ? withPoolRead(held, poolRead("ustx-dusd", market.block, market.priceMicros, market.navMicros)) : held);
-  const classic = rows.find(row => row.id === "ustx-dusd");
+  const rows = gapsOf(market ? withPoolRead(held, poolRead("mag7-dusd", market.block, market.priceMicros, market.navMicros)) : held);
+  const classic = rows.find(row => row.id === "mag7-dusd");
   if (!classic) return null;
   const ppm = Number(classic.premiumPpm);
   const at = (value: number) => `${50 + Math.max(-GAUGE_PPM, Math.min(GAUGE_PPM, value)) / GAUGE_PPM * 50}%`;
@@ -130,7 +130,7 @@ export function PremiumGauge({ market }: { market: PoolMarket | null }) {
   const summary = rows.map(row => `${row.name}: ${describePremium(row.premiumPpm)}`).join("; ");
   return <div className="gmd-premium">
     <div className="gmd-premium-head">
-      <div><h3>{rows.length > 1 ? "Pool prices against the NAV" : "Pool price against the NAV"}</h3><p>NAV {formatUsdMicros(classic.navMicros, 2)} · {rows.length > 1 ? "each pool’s mid price, before its fee" : `${formatUsdMicros(classic.priceMicros, 2)} in the USTX/dUSD pool`}</p></div>
+      <div><h3>{rows.length > 1 ? "Pool prices against the NAV" : "Pool price against the NAV"}</h3><p>NAV {formatUsdMicros(classic.navMicros, 2)} · {rows.length > 1 ? "each pool’s mid price, before its fee" : `${formatUsdMicros(classic.priceMicros, 2)} in the MAG7/dUSD pool`}</p></div>
       {rows.length === 1 && <strong className={tone}>{capitalized(describePremium(classic.premiumPpm))}</strong>}
     </div>
     <div className="gmd-premium-track" role="img" aria-label={`${summary}. The shaded band is the constant-product pool’s 0.3% fee, ${inside ? "and its price is inside it" : "and its price is outside it"}.`}>
@@ -141,13 +141,13 @@ export function PremiumGauge({ market }: { market: PoolMarket | null }) {
     <div className="gmd-premium-scale" aria-hidden="true"><span>1% below</span><span style={{ left: at(-FEE_PPM) }}>−0.3%</span><span style={{ left: "50%" }}>NAV</span><span style={{ left: at(FEE_PPM) }}>+0.3%</span><span>1% above</span></div>
     {rows.length > 1 && <ul className="gmd-premium-pools" aria-label="Each pool against the NAV">
       {rows.map(row => <li key={row.id}><i className={MARKS[row.id]} aria-hidden="true" /><span>{row.name}</span><span>{formatUsdMicros(row.priceMicros, 2)}</span>
-        <b className={row.id === "ustx-dusd" ? tone : undefined}>{capitalized(describePremium(row.premiumPpm))}</b></li>)}
+        <b className={row.id === "mag7-dusd" ? tone : undefined}>{capitalized(describePremium(row.premiumPpm))}</b></li>)}
     </ul>}
     <p className="gmd-caption">{inside ? "The constant-product pool’s gap is smaller than its 0.3% trading fee." : "The constant-product pool’s gap exceeds its 0.3% trading fee. Compare the pool quote with the fund price before placing an order."}{rows.length > 1 ? " The v4 and range pools are held to the NAV by their hooks." : ""}</p>
   </div>;
 }
 
-/** The fund overview on the USTX page: figures and key facts. */
+/** The fund overview on the MAG7 page: figures and key facts. */
 export function FundOverview() {
   const figures = useFundFigures();
   const pool = usePoolMarket();
@@ -163,7 +163,7 @@ export function FundOverview() {
     {unavailable && <p className="gmd-inline-error" role="status">Fund figures are unavailable right now. The NAV and verification are not affected.</p>}
     <div className="gmd-fund-grid" aria-busy={figures.pending}>
       <article><span>Fund size</span><strong>{figures.size === null ? figures.pending ? <Skeleton width={96} /> : "—" : formatUsdRounded(figures.size)}</strong><small>{figures.shares === null ? figures.pending ? <Skeleton width="80%" /> : "Unavailable" : `${formatSharesShort(figures.shares)} shares, recorded on Base Sepolia`}</small></article>
-      <article><span>Investors</span><strong>{fund ? fund.investors.toLocaleString("en-US") : figures.pending ? <Skeleton width={40} /> : "—"}</strong><small>{!fund ? figures.pending ? <Skeleton width="70%" /> : "Unavailable" : "Wallets holding USTX on Base Sepolia"}</small></article>
+      <article><span>Investors</span><strong>{fund ? fund.investors.toLocaleString("en-US") : figures.pending ? <Skeleton width={40} /> : "—"}</strong><small>{!fund ? figures.pending ? <Skeleton width="70%" /> : "Unavailable" : "Wallets holding MAG7 on Base Sepolia"}</small></article>
       <article><span>Net flows, 24h</span><strong className={net === null || net === 0n ? "" : net > 0n ? "gmd-positive" : "gmd-negative"}>{net === null ? figures.pending ? <Skeleton width={80} /> : "—" : `${net > 0n ? "+" : ""}${formatUsdRounded(net)}`}</strong><small>{flows ? `${formatUsdRounded(flows.investedMicros)} in · ${formatUsdRounded(flows.redeemedMicros)} out${flows.complete ? "" : ` since ${shortTime(flows.since)}`}` : figures.pending ? <Skeleton width="85%" /> : "Unavailable"}</small></article>
       <article><span>Since launch</span><strong className={tone(since?.percent)}>{since ? signedPercent(since.percent) : figures.marketPending ? <Skeleton width={72} /> : "—"}</strong><small>{since ? `From ${formatUsdRounded(since.first.micros)} on ${day(since.first.at)}` : figures.marketPending ? <Skeleton width="60%" /> : "Unavailable"}</small></article>
     </div>
@@ -174,7 +174,7 @@ export function FundOverview() {
       <div><dt>Management fee</dt><dd>0.00%</dd></div>
       <div><dt>Rebalancing</dt><dd>Quarterly, back to equal weight</dd></div>
       <div><dt>Price source</dt><dd>Coinbase Chainlink NAV feeds on Base, every 5 minutes</dd></div>
-      <div><dt>Share token</dt><dd>{explorerUrlOf("fund", "token") ? <a className="gmd-inline-tx" href={explorerUrlOf("fund", "token")!} target="_blank" rel="noreferrer">USTX on Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> : NOT_DEPLOYED}</dd></div>
+      <div><dt>Share token</dt><dd>{explorerUrlOf("fund", "token") ? <a className="gmd-inline-tx" href={explorerUrlOf("fund", "token")!} target="_blank" rel="noreferrer">MAG7 on Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> : NOT_DEPLOYED}</dd></div>
       <div><dt>Holds</dt><dd>No real stocks or money: a demo basket priced from Coinbase tokenized stocks</dd></div>
       <div><dt>Last NAV record</dt><dd>{record ? <a className="gmd-inline-tx" href={tx ? `${PROOF_DEPLOYMENT.explorerUrl}/tx/${tx}` : explorerUrlOf("registry") ?? PROOF_DEPLOYMENT.explorerUrl} target="_blank" rel="noreferrer">{shortTime(record.effectiveAt)} · Basescan<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> : "—"}</dd></div>
     </dl>
@@ -188,7 +188,7 @@ export function FundHoldings() {
   const { composition } = useRecordComposition();
   if (!composition || figures.shares === null || figures.shares <= 0n) return <Holdings composition={data ? compositionForRecord(data) : null} loading={loading} />;
   return <section className="gmd-fund-holdings" aria-labelledby="holdings-title">
-    <header className="gmd-section-heading"><div><h2 id="holdings-title">Holdings</h2><p>All {formatSharesShort(figures.shares)} USTX shares, looked through to each stock at the recorded prices as of {shortTime(composition.asOf)}.</p></div><span className="gmd-count">{composition.holdings.length} assets</span></header>
+    <header className="gmd-section-heading"><div><h2 id="holdings-title">Holdings</h2><p>All {formatSharesShort(figures.shares)} MAG7 shares, looked through to each stock at the recorded prices as of {shortTime(composition.asOf)}.</p></div><span className="gmd-count">{composition.holdings.length} assets</span></header>
     <BasketTable composition={composition} sharesMicros={figures.shares} label="Fund holdings" />
     <p className="gmd-caption">Equal weight at each quarterly rebalance; weights move with prices. On testnet no tokenized stocks are bought.</p>
   </section>;

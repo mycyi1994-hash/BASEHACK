@@ -7,7 +7,7 @@ import { gapsOf, signedGap, type PoolGap } from "@/lib/stocks/pool-gaps";
 import { Icon } from "./Icons";
 import { usePools } from "./PoolGaps";
 
-// Ask USTX: an AI guide at the top of every product screen, with what is happening now and the next
+// Ask Grabit: an AI guide at the top of every product screen, with what is happening now and the next
 // questions and steps for that screen, and a chat in the bottom-right corner, opened from its button
 // there or from a question in the guide, that offers the same questions. Answers come from
 // POST /api/assistant, which reads the chain through the same read-only tools as the MCP server; each
@@ -16,18 +16,18 @@ import { usePools } from "./PoolGaps";
 type Turn = { role: "user" | "assistant"; content: string; tools?: string[] };
 
 const TOOL_LABELS: Record<string, string> = {
-  get_ustx_nav: "published NAV",
-  verify_ustx_nav: "price verification",
-  get_ustx_holdings: "holdings",
-  quote_ustx_order: "fund and pool quotes",
-  get_ustx_pools: "pools",
-  get_ustx_market_activity: "market activity",
+  get_mag7_nav: "published NAV",
+  verify_mag7_nav: "price verification",
+  get_mag7_holdings: "holdings",
+  quote_mag7_order: "fund and pool quotes",
+  get_mag7_pools: "pools",
+  get_mag7_market_activity: "market activity",
 };
 
 type AskApi = { ask: (question: string) => void };
 const AskContext = createContext<AskApi | null>(null);
 
-/** Asks Ask USTX a question from anywhere on a product screen, opening the conversation; null outside the shell. */
+/** Asks Ask Grabit a question from anywhere on a product screen, opening the conversation; null outside the shell. */
 export function useAsk(): AskApi | null { return useContext(AskContext); }
 
 /** Holds the conversation for the whole page, so the guide on any screen can start or continue it; `launcher` puts its button in the corner. */
@@ -75,7 +75,7 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
       if (!response.ok || !response.body) {
         const body = await response.json().catch(() => ({})) as { error?: string; code?: string };
         const customerMessage = response.status === 429 || body.code === "too_long";
-        throw new Error(customerMessage && body.error ? body.error : "Ask USTX is unavailable right now. Please try again.");
+        throw new Error(customerMessage && body.error ? body.error : "Ask Grabit is unavailable right now. Please try again.");
       }
       // One event per line: a tool being read, a piece of the answer, the end or an error.
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -108,7 +108,7 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
       }
       if (!finished) throw new Error("The answer was cut off. Try again.");
     } catch (failure) {
-      setError(failure instanceof Error && !(failure instanceof TypeError) ? failure.message : "Ask USTX could not connect. Please try again.");
+      setError(failure instanceof Error && !(failure instanceof TypeError) ? failure.message : "Ask Grabit could not connect. Please try again.");
       if (!answer) { setTurns(before); setDraft(text); }
     } finally {
       setReading(null);
@@ -118,12 +118,12 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
 
   return <AskContext.Provider value={{ ask: question => void ask(question) }}>
     {children}
-    {open && <section className="gmd-ask" role="dialog" aria-label="Ask USTX">
-      <header><div><strong><Icon name="spark" size={17} />Ask USTX</strong><span>Prices, holdings and your next step</span></div>
-        <div>{turns.length > 0 && <button type="button" className="gmd-ask-reset" onClick={() => { setTurns([]); setError(null); input.current?.focus(); }}>New chat</button>}<button type="button" aria-label="Close Ask USTX" onClick={() => { setOpen(false); window.setTimeout(() => launcherRef.current?.focus(), 0); }}><Icon name="close" size={18} /></button></div>
+    {open && <section className="gmd-ask" role="dialog" aria-label="Ask Grabit">
+      <header><div><strong><Icon name="spark" size={17} />Ask Grabit</strong><span>Prices, holdings and your next step</span></div>
+        <div>{turns.length > 0 && <button type="button" className="gmd-ask-reset" onClick={() => { setTurns([]); setError(null); input.current?.focus(); }}>New chat</button>}<button type="button" aria-label="Close Ask Grabit" onClick={() => { setOpen(false); window.setTimeout(() => launcherRef.current?.focus(), 0); }}><Icon name="close" size={18} /></button></div>
       </header>
       <div className="gmd-ask-log" ref={log} aria-live="polite">
-        {turns.length === 0 && <div className="gmd-ask-intro"><p>Ask about USTX&rsquo;s NAV, what a share holds, quotes at the fund and the pools, or how the record is checked.</p>
+        {turns.length === 0 && <div className="gmd-ask-intro"><p>Ask about MAG7&rsquo;s NAV, what a share holds, quotes at the fund and the pools, or how the record is checked.</p>
           <ul aria-label="Suggested questions">{GUIDE[screen].questions.map(question => <li key={question}><button type="button" onClick={() => void ask(question)}>{question}</button></li>)}</ul></div>}
         {turns.map((turn, index) => <div key={index} className={`gmd-ask-turn is-${turn.role}`}>
           <p>{turn.content}</p>
@@ -134,13 +134,13 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
       </div>
       <form onSubmit={event => { event.preventDefault(); void ask(draft); }}>
         <label className="gmd-sr-only" htmlFor="gmd-ask-input">Your question</label>
-        <textarea id="gmd-ask-input" ref={input} rows={2} maxLength={1000} value={draft} placeholder="Ask about USTX…" onChange={event => setDraft(event.target.value)}
+        <textarea id="gmd-ask-input" ref={input} rows={2} maxLength={1000} value={draft} placeholder="Ask about MAG7…" onChange={event => setDraft(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void ask(draft); } }} />
         <button type="submit" disabled={busy || !draft.trim()} aria-label="Send"><Icon name="send" size={18} /></button>
       </form>
-      <p className="gmd-ask-note">Demo dollars and USTX have no value. Answers are not investment advice and can be wrong; check figures on <Link prefetch={false} href="/products/ustx/transparency">Transparency</Link>.</p>
+      <p className="gmd-ask-note">Demo dollars and MAG7 have no value. Answers are not investment advice and can be wrong; check figures on <Link prefetch={false} href="/products/mag7/transparency">Transparency</Link>.</p>
     </section>}
-    {launcher && !open && <button ref={launcherRef} type="button" className="gmd-ask-launcher" aria-haspopup="dialog" aria-label="Ask USTX, AI chat" onClick={() => setOpen(true)}><Icon name="spark" size={18} /><span>Ask USTX</span><small>AI</small></button>}
+    {launcher && !open && <button ref={launcherRef} type="button" className="gmd-ask-launcher" aria-haspopup="dialog" aria-label="Ask Grabit, AI chat" onClick={() => setOpen(true)}><Icon name="spark" size={18} /><span>Ask Grabit</span><small>AI</small></button>}
   </AskContext.Provider>;
 }
 
@@ -151,8 +151,8 @@ function screenOf(path: string): Screen {
   if (path === "/pools") return "pools";
   if (path === "/borrow") return "borrow";
   if (path === "/portfolio") return "portfolio";
-  if (path === "/products/ustx/transparency") return "verify";
-  if (path === "/products/ustx") return "product";
+  if (path === "/products/mag7/transparency") return "verify";
+  if (path === "/products/mag7") return "product";
   return "other";
 }
 
@@ -164,11 +164,11 @@ function useGuideScreen(): Screen {
 /** For each screen: the questions the guide offers, and the one step it points to. */
 const GUIDE: Record<Screen, { questions: string[]; action?: { label: string; href: string } }> = {
   markets: {
-    questions: ["Which holdings move USTX's NAV the most?", "What does one USTX share hold?", "Where would $500 buy the most USTX right now?"],
-    action: { label: "Invest from your wallet", href: "/products/ustx#investment" },
+    questions: ["Which holdings move MAG7's NAV the most?", "What does one MAG7 share hold?", "Where would $500 buy the most MAG7 right now?"],
+    action: { label: "Invest from your wallet", href: "/products/mag7#investment" },
   },
   product: {
-    questions: ["Where would $500 buy the most USTX right now?", "Is the latest NAV verified?", "How much could I borrow against 10 USTX?"],
+    questions: ["Where would $500 buy the most MAG7 right now?", "Is the latest NAV verified?", "How much could I borrow against 10 MAG7?"],
     action: { label: "Earn fees in a pool", href: "/pools" },
   },
   pools: {
@@ -176,19 +176,19 @@ const GUIDE: Record<Screen, { questions: string[]; action?: { label: string; hre
     action: { label: "Add liquidity in one step", href: "/pools#provide" },
   },
   borrow: {
-    questions: ["How much could I borrow against 10 USTX?", "What happens to a loan if the NAV falls 20%?", "What do lenders earn here?"],
-    action: { label: "Get USTX to post", href: "/products/ustx#investment" },
+    questions: ["How much could I borrow against 10 MAG7?", "What happens to a loan if the NAV falls 20%?", "What do lenders earn here?"],
+    action: { label: "Get MAG7 to post", href: "/products/mag7#investment" },
   },
   portfolio: {
-    questions: ["What is inside one USTX share?", "How is my USTX valued?", "How do I get demo dollars for my wallet?"],
-    action: { label: "Buy USTX from your wallet", href: "/products/ustx#investment" },
+    questions: ["What is inside one MAG7 share?", "How is my MAG7 valued?", "How do I get demo dollars for my wallet?"],
+    action: { label: "Buy MAG7 from your wallet", href: "/products/mag7#investment" },
   },
   verify: {
     questions: ["How does my browser check the NAV?", "Is the latest NAV verified?", "What would a tampered record look like?"],
     action: { label: "See the developer checks", href: "/developers" },
   },
   other: {
-    questions: ["What is USTX?", "What is USTX's NAV right now?", "How is the NAV checked?"],
+    questions: ["What is MAG7?", "What is MAG7's NAV right now?", "How is the NAV checked?"],
     action: { label: "Go to Markets", href: "/" },
   },
 };
@@ -205,7 +205,7 @@ function useFacts(): Facts | null {
   const pools = usePools();
   useEffect(() => {
     let cancelled = false;
-    const load = () => fetch("/api/v1/ustx")
+    const load = () => fetch("/api/v1/mag7")
       .then(response => response.ok ? response.json() as Promise<{ nav?: { perShareUsd?: string; recordedAt?: string } }> : null)
       .then(nav => { if (!cancelled && nav) setRecord({ navUsd: nav.nav?.perShareUsd ? Number(nav.nav.perShareUsd) : null, recordedAt: nav.nav?.recordedAt ?? null }); })
       .catch(() => { /* The guide then shows its questions without the NAV. */ });
@@ -219,12 +219,12 @@ function useFacts(): Facts | null {
   return {
     navUsd: record?.navUsd ?? null, recordedAt: record?.recordedAt ?? null,
     gaps: pools ? gapsOf(pools.reads) : [],
-    aprPercent: body?.pools?.find(item => item.id === "ustx-dusd")?.feeApr?.percent ?? null,
-    poolValue: value("ustx-dusd"), v4Value: value("ustx-dusd-v4"),
+    aprPercent: body?.pools?.find(item => item.id === "mag7-dusd")?.feeApr?.percent ?? null,
+    poolValue: value("mag7-dusd"), v4Value: value("mag7-dusd-v4"),
   };
 }
 
-const POOL_WORDS: Record<PoolGap["id"], string> = { "ustx-dusd": "classic pool", "ustx-dusd-v4": "v4 pool", "ustx-dusd-range": "range pool" };
+const POOL_WORDS: Record<PoolGap["id"], string> = { "mag7-dusd": "classic pool", "mag7-dusd-v4": "v4 pool", "mag7-dusd-range": "range pool" };
 
 const dollars = (value: number, digits = 2) => `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 function ago(iso: string, now: number) {
@@ -239,7 +239,7 @@ const delayed = (iso: string | null | undefined, now: number) => Boolean(iso && 
 function insight(screen: Screen, facts: Facts | null, now: number): string {
   // Cut to four decimals, as the price is shown everywhere else.
   const late = delayed(facts?.recordedAt, now);
-  const nav = facts?.navUsd != null ? `USTX NAV ${dollars(Math.floor(facts.navUsd * 10_000) / 10_000, 4)}${facts.recordedAt ? `, recorded ${ago(facts.recordedAt, now)} on Base Sepolia` : ""}${late ? ": delayed, so orders at the fund wait for the next record" : ""}.` : null;
+  const nav = facts?.navUsd != null ? `MAG7 NAV ${dollars(Math.floor(facts.navUsd * 10_000) / 10_000, 4)}${facts.recordedAt ? `, recorded ${ago(facts.recordedAt, now)} on Base Sepolia` : ""}${late ? ": delayed, so orders at the fund wait for the next record" : ""}.` : null;
   const pools = facts?.gaps.length ? `Against the NAV: ${facts.gaps.map(gap => `${POOL_WORDS[gap.id]} ${signedGap(gap.premiumPpm)}`).join(", ")}.` : null;
   switch (screen) {
     case "pools": return [
@@ -247,10 +247,10 @@ function insight(screen: Screen, facts: Facts | null, now: number): string {
       facts?.v4Value != null ? `The v4 pool holds ${dollars(facts.v4Value, 0)} and is held at the NAV.` : null,
       "Add liquidity from demo dollars alone, in one step.",
     ].filter(Boolean).join(" ");
-    case "borrow": return [nav, "Borrow up to half your USTX's value in demo dollars, priced at the NAV recorded on Base Sepolia; past 65% a loan can be liquidated."].filter(Boolean).join(" ");
-    case "portfolio": return "Everything here is on chain: connect your wallet to see the USTX in it on Base Sepolia, with any you posted as collateral or put in a pool.";
+    case "borrow": return [nav, "Borrow up to half your MAG7's value in demo dollars, priced at the NAV recorded on Base Sepolia; past 65% a loan can be liquidated."].filter(Boolean).join(" ");
+    case "portfolio": return "Everything here is on chain: connect your wallet to see the MAG7 in it on Base Sepolia, with any you posted as collateral or put in a pool.";
     case "verify": return [nav, "Every check below runs again in your browser, against Base Sepolia."].filter(Boolean).join(" ");
-    default: return [nav, pools].filter(Boolean).join(" ") || "Ask about USTX's NAV, what a share holds and where an order fills best.";
+    default: return [nav, pools].filter(Boolean).join(" ") || "Ask about MAG7's NAV, what a share holds and where an order fills best.";
   }
 }
 
@@ -281,7 +281,7 @@ export function AskGuide() {
   return <section className="gmd-ask-guide" aria-labelledby="gmd-ask-guide-title">
     <div className="gmd-ask-guide-head">
       <span className="gmd-ask-guide-mark" aria-hidden="true"><Icon name="spark" size={18} /></span>
-      <div><h2 id="gmd-ask-guide-title">Ask USTX <small>AI</small></h2><p ref={intro} className={full ? "is-open" : undefined} aria-live="polite">{text}</p>
+      <div><h2 id="gmd-ask-guide-title">Ask Grabit <small>AI</small></h2><p ref={intro} className={full ? "is-open" : undefined} aria-live="polite">{text}</p>
         {(cut || full) && <button type="button" className="gmd-text-button gmd-ask-guide-more" aria-expanded={full} onClick={() => setFull(value => !value)}>{full ? "Less" : "More"}</button>}</div>
     </div>
     <div className="gmd-ask-guide-actions">

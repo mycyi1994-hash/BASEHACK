@@ -83,7 +83,7 @@ function ConstituentDrawer({ symbol, onSelect, onClose }: { symbol: string; onSe
           <small>Coinbase Chainlink NAV feed on Base, read {shortTime(asset.priceTime)}{holding?.feedUpdatedAt ? `; the feed last moved ${shortTime(holding.feedUpdatedAt)}` : ""}{holding?.multiplier ? `. It includes the token multiplier ${holding.multiplier}` : ""}</small>
         </div>
         <section aria-labelledby="constituent-share">
-          <h3 id="constituent-share">In one USTX share</h3>
+          <h3 id="constituent-share">In one MAG7 share</h3>
           <dl className="gmd-drawer-facts">
             <Fact label="Tokens" note="Fixed until the next quarterly rebalance">{formatUnits(asset.unitsWad.toString(), 6)} {symbol}</Fact>
             <Fact label="Adds to the NAV" note={nav ? `Of ${formatUsdMicros(nav, 4)} per share` : undefined}>{formatUsdMicros(asset.valueMicros, 4)}</Fact>
@@ -101,7 +101,7 @@ function ConstituentDrawer({ symbol, onSelect, onClose }: { symbol: string; onSe
         {shares > 0n && <section aria-labelledby="constituent-fund">
           <h3 id="constituent-fund">Across the fund</h3>
           <dl className="gmd-drawer-facts">
-            <Fact label="Tokens for all shares" note={`${formatSharesShort(shares)} USTX shares recorded on Base Sepolia`}>{formatUnits((shares * asset.unitsWad / SHARE).toString(), 4)} {symbol}</Fact>
+            <Fact label="Tokens for all shares" note={`${formatSharesShort(shares)} MAG7 shares recorded on Base Sepolia`}>{formatUnits((shares * asset.unitsWad / SHARE).toString(), 4)} {symbol}</Fact>
             <Fact label="Value" note="On testnet no tokenized stocks are bought">{formatUsdRounded(shares * asset.valueMicros / SHARE)}</Fact>
           </dl>
         </section>}

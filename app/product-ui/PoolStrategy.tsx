@@ -10,7 +10,7 @@ import {
   type OwnRange, type PriceRange, type RangeSides, type StrategyId,
 } from "@/lib/stocks/lp-strategy";
 import { Icon } from "./Icons";
-import { useAsk } from "./AskUstx";
+import { useAsk } from "./AskGrabit";
 import { ChartHead, useWidth } from "./ChartParts";
 
 // Liquidity strategies on Pools, laid out as Meteora lays out its shapes: Spot, Curve and Spot +
@@ -19,10 +19,10 @@ import { ChartHead, useWidth } from "./ChartParts";
 // as on Meteora's DLMM Pro, the shape is a grid of blocks to draw, presets included, and a setup is
 // kept by name in this browser.
 // One chart draws where the deposit's dollars would sit by price, or, switched, both pooled pools'
-// liquidity as read on Base Sepolia; Ask USTX explains the chosen strategy, or one's own settings, with
+// liquidity as read on Base Sepolia; Ask Grabit explains the chosen strategy, or one's own settings, with
 // the figures on screen.
 
-// Ask USTX takes questions of up to 1,000 characters (ASSISTANT_LIMITS.messageChars in lib/assistant/ask.ts).
+// Ask Grabit takes questions of up to 1,000 characters (ASSISTANT_LIMITS.messageChars in lib/assistant/ask.ts).
 const ASK_LIMIT = 1_000;
 const money = (value: number, digits = 2) => `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 const signed = (ratio: number) => `${ratio > 0 ? "+" : ratio < 0 ? "−" : ""}${Math.abs(Math.round(ratio * 1000) / 10)}%`;
@@ -37,15 +37,15 @@ export const SHAPE_LABELS = { spot: "Spot", curve: "Curve", "bid-ask": "Bid-Ask"
 const PRESET_SHAPES: PresetShape[] = ["spot", "curve", "bid-ask"];
 const SIDE_LABELS = { both: "Both sides", below: "Buy below", above: "Sell above" } as const;
 
-/** Each pool's measured result for its providers per $10,000 a year, as GET /api/v1/ustx/pools serves it. */
+/** Each pool's measured result for its providers per $10,000 a year, as GET /api/v1/mag7/pools serves it. */
 export function useMeasuredResults() {
   const [value, setValue] = useState<{ constantProduct: bigint | null; v4: bigint | null; from: string | null } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/v1/ustx/pools", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((body: { lpResults?: { from?: string } | null; pools?: Array<{ id?: string; lpResult?: { per10kYearMicros?: string | null } | null }> } | null) => {
+    fetch("/api/v1/mag7/pools", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((body: { lpResults?: { from?: string } | null; pools?: Array<{ id?: string; lpResult?: { per10kYearMicros?: string | null } | null }> } | null) => {
       if (cancelled || !body) return;
       const rate = (id: string) => { const raw = body.pools?.find(pool => pool.id === id)?.lpResult?.per10kYearMicros; return typeof raw === "string" ? BigInt(raw) : null; };
-      setValue({ constantProduct: rate("ustx-dusd"), v4: rate("ustx-dusd-v4"), from: body.lpResults?.from ?? null });
+      setValue({ constantProduct: rate("mag7-dusd"), v4: rate("mag7-dusd-v4"), from: body.lpResults?.from ?? null });
     }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
@@ -102,7 +102,7 @@ function writeSavedSetups(list: SavedSetup[]) {
   try { window.localStorage.setItem(SAVED_SHAPES, JSON.stringify(list.slice(0, SAVED_LIMIT))); } catch { /* kept for this visit only */ }
 }
 
-/** Each bin's prices in dollars per USTX, lowest first, as the hook places them around `priceUsd`, skipping the 0.1% the price is in. */
+/** Each bin's prices in dollars per MAG7, lowest first, as the hook places them around `priceUsd`, skipping the 0.1% the price is in. */
 function binPrices(own: OwnRange, priceUsd: number) {
   const step = Math.pow(1.0001, binTicksFor(own.rangePercent, own.bins)), gap = Math.pow(1.0001, 10);
   return Array.from({ length: 2 * own.bins }, (_, index) => {
@@ -120,7 +120,7 @@ const columnsOf = (own: OwnRange) => own.shape === "drawn" ? fitDrawing(own.draw
 
 /**
  * The shape as on Meteora's DLMM Pro: a column of blocks for every bin, demo dollars below the price
- * and USTX above it. Press a block to fill its column up to it (press the top block again to take
+ * and MAG7 above it. Press a block to fill its column up to it (press the top block again to take
  * it off), drag across the columns to paint, drag under the grid to empty them, or use the arrow keys
  * on a column. A column's height is the dollars its bin holds; a preset becomes a drawing once a
  * block changes.
@@ -218,7 +218,7 @@ function BlockGrid({ own, priceUsd, onStroke, onPaint, large = false }: {
           <rect ref={element => { keys.current[index] = element; }} className="gmd-grid-key" x={left(index)} y={top} width={pitch} height={gridHeight}
             tabIndex={usable(index) ? (index === focused ? 0 : -1) : undefined} role={usable(index) ? "slider" : undefined}
             aria-valuemin={0} aria-valuemax={DRAWN_LEVELS} aria-valuenow={level} aria-valuetext={`${level} of ${DRAWN_LEVELS} blocks${total > 0 ? `, ${Math.round(value / total * 100)}% of the deposit` : ""}`}
-            aria-label={usable(index) ? `Bin ${index < half ? half - index : index - half + 1} ${index < half ? "below" : "above"} the price, ${index < half ? "demo dollars" : "USTX"}${prices ? `, $${prices[index].fromUsd.toFixed(2)} to $${prices[index].toUsd.toFixed(2)}` : ""}` : undefined}
+            aria-label={usable(index) ? `Bin ${index < half ? half - index : index - half + 1} ${index < half ? "below" : "above"} the price, ${index < half ? "demo dollars" : "MAG7"}${prices ? `, $${prices[index].fromUsd.toFixed(2)} to $${prices[index].toUsd.toFixed(2)}` : ""}` : undefined}
             onFocus={() => setFocus(index)} onKeyDown={event => key(event, index)} />
         </g>;
       })}
@@ -325,7 +325,7 @@ function CustomRange({ own, onChange, priceUsd }: { own: OwnRange; onChange: (ne
   const share = ownAboveShare(own), sides = ownSides(own);
   return <div className="gmd-strategy-custom gmd-range-card">
     <div className="gmd-range-head">
-      <div><b id={`${id}-title`}>Price range</b><span className="gmd-range-legend"><i className="is-dollars" aria-hidden="true" />dUSD <i className="is-shares" aria-hidden="true" />USTX</span></div>
+      <div><b id={`${id}-title`}>Price range</b><span className="gmd-range-legend"><i className="is-dollars" aria-hidden="true" />dUSD <i className="is-shares" aria-hidden="true" />MAG7</span></div>
       <UndoRedo editing={editing} />
     </div>
     <BlockGrid own={own} priceUsd={priceUsd} onStroke={remember} onPaint={drawn => editing.set({ ...editing.latest(), shape: "drawn", drawn })} />
@@ -355,7 +355,7 @@ function CustomRange({ own, onChange, priceUsd }: { own: OwnRange; onChange: (ne
         <button type="button" onClick={() => forget(item.name)} aria-label={`Forget the setup ${item.name}`}>×</button>
       </span>)}
     </div>
-    <p className="gmd-caption">{own.bins} bins of {(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% {sides === "both" ? "on each side" : sides === "below" ? "below the price: demo dollars that buy USTX as it falls" : "above the price: USTX sold as it rises"}{own.shape === "drawn" ? `, each holding what its column shows${sides === "both" ? `: ${Math.round(share * 100)}% of the deposit buys USTX for the columns above` : ""}` : ""}.{own.rangePercent > 5 ? " Swaps keep the price within 5% of the NAV, so bins farther out trade once the NAV moves to them; a wide range costs no more gas than a narrow one of as many bins." : ""}</p>
+    <p className="gmd-caption">{own.bins} bins of {(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% {sides === "both" ? "on each side" : sides === "below" ? "below the price: demo dollars that buy MAG7 as it falls" : "above the price: MAG7 sold as it rises"}{own.shape === "drawn" ? `, each holding what its column shows${sides === "both" ? `: ${Math.round(share * 100)}% of the deposit buys MAG7 for the columns above` : ""}` : ""}.{own.rangePercent > 5 ? " Swaps keep the price within 5% of the NAV, so bins farther out trade once the NAV moves to them; a wide range costs no more gas than a narrow one of as many bins." : ""}</p>
   </div>;
 }
 
@@ -520,10 +520,10 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
         onPointerEnter={() => setHover(index)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(index)} onBlur={() => setHover(null)} />
     </g>;
   };
-  // A drawing's bars go into each question while it stays within Ask USTX's limit; past it, the
+  // A drawing's bars go into each question while it stays within Ask Grabit's limit; past it, the
   // question keeps the drawing's split and leaves the bars out.
   const drawnBars = own?.shape === "drawn" ? `; its columns, in blocks of ${DRAWN_LEVELS} at most, from the farthest below the price to the farthest above: ${ownBins(own).weights.map(weight => weight / DRAWN_STEP).join(" ")}` : "";
-  const ownWords = own ? `my own position in the range pool: ${own.shape === "drawn" ? "a shape I drew block by block" : `${SHAPE_LABELS[own.shape]} shape`}, reaching ±${own.rangePercent}% from the price in ${own.bins} bins of ${(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% ${ownSides(own) === "both" ? `on each side (${Math.round(ownAboveShare(own) * 100)}% of the deposit buys USTX at the NAV for the bins above)` : ownSides(own) === "below" ? "below the price only, all in demo dollars" : "above the price only, all in USTX bought at the NAV"}` : "";
+  const ownWords = own ? `my own position in the range pool: ${own.shape === "drawn" ? "a shape I drew block by block" : `${SHAPE_LABELS[own.shape]} shape`}, reaching ±${own.rangePercent}% from the price in ${own.bins} bins of ${(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% ${ownSides(own) === "both" ? `on each side (${Math.round(ownAboveShare(own) * 100)}% of the deposit buys MAG7 at the NAV for the bins above)` : ownSides(own) === "below" ? "below the price only, all in demo dollars" : "above the price only, all in MAG7 bought at the NAV"}` : "";
   const describe = (bars: string) => own ? `${strategy.name} (${ownWords}${bars})` : `${strategy.name} (${strategy.v4Percent}% in the v4 pool held at the NAV, ${100 - strategy.v4Percent}% in the constant-product pool)`;
   const figures = `For ${money(deposit)} of demo dollars, about ${money(nearTotal)} would sit within 2% of ${mark} of ${money(navPrice)}.${year !== null ? ` At each pool's measured result for providers so far, a year would come to about ${formatUsdMicros(year < 0n ? -year : year, 2)}${year < 0n ? " lost" : ""}.` : ""}`;
   const fitted = (write: (described: string) => string) => { const full = write(describe(drawnBars)); return full.length <= ASK_LIMIT ? full : write(describe("")); };
@@ -543,8 +543,8 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
     </ChartHead>
     {stale && <p className="gmd-caption gmd-strategy-stale" role="status">{pool?.nav.navMicros === null ? pool.nav.reason : "The NAV record is over an hour old."} Until the next record, the chart is centred on the pool’s own price.</p>}
     <ul className="gmd-lq-legend">
-      <li><i className="is-dollars" aria-hidden="true" />dUSD, buys USTX below the price</li>
-      <li><i className="is-shares" aria-hidden="true" />USTX, sold above the price</li>
+      <li><i className="is-dollars" aria-hidden="true" />dUSD, buys MAG7 below the price</li>
+      <li><i className="is-shares" aria-hidden="true" />MAG7, sold above the price</li>
       {layered && <li><i className="is-cp" aria-hidden="true" />Lighter: the constant-product pool’s part</li>}
       {clipped && <li className="gmd-strategy-clipped">Part of your position lies past {spanLabel(span)}: see {spanLabel(fitSpan)}</li>}
     </ul>
@@ -569,8 +569,8 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
       </div>}
     </div>}
     <p className="gmd-caption gmd-lq-note">{mine
-      ? drawing ? "Each column is one bin of your position: demo dollars below the price, USTX above. Press a block to fill its column up to it and its top block again to take it off; drag across the columns to paint, or under the grid to empty them. The panel’s grid follows."
-      : own ? "Each bar is one bin of your position, as the range pool’s hook would spread it: demo dollars below the price, USTX above, skipping the 0.1% bin the price is in."
+      ? drawing ? "Each column is one bin of your position: demo dollars below the price, MAG7 above. Press a block to fill its column up to it and its top block again to take it off; drag across the columns to paint, or under the grid to empty them. The panel’s grid follows."
+      : own ? "Each bar is one bin of your position, as the range pool’s hook would spread it: demo dollars below the price, MAG7 above, skipping the 0.1% bin the price is in."
         : "Drawn from both pooled pools’ ranges as read on Base Sepolia, at your share of each. The v4 pool’s hook moves its range to every NAV record; the constant-product pool keeps liquidity at every price, so little of it sits near the NAV."
       : "Everything in the two pooled pools by price, read on Base Sepolia: the constant-product pool’s even spread (lighter) with the v4 pool’s liquidity at the NAV on top. Positions of one’s own sit in the range pool, each owner’s apart."}</p>
     {mine && <>
@@ -584,7 +584,7 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
       {choice.id !== "custom" && <p className="gmd-strategy-summary">{strategy.summary}</p>}
       {assistant && <div className="gmd-strategy-ask">
         <span className="gmd-ask-guide-mark" aria-hidden="true"><Icon name="spark" size={16} /></span>
-        <div><b>{choice.id === "custom" ? "Ask USTX about your settings" : `Ask USTX about ${strategy.name}`}</b>
+        <div><b>{choice.id === "custom" ? "Ask Grabit about your settings" : `Ask Grabit about ${strategy.name}`}</b>
           <div className="gmd-ask-guide-actions">{questions.map(item => <button type="button" key={item.label} onClick={() => assistant.ask(item.question)}>{item.label}</button>)}</div></div>
       </div>}
     </>}

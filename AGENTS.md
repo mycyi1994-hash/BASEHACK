@@ -2,7 +2,7 @@
 
 ## Product and scope
 
-USTX (US Tech Basket) is a demo basket fund of seven Coinbase tokenized stocks on Base: AAPLc,
+MAG7 (Magnificent 7 Basket) is a demo basket fund of seven Coinbase tokenized stocks on Base: AAPLc,
 MSFTc, NVDAc, AMZNc, METAc, TSLAc and GOOGLc (`lib/stocks/constituents.ts`). The basket is equal
 weight with fixed units per share, re-fixed each quarter at the prevailing NAV (`lib/stocks/basket.ts`).
 
@@ -47,24 +47,24 @@ The header carries one testnet notice ("You are on Base Sepolia. Balances are de
 real value.") and a generic EIP-1193 "Connect wallet". The sidebar groups pages as Invest, Verify
 and Build (`app/product-ui/ProductShell.tsx`).
 
-- **Markets** (`/`): USTX with its NAV, the price source, the two-source price comparison, the
+- **Markets** (`/`): MAG7 with its NAV, the price source, the two-source price comparison, the
   market's latest activity and a detail panel for each constituent.
-- **USTX** (`/products/ustx`): order panel (wallet only; routed to the fund or the pools at the
+- **MAG7** (`/products/mag7`): order panel (wallet only; routed to the fund or the pools at the
   best price), fund overview, market activity from the contracts' events, holdings, About. While
   the fund is not deployed it says so and shows no figures.
-- **Pools** (`/pools`): the USTX/dUSD constant-product pool, the Uniswap v4 pool held at the NAV
+- **Pools** (`/pools`): the MAG7/dUSD constant-product pool, the Uniswap v4 pool held at the NAV
   (`lib/stocks/v4-liquidity.ts`) and the range pool of providers' own bins
   (`lib/stocks/range-liquidity.ts`), with strategies in `lib/stocks/lp-strategy.ts`. Not deployed
   yet, so the page says so.
-- **Borrow** (`/borrow`, `lib/stocks/lending.ts`): dUSD loans against USTX. Not deployed yet.
+- **Borrow** (`/borrow`, `lib/stocks/lending.ts`): dUSD loans against MAG7. Not deployed yet.
 - **Portfolio** (`/portfolio`): a connected or any public address; values its Coinbase tokenized
-  stocks on Base mainnet read-only, with no payment or signature, and its USTX once the fund is
+  stocks on Base mainnet read-only, with no payment or signature, and its MAG7 once the fund is
   deployed.
-- **Transparency** (`/products/ustx/transparency`): the latest record recomputed and checked in the
+- **Transparency** (`/products/mag7/transparency`): the latest record recomputed and checked in the
   browser against the Base feeds and pools.
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
-  by `npm run verify:evidence`), **For issuers** (`/issuers`), and the frameable badge `/embed/ustx`.
+  by `npm run verify:evidence`), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
 - Retired routes redirect to the dollar product: `/lab*`, known `/etfs/<slug>` and `/activity*`.
   The old operator console (`/?app=operations`) is not served; the operator API
   (`/api/operations/*`) remains, behind `operatorIdentity` in `lib/engine/api-helpers.ts`.
@@ -72,9 +72,9 @@ and Build (`app/product-ui/ProductShell.tsx`).
 Keep pitch and developer material off the customer screens; it belongs on `/developers`.
 Public pages show US dollars only (tested in `tests/rendered-html.test.mjs`).
 
-Ask USTX (`app/product-ui/AskUstx.tsx`, `POST /api/assistant`, `lib/assistant/ask.ts`) answers on
+Ask Grabit (`app/product-ui/AskGrabit.tsx`, `POST /api/assistant`, `lib/assistant/ask.ts`) answers on
 every product screen with an OpenAI model (Worker secret `OPENAI_API_KEY`, optional
-`OPENAI_MODEL`), reads only through the MCP tools except `prepare_ustx_order`, gives no investment
+`OPENAI_MODEL`), reads only through the MCP tools except `prepare_mag7_order`, gives no investment
 advice, and is limited to 30 questions per visitor and 400 per site a day.
 
 `POST /api/faucet` (`lib/faucet.ts`) sends a first-time wallet holding under 0.0001 test ETH a
@@ -83,20 +83,20 @@ nothing else with no role on any contract.
 
 ### Partner surface
 
-- Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/ustx`
-  (latest NAV record), `GET /api/v1/ustx/pools`, `GET /api/v1/ustx/activity`,
-  `GET /api/v1/ustx/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart).
+- Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
+  (latest NAV record), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
+  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
-  minute per address. Seven tools, none signs or sends: `get_ustx_nav`, `verify_ustx_nav`,
-  `get_ustx_holdings`, `quote_ustx_order`, `prepare_ustx_order` (unsigned transactions for the
-  user's own wallet), `get_ustx_pools`, `get_ustx_market_activity`.
+  minute per address. Seven tools, none signs or sends: `get_mag7_nav`, `verify_mag7_nav`,
+  `get_mag7_holdings`, `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
+  user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`.
 - Internal JSON behind the pages: `/api/stocks` (records, history and the basket document),
   `/api/fund`, `/api/market`, `/api/health`.
 
 ### Crons (`worker/index.ts`, schedules in `vite.config.ts`)
 
-- `*/5 * * * *`: the USTX NAV record (`runUstxNavCycle` → `runStocksCycle`). Records go through the
+- `*/5 * * * *`: the MAG7 NAV record (`runMag7NavCycle` → `runStocksCycle`). Records go through the
   settlement relayer; with no relayer configured every settlement stays `simulated`.
 - `4-59/5 * * * *`: the market activity index and the pools' results for their providers
   (`lib/stocks/activity-index.ts`, `lib/stocks/lp-markout.ts`), apart so they never hold up the NAV.
@@ -116,7 +116,7 @@ placeholder until a fresh database is created (`relayer/README.md`).
 ### Out of scope
 
 Real money stays out of scope: no real deposits, withdrawals, custody or payment destinations, no
-value for dUSD or USTX, and no US users. The only contract meant for Base mainnet is a read-only
+value for dUSD or MAG7, and no US users. The only contract meant for Base mainnet is a read-only
 basket NAV contract, and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
 `lib/product-contract.ts` keeps `canSubscribe`, `canRedeem`, `settlementAsset` and
@@ -127,7 +127,7 @@ subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only o
 ### On-chain basket NAV (`contracts/GrabitFeedNav.sol`)
 
 `GrabitFeedNav` is the read-only contract proposed for Base mainnet (`docs/BASE_PLAN.md` §3
-item 1): it computes the USTX NAV on chain from the seven Coinbase NAV feeds and the units of a
+item 1): it computes the MAG7 NAV on chain from the seven Coinbase NAV feeds and the units of a
 basket fixing, as Σ units × answer / 1e18 in 8 decimals with the app's rounding, and serves it as a
 Chainlink `AggregatorV3Interface` feed (round ID = sum of the feeds' round IDs, `updatedAt` = the
 oldest feed update; `navStatus()` gives a reason code instead of reverting). It refuses a feed past
@@ -172,7 +172,7 @@ build first, and record the source commit and the prior version in the deploymen
 When a deployment adds or changes a cron, confirm each cron runs in the Worker's logs; a new cron
 can register without running until `npx wrangler triggers deploy -c dist/server/wrangler.json`.
 
-After deploying, verify Markets, Pools, USTX, Borrow, Transparency, Portfolio and the legacy
+After deploying, verify Markets, Pools, MAG7, Borrow, Transparency, Portfolio and the legacy
 redirects on the public URL, and check the NAV cron's outcome.
 
 ## Security rules that must stay

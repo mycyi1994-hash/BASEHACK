@@ -2,7 +2,7 @@ import { RANGE_POOL_DEPLOYMENT, V4_POOL_DEPLOYMENT } from "./fixtures/deployment
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MCP_PROTOCOL_VERSIONS, MCP_SERVER_INFO, MCP_TOOL_CALLS_PER_MINUTE, ToolInputError, handleMcp, takeToolCall } from "../lib/mcp/server.ts";
-import { ustxTools } from "../app/mcp/tools.ts";
+import { mag7Tools } from "../app/mcp/tools.ts";
 import { POST, GET, OPTIONS } from "../app/mcp/route.ts";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS } from "../lib/stocks/fund.ts";
 import { LIQUIDITY_SELECTORS } from "../lib/stocks/liquidity.ts";
@@ -30,7 +30,7 @@ test("initialize agrees a protocol version and names the server, its tools capab
   assert.deepEqual([known.jsonrpc, known.id, known.result.protocolVersion], ["2.0", 1, "2025-03-26"]);
   assert.deepEqual(known.result.serverInfo, MCP_SERVER_INFO);
   assert.deepEqual(known.result.capabilities, { tools: { listChanged: false } });
-  assert.match(known.result.instructions, /USTX/);
+  assert.match(known.result.instructions, /MAG7/);
   assert.match(known.result.instructions, /no value/);
   const unknown = await (await handleMcp(post(rpc("initialize", { protocolVersion: "1999-01-01" })), ECHO)).json();
   assert.equal(unknown.result.protocolVersion, MCP_PROTOCOL_VERSIONS[0], "an unknown version gets the latest supported");
@@ -84,13 +84,13 @@ test("malformed requests are refused, GET offers no stream, and any origin may c
   assert.match(preflight.headers.get("access-control-allow-headers"), /Mcp-Protocol-Version/);
 });
 
-test("the server offers its seven tools, all reads, all for USTX", async () => {
+test("the server offers its seven tools, all reads, all for MAG7", async () => {
   const listed = await (await POST(post(rpc("tools/list")))).json();
-  assert.deepEqual(listed.result.tools.map(tool => tool.name), ["get_ustx_nav", "verify_ustx_nav", "get_ustx_holdings", "quote_ustx_order", "prepare_ustx_order", "get_ustx_pools", "get_ustx_market_activity"]);
+  assert.deepEqual(listed.result.tools.map(tool => tool.name), ["get_mag7_nav", "verify_mag7_nav", "get_mag7_holdings", "quote_mag7_order", "prepare_mag7_order", "get_mag7_pools", "get_mag7_market_activity"]);
   assert.ok(listed.result.tools.every(tool => tool.annotations.readOnlyHint && tool.inputSchema.type === "object" && tool.description.length > 40));
 });
 
-/** Base Sepolia: the fund at $100, the constant-product pool holding 50 USTX and $5,000, and the v4 router's quote. */
+/** Base Sepolia: the fund at $100, the constant-product pool holding 50 MAG7 and $5,000, and the v4 router's quote. */
 function chain({ staleV4 = false } = {}) {
   return async (_url, init) => {
     const body = JSON.parse(init.body);
@@ -116,20 +116,20 @@ function chain({ staleV4 = false } = {}) {
   };
 }
 
-const quote = ustxTools(ORIGIN).find(tool => tool.name === "quote_ustx_order");
+const quote = mag7Tools(ORIGIN).find(tool => tool.name === "quote_mag7_order");
 
 test("an order is quoted at the fund, both pools and the best of them, with how to place it", async (t) => {
   t.mock.method(globalThis, "fetch", chain());
   const result = await quote.run({ side: "buy", amount: 500 });
-  // $500 at $100: 5 USTX at the fund; the pool gives less after its fee and impact; the v4 pool quotes 4.985.
+  // $500 at $100: 5 MAG7 at the fund; the pool gives less after its fee and impact; the v4 pool quotes 4.985.
   assert.equal(result.amount, "500.000000 dUSD");
   assert.equal(result.navUsd, "100.000000");
-  assert.deepEqual(result.venues.fund, { name: "Invest at the fund at the NAV", receive: "5.000000 USTX", pricePerShareUsd: "100.000000", fee: "none", unavailable: null });
+  assert.deepEqual(result.venues.fund, { name: "Invest at the fund at the NAV", receive: "5.000000 MAG7", pricePerShareUsd: "100.000000", fee: "none", unavailable: null });
   assert.equal(result.venues.pool.fee, "0.3%");
   assert.ok(BigInt(result.venues.pool.receive.split(".")[0]) < 5n);
-  assert.deepEqual(result.venues.v4, { name: "Uniswap v4 pool held at the NAV", receive: "4.985000 USTX", pricePerShareUsd: "100.300902", fee: "0.33%", unavailable: null });
+  assert.deepEqual(result.venues.v4, { name: "Uniswap v4 pool held at the NAV", receive: "4.985000 MAG7", pricePerShareUsd: "100.300902", fee: "0.33%", unavailable: null });
   assert.equal(result.best, "fund");
-  assert.match(result.howToExecute, /\/products\/ustx/);
+  assert.match(result.howToExecute, /\/products\/mag7/);
   assert.match(result.environment, /no value/);
 });
 
@@ -183,25 +183,25 @@ function walletChain({ staleFund = false } = {}) {
   };
 }
 
-const prepare = ustxTools(ORIGIN).find(tool => tool.name === "prepare_ustx_order");
+const prepare = mag7Tools(ORIGIN).find(tool => tool.name === "prepare_mag7_order");
 const WALLET = `0x${"ab".repeat(20)}`;
 
 test("an order is prepared as unsigned transactions for the wallet: the approval it lacks, then the order at the best venue", async (t) => {
   t.mock.method(globalThis, "fetch", walletChain());
   const result = await prepare.run({ side: "buy", amount: 500, wallet: WALLET });
-  // $500 at $100 a share: the fund gives 5 USTX, more than the pools; nothing is approved yet.
+  // $500 at $100 a share: the fund gives 5 MAG7, more than the pools; nothing is approved yet.
   assert.equal(result.venue, "fund");
   assert.deepEqual(result.chain.chainId, "0x14a34");
   assert.equal(result.from, WALLET);
   assert.deepEqual(result.transactions.map(({ to, value }) => [to, value]), [[FUND_DEPLOYMENT.dollar, "0x0"], [FUND_DEPLOYMENT.fund, "0x0"]]);
   assert.equal(result.transactions[0].data, `${FUND_SELECTORS.approve}${word(BigInt(FUND_DEPLOYMENT.fund))}${word(500n * USD)}`);
   assert.equal(result.transactions[1].data, `${FUND_SELECTORS.invest}${word(500n * USD)}${word(4_950_000n)}`, "the minimum is the quote less 1%");
-  assert.deepEqual([result.receive, result.minimumReceive, result.enough], ["5.000000 USTX", "4.950000 USTX", true]);
+  assert.deepEqual([result.receive, result.minimumReceive, result.enough], ["5.000000 MAG7", "4.950000 MAG7", true]);
   assert.match(result.howToSign, /eth_sendTransaction/);
   // A pool named takes a deadline and its own approval; the range pool is quoted through the same router.
   const range = await prepare.run({ side: "buy", amount: 500, wallet: WALLET, venue: "range" });
   assert.equal(range.venue, "range");
-  assert.equal(range.receive, "4.990000 USTX");
+  assert.equal(range.receive, "4.990000 MAG7");
   assert.equal(range.transactions.at(-1).to, RANGE_POOL_DEPLOYMENT.router);
   assert.ok(Date.parse(range.deadline) > Date.now());
   await assert.rejects(prepare.run({ side: "buy", amount: 500, wallet: "0x123" }), /wallet must be/);

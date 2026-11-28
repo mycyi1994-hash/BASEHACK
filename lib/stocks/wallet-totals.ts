@@ -1,5 +1,5 @@
 /**
- * USTX held in wallets on Base Sepolia and the number of wallets holding it, as the fund contract
+ * MAG7 held in wallets on Base Sepolia and the number of wallets holding it, as the fund contract
  * reports them: what the fund overview, the public NAV API and each NAV record count.
  */
 import { engineEnv } from "../engine/api-helpers";

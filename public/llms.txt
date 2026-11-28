@@ -1,33 +1,33 @@
-# Ganymede — USTX, the US Tech Basket on Base
+# Ganymede — MAG7, the Magnificent 7 Basket on Base
 
-> One USTX share tracks seven Coinbase tokenized US tech stocks on Base mainnet (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc). Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base, checked against the Coinbase Tokenized Stocks API and the tokens' Aerodrome pools, and the NAV, with a SHA-256 fingerprint of its full document, is recorded in a registry on Base Sepolia (chain 84532). Anyone can verify a record in their browser. Investing uses demo dollars with no value on Base Sepolia; nothing here is an offer or investment advice. Links are relative to the site that serves this file. While a contract an endpoint or tool reads is not deployed on Base Sepolia, it says "Not deployed on Base Sepolia yet" (code not_deployed).
+> One MAG7 share tracks seven Coinbase tokenized US tech stocks on Base mainnet (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc). Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base, checked against the Coinbase Tokenized Stocks API and the tokens' Aerodrome pools, and the NAV, with a SHA-256 fingerprint of its full document, is recorded in a registry on Base Sepolia (chain 84532). Anyone can verify a record in their browser. Investing uses demo dollars with no value on Base Sepolia; nothing here is an offer or investment advice. Links are relative to the site that serves this file. While a contract an endpoint or tool reads is not deployed on Base Sepolia, it says "Not deployed on Base Sepolia yet" (code not_deployed).
 
 ## For AI agents
 
-- [MCP server](/mcp): Model Context Protocol over Streamable HTTP (JSON responses, no key, no session; about 30 tool calls a minute per address, batches of at most four). Seven tools, none of which signs or sends: get_ustx_nav, verify_ustx_nav, get_ustx_holdings, quote_ustx_order (the fund and the three pools, each price's gap to the last NAV), prepare_ustx_order (the unsigned approval and order a user's wallet would sign), get_ustx_pools and get_ustx_market_activity.
+- [MCP server](/mcp): Model Context Protocol over Streamable HTTP (JSON responses, no key, no session; about 30 tool calls a minute per address, batches of at most four). Seven tools, none of which signs or sends: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order (the fund and the three pools, each price's gap to the last NAV), prepare_mag7_order (the unsigned approval and order a user's wallet would sign), get_mag7_pools and get_mag7_market_activity.
 - [OpenAPI 3.1 spec](/api/v1/openapi.json): the public REST API, read-only, CORS open.
 - [Developer guide](/developers): API examples, reading the registry with viem, the Chainlink-compatible NAV feed, MCP client setup and the verification steps.
 - [Agent example](https://github.com/mycyi1994-hash/BASEHACK/blob/main/examples/agent-quote.mjs): a dependency-free Node script that connects to the MCP server, reads the NAV, says whether orders are open, quotes an order and, given a wallet address, prepares its unsigned transactions.
 
 ## Public API
 
-- [Latest NAV record](/api/v1/ustx): NAV per share, validity window (nav.usableForOrders says whether orders accept it now), contracts and how to verify it.
-- [Pools](/api/v1/ustx/pools): the three USTX/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins, shaped like Meteora's DLMM) and their results for liquidity providers.
-- [Market activity](/api/v1/ustx/activity): the latest orders, trades, arbitrage and loans, with 24-hour figures.
-- [Usage](/api/v1/ustx/usage): usage since launch, with the team's wallets counted apart.
+- [Latest NAV record](/api/v1/mag7): NAV per share, validity window (nav.usableForOrders says whether orders accept it now), contracts and how to verify it.
+- [Pools](/api/v1/mag7/pools): the three MAG7/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins, shaped like Meteora's DLMM) and their results for liquidity providers.
+- [Market activity](/api/v1/mag7/activity): the latest orders, trades, arbitrage and loans, with 24-hour figures.
+- [Usage](/api/v1/mag7/usage): usage since launch, with the team's wallets counted apart.
 
 ## Product
 
-- [Markets](/): USTX with its NAV, and the market's latest activity.
+- [Markets](/): MAG7 with its NAV, and the market's latest activity.
 - [Pools](/pools): liquidity in the three pools from a wallet, including a range position drawn bin by bin.
-- [USTX](/products/ustx): invest, holdings and terms.
-- [Borrow](/borrow): post USTX as collateral and borrow demo dollars at the recorded NAV, or lend them.
-- [Transparency](/products/ustx/transparency): the record checked in your browser. Who controls each contract is read on the [developer page](/developers#proof-controls).
+- [MAG7](/products/mag7): invest, holdings and terms.
+- [Borrow](/borrow): post MAG7 as collateral and borrow demo dollars at the recorded NAV, or lend them.
+- [Transparency](/products/mag7/transparency): the record checked in your browser. Who controls each contract is read on the [developer page](/developers#proof-controls).
 - [Methodology](/methodology) and [Risks](/limitations).
 
 ## Rules for answers
 
 - Quote figures with the time they are as of (readAt or effectiveAt).
-- Demo dollars (dUSD) and USTX on Base Sepolia have no value. Do not present quotes as advice.
-- Orders are placed by the user's own wallet, on the USTX page or from the transactions prepare_ustx_order returns; the API and MCP tools never sign or send.
+- Demo dollars (dUSD) and MAG7 on Base Sepolia have no value. Do not present quotes as advice.
+- Orders are placed by the user's own wallet, on the MAG7 page or from the transactions prepare_mag7_order returns; the API and MCP tools never sign or send.
 - Before saying an order can be placed now, check usableForOrders: while the NAV record is over an hour old, the fund, the lending market and the two NAV-guarded pools refuse orders, and the constant-product pool's price drifts from the NAV.

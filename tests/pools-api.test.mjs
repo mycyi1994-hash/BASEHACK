@@ -4,7 +4,7 @@ import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
-import { GET, OPTIONS, POOLS_FRESH_MS, POOLS_STALE_MS } from "../app/api/v1/ustx/pools/route.ts";
+import { GET, OPTIONS, POOLS_FRESH_MS, POOLS_STALE_MS } from "../app/api/v1/mag7/pools/route.ts";
 import { clearReadCache } from "../lib/read-cache.ts";
 import { POOLS_CRON, POOLS_SNAPSHOT_FRESH_MS, STATE_POOLS_SNAPSHOT, runPoolsSnapshot } from "../lib/stocks/pools-api.ts";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS } from "../lib/stocks/fund.ts";
@@ -85,10 +85,10 @@ test("the pools API serves the pool's state, fee APR and last day to any origin,
   assert.deepEqual([body.network, body.chainId, body.pools.length], ["Base Sepolia", 84532, 1], "the v4 pool is not listed until it is deployed");
   const [pool] = body.pools;
   assert.deepEqual({ ...pool, feeApr: undefined, last24h: undefined }, {
-    id: "ustx-dusd", type: "constant-product", address: FUND_DEPLOYMENT.pool, block: HEAD,
-    tokens: { ustx: FUND_DEPLOYMENT.fund, dusd: FUND_DEPLOYMENT.dollar, decimals: 6 },
-    lpToken: { address: FUND_DEPLOYMENT.pool, symbol: "USTX-LP", decimals: 6, supplyMicros: "500000000" },
-    feeBps: 30, reserves: { ustxMicros: "50100000", dusdMicros: "4995000000" }, priceMicros: "99700598", navMicros: "100000000",
+    id: "mag7-dusd", type: "constant-product", address: FUND_DEPLOYMENT.pool, block: HEAD,
+    tokens: { mag7: FUND_DEPLOYMENT.fund, dusd: FUND_DEPLOYMENT.dollar, decimals: 6 },
+    lpToken: { address: FUND_DEPLOYMENT.pool, symbol: "MAG7-LP", decimals: 6, supplyMicros: "500000000" },
+    feeBps: 30, reserves: { mag7Micros: "50100000", dusdMicros: "4995000000" }, priceMicros: "99700598", navMicros: "100000000",
     valueMicros: "10005000000", lpTokenValueMicros: "20010000",
     feeApr: undefined, last24h: undefined, lpResult: null, openedAt: "2026-09-25T05:08:37.000Z", explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/address/${FUND_DEPLOYMENT.pool}`,
   });
@@ -220,7 +220,7 @@ test("the range pool is listed with its own price, fee and the NAV its hook guar
   env.DB = db;
   db.readOnly = true;
   const base = chain();
-  // $100 a USTX: USTX is currency0 with six decimals, as dUSD.
+  // $100 a MAG7: MAG7 is currency0 with six decimals, as dUSD.
   const sqrtPrice = 10n << 96n;
   const tick = 46_054n;
   t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -233,16 +233,16 @@ test("the range pool is listed with its own price, fee and the NAV its hook guar
     return base(url, init);
   });
   const body = await (await GET()).json();
-  const range = body.pools.find((pool) => pool.id === "ustx-dusd-range");
+  const range = body.pools.find((pool) => pool.id === "mag7-dusd-range");
   assert.deepEqual(range, {
-    id: "ustx-dusd-range", type: "uniswap-v4-range",
+    id: "mag7-dusd-range", type: "uniswap-v4-range",
     hook: RANGE_POOL_DEPLOYMENT.hook, poolManager: RANGE_POOL_DEPLOYMENT.poolManager, router: RANGE_POOL_DEPLOYMENT.router, poolId: RANGE_POOL_DEPLOYMENT.poolId,
-    block: HEAD, tokens: { ustx: RANGE_POOL_DEPLOYMENT.asset, dusd: RANGE_POOL_DEPLOYMENT.dollar, decimals: 6 },
+    block: HEAD, tokens: { mag7: RANGE_POOL_DEPLOYMENT.asset, dusd: RANGE_POOL_DEPLOYMENT.dollar, decimals: 6 },
     feePips: 3_000, priceMicros: "100000000", tick: 46_054, navMicros: "100000000", navUnavailable: null,
     explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/address/${RANGE_POOL_DEPLOYMENT.hook}`,
   });
   assert.match(body.rule, /range pool appears once it is deployed/);
   // The response matches its OpenAPI schema, the range pool included.
-  assert.deepEqual(schemaErrors(body, OPENAPI.paths["/api/v1/ustx/pools"].get.responses[200].content["application/json"].schema), []);
+  assert.deepEqual(schemaErrors(body, OPENAPI.paths["/api/v1/mag7/pools"].get.responses[200].content["application/json"].schema), []);
   sql.close();
 });

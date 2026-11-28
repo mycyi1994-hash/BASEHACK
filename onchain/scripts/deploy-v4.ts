@@ -1,11 +1,11 @@
 /**
- * Deploys USTX liquidity on Uniswap v4 on Base Sepolia, next to the fund and NAV feed the
+ * Deploys MAG7 liquidity on Uniswap v4 on Base Sepolia, next to the fund and NAV feed the
  * earlier scripts recorded:
  *
  *   PoolManager                Uniswap v4-core 1.0.2 as Uniswap built it; owner = ADMIN. Whether to
  *                              use Uniswap's own Base Sepolia PoolManager instead is still to be
  *                              verified (docs/BASE_PLAN.md).
- *   GrabitRwaLiquidityHook   the USTX / dUSD pool, opened at the NAV of the recorded
+ *   GrabitRwaLiquidityHook   the MAG7 / dUSD pool, opened at the NAV of the recorded
  *                              GrabitNavFeed, and the vault of its liquidity providers; deployed
  *                              through the deterministic deployment proxy at a CREATE2 address
  *                              whose low bits carry its permissions
@@ -13,9 +13,9 @@
  *
  * It records the three contracts as soon as they are deployed, then seeds the pool from the
  * administrator wallet: claim 10,000 demo dollars, invest SEED_DOLLARS at the fund and deposit the
- * USTX it issued with the same value in demo dollars. A run that stops after the deployment resumes
+ * MAG7 it issued with the same value in demo dollars. A run that stops after the deployment resumes
  * at the seed.
- * Demo dollars and USTX have no value. Deploying needs the user's approval (AGENTS.md);
+ * Demo dollars and MAG7 have no value. Deploying needs the user's approval (AGENTS.md);
  * `npm run fork:v4` runs the same deployment routine on a fork of Base Sepolia first.
  *
  * The public RPC is load-balanced and a node can lag behind the last receipt, so every transaction
@@ -29,10 +29,10 @@ import { parseEventLogs, type Address, type Hash, type Hex } from "viem";
 import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 import { CREATE2_PROXY, deployRwaLiquidity, navSqrtPriceX96, poolStateSlot, readSlot0 } from "./_v4";
 
-const SEED_DOLLARS = 5_000_000_000n; // $5,000 of USTX, plus the same in demo dollars
+const SEED_DOLLARS = 5_000_000_000n; // $5,000 of MAG7, plus the same in demo dollars
 const ONE_SHARE = 1_000_000n;
-const LP_NAME = "Ganymede USTX-dUSD v4 LP";
-const LP_SYMBOL = "USTX-V4LP";
+const LP_NAME = "Ganymede MAG7-dUSD v4 LP";
+const LP_SYMBOL = "MAG7-V4LP";
 
 async function main() {
   const rail = railFor(hre.network.name);
@@ -62,10 +62,10 @@ async function main() {
   // The hook opens its pool at the NAV and refuses one over an hour old.
   const [, answer, , updatedAt] = await feed.read.latestRoundData();
   const age = BigInt(Math.floor(Date.now() / 1000)) - updatedAt;
-  if (age > 1_800n) throw new Error(`The USTX NAV was recorded ${age} s ago; check the NAV record before deploying.`);
+  if (age > 1_800n) throw new Error(`The MAG7 NAV was recorded ${age} s ago; check the NAV record before deploying.`);
   console.log(`network      ${rail.name} (chainId ${chainId})`);
   console.log(`admin        ${adminAddress}`);
-  console.log(`USTX fund    ${fundAddress}`);
+  console.log(`MAG7 fund    ${fundAddress}`);
   console.log(`dUSD         ${dollarAddress}`);
   console.log(`NAV feed     ${feedAddress}  (answer ${answer}, ${age} s old)\n`);
 
@@ -160,10 +160,10 @@ async function main() {
     await send("approve fund", options => dollar.write.approve([fundAddress, SEED_DOLLARS], { account: admin.account, ...options }), 80_000n);
     const invested = await send("invest at the NAV", options => fund.write.invest([SEED_DOLLARS, expected * 99n / 100n], { account: admin.account, ...options }), 250_000n);
     const [issued] = parseEventLogs({ abi: fund.abi, logs: invested.logs, eventName: "Invested" });
-    if (!issued) throw new Error(`The investment ${invested.transactionHash} issued no USTX.`);
+    if (!issued) throw new Error(`The investment ${invested.transactionHash} issued no MAG7.`);
     const shares = issued.args.shares;
     await send("approve hook dUSD", options => dollar.write.approve([hook.address, SEED_DOLLARS], { account: admin.account, ...options }), 80_000n);
-    await send("approve hook USTX", options => fund.write.approve([hook.address, shares], { account: admin.account, ...options }), 80_000n);
+    await send("approve hook MAG7", options => fund.write.approve([hook.address, shares], { account: admin.account, ...options }), 80_000n);
     const [amount0, amount1] = assetIsCurrency0 ? [shares, SEED_DOLLARS] : [SEED_DOLLARS, shares];
     // The first deposit mints its value at the NAV, less 1,000 locked shares, and opens the ranges.
     seed = await send(

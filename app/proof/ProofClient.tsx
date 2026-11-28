@@ -200,7 +200,7 @@ export default function ProofClient() {
 
       <section className="proof-hero" aria-labelledby="proof-title">
         <div>
-          <p className="proof-kicker">GMD USTX · NAV evidence</p>
+          <p className="proof-kicker">GMD MAG7 · NAV evidence</p>
           <h1 id="proof-title">The value.<br />And the evidence.</h1>
           <p className="proof-lede">Follow one published model share from its holding values to the Base Sepolia record. Your browser checks whether the calculation, document and record agree.</p>
           <div className="proof-jump-links"><a href="#proof-verify">Results</a><a href="#proof-experiment">Try a change</a><a href="#proof-holdings">Calculation</a><a href="#proof-record">Chain record</a></div>
@@ -256,7 +256,7 @@ export default function ProofClient() {
 
       </div>
 
-      <details className="proof-section detail-disclosure journey-examples"><summary>Explore synthetic report examples <span aria-hidden="true">+</span></summary><p>Optional offline examples. These are not the published USTX record.</p><ReportExamples /></details>
+      <details className="proof-section detail-disclosure journey-examples"><summary>Explore synthetic report examples <span aria-hidden="true">+</span></summary><p>Optional offline examples. These are not the published MAG7 record.</p><ReportExamples /></details>
 
       <section id="proof-source" className="proof-section proof-supporting" aria-label="Supporting evidence">
         <details className="detail-disclosure"><summary><span>On-chain publications<small>{data ? `${data.history.length} recent records` : error ? "Publications unavailable" : "Loading publications…"}</small></span><span aria-hidden="true">+</span></summary><div className="disclosure-content">
@@ -267,7 +267,7 @@ export default function ProofClient() {
           <div className="proof-document-toolbar"><p>Copy the exact bytes used for the hash. The preview below is formatted for reading.</p><button type="button" className="proof-copy" onClick={copy} disabled={!canonical}>{copied ? "COPIED" : "COPY JSON"}</button></div>
           <p className="proof-copy-status" role="status">{copyError || (copied ? "Canonical JSON copied." : "")}</p>
           <pre className="proof-json">{prettyDocument}</pre>
-          <p className="proof-footnote">To check independently, save the copied text as composition.json, run <code>printf &apos;%s&apos; &quot;$(cat composition.json)&quot; | sha256sum</code>, and compare it with the registry’s <code>holdingsHash</code> for <code>keccak256(&quot;{data?.product.id ?? "us-tech-x"}&quot;)</code>.</p>
+          <p className="proof-footnote">To check independently, save the copied text as composition.json, run <code>printf &apos;%s&apos; &quot;$(cat composition.json)&quot; | sha256sum</code>, and compare it with the registry’s <code>holdingsHash</code> for <code>keccak256(&quot;{data?.product.id ?? "mag7"}&quot;)</code>.</p>
         </div></details>
       </section>
 

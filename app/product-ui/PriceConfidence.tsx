@@ -50,7 +50,7 @@ export function PriceConfidenceView({ checks, state, pools, now, onRefresh, comp
   const failed = state === "failed" || pools.state === "failed";
   const unavailable = state === "unavailable" || pools.state === "unavailable";
   const tone: Tone = complete ? "matched" : failed ? "failed" : "waiting";
-  const title = state === "failed" ? "Price verification needs attention" : pools.state === "failed" ? "Market prices have diverged" : delayed || oldPool ? "Waiting for a fresh price" : complete ? "Price checks complete" : unavailable ? "Some checks are unavailable" : "Checking the USTX price";
+  const title = state === "failed" ? "Price verification needs attention" : pools.state === "failed" ? "Market prices have diverged" : delayed || oldPool ? "Waiting for a fresh price" : complete ? "Price checks complete" : unavailable ? "Some checks are unavailable" : "Checking the MAG7 price";
   const explanation = state === "failed" ? "The published price and its supporting holdings do not match. Treat this price as unverified."
     : pools.state === "failed" ? "The pool-based basket value is outside the 1% comparison range. Review the difference below."
     : delayed || oldPool ? "A price in this comparison is over 15 minutes old. A matching record does not mean the price is current."
@@ -67,12 +67,12 @@ export function PriceConfidenceView({ checks, state, pools, now, onRefresh, comp
   const refresh = () => { onRefresh(); pools.retry(); };
   return <section id={compact ? undefined : "price-confidence"} className={`gmd-price-confidence${compact ? " is-compact" : ""}`} aria-labelledby={`${id}-title`}>
     <header className="gmd-price-confidence-heading">
-      <div><span className="gmd-price-eyebrow">USTX · Price transparency</span><h2 id={`${id}-title`}>{compact ? "Your price, cross-checked." : "One price. Checked from every angle."}</h2><p>Two price sources. A calculation you can check.</p></div>
-      {compact ? <Link prefetch={false} href="/products/ustx/transparency" className="gmd-inline-link">Explore the checks<Icon name="arrow" size={16} /></Link> : <button type="button" className="gmd-small-button" onClick={refresh}><Icon name="refresh" size={16} />Refresh checks</button>}
+      <div><span className="gmd-price-eyebrow">MAG7 · Price transparency</span><h2 id={`${id}-title`}>{compact ? "Your price, cross-checked." : "One price. Checked from every angle."}</h2><p>Two price sources. A calculation you can check.</p></div>
+      {compact ? <Link prefetch={false} href="/products/mag7/transparency" className="gmd-inline-link">Explore the checks<Icon name="arrow" size={16} /></Link> : <button type="button" className="gmd-small-button" onClick={refresh}><Icon name="refresh" size={16} />Refresh checks</button>}
     </header>
 
     <div className="gmd-price-path" aria-label="Two price sources and your browser calculation">
-      <article className="gmd-price-source is-feeds"><span className="gmd-price-source-label"><Icon name="market" size={18} />Price source 1</span><h3>Coinbase NAV feeds</h3><strong>{money(document?.navPerShareMicros)}</strong><span className="gmd-price-unit">per USTX share</span><p>The basket valued at Coinbase’s Chainlink NAV feeds on Base.</p><small>{document ? formatRecordTime(document.asOf) : "Waiting for prices"}</small></article>
+      <article className="gmd-price-source is-feeds"><span className="gmd-price-source-label"><Icon name="market" size={18} />Price source 1</span><h3>Coinbase NAV feeds</h3><strong>{money(document?.navPerShareMicros)}</strong><span className="gmd-price-unit">per MAG7 share</span><p>The basket valued at Coinbase’s Chainlink NAV feeds on Base.</p><small>{document ? formatRecordTime(document.asOf) : "Waiting for prices"}</small></article>
       <article className="gmd-price-source is-pools"><span className="gmd-price-source-label"><Icon name="pool" size={18} />Price source 2</span><h3>Base pool prices</h3><strong>{money(compared?.poolNavMicros)}</strong><span className="gmd-price-unit">the same basket, at pool prices</span><p>Read directly from Aerodrome pools on Base mainnet.</p><small>{pools.pools ? formatRecordTime(pools.pools.blockTime) : pools.state === "unavailable" ? "Prices unavailable" : "Waiting for pool prices"}</small></article>
       <article className="gmd-price-source is-browser"><span className="gmd-price-source-label"><Icon name="check" size={18} />Calculated on your device</span><h3>Your browser’s result</h3><strong>{money(checks?.computedNavMicros)}</strong><span className="gmd-price-unit">holdings × feed prices, added again</span><p>Recalculates the basket and checks its Base Sepolia record.</p><small>A calculation check, not a third price source</small></article>
     </div>

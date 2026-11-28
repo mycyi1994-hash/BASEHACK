@@ -1,5 +1,5 @@
 /**
- * GMD US TECH x — an equal-weight basket of seven Coinbase tokenized US large-cap tech stocks
+ * Grabit MAG7 — an equal-weight basket of seven Coinbase tokenized US large-cap tech stocks
  * (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc) on Base mainnet, priced from Coinbase's
  * Chainlink NAV feeds.
  *
@@ -24,9 +24,9 @@ export const WAD = 10n ** 18n;
 const BPS = 10_000n;
 
 export const STOCKS_PRODUCT = {
-  id: "us-tech-x",
-  ticker: "GMD USTX",
-  name: "GANYMEDE US TECH x",
+  id: "mag7",
+  ticker: "GMD MAG7",
+  name: "GRABIT MAG7",
   benchmark: "Ganymede US Mega-Cap Tech Equal-Weight Index (tokenized)",
   methodology: "Equal weight, fixed units per share, re-fixed quarterly at the prevailing NAV",
   /** NAV per share at inception fixing: US$100.000000. */
@@ -197,7 +197,7 @@ export type EvaluateInput = {
   maxQuoteAgeMinutes: number;
   /** How old a quote's feedUpdatedAt may be, in milliseconds; unchecked when absent. */
   maxFeedAgeMs?: number;
-  /** The fund being priced; USTX when absent. */
+  /** The fund being priced; MAG7 when absent. */
   product?: { id: string; inceptionNavMicros: bigint };
 };
 

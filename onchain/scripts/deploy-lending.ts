@@ -1,10 +1,10 @@
 /**
- * Deploys the USTX lending market on Base Sepolia, next to the fund that
+ * Deploys the MAG7 lending market on Base Sepolia, next to the fund that
  * `npm run deploy:fund` recorded:
  *
  *   GrabitLendingMarket   administrator = ADMIN   (constructor)
  *                           lends         = GrabitDemoDollar (dUSD)
- *                           collateral    = GrabitBasketFund (USTX), at the fund's current NAV
+ *                           collateral    = GrabitBasketFund (MAG7), at the fund's current NAV
  *
  * The market is deployed paused, and this script leaves it paused: nothing can
  * be supplied or borrowed until the administrator calls unpause(). Deploying
@@ -50,7 +50,7 @@ async function main() {
   console.log(`network      ${rail.name} (chainId ${chainId})`);
   console.log(`admin        ${adminAddress}`);
   console.log(`dUSD         ${dollarAddress}`);
-  console.log(`USTX fund    ${fundAddress}\n`);
+  console.log(`MAG7 fund    ${fundAddress}\n`);
 
   console.log("deploying GrabitLendingMarket (paused)...");
   const args = [dollarAddress, fundAddress, adminAddress] as const;

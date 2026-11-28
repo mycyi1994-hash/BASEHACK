@@ -77,7 +77,7 @@ test("outside the session nothing is read or recorded, and the state says when i
     assert.equal(latest.session.open, false);
     assert.match(latest.blockers[0], reason);
     assert.match(latest.blockers[0], /cash orders at the fund close once the last record is an hour old/);
-    assert.match(result.warnings[0], /GMD USTX not published: The US stock market session is closed/);
+    assert.match(result.warnings[0], /GMD MAG7 not published: The US stock market session is closed/);
   }
 });
 
@@ -123,7 +123,7 @@ test("a publication whose outcome was unknown is asked about again with the same
   answer = { status: "confirmed", txHash: `0x${"ab".repeat(32)}`, error: null };
   base.at(at(START, 300));
   await runStocksCycle({}, repo, settlement, at(START, 300));
-  const asked = settlement.requests.filter((request) => request.entityId === `us-tech-x:${START}`);
+  const asked = settlement.requests.filter((request) => request.entityId === `mag7:${START}`);
   assert.equal(asked.length, 2, "the unresolved publication was asked about again");
   assert.deepEqual(asked[1], asked[0], "with the identical request, so the relayer's idempotency key matches");
   const reconciled = JSON.parse(repo.rows.get(STATE_HISTORY)).find((entry) => entry.asOf === START);
@@ -135,7 +135,7 @@ test("a publication whose outcome was unknown is asked about again with the same
 
 test("a relayer 5xx or silence is retryable, a 409 is final, and error text never carries a URL", async (t) => {
   const client = new SettlementClient({ SETTLEMENT_RELAYER_URL: "https://relayer.test", SETTLEMENT_RELAYER_TOKEN: "token" });
-  const request = { entityType: "nav", entityId: "us-tech-x:2026-09-24T10:00:00.000Z", action: "publish_nav", productId: "us-tech-x", navPerShareMicros: "1", holdingsHash: `0x${"a".repeat(64)}`, effectiveAt: "2026-09-24T10:00:00.000Z" };
+  const request = { entityType: "nav", entityId: "mag7:2026-09-24T10:00:00.000Z", action: "publish_nav", productId: "mag7", navPerShareMicros: "1", holdingsHash: `0x${"a".repeat(64)}`, effectiveAt: "2026-09-24T10:00:00.000Z" };
   t.mock.method(globalThis, "fetch", async () => Response.json({ error: "RPC https://rpc.provider.test/v2/SECRET-KEY failed", code: "submission_failed" }, { status: 502 }));
   const transient = await client.settle(request);
   assert.equal(transient.status, "queued");

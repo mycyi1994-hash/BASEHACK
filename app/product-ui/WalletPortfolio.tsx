@@ -73,18 +73,18 @@ export default function WalletPortfolio() {
   const priceNote = state === "matched" && record ? `Prices from the ${shortTime(record.effectiveAt)} record, verified in your browser` : state === "failed" || state === "unavailable" ? "The price record could not be verified, so nothing is valued." : "Checking prices for your holdings…";
 
   return <>
-    <div className="gmd-page-heading"><div><h1>Portfolio</h1><p>Your USTX and your tokenized stocks, valued at the prices in the latest NAV record.</p></div></div>
+    <div className="gmd-page-heading"><div><h1>Portfolio</h1><p>Your MAG7 and your tokenized stocks, valued at the prices in the latest NAV record.</p></div></div>
     <PageGuide />
-    <header id="wallet" className="gmd-section-heading gmd-wallet-heading"><div><h2>Your wallet</h2><p>{address ? "Your USTX on Base Sepolia and the basket’s tokenized stocks on mainnet." : "View your USTX on Base Sepolia and the basket’s tokenized stocks on mainnet. Connect wallet or enter a public address."}</p></div></header>
+    <header id="wallet" className="gmd-section-heading gmd-wallet-heading"><div><h2>Your wallet</h2><p>{address ? "Your MAG7 on Base Sepolia and the basket’s tokenized stocks on mainnet." : "View your MAG7 on Base Sepolia and the basket’s tokenized stocks on mainnet. Connect wallet or enter a public address."}</p></div></header>
     <AddressBar />
-    {address && (isFundDeployed() ? <WalletFundPosition address={address} /> : <NotDeployedNotice what="USTX" />)}
+    {address && (isFundDeployed() ? <WalletFundPosition address={address} /> : <NotDeployedNotice what="MAG7" />)}
     {address && <section className="gmd-wallet-holdings" aria-labelledby="holdings-title" aria-live="polite"><header className="gmd-section-heading"><h2 id="holdings-title">Tokenized stock holdings</h2><span>{current ? `Block ${current.blockNumber.toLocaleString("en-US")} · ${shortTime(current.blockTime)} · Base mainnet` : failure ? "Not read" : "Reading balances…"}</span></header>
       {failure ? <div className="gmd-data-notice" role="status"><Icon name="info" /><span>{failure}</span><button onClick={() => setAttempt(value => value + 1)}>Try again</button></div>
         : !current ? <p className="gmd-caption">Reading the {STOCK_TOKENS.length} token balances on Base mainnet at the latest block…</p>
         : !valuation ? <p className="gmd-caption">{priceNote}</p>
-        : <><div className="gmd-data-table-scroll"><table className="gmd-table"><thead><tr><th>Asset</th><th>Balance</th><th>Price</th><th>Value</th><th>Weight</th><th>USTX weight</th></tr></thead><tbody>{valuation.rows.map(row => <tr key={row.symbol}><th scope="row"><a href={tokenExplorerUrl(row.address)} target="_blank" rel="noreferrer">{row.symbol} <Icon name="external" size={12} /></a></th><td>{formatUnits(row.units, 6, CTOKEN_DECIMALS)}</td><td>{formatUsdMicros(row.priceMicros, 2)}</td><td>{formatUsdMicros(row.valueMicros, 2)}</td><td>{BigInt(valuation.totalMicros) === 0n ? "—" : percent(row.weightBps)}</td><td>{percent(row.modelWeightBps)}</td></tr>)}</tbody></table></div>
+        : <><div className="gmd-data-table-scroll"><table className="gmd-table"><thead><tr><th>Asset</th><th>Balance</th><th>Price</th><th>Value</th><th>Weight</th><th>MAG7 weight</th></tr></thead><tbody>{valuation.rows.map(row => <tr key={row.symbol}><th scope="row"><a href={tokenExplorerUrl(row.address)} target="_blank" rel="noreferrer">{row.symbol} <Icon name="external" size={12} /></a></th><td>{formatUnits(row.units, 6, CTOKEN_DECIMALS)}</td><td>{formatUsdMicros(row.priceMicros, 2)}</td><td>{formatUsdMicros(row.valueMicros, 2)}</td><td>{BigInt(valuation.totalMicros) === 0n ? "—" : percent(row.weightBps)}</td><td>{percent(row.modelWeightBps)}</td></tr>)}</tbody></table></div>
           <div className="gmd-wallet-summary"><div><span>Value of the {STOCK_TOKENS.length} tokenized stocks</span><strong>{formatUsdMicros(valuation.totalMicros, 2)}</strong><small>{priceNote}</small></div><button type="button" className="gmd-small-button" onClick={downloadStatement}><Icon name="download" size={16} />Download statement</button></div>
-          {BigInt(valuation.totalMicros) === 0n && <p className="gmd-caption">{valuation.rows.some(row => row.units !== "0") ? "This address holds only amounts too small to value to the cent." : `This address holds none of the ${STOCK_TOKENS.length} tokenized stocks in USTX.`}</p>}</>}
+          {BigInt(valuation.totalMicros) === 0n && <p className="gmd-caption">{valuation.rows.some(row => row.units !== "0") ? "This address holds only amounts too small to value to the cent." : `This address holds none of the ${STOCK_TOKENS.length} tokenized stocks in MAG7.`}</p>}</>}
     </section>}
   </>;
 }

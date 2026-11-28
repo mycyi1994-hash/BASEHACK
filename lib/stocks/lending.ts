@@ -3,10 +3,10 @@ import {
   type FundNav, type FundReceipt, type Rpc, type TransactionCall,
 } from "./fund";
 
-// The USTX lending market on Base Sepolia (contracts/GrabitLendingMarket.sol): lenders supply
-// demo dollars, borrowers post USTX valued at the fund's NAV and borrow up to half of it. The app
+// The MAG7 lending market on Base Sepolia (contracts/GrabitLendingMarket.sol): lenders supply
+// demo dollars, borrowers post MAG7 valued at the fund's NAV and borrow up to half of it. The app
 // carries no keccak, so selectors are pinned here and tied to the compiled contract in
-// onchain/test/AppFundClient.test.ts. Demo dollars and USTX have no value.
+// onchain/test/AppFundClient.test.ts. Demo dollars and MAG7 have no value.
 
 const WAD = 10n ** 18n;
 const ONE_SHARE = 1_000_000n;
@@ -94,7 +94,7 @@ export type LendingAccount = {
   /** Approved to the market. */
   dollarAllowanceMicros: bigint;
   shareAllowanceMicros: bigint;
-  /** In the market: lent with interest, owed with interest, and USTX posted. */
+  /** In the market: lent with interest, owed with interest, and MAG7 posted. */
   suppliedMicros: bigint;
   debtMicros: bigint;
   collateralMicros: bigint;
@@ -142,7 +142,7 @@ export type LendingPosition = {
   liquidationLimitMicros: bigint;
   /** What more can be borrowed now: the limit less the debt, and no more than the market holds. */
   borrowableMicros: bigint;
-  /** The USTX that can come back while the rest still covers the debt. */
+  /** The MAG7 that can come back while the rest still covers the debt. */
   withdrawableMicros: bigint;
   /** Debt over collateral value, as an 18-decimal fraction; 0 without collateral. */
   loanToValueWad: bigint;

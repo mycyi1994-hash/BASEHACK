@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { Skeleton } from "./Icons";
 
-// The two USTX/dUSD pools side by side over the same blocks: what each pool's trades made or lost for
-// its liquidity providers at the NAV, read from GET /api/v1/ustx/pools, which serves the totals the
-// scheduled job keeps (lib/stocks/lp-markout.ts). Demo dollars and USTX have no value.
+// The two MAG7/dUSD pools side by side over the same blocks: what each pool's trades made or lost for
+// its liquidity providers at the NAV, read from GET /api/v1/mag7/pools, which serves the totals the
+// scheduled job keeps (lib/stocks/lp-markout.ts). Demo dollars and MAG7 have no value.
 
 type Result = { trades: number; volumeMicros: string; resultMicros: string; arbitrages: number; arbitrageResultMicros: string; per10kYearMicros: string | null; repegs?: number };
 type Served = { window: { from: string; to: string; navRecords: number }; constantProduct: Result; v4: Result | null };
@@ -16,9 +16,9 @@ function servedResults(body: unknown): Served | null {
   const value = body as { lpResults?: { from?: unknown; to?: unknown; navRecords?: unknown } | null; pools?: Array<{ id?: unknown; lpResult?: Result | null }> };
   const window = value?.lpResults;
   const pool = (id: string) => value?.pools?.find(entry => entry.id === id)?.lpResult ?? null;
-  const constantProduct = pool("ustx-dusd");
+  const constantProduct = pool("mag7-dusd");
   if (!window || typeof window.from !== "string" || typeof window.to !== "string" || typeof window.navRecords !== "number" || !constantProduct) return null;
-  return { window: { from: window.from, to: window.to, navRecords: window.navRecords }, constantProduct, v4: pool("ustx-dusd-v4") };
+  return { window: { from: window.from, to: window.to, navRecords: window.navRecords }, constantProduct, v4: pool("mag7-dusd-v4") };
 }
 
 /** Every five minutes, as the scheduled job adds the blocks since its last run. */
@@ -26,7 +26,7 @@ function useServedResults() {
   const [state, setState] = useState<{ value: Served | null; loaded: boolean }>({ value: null, loaded: false });
   useEffect(() => {
     let cancelled = false;
-    const load = () => fetch("/api/v1/ustx/pools", { cache: "no-store" })
+    const load = () => fetch("/api/v1/mag7/pools", { cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
       .then(body => { if (!cancelled) setState(previous => ({ value: servedResults(body) ?? previous.value, loaded: true })); })
       .catch(() => { if (!cancelled) setState(previous => ({ ...previous, loaded: true })); });
@@ -71,18 +71,18 @@ export function PoolResults() {
   if (loaded && !value) return null;
   return <section id="lp-results" className="gmd-fund gmd-lp-results" aria-labelledby="lp-results-title">
     <header className="gmd-section-heading">
-      <div><h2 id="lp-results-title">Compare liquidity returns</h2><p>See how trading has affected providers in each USTX/dUSD pool over the same period.</p></div>
+      <div><h2 id="lp-results-title">Compare liquidity returns</h2><p>See how trading has affected providers in each MAG7/dUSD pool over the same period.</p></div>
       <span className="gmd-badge">Measured on Base Sepolia</span>
     </header>
     {value ? <>
       <div className="gmd-lp-compare">
-        <PoolColumn title="Constant product" kind="USTX / dUSD · 0.30%" result={value.constantProduct} note="Keeps the old price until a trade moves it" />
-        <PoolColumn title="Uniswap v4, held at the NAV" kind="USTX / dUSD · 0.30–1.00%" result={value.v4}
+        <PoolColumn title="Constant product" kind="MAG7 / dUSD · 0.30%" result={value.constantProduct} note="Keeps the old price until a trade moves it" />
+        <PoolColumn title="Uniswap v4, held at the NAV" kind="MAG7 / dUSD · 0.30–1.00%" result={value.v4}
           note={value.v4?.repegs !== undefined ? `Moved to the NAV before trading, ${value.v4.repegs.toLocaleString("en-US")} times` : "Moved to the NAV before trading"} />
       </div>
       <p className="gmd-caption">
         From {when(value.window.from)} to {when(value.window.to)} UTC, with the {value.window.navRecords.toLocaleString("en-US")} NAV records published in that time.
-        Each trade counts what the pool took in less what it paid out, USTX at the NAV of the moment: the fee, less what the trader gained from a stale price.
+        Each trade counts what the pool took in less what it paid out, MAG7 at the NAV of the moment: the fee, less what the trader gained from a stale price.
         After a record the constant-product pool still quotes the old NAV until arbitrage moves it; the v4 pool moves first. Demo dollars, no value.
       </p>
     </> : <div className="gmd-lp-compare" aria-busy="true"><article><Skeleton width="60%" /><Skeleton width={120} /></article><article><Skeleton width="60%" /><Skeleton width={120} /></article></div>}

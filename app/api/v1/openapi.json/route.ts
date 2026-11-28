@@ -16,22 +16,22 @@ const error = { type: "object", required: ["error", "code"], properties: { error
 export const OPENAPI = {
   openapi: "3.1.0",
   info: {
-    title: "Ganymede USTX public API",
+    title: "Ganymede MAG7 public API",
     version: "1.0.0",
-    summary: "The verified NAV of USTX, a basket of seven Coinbase tokenized US tech stocks on Base, its pools and its market activity.",
-    description: "Read-only, no key, no cookies, CORS open to every origin. Prices come from Coinbase Chainlink NAV feeds on Base; every NAV is recorded on Base Sepolia (chain 84532) with a SHA-256 fingerprint of its document. Demo dollars and USTX on Base Sepolia have no value; nothing here is an offer or investment advice. AI agents can read the same data through the MCP server at /mcp. While a contract an endpoint reads is not deployed on Base Sepolia, it answers 503 with code not_deployed.",
+    summary: "The verified NAV of MAG7, a basket of seven Coinbase tokenized US tech stocks on Base, its pools and its market activity.",
+    description: "Read-only, no key, no cookies, CORS open to every origin. Prices come from Coinbase Chainlink NAV feeds on Base; every NAV is recorded on Base Sepolia (chain 84532) with a SHA-256 fingerprint of its document. Demo dollars and MAG7 on Base Sepolia have no value; nothing here is an offer or investment advice. AI agents can read the same data through the MCP server at /mcp. While a contract an endpoint reads is not deployed on Base Sepolia, it answers 503 with code not_deployed.",
   },
   servers: [{ url: "/", description: "This deployment" }],
   externalDocs: { description: "Developer guide, verification and MCP setup", url: "/developers" },
   paths: {
-    "/api/v1/ustx": {
+    "/api/v1/mag7": {
       get: {
-        operationId: "getUstxNav",
-        summary: "The latest USTX NAV record",
-        description: "The latest record in the NAV registry on Base Sepolia, its validity window for orders and loans, the contracts behind USTX and how to verify the record.",
+        operationId: "getMag7Nav",
+        summary: "The latest MAG7 NAV record",
+        description: "The latest record in the NAV registry on Base Sepolia, its validity window for orders and loans, the contracts behind MAG7 and how to verify the record.",
         responses: {
           200: { description: "The latest record", content: { "application/json": { schema: { type: "object", required: ["product", "nav", "record"], properties: {
-            product: { type: "object", properties: { ticker: { const: "USTX" }, name: { type: "string" }, constituents: { type: "array", items: { type: "string" } } } },
+            product: { type: "object", properties: { ticker: { const: "MAG7" }, name: { type: "string" }, constituents: { type: "array", items: { type: "string" } } } },
             nav: { type: "object", required: ["perShareUsd", "perShareMicros", "effectiveAt", "validUntil", "usableForOrders", "holdingsHash"], properties: {
               perShareUsd: { type: "string", examples: ["99.648746"] }, perShareMicros: micros, sharesOutstandingMicros: micros,
               effectiveAt: { ...iso, description: "The time of the record's oldest price." }, calculatedAt: { type: ["string", "null"], format: "date-time" },
@@ -47,15 +47,15 @@ export const OPENAPI = {
         },
       },
     },
-    "/api/v1/ustx/pools": {
+    "/api/v1/mag7/pools": {
       get: {
-        operationId: "getUstxPools",
-        summary: "The USTX/dUSD pools and their results for liquidity providers",
+        operationId: "getMag7Pools",
+        summary: "The MAG7/dUSD pools and their results for liquidity providers",
         description: "The constant-product pool, the Uniswap v4 pool held at the NAV and the range pool of providers' own bins: price, fee and, for the first two, reserves or holdings, value at the NAV, fee APR, last 24 hours, and what each pool's trades made or lost for its providers over the same NAV records. Values at the NAV are null while the record is over an hour old.",
         responses: {
           200: { description: "The pools", content: { "application/json": { schema: { type: "object", required: ["pools"], properties: {
             pools: { type: "array", items: { type: "object", required: ["id", "type"], properties: {
-              id: { enum: ["ustx-dusd", "ustx-dusd-v4", "ustx-dusd-range"] }, type: { enum: ["constant-product", "uniswap-v4-nav-pegged", "uniswap-v4-range"] },
+              id: { enum: ["mag7-dusd", "mag7-dusd-v4", "mag7-dusd-range"] }, type: { enum: ["constant-product", "uniswap-v4-nav-pegged", "uniswap-v4-range"] },
               address, hook: address, poolManager: address, router: address, poolId: { type: "string", pattern: "^0x[0-9a-f]{64}$" }, block: { type: "integer" },
               priceMicros: nullableMicros, navMicros: nullableMicros, valueMicros: nullableMicros, lpTokenValueMicros: nullableMicros,
               feeBps: { type: "integer", description: "The constant-product pool's fee in basis points." },
@@ -71,11 +71,11 @@ export const OPENAPI = {
         },
       },
     },
-    "/api/v1/ustx/activity": {
+    "/api/v1/mag7/activity": {
       get: {
-        operationId: "getUstxActivity",
+        operationId: "getMag7Activity",
         summary: "The market's latest activity and its last 24 hours",
-        description: "The latest 40 events of the USTX contracts on Base Sepolia (orders at the fund, pool trades, the keeper's arbitrage, loans), with 24-hour figures and the arbitrages and large orders worth marking on a chart.",
+        description: "The latest 40 events of the MAG7 contracts on Base Sepolia (orders at the fund, pool trades, the keeper's arbitrage, loans), with 24-hour figures and the arbitrages and large orders worth marking on a chart.",
         responses: {
           200: { description: "The activity", content: { "application/json": { schema: { type: "object", required: ["rows", "day"], properties: {
             fromBlock: { type: "integer" }, toBlock: { type: "integer" },
@@ -86,18 +86,18 @@ export const OPENAPI = {
         },
       },
     },
-    "/api/v1/ustx/usage": {
+    "/api/v1/mag7/usage": {
       get: {
-        operationId: "getUstxUsage",
+        operationId: "getMag7Usage",
         summary: "Usage since launch, the team's wallets apart",
-        description: "Every event of the USTX fund, both pools and the lending market on Base Sepolia since launch: wallets outside the team's list, their actions and demo-dollar volume, the team's and test wallets' actions, actions by kind, and questions asked of Ask USTX.",
+        description: "Every event of the MAG7 fund, both pools and the lending market on Base Sepolia since launch: wallets outside the team's list, their actions and demo-dollar volume, the team's and test wallets' actions, actions by kind, and questions asked of Ask Grabit.",
         responses: {
           200: { description: "The usage", content: { "application/json": { schema: { type: "object", required: ["outside", "team"], properties: {
             fromBlock: { type: "integer" }, toBlock: { type: "integer" }, since: { type: ["string", "null"], format: "date-time" },
             outside: { type: "object", properties: { wallets: { type: "integer" }, activeLast7Days: { type: "integer" }, actions: { type: "integer" }, volumeMicros: micros } },
             team: { type: "object", properties: { wallets: { type: "integer" }, actions: { type: "integer" }, volumeMicros: micros } },
             kinds: { type: "object", additionalProperties: { type: "object", properties: { all: { type: "integer" }, outside: { type: "integer" } } } },
-            askUstx: { type: "object", properties: { questions: { type: "integer" }, since: { type: "string", format: "date" } } },
+            askGrabit: { type: "object", properties: { questions: { type: "integer" }, since: { type: "string", format: "date" } } },
             teamWallets: { type: "object", additionalProperties: { type: "string" } },
             rule: { type: "string" },
           } } } } },
@@ -109,9 +109,9 @@ export const OPENAPI = {
       post: {
         operationId: "mcp",
         summary: "Model Context Protocol (Streamable HTTP, JSON responses)",
-        description: "JSON-RPC 2.0: initialize, ping, tools/list and tools/call. Tools: get_ustx_nav, verify_ustx_nav, get_ustx_holdings, quote_ustx_order, get_ustx_pools, get_ustx_market_activity. All read only.",
+        description: "JSON-RPC 2.0: initialize, ping, tools/list and tools/call. Tools: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order, get_mag7_pools, get_mag7_market_activity. All read only.",
         requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["jsonrpc", "method"], properties: { jsonrpc: { const: "2.0" }, id: { type: ["string", "integer"] }, method: { type: "string" }, params: { type: "object" } } },
-          examples: { quote: { value: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "quote_ustx_order", arguments: { side: "buy", amount: 500 } } } } } } } },
+          examples: { quote: { value: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "quote_mag7_order", arguments: { side: "buy", amount: 500 } } } } } } } },
         responses: { 200: { description: "A JSON-RPC response" }, 202: { description: "Notifications accepted" } },
       },
     },

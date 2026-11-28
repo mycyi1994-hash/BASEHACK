@@ -16,7 +16,7 @@ import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRangeLiquidi
 // PoolManager and range hook: open a Bid-Ask position, read it back, close it.
 
 const USD = 1_000_000n;
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;
 const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x14a34") : hre.network.provider.request({ method, params });
 
@@ -26,16 +26,16 @@ async function setup() {
   const publicClient = await hre.viem.getPublicClient();
   const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
   const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
-  const fund = await hre.viem.deployContract("GrabitBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+  const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address]);
   await dollar.write.setMinter([fund.address]);
-  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"]);
+  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, MAG7, "MAG7 / USD"]);
   await time.increase(60);
-  await registry.write.publishNav([USTX, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
+  await registry.write.publishNav([MAG7, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
   await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });
   const read = async (name: string) => { const artifact = await hre.artifacts.readArtifact(name); return { abi: artifact.abi, bytecode: artifact.bytecode as Hex }; };
   const base = await deployRwaLiquidity({
     wallet: admin, publicClient, hookArtifact: await read("GrabitRwaLiquidityHook"), routerArtifact: await read("GrabitV4Router"),
-    asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede USTX-dUSD v4 LP", symbol: "USTX-V4LP",
+    asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
   });
   const range = await deployRangeLiquidity({
     wallet: admin, publicClient, hookArtifact: await read("GrabitRangeLiquidityHook"), arbitrageArtifact: await read("GrabitRangeArbitrage"),
@@ -87,7 +87,7 @@ describe("App range pool client", () => {
   it("opens, reads and closes a Bid-Ask position with the app's own calls", async () => {
     const { admin, provider, dollar, fund, deployment, send, deadline } = await setup();
 
-    // As the one button does it: half the deposit buys USTX at the NAV, the other half fills the bins below.
+    // As the one button does it: half the deposit buys MAG7 at the NAV, the other half fills the bins below.
     await dollar.write.claim({ account: provider.account });
     await dollar.write.approve([fund.address, maxUint256], { account: provider.account });
     const plan = planRange(1_000n * USD, 100n * USD, "both")!;
@@ -144,7 +144,7 @@ describe("App range pool client", () => {
     const calls = rangeCalls(deployment);
     await send(calls.approveDollars(maxUint256));
     // 22 positions of $20 each in one bin of demo dollars: more than the 20 the app used to read. The
-    // dollars' bin is below the tick when USTX is currency0, as on Base Sepolia, and above it otherwise.
+    // dollars' bin is below the tick when MAG7 is currency0, as on Base Sepolia, and above it otherwise.
     const { pool } = await readRangePool(deployment, null, { rpc: appRpc });
     const [below, above] = deployment.assetIsCurrency0 ? [1, 0] : [0, 1];
     for (let index = 0; index < 22; index++) {

@@ -13,10 +13,10 @@ down before summing. Dates are UTC ISO strings. Weights total 10,000 basis point
 
 Profiles explicitly select a product ID, pricing chain and unique symbols.
 The same arithmetic validator handles the two- and three-holding synthetic
-examples. The live verifier separately pins USTX's six symbols, product, network
+examples. The live verifier separately pins MAG7's six symbols, product, network
 and registry; it rejects both synthetic products.
 
 Example fingerprints are derived locally from bundled original bytes. Matching
 them demonstrates reproducibility, not independent authenticity. Examples have
-no real prices, customers, transactions or chain read. The live USTX path obtains
+no real prices, customers, transactions or chain read. The live MAG7 path obtains
 its reference independently from the pinned public RPC.

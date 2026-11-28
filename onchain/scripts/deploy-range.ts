@@ -1,5 +1,5 @@
 /**
- * Deploys the USTX / dUSD pool where every liquidity provider holds positions of their own, on the
+ * Deploys the MAG7 / dUSD pool where every liquidity provider holds positions of their own, on the
  * Uniswap v4 PoolManager already recorded for Base Sepolia:
  *
  *   GrabitRangeLiquidityHook  the pool, opened at the NAV of the recorded GrabitNavFeed; positions
@@ -9,7 +9,7 @@
  *   GrabitRangeArbitrage      brings the pool back to the NAV through the fund, for the keeper
  *
  * Then it seeds the pool from the administrator wallet with one position of each shape, so Pools
- * has liquidity to show and trades have liquidity to meet. Demo dollars and USTX have no value. The
+ * has liquidity to show and trades have liquidity to meet. Demo dollars and MAG7 have no value. The
  * user approved this deployment on 4 October 2026 (AGENTS.md asks for approval).
  *
  * With RANGE_REPLACE set to the recorded hook's address it replaces that hook, as twice on 6 October
@@ -38,7 +38,7 @@ const SHAPES = [
   { name: "Curve", shape: 1 },
   { name: "Bid-Ask", shape: 2 },
 ] as const;
-// Each seed position: bins of 20 ticks (0.2%), ten either side, $500 of USTX above and $500 of dUSD below.
+// Each seed position: bins of 20 ticks (0.2%), ten either side, $500 of MAG7 above and $500 of dUSD below.
 const SEED_BIN_TICKS = 20;
 const SEED_BINS = 10;
 const SEED_SIDE_DOLLARS = 500_000_000n;
@@ -84,7 +84,7 @@ async function main() {
   const feed = await hre.viem.getContractAt("GrabitNavFeed", feedAddress);
   const [, answer, , updatedAt] = await feed.read.latestRoundData();
   const now = (await publicClient.getBlock()).timestamp;
-  if (now - updatedAt > 1_800n) throw new Error(`The USTX NAV was recorded ${now - updatedAt} s ago; check the NAV record first.`);
+  if (now - updatedAt > 1_800n) throw new Error(`The MAG7 NAV was recorded ${now - updatedAt} s ago; check the NAV record first.`);
   console.log(`${fork ? "fork of " : ""}${rail.name}, admin ${adminAddress}`);
   console.log(`pool manager ${managerAddress}, NAV ${formatUnits(answer, 8)} (${now - updatedAt} s old)\n`);
   if (replace) {
@@ -146,7 +146,7 @@ async function main() {
     return receipt;
   }
 
-  // Seed: USTX bought at the NAV for the bins above the price, demo dollars for the bins below.
+  // Seed: MAG7 bought at the NAV for the bins above the price, demo dollars for the bins below.
   console.log("\nseeding one position of each shape...");
   const block = (await publicClient.getBlock()).timestamp;
   if ((await dollar.read.nextClaimAt([adminAddress])) <= block) await send("claim 10,000 dUSD", options => dollar.write.claim(options), 150_000n);
@@ -160,7 +160,7 @@ async function main() {
   const [issued] = parseEventLogs({ abi: fund.abi, logs: invested.logs, eventName: "Invested" });
   const perPosition = issued.args.shares / BigInt(SHAPES.length);
   await send("approve hook dUSD", options => dollar.write.approve([hookAddress!, maxUint256], options), 80_000n);
-  await send("approve hook USTX", options => fund.write.approve([hookAddress!, maxUint256], options), 80_000n);
+  await send("approve hook MAG7", options => fund.write.approve([hookAddress!, maxUint256], options), 80_000n);
   const assetIsCurrency0 = BigInt(fundAddress) < BigInt(dollarAddress);
   const [amount0, amount1] = assetIsCurrency0 ? [perPosition, SEED_SIDE_DOLLARS] : [SEED_SIDE_DOLLARS, perPosition];
   let seedTransaction: Hash | undefined;
@@ -202,7 +202,7 @@ async function main() {
     const key = await hook.read.poolKey();
     await send("approve router dUSD", options => dollar.write.approve([router.address, maxUint256], options), 80_000n);
     const deadline = (await publicClient.getBlock()).timestamp + 900n;
-    await send("buy $200 of USTX", options => router.write.swapExactInput([key, !assetIsCurrency0, 200_000_000n, 0n, deadline], options), 600_000n);
+    await send("buy $200 of MAG7", options => router.write.swapExactInput([key, !assetIsCurrency0, 200_000_000n, 0n, deadline], options), 600_000n);
     const registry = await hre.viem.getContractAt("GrabitNavRegistry", deployment.contracts.GrabitNavRegistry.address as Address);
     const publisher = await registry.read.publisher();
     await hre.network.provider.request({ method: "hardhat_impersonateAccount", params: [publisher] });
@@ -216,7 +216,7 @@ async function main() {
     console.log(`  arbitrage profit ${formatUnits(profit, 6)} dUSD; pool now ${sqrtPriceToUsd(after.sqrtPriceX96, assetIsCurrency0).toFixed(4)}`);
     const ids = await hook.read.positionsOf([adminAddress]);
     const [a0, a1, f0, f1] = await hook.read.positionAmounts([ids[2]]);
-    console.log(`  Bid-Ask position: ${formatUnits(assetIsCurrency0 ? a0 : a1, 6)} USTX and ${formatUnits(assetIsCurrency0 ? a1 : a0, 6)} dUSD, fees ${formatUnits(assetIsCurrency0 ? f0 : f1, 6)} / ${formatUnits(assetIsCurrency0 ? f1 : f0, 6)}`);
+    console.log(`  Bid-Ask position: ${formatUnits(assetIsCurrency0 ? a0 : a1, 6)} MAG7 and ${formatUnits(assetIsCurrency0 ? a1 : a0, 6)} dUSD, fees ${formatUnits(assetIsCurrency0 ? f0 : f1, 6)} / ${formatUnits(assetIsCurrency0 ? f1 : f0, 6)}`);
     await send("close Bid-Ask", options => hook.write.close([ids[2], 0n, 0n, deadline], options), 3_000_000n);
     // A shape drawn bin by bin, as Pools sends it: a weight for every bin, lowest first, one left empty.
     const drawn = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 89, 55, 34, 21, 13, 8, 5, 3, 2, 0];
@@ -229,7 +229,7 @@ async function main() {
     const [drawnOwner, drawnShape] = await hook.read.positions([drawnId]);
     if (drawnOwner.toLowerCase() !== adminAddress.toLowerCase() || drawnShape !== 3) throw new Error(`Position ${drawnId} reads as shape ${drawnShape} of ${drawnOwner}, not the drawn one.`);
     const [d0, d1] = await hook.read.positionAmounts([drawnId]);
-    console.log(`  drawn position: ${formatUnits(assetIsCurrency0 ? d0 : d1, 6)} USTX and ${formatUnits(assetIsCurrency0 ? d1 : d0, 6)} dUSD`);
+    console.log(`  drawn position: ${formatUnits(assetIsCurrency0 ? d0 : d1, 6)} MAG7 and ${formatUnits(assetIsCurrency0 ? d1 : d0, 6)} dUSD`);
     await send("close the drawn shape", options => hook.write.close([drawnId, 0n, 0n, drawnDeadline], options), 3_000_000n);
     console.log("\nfork rehearsal passed; nothing was broadcast.");
     return;

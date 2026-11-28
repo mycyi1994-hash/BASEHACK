@@ -50,14 +50,14 @@ test("lending orders are encoded for the pinned market, dollar and token", () =>
 });
 
 test("a position is valued at the NAV with the contract's own rounding", () => {
-  // 20 USTX at $100: worth $2,000, borrow up to $1,000, liquidatable above $1,300.
+  // 20 MAG7 at $100: worth $2,000, borrow up to $1,000, liquidatable above $1,300.
   const open = lendingPosition(20n * USD, 950n * USD, 100n * USD, 5_000n * USD);
   assert.equal(open.valueMicros, 2_000n * USD);
   assert.equal(open.borrowLimitMicros, 1_000n * USD);
   assert.equal(open.liquidationLimitMicros, 1_300n * USD);
   // Both leave room for 0.1% of interest before the transaction is mined: $1,000 less $950.950001.
   assert.equal(open.borrowableMicros, 49_049_999n);
-  // $950.950001 needs 19.019001 USTX at 50%, so 0.980999 USTX can come back.
+  // $950.950001 needs 19.019001 MAG7 at 50%, so 0.980999 MAG7 can come back.
   assert.equal(open.withdrawableMicros, 980_999n);
   assert.equal(open.loanToValueWad, 475n * WAD / 1_000n);
   assert.equal(open.liquidationNavMicros, 73_076_923n);

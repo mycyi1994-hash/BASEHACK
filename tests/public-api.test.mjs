@@ -6,7 +6,7 @@ import { schemaErrors } from "./openapi-check.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
-import { GET, OPTIONS, NAV_FRESH_MS } from "../app/api/v1/ustx/route.ts";
+import { GET, OPTIONS, NAV_FRESH_MS } from "../app/api/v1/mag7/route.ts";
 import { clearReadCache } from "../lib/read-cache.ts";
 import { NAV_SNAPSHOT_FRESH_MS, STATE_NAV_SNAPSHOT, runNavSnapshot } from "../lib/stocks/nav-api.ts";
 import { STATE_HISTORY } from "../lib/stocks/cycle.ts";
@@ -55,7 +55,7 @@ test("the public NAV API serves the Base Sepolia record to any origin and never 
     env.NAV_REGISTRY_ADDRESS = REGISTRY;
     db.readOnly = true;
     t.mock.method(globalThis, "fetch", chain());
-    const response = await GET(new Request("https://ganymede.test/api/v1/ustx", { headers: { origin: "https://partner.example" } }));
+    const response = await GET(new Request("https://ganymede.test/api/v1/mag7", { headers: { origin: "https://partner.example" } }));
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("access-control-allow-origin"), "*");
     assert.equal(response.headers.get("cache-control"), "public, max-age=30");
@@ -67,11 +67,11 @@ test("the public NAV API serves the Base Sepolia record to any origin and never 
     assert.equal(body.nav.validUntil, "2026-09-24T19:05:17.000Z");
     assert.equal(body.nav.usableForOrders, Date.now() < Date.parse(body.nav.validUntil));
     // The response matches what the OpenAPI document promises.
-    assert.deepEqual(schemaErrors(body, OPENAPI.paths["/api/v1/ustx"].get.responses[200].content["application/json"].schema), []);
+    assert.deepEqual(schemaErrors(body, OPENAPI.paths["/api/v1/mag7"].get.responses[200].content["application/json"].schema), []);
     assert.equal(body.nav.calculatedAt, null);
     assert.equal(body.record.chainId, 84532);
     assert.equal(body.record.transactionHash, TX);
-    assert.equal(body.verify.page, "https://ganymede.test/products/ustx/transparency");
+    assert.equal(body.verify.page, "https://ganymede.test/products/mag7/transparency");
     assert.equal(body.shares.token, TEST_DEPLOYMENT.fund);
     assert.equal(body.shares.paidWith.symbol, "dUSD");
     // Every share is in a wallet; that part is null when the chain cannot be read here.
@@ -103,10 +103,10 @@ test("the public NAV API serves the Base Sepolia record to any origin and never 
     t.mock.method(globalThis, "fetch", chain("0x1"));
     t.mock.method(console, "error", () => {});
     clearReadCache();
-    assert.equal((await GET(new Request("https://ganymede.test/api/v1/ustx"))).status, 503);
+    assert.equal((await GET(new Request("https://ganymede.test/api/v1/mag7"))).status, 503);
     t.mock.method(globalThis, "fetch", async () => { throw new TypeError("fetch failed https://rpc.secret.example/key"); });
     clearReadCache();
-    const down = await GET(new Request("https://ganymede.test/api/v1/ustx"));
+    const down = await GET(new Request("https://ganymede.test/api/v1/mag7"));
     assert.equal(down.status, 503);
     assert.equal(down.headers.get("access-control-allow-origin"), "*");
     assert.doesNotMatch(await down.text(), /secret/);
@@ -125,16 +125,16 @@ test("the NAV API serves the cron's snapshot without reading Base Sepolia while 
     db.readOnly = true;
     const calls = mock.mock.callCount();
     t.mock.timers.tick(NAV_SNAPSHOT_FRESH_MS - 1_000);
-    const served = await (await GET(new Request("https://ganymede.test/api/v1/ustx"))).json();
+    const served = await (await GET(new Request("https://ganymede.test/api/v1/mag7"))).json();
     assert.equal(mock.mock.callCount(), calls, "no read of Base Sepolia");
     assert.equal(served.readAt, new Date(stored.readAt).toISOString());
     assert.equal(served.nav.perShareUsd, "99.449929");
-    assert.equal(served.verify.page, "https://ganymede.test/products/ustx/transparency", "the page link follows the request's origin");
+    assert.equal(served.verify.page, "https://ganymede.test/products/mag7/transparency", "the page link follows the request's origin");
     // Older than 90 seconds and with Base Sepolia down, the snapshot is served for up to ten minutes, marked.
     t.mock.timers.tick(NAV_FRESH_MS + 2_000);
     mock.mock.mockImplementation(async () => { throw new TypeError("fetch failed"); });
     t.mock.method(console, "error", () => {});
-    const stale = await GET(new Request("https://ganymede.test/api/v1/ustx"));
+    const stale = await GET(new Request("https://ganymede.test/api/v1/mag7"));
     assert.equal(stale.status, 200);
     assert.equal(stale.headers.get("cache-control"), "public, max-age=15");
     assert.equal((await stale.json()).stale, true);
@@ -142,7 +142,7 @@ test("the NAV API serves the cron's snapshot without reading Base Sepolia while 
 });
 
 test("look-through holdings scale each row by the shares and keep the weights", () => {
-  const composition = { productId: "us-tech-x", asOf: "2026-09-24T18:05:17.000Z", pricingChainIndex: "8453", basketFixedAt: "2026-09-23T11:15:53.000Z", navPerShareMicros: "30000000", holdings: [
+  const composition = { productId: "mag7", asOf: "2026-09-24T18:05:17.000Z", pricingChainIndex: "8453", basketFixedAt: "2026-09-23T11:15:53.000Z", navPerShareMicros: "30000000", holdings: [
     { symbol: "AAPLc", address: "0x1", weightBps: 5000, unitsWad: "50000000000000000", priceMicros: "200000000", valueMicros: "10000000", priceTime: "", priceSource: "" },
     { symbol: "MSFTc", address: "0x2", weightBps: 5000, unitsWad: "40000000000000000", priceMicros: "500000000", valueMicros: "20000000", priceTime: "", priceSource: "" },
   ] };

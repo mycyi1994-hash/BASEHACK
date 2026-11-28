@@ -48,8 +48,8 @@ async function setAll(feeds: Mock[], answers: bigint[], round = PHASE + 10n) {
   for (const [index, feed] of feeds.entries()) await feed.write.setRound([round + BigInt(index), answers[index], now, round + BigInt(index)]);
 }
 
-/** The USTX basket on mocks: the seven recorded answers and the app's own fixing at $100. */
-async function ustx() {
+/** The MAG7 basket on mocks: the seven recorded answers and the app's own fixing at $100. */
+async function mag7() {
   const feeds = await mocks(COINBASE_STOCKS.map(stock => stock.description));
   const answers = COINBASE_STOCKS.map(stock => answerOf(stock.symbol));
   await setAll(feeds, answers);
@@ -57,7 +57,7 @@ async function ustx() {
   const basket = fixBasket(COINBASE_STOCKS.map(stock => ({ symbol: stock.symbol, address: stock.token })), priceMicros, STOCKS_PRODUCT.inceptionNavMicros, "2026-11-28T00:00:00.000Z");
   const units = basket.holdings.map(holding => holding.unitsWad);
   const nav = await hre.viem.deployContract("GrabitFeedNav", [
-    feeds.map(feed => feed.address), units, COINBASE_STOCKS.map(stock => stock.description), "Ganymede USTX / USD", MAX_AGE,
+    feeds.map(feed => feed.address), units, COINBASE_STOCKS.map(stock => stock.description), "Ganymede MAG7 / USD", MAX_AGE,
   ]);
   return { feeds, answers, basket, units, priceMicros, nav };
 }
@@ -71,8 +71,8 @@ async function pair() {
 }
 
 describe("GrabitFeedNav", () => {
-  it("prices USTX exactly as the app's basket arithmetic does", async () => {
-    const { answers, basket, units, priceMicros, nav } = await ustx();
+  it("prices MAG7 exactly as the app's basket arithmetic does", async () => {
+    const { answers, basket, units, priceMicros, nav } = await mag7();
     const [, answer] = await nav.read.latestRoundData();
 
     // By hand: each holding's units × answer / 1e18, rounded down, then summed.
@@ -261,7 +261,7 @@ describe("GrabitFeedNav", () => {
   });
 
   it("exposes its constituents and nothing that changes state", async () => {
-    const { feeds, units, nav } = await ustx();
+    const { feeds, units, nav } = await mag7();
     expect(await nav.read.constituentCount()).to.equal(7n);
     for (const [index, feed] of feeds.entries()) expect(await nav.read.constituent([BigInt(index)])).to.deep.equal([getAddress(feed.address), units[index]]);
     await expect(nav.read.constituent([7n])).to.be.rejectedWith("IndexOutOfRange");

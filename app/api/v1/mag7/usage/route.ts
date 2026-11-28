@@ -15,7 +15,7 @@ function json(value: unknown, status: number, cache: string): Response {
   return new Response(JSON.stringify(value, null, 2), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": cache } });
 }
 
-/** USTX usage since launch on Base Sepolia, the team's and tests' wallets apart. Reads only. */
+/** MAG7 usage since launch on Base Sepolia, the team's and tests' wallets apart. Reads only. */
 export async function GET() {
   if (!isFundDeployed()) return json(notDeployedBody(), 503, "no-store");
   try {
@@ -27,10 +27,10 @@ export async function GET() {
       network: FUND_DEPLOYMENT.name,
       chainId: FUND_DEPLOYMENT.chainId,
       ...summarizeUsage(usage, Date.now()),
-      askUstx: { questions: Number(asked?.value ?? 0), since: "2026-10-03" },
-      rule: "Every event of the USTX fund, both USTX/dUSD pools and the lending market from fromBlock to toBlock, as GET /api/v1/ustx/activity reads them, one action per row. outside counts wallets that are not in teamWallets: how many, how many acted in the last 7 days, their actions and the demo dollars their trades moved (orders at the fund and in both pools, and arbitrage). team counts the wallets in teamWallets: the administrator, the relayer, the arbitrage keeper and the test ETH faucet. Wallets we do not know of may still be ours from earlier manual testing. askUstx counts the questions asked of the site's assistant since its since date. Amounts are micros (6 decimals).",
+      askGrabit: { questions: Number(asked?.value ?? 0), since: "2026-10-03" },
+      rule: "Every event of the MAG7 fund, both MAG7/dUSD pools and the lending market from fromBlock to toBlock, as GET /api/v1/mag7/activity reads them, one action per row. outside counts wallets that are not in teamWallets: how many, how many acted in the last 7 days, their actions and the demo dollars their trades moved (orders at the fund and in both pools, and arbitrage). team counts the wallets in teamWallets: the administrator, the relayer, the arbitrage keeper and the test ETH faucet. Wallets we do not know of may still be ours from earlier manual testing. askGrabit counts the questions asked of the site's assistant since its since date. Amounts are micros (6 decimals).",
       teamWallets: teamWallets(),
-      environment: "Base Sepolia. Demo dollars and USTX have no value.",
+      environment: "Base Sepolia. Demo dollars and MAG7 have no value.",
     }, 200, "public, max-age=60");
   } catch (error) {
     console.error("Public usage read failed", error instanceof Error ? error.message : String(error));

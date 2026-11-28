@@ -5,7 +5,7 @@ The selected Clearform direction uses a porcelain background, graphite typograph
 ## Screens
 
 - Overview: six-layer stock sculpture, HTML-rendered published NAV, pricing freshness, basket constituents, evidence flow and paper strategy links.
-- Funds: featured GMD USTX basket followed by four filterable paper strategies. USD and KRW remain distinct.
+- Funds: featured GMD MAG7 basket followed by four filterable paper strategies. USD and KRW remain distinct.
 - All four strategy pages: Overview, Model results, Holdings, How it works, Risks & documents, allocation simulator and review dialog.
 - Portfolio: loading, empty, populated, pending removal, refresh failure and removal confirmation.
 - Proof of NAV: last published record, separate pricing state, three independent checks, composition, registry details, publication history and original document.
@@ -40,9 +40,9 @@ Asset provenance is in `public/ASSET-CREDITS.md`. The hero WebP is 68.7 kB and f
 The known pricing/publication delay is a separate backend issue. This visual release does not claim its recovery. The scheduled read-only monitor remains active under its existing end time.
 
 
-## USTX journey refinement (2026-09-24)
+## MAG7 journey refinement (2026-09-24)
 
-The approved palette (paper #f7f8fa, surface #ffffff, ink #20262f, copy #566274, line #dde3e9) and Instrument Sans / Source Sans 3 remain unchanged. Overview introduces basket operators and analysts, then leads into Funds. Funds presents USTX composition and price provenance before the separate paper strategy lab. Proof reads in calculation → chain record → comparison order. Portfolio and crypto details explicitly identify their simulation scope and offer a route back to USTX.
+The approved palette (paper #f7f8fa, surface #ffffff, ink #20262f, copy #566274, line #dde3e9) and Instrument Sans / Source Sans 3 remain unchanged. Overview introduces basket operators and analysts, then leads into Funds. Funds presents MAG7 composition and price provenance before the separate paper strategy lab. Proof reads in calculation → chain record → comparison order. Portfolio and crypto details explicitly identify their simulation scope and offer a route back to MAG7.
 
 The Funds table uses the latest pricing snapshot, with its timestamp, and never labels it independently verified. Proof uses the document matching the selected chain record; missing matching evidence stays unavailable. The added calculation total sums integer USD-micro holding values and clearly separates display rounding from verification precision. No trading, pricing policy or verification algorithm changes are included.
 

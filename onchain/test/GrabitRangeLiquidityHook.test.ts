@@ -18,7 +18,7 @@ import {
   type PoolKey,
 } from "../scripts/_v4";
 
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const HOLDINGS = toBytes32("3858e1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c296fb");
 const USD = 1_000_000n;
 const SHARE = 1_000_000n;
@@ -65,12 +65,12 @@ async function deploy() {
   const publicClient = await hre.viem.getPublicClient();
   const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
   const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
-  const fund = await hre.viem.deployContract("GrabitBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+  const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address]);
   await dollar.write.setMinter([fund.address], { account: admin.account });
-  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"]);
+  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, MAG7, "MAG7 / USD"]);
   async function publish(nav: bigint) {
     await time.increase(60);
-    await registry.write.publishNav([USTX, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
+    await registry.write.publishNav([MAG7, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
   }
   await publish(NAV);
 
@@ -79,7 +79,7 @@ async function deploy() {
   // The pool manager and router, as on Base Sepolia; the range hook joins the same pool manager.
   const base = await deployRwaLiquidity({
     wallet: admin, publicClient, hookArtifact: await read("GrabitRwaLiquidityHook"), routerArtifact: await read("GrabitV4Router"),
-    asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede USTX-dUSD v4 LP", symbol: "USTX-V4LP",
+    asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
   });
   const range = await deployRangeLiquidity({
     wallet: admin, publicClient, hookArtifact: await read("GrabitRangeLiquidityHook"), arbitrageArtifact: await read("GrabitRangeArbitrage"),
@@ -96,8 +96,8 @@ async function deploy() {
   };
   const poolId = poolIdOf(key);
   const managerAddress = base.poolManager.address;
-  /** Amounts in pool order from USTX and demo dollars. */
-  const pair = (ustx: bigint, dollars: bigint): [bigint, bigint] => (assetIsCurrency0 ? [ustx, dollars] : [dollars, ustx]);
+  /** Amounts in pool order from MAG7 and demo dollars. */
+  const pair = (mag7: bigint, dollars: bigint): [bigint, bigint] => (assetIsCurrency0 ? [mag7, dollars] : [dollars, mag7]);
 
   async function prepare(wallet: typeof admin, invest = 0n) {
     await dollar.write.claim({ account: wallet.account });
@@ -105,24 +105,24 @@ async function deploy() {
     for (const spender of [hook.address, router.address]) await fund.write.approve([spender, maxUint256], { account: wallet.account });
     if (invest > 0n) await fund.write.invest([invest, 0n], { account: wallet.account });
   }
-  /** Opens a position with `ustx` above the price and `dollars` below it. */
-  async function open(wallet: typeof admin, shape: number, binTicks: number, below: number, above: number, ustx: bigint, dollars: bigint) {
-    // Bins below the price hold currency1, above it currency0: with USTX as currency0 that is dUSD below.
-    const [amount0, amount1] = assetIsCurrency0 ? [ustx, dollars] : [dollars, ustx];
+  /** Opens a position with `mag7` above the price and `dollars` below it. */
+  async function open(wallet: typeof admin, shape: number, binTicks: number, below: number, above: number, mag7: bigint, dollars: bigint) {
+    // Bins below the price hold currency1, above it currency0: with MAG7 as currency0 that is dUSD below.
+    const [amount0, amount1] = assetIsCurrency0 ? [mag7, dollars] : [dollars, mag7];
     const hash = await hook.write.open([shape, binTicks, below, above, amount0, amount1, ...ANY_TICK, await deadline()], { account: wallet.account });
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
     const opened = parseEventLogs({ abi: hook.abi, logs: receipt.logs, eventName: "PositionOpened" })[0];
     return { id: opened.args.id, used0: opened.args.amount0, used1: opened.args.amount1, receipt };
   }
-  const buyUstx = !assetIsCurrency0;
-  const sellUstx = assetIsCurrency0;
+  const buyMag7 = !assetIsCurrency0;
+  const sellMag7 = assetIsCurrency0;
   const slot0 = () => readSlot0(publicClient, managerAddress, poolId);
   const poolNav = async () => {
     const { sqrtPriceX96 } = await slot0();
     const priceX192 = sqrtPriceX96 * sqrtPriceX96;
     return assetIsCurrency0 ? (priceX192 * SHARE) / (1n << 192n) : ((1n << 192n) * SHARE) / priceX192;
   };
-  return { managerAddress, admin, relayer, lp, lp2, trader, keeper, publicClient, registry, dollar, fund, feed, hook, arbitrage, router, key, poolId, assetIsCurrency0, pair, prepare, open, publish, buyUstx, sellUstx, slot0, poolNav };
+  return { managerAddress, admin, relayer, lp, lp2, trader, keeper, publicClient, registry, dollar, fund, feed, hook, arbitrage, router, key, poolId, assetIsCurrency0, pair, prepare, open, publish, buyMag7, sellMag7, slot0, poolNav };
 }
 
 describe("GrabitRangeLiquidityHook", () => {
@@ -136,12 +136,12 @@ describe("GrabitRangeLiquidityHook", () => {
   it("spreads each side by its shape: even for Spot, heaviest near the price for Curve, at the ends for Bid-Ask", async () => {
     const { hook, lp, prepare, open, assetIsCurrency0 } = await deploy();
     await prepare(lp, 3_000n * USD);
-    const ustxBalance = 30n * SHARE;
+    const mag7Balance = 30n * SHARE;
     for (const shape of [SPOT, CURVE, BID_ASK]) {
-      const { id, used0, used1 } = await open(lp, shape, 50, 5, 5, ustxBalance / 4n, 1_000n * USD);
-      const [usedUstx, usedDollars] = assetIsCurrency0 ? [used0, used1] : [used1, used0];
+      const { id, used0, used1 } = await open(lp, shape, 50, 5, 5, mag7Balance / 4n, 1_000n * USD);
+      const [usedMag7, usedDollars] = assetIsCurrency0 ? [used0, used1] : [used1, used0];
       // Takes at most what was given, and all but rounding.
-      expect(usedUstx <= ustxBalance / 4n && usedUstx > ustxBalance / 4n - 20n).to.equal(true);
+      expect(usedMag7 <= mag7Balance / 4n && usedMag7 > mag7Balance / 4n - 20n).to.equal(true);
       expect(usedDollars <= 1_000n * USD && usedDollars > 1_000n * USD - 20n).to.equal(true);
       const [lowers, uppers, liquidity] = await hook.read.binsOf([id]);
       expect(lowers.length).to.equal(10);
@@ -189,8 +189,8 @@ describe("GrabitRangeLiquidityHook", () => {
     expect(Number(liquidity[5]) / Number(liquidity[9])).to.be.closeTo(6, 0.3);
     expect(Number(liquidity[7]) / Number(liquidity[8])).to.be.closeTo(1, 0.03);
     // It takes at most what was given, and all but rounding.
-    const [usedUstx, usedDollars] = assetIsCurrency0 ? [opened.args.amount0, opened.args.amount1] : [opened.args.amount1, opened.args.amount0];
-    expect(usedUstx <= 5n * SHARE && usedUstx > 5n * SHARE - 20n).to.equal(true);
+    const [usedMag7, usedDollars] = assetIsCurrency0 ? [opened.args.amount0, opened.args.amount1] : [opened.args.amount1, opened.args.amount0];
+    expect(usedMag7 <= 5n * SHARE && usedMag7 > 5n * SHARE - 20n).to.equal(true);
     expect(usedDollars <= 1_000n * USD && usedDollars > 1_000n * USD - 20n).to.equal(true);
     expect((await hook.read.positions([opened.args.id]))[1]).to.equal(CUSTOM);
     // It closes like any other position, the empty bin included.
@@ -211,7 +211,7 @@ describe("GrabitRangeLiquidityHook", () => {
   });
 
   it("earns fees on the bins trades cross and pays them with the tokens to the owner only", async () => {
-    const { hook, router, key, lp, lp2, trader, prepare, open, dollar, fund, buyUstx, sellUstx } = await deploy();
+    const { hook, router, key, lp, lp2, trader, prepare, open, dollar, fund, buyMag7, sellMag7 } = await deploy();
     await prepare(lp, 3_000n * USD);
     await prepare(lp2);
     await prepare(trader, 1_000n * USD);
@@ -219,25 +219,25 @@ describe("GrabitRangeLiquidityHook", () => {
     await expectRevert(hook.write.close([id, 0n, 0n, await deadline()], { account: lp2.account }), "NotOwner");
     // A trader buys and sells back: the position ends with fees in both tokens.
     const dollarsBefore = await dollar.read.balanceOf([trader.account.address]);
-    await router.write.swapExactInput([key, buyUstx, 300n * USD, 0n, await deadline()], { account: trader.account });
+    await router.write.swapExactInput([key, buyMag7, 300n * USD, 0n, await deadline()], { account: trader.account });
     const bought = (await fund.read.balanceOf([trader.account.address])) - 10n * SHARE;
-    await router.write.swapExactInput([key, sellUstx, bought, 0n, await deadline()], { account: trader.account });
+    await router.write.swapExactInput([key, sellMag7, bought, 0n, await deadline()], { account: trader.account });
     expect(await dollar.read.balanceOf([trader.account.address]) < dollarsBefore).to.equal(true);
     const [amount0, amount1, fees0, fees1] = await hook.read.positionAmounts([id]);
     expect(fees0 > 0n && fees1 > 0n).to.equal(true);
-    const before = { dollars: await dollar.read.balanceOf([lp.account.address]), ustx: await fund.read.balanceOf([lp.account.address]) };
+    const before = { dollars: await dollar.read.balanceOf([lp.account.address]), mag7: await fund.read.balanceOf([lp.account.address]) };
     await hook.write.close([id, 0n, 0n, await deadline()], { account: lp.account });
-    const gained0 = (await fund.read.balanceOf([lp.account.address])) - before.ustx;
+    const gained0 = (await fund.read.balanceOf([lp.account.address])) - before.mag7;
     const gained1 = (await dollar.read.balanceOf([lp.account.address])) - before.dollars;
-    const [expectUstx, expectDollars] = (await hook.read.assetIsCurrency0()) ? [amount0, amount1] : [amount1, amount0];
-    expect(gained0 >= expectUstx - 2n && gained0 <= expectUstx + 2n).to.equal(true);
+    const [expectMag7, expectDollars] = (await hook.read.assetIsCurrency0()) ? [amount0, amount1] : [amount1, amount0];
+    expect(gained0 >= expectMag7 - 2n && gained0 <= expectMag7 + 2n).to.equal(true);
     expect(gained1 >= expectDollars - 2n && gained1 <= expectDollars + 2n).to.equal(true);
     await expectRevert(hook.write.close([id, 0n, 0n, await deadline()], { account: lp.account }), "PositionClosedAlready");
     expect((await hook.read.positionAmounts([id]))[0]).to.equal(0n);
   });
 
   it("opens only while the pool's price is within the caller's limits, so a price moved first cannot place the bins", async () => {
-    const { hook, router, key, lp, trader, prepare, open, buyUstx, slot0, pair } = await deploy();
+    const { hook, router, key, lp, trader, prepare, open, buyMag7, slot0, pair } = await deploy();
     await prepare(lp, 3_000n * USD);
     await prepare(trader, 0n);
     // Liquidity for the trade below to meet, so it moves the price a little, inside the NAV's band.
@@ -248,7 +248,7 @@ describe("GrabitRangeLiquidityHook", () => {
     await expectRevert(hook.write.open([SPOT, 20, 5, 5, amount0, amount1, tick + 1, tick + 50, await deadline()], { account: lp.account }), "PriceOutsideLimit(int24,int24,int24)");
     // Another trade moves the price within the NAV's band before the position is mined: it is refused
     // at the limits the provider saw, rather than opened around the moved price.
-    await router.write.swapExactInput([key, buyUstx, 100n * USD, 0n, await deadline()], { account: trader.account });
+    await router.write.swapExactInput([key, buyMag7, 100n * USD, 0n, await deadline()], { account: trader.account });
     const moved = (await slot0()).tick;
     expect(Math.abs(moved - tick) > 10, `moved ${tick} → ${moved}`).to.equal(true);
     await expectRevert(hook.write.open([SPOT, 20, 5, 5, amount0, amount1, tick - 10, tick + 10, await deadline()], { account: lp.account }), "PriceOutsideLimit(int24,int24,int24)");
@@ -258,7 +258,7 @@ describe("GrabitRangeLiquidityHook", () => {
   });
 
   it("refuses liquidity outside its own, positions away from the NAV, bad shapes, and swaps on a stale NAV or out of the band", async () => {
-    const { hook, router, key, lp, trader, prepare, open, publish, buyUstx, managerAddress, publicClient } = await deploy();
+    const { hook, router, key, lp, trader, prepare, open, publish, buyMag7, managerAddress, publicClient } = await deploy();
     const helper = modifyLiquidityTestArtifact();
     const helperHash = await trader.deployContract({ abi: helper.abi, bytecode: helper.bytecode, args: [managerAddress] });
     const outsider = getContract({ address: (await publicClient.waitForTransactionReceipt({ hash: helperHash })).contractAddress!, abi: helper.abi, client: { public: publicClient, wallet: trader } });
@@ -270,13 +270,13 @@ describe("GrabitRangeLiquidityHook", () => {
     await expectRevert(hook.write.open([SPOT, 50, 2, 0, 0n, 0n, ...ANY_TICK, await deadline()], { account: lp.account }), "InvalidAmount");
     const { id } = await open(lp, SPOT, 100, 6, 6, 10n * SHARE, 1_000n * USD);
     // A swap that would leave the price more than 5% from the NAV reverts.
-    await expectRevert(router.write.swapExactInput([key, buyUstx, 5_000n * USD, 0n, await deadline()], { account: trader.account }), "OutsideBand(int24,int24)");
+    await expectRevert(router.write.swapExactInput([key, buyMag7, 5_000n * USD, 0n, await deadline()], { account: trader.account }), "OutsideBand(int24,int24)");
     // With the NAV 3% away, no position opens until the price follows it.
     await publish(103n * USD);
     await expectRevert(hook.write.open([SPOT, 50, 2, 2, 1n * SHARE, 100n * USD, ...ANY_TICK, await deadline()], { account: lp.account }), "PriceAwayFromNav(int24,int24)");
     // A stale NAV stops swaps but never a close.
     await time.increase(2n * HOUR);
-    await expectRevert(router.write.swapExactInput([key, buyUstx, 10n * USD, 0n, await deadline()], { account: trader.account }), "NavTooOld(uint256)");
+    await expectRevert(router.write.swapExactInput([key, buyMag7, 10n * USD, 0n, await deadline()], { account: trader.account }), "NavTooOld(uint256)");
     await hook.write.close([id, 0n, 0n, await deadline()], { account: lp.account });
   });
 
@@ -285,7 +285,7 @@ describe("GrabitRangeLiquidityHook", () => {
     await prepare(lp, 5_000n * USD);
     await open(lp, SPOT, 50, 20, 20, 40n * SHARE, 4_000n * USD);
     await expectRevert(arbitrage.write.arbitrage([0n], { account: keeper.account }), "NothingToDo");
-    // The NAV rises 2%: USTX is cheap in the pool, so the keeper buys it there and redeems it.
+    // The NAV rises 2%: MAG7 is cheap in the pool, so the keeper buys it there and redeems it.
     await publish(102n * USD);
     const { result: profit } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account });
     expect(profit > 0n).to.equal(true);
@@ -296,7 +296,7 @@ describe("GrabitRangeLiquidityHook", () => {
     const fee = Number(await hook.read.currentFee()) / 1e6;
     // The pool stops where its price less the fee meets the NAV.
     expect(Number(await poolNav()) / 1e6).to.be.closeTo(102 * (1 - fee), 0.05);
-    // The NAV falls 4%: USTX is dear in the pool, so the keeper invests at the fund and sells there.
+    // The NAV falls 4%: MAG7 is dear in the pool, so the keeper invests at the fund and sells there.
     await publish(98n * USD);
     const { result: second } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account });
     expect(second > 0n).to.equal(true);
@@ -330,9 +330,9 @@ describe("GrabitRangeLiquidityHook", () => {
     const { hook, arbitrage, fund, dollar, lp, keeper, prepare, open, publish, poolNav, assetIsCurrency0 } = await deploy();
     await prepare(lp, 1_000n * USD);
     // The pool's only liquidity: $5 of demo dollars in 20 bins of 50 ticks under the price. (Dollar
-    // bins are the pool's lower bins when USTX is currency0, its upper bins otherwise.)
+    // bins are the pool's lower bins when MAG7 is currency0, its upper bins otherwise.)
     await open(lp, SPOT, 50, assetIsCurrency0 ? 20 : 0, assetIsCurrency0 ? 0 : 20, 0n, 5n * USD);
-    // The NAV falls 3%. Selling USTX into those bids down to NAV / (1 − fee) receives about $1.37,
+    // The NAV falls 3%. Selling MAG7 into those bids down to NAV / (1 − fee) receives about $1.37,
     // under the fund's $10 minimum investment, and no position can open meanwhile.
     await publish(97n * USD);
     await expectRevert(hook.write.open([SPOT, 50, 2, 2, 1n * SHARE, 100n * USD, ...ANY_TICK, await deadline()], { account: lp.account }), "PriceAwayFromNav(int24,int24)");
@@ -349,7 +349,7 @@ describe("GrabitRangeLiquidityHook", () => {
     const put = dollarsBefore - dollarsAfter;
     const took = sharesAfter - sharesBefore;
     expect(put > 8n * USD && put < 9n * USD, `put in ${put}`).to.equal(true);
-    // The USTX it bought beyond what the pool took is worth at the NAV more than what it put in.
+    // The MAG7 it bought beyond what the pool took is worth at the NAV more than what it put in.
     expect((took * 97n * USD) / SHARE > put, `took ${took} for ${put}`).to.equal(true);
     // The pool is back within its fee of the NAV, and positions open again.
     expect(Number(await poolNav()) / 1e6).to.be.closeTo(97 * (1 + Number(await hook.read.currentFee()) / 1e6), 0.05);
@@ -362,14 +362,14 @@ describe("GrabitRangeLiquidityHook", () => {
     // RANGE_FUZZ_SEEDS and RANGE_FUZZ_STEPS run it longer; each seed replays.
     const seeds = Number(process.env.RANGE_FUZZ_SEEDS ?? 2);
     const steps = Number(process.env.RANGE_FUZZ_STEPS ?? 40);
-    const { hook, arbitrage, router, key, lp, lp2, trader, keeper, prepare, publish, buyUstx, sellUstx, dollar, fund, managerAddress, publicClient, assetIsCurrency0, poolNav } = await deploy();
+    const { hook, arbitrage, router, key, lp, lp2, trader, keeper, prepare, publish, buyMag7, sellMag7, dollar, fund, managerAddress, publicClient, assetIsCurrency0, poolNav } = await deploy();
     await prepare(lp, 4_000n * USD);
     await prepare(lp2, 2_000n * USD);
     await prepare(trader, 3_000n * USD);
     await dollar.write.claim({ account: keeper.account });
     await dollar.write.approve([arbitrage.address, maxUint256], { account: keeper.account });
     const providers = [lp, lp2];
-    const balances = async (account: `0x${string}`) => ({ ustx: await fund.read.balanceOf([account]), dollars: await dollar.read.balanceOf([account]) });
+    const balances = async (account: `0x${string}`) => ({ mag7: await fund.read.balanceOf([account]), dollars: await dollar.read.balanceOf([account]) });
     // What the pool manager holds for its other pools, before any range position.
     const baseline = await balances(managerAddress);
     // A revert the rules call for (a price away from the NAV, a swap out of its band or on a stale
@@ -397,7 +397,7 @@ describe("GrabitRangeLiquidityHook", () => {
     async function check(step: string) {
       for (const holder of [hook.address, arbitrage.address]) {
         const held = await balances(holder);
-        expect(held.ustx + held.dollars, `${step}: ${holder} holds tokens`).to.equal(0n);
+        expect(held.mag7 + held.dollars, `${step}: ${holder} holds tokens`).to.equal(0n);
       }
       let owed0 = 0n, owed1 = 0n;
       for (const position of open) {
@@ -410,8 +410,8 @@ describe("GrabitRangeLiquidityHook", () => {
         owed1 += amount1;
       }
       const manager = await balances(managerAddress);
-      const extra = { ustx: manager.ustx - baseline.ustx, dollars: manager.dollars - baseline.dollars };
-      const [held0, held1] = assetIsCurrency0 ? [extra.ustx, extra.dollars] : [extra.dollars, extra.ustx];
+      const extra = { mag7: manager.mag7 - baseline.mag7, dollars: manager.dollars - baseline.dollars };
+      const [held0, held1] = assetIsCurrency0 ? [extra.mag7, extra.dollars] : [extra.dollars, extra.mag7];
       expect(owed0 <= held0 && owed1 <= held1, `${step}: owed ${owed0}/${owed1}, held ${held0}/${held1}`).to.equal(true);
     }
 
@@ -431,10 +431,10 @@ describe("GrabitRangeLiquidityHook", () => {
           const binTicks = pick([10, 20, 50, 100, 200, 500]);
           const held = await balances(owner.account.address);
           // The bins below the pool's tick hold currency1 and those above it currency0: demo dollars
-          // below and USTX above when USTX is currency0, the other way round when it is not.
-          const enough = { dollars: held.dollars >= 2n * USD, ustx: held.ustx >= SHARE / 5n };
-          const lowToken = assetIsCurrency0 ? "dollars" : "ustx";
-          const highToken = assetIsCurrency0 ? "ustx" : "dollars";
+          // below and MAG7 above when MAG7 is currency0, the other way round when it is not.
+          const enough = { dollars: held.dollars >= 2n * USD, mag7: held.mag7 >= SHARE / 5n };
+          const lowToken = assetIsCurrency0 ? "dollars" : "mag7";
+          const highToken = assetIsCurrency0 ? "mag7" : "dollars";
           let below = enough[lowToken] ? Number(random(7n)) : 0;
           let above = enough[highToken] ? Number(random(7n)) : 0;
           if (below + above === 0) {
@@ -442,11 +442,11 @@ describe("GrabitRangeLiquidityHook", () => {
             else if (enough[lowToken]) below = 1;
             else continue;
           }
-          const ustxBins = assetIsCurrency0 ? above : below;
+          const mag7Bins = assetIsCurrency0 ? above : below;
           const dollarBins = assetIsCurrency0 ? below : above;
-          const ustx = ustxBins > 0 ? SHARE / 10n + ((held.ustx - SHARE / 10n) / 4n) * random(1_000n) / 1_000n : 0n;
+          const mag7 = mag7Bins > 0 ? SHARE / 10n + ((held.mag7 - SHARE / 10n) / 4n) * random(1_000n) / 1_000n : 0n;
           const dollars = dollarBins > 0 ? USD + ((held.dollars - USD) / 4n) * random(1_000n) / 1_000n : 0n;
-          const [amount0, amount1] = assetIsCurrency0 ? [ustx, dollars] : [dollars, ustx];
+          const [amount0, amount1] = assetIsCurrency0 ? [mag7, dollars] : [dollars, mag7];
           const end = await deadline();
           const drawn = random(4n) === 0n;
           const weights = Array.from({ length: below + above }, () => Number(random(11n)));
@@ -473,7 +473,7 @@ describe("GrabitRangeLiquidityHook", () => {
           const before = await balances(position.owner.account.address);
           await hook.write.close([position.id, 0n, 0n, await deadline()], { account: position.owner.account });
           const after = await balances(position.owner.account.address);
-          const [got0, got1] = assetIsCurrency0 ? [after.ustx - before.ustx, after.dollars - before.dollars] : [after.dollars - before.dollars, after.ustx - before.ustx];
+          const [got0, got1] = assetIsCurrency0 ? [after.mag7 - before.mag7, after.dollars - before.dollars] : [after.dollars - before.dollars, after.mag7 - before.mag7];
           const slack = BigInt(position.bins * 2 + 2);
           expect(got0 + slack >= amount0 && got0 <= amount0 + slack, `${label}: paid ${got0} of ${amount0}`).to.equal(true);
           expect(got1 + slack >= amount1 && got1 <= amount1 + slack, `${label}: paid ${got1} of ${amount1}`).to.equal(true);
@@ -482,10 +482,10 @@ describe("GrabitRangeLiquidityHook", () => {
         } else if (action === 4 || action === 5) {
           // A trader buys or sells; a swap that went through leaves the price within the NAV's band.
           const held = await balances(trader.account.address);
-          const buying = action === 4 ? held.dollars >= 2n * USD : held.ustx < SHARE / 50n;
-          const amount = buying ? USD + (held.dollars / 5n) * random(1_000n) / 1_000n : SHARE / 100n + (held.ustx / 5n) * random(1_000n) / 1_000n;
+          const buying = action === 4 ? held.dollars >= 2n * USD : held.mag7 < SHARE / 50n;
+          const amount = buying ? USD + (held.dollars / 5n) * random(1_000n) / 1_000n : SHARE / 100n + (held.mag7 / 5n) * random(1_000n) / 1_000n;
           const end = await deadline();
-          if (await attempt(label, () => router.write.swapExactInput([key, buying ? buyUstx : sellUstx, amount, 0n, end], { account: trader.account }))) {
+          if (await attempt(label, () => router.write.swapExactInput([key, buying ? buyMag7 : sellMag7, amount, 0n, end], { account: trader.account }))) {
             counts.swaps += 1;
             const away = Number(await poolNav()) / Number(nav) - 1;
             expect(Math.abs(away) <= 0.053, `${label}: the price is ${(away * 100).toFixed(2)}% from the NAV`).to.equal(true);
@@ -520,9 +520,9 @@ describe("GrabitRangeLiquidityHook", () => {
     }
     await check("after everyone left");
     const manager = await balances(managerAddress);
-    const left = { ustx: manager.ustx - baseline.ustx, dollars: manager.dollars - baseline.dollars };
+    const left = { mag7: manager.mag7 - baseline.mag7, dollars: manager.dollars - baseline.dollars };
     const dust = BigInt(2 * counts.bins + 10);
-    expect(left.ustx >= 0n && left.dollars >= 0n && left.ustx <= dust && left.dollars <= dust, `left ${left.ustx} micro-USTX and ${left.dollars} micro-dollars over ${counts.bins} bins`).to.equal(true);
+    expect(left.mag7 >= 0n && left.dollars >= 0n && left.mag7 <= dust && left.dollars <= dust, `left ${left.mag7} micro-MAG7 and ${left.dollars} micro-dollars over ${counts.bins} bins`).to.equal(true);
     expect(counts.opened > 0 && counts.swaps > 0, JSON.stringify(counts)).to.equal(true);
     console.log(`      range fuzz: ${JSON.stringify(counts)}`);
   }).timeout(0); // its length follows RANGE_FUZZ_SEEDS and RANGE_FUZZ_STEPS

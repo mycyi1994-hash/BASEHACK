@@ -2,7 +2,7 @@ import { DEFAULT_SETTLEMENT_CHAIN } from "./chains";
 import { requireDeployed } from "./deployment";
 
 // Pinned in lib/deployment.ts (fundShare); throws NotDeployedError while it is not deployed. This is
-// CORE's test ledger, not a USTX investment, a custody contract, or a token to which funds are sent.
+// CORE's test ledger, not a MAG7 investment, a custody contract, or a token to which funds are sent.
 export const LEDGER = {
   ...DEFAULT_SETTLEMENT_CHAIN,
   get address() { return requireDeployed("fundShare"); },

@@ -4,11 +4,11 @@ import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, maxUint256, parseEventLogs, zeroAddress, type Hash } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const HOLDINGS = toBytes32("3858e1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c296fb");
 const USD = 1_000_000n;
 const SHARE = 1_000_000n;
-const NAV = 100n * USD; // $100 per USTX keeps the arithmetic readable
+const NAV = 100n * USD; // $100 per MAG7 keeps the arithmetic readable
 
 // The pool's constant-product output with the 0.3% fee, as Uniswap V2 computes it.
 const amountOut = (amountIn: bigint, reserveIn: bigint, reserveOut: bigint) => (amountIn * 9_970n * reserveOut) / (reserveIn * 10_000n + amountIn * 9_970n);
@@ -20,7 +20,7 @@ async function deploy() {
   const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
   const fund = await hre.viem.deployContract(
     "GrabitBasketFund",
-    ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address],
+    ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address],
     { client: { wallet: admin } },
   );
   await dollar.write.setMinter([fund.address], { account: admin.account });
@@ -29,7 +29,7 @@ async function deploy() {
 
   async function publish(nav: bigint) {
     await time.increase(60);
-    await registry.write.publishNav([USTX, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
+    await registry.write.publishNav([MAG7, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
   }
   // Claims 10,000 demo dollars and approves the fund, the pool and the arbitrage contract.
   async function prepare(wallet: typeof admin) {
@@ -39,7 +39,7 @@ async function deploy() {
     }
     await fund.write.approve([pool.address, maxUint256], { account: wallet.account });
   }
-  // Buys USTX at the NAV with `dollars` and adds it with the same value in demo dollars.
+  // Buys MAG7 at the NAV with `dollars` and adds it with the same value in demo dollars.
   async function seed(wallet: typeof admin, dollars: bigint) {
     await fund.write.invest([dollars, 0n], { account: wallet.account });
     const shares = await fund.read.balanceOf([wallet.account.address]);
@@ -55,9 +55,9 @@ async function deploy() {
 }
 
 describe("GrabitMag7Pool", () => {
-  it("pairs USTX with the fund's demo dollar and locks the first liquidity", async () => {
+  it("pairs MAG7 with the fund's demo dollar and locks the first liquidity", async () => {
     const { pool, fund, dollar, provider, publish, prepare, seed } = await deploy();
-    expect(await pool.read.symbol()).to.equal("USTX-LP");
+    expect(await pool.read.symbol()).to.equal("MAG7-LP");
     expect(await pool.read.decimals()).to.equal(6);
     expect(getAddress(await pool.read.fund())).to.equal(getAddress(fund.address));
     expect(getAddress(await pool.read.dollar())).to.equal(getAddress(dollar.address));
@@ -66,7 +66,7 @@ describe("GrabitMag7Pool", () => {
     await publish(NAV);
     await prepare(provider);
     expect(await seed(provider, 5_000n * USD)).to.equal(50n * SHARE);
-    // sqrt(50 USTX × $5,000) in micros, less the 1,000 locked for good.
+    // sqrt(50 MAG7 × $5,000) in micros, less the 1,000 locked for good.
     expect(await pool.read.totalSupply()).to.equal(500_000_000n);
     expect(await pool.read.balanceOf([provider.account.address])).to.equal(500_000_000n - 1_000n);
     expect(await pool.read.balanceOf([zeroAddress])).to.equal(1_000n);
@@ -83,7 +83,7 @@ describe("GrabitMag7Pool", () => {
     await seed(provider, 5_000n * USD);
 
     await fund.write.invest([1_000n * USD, 0n], { account: other.account });
-    // Offering $2,000 with 10 USTX takes only the $1,000 that matches the pool's price.
+    // Offering $2,000 with 10 MAG7 takes only the $1,000 that matches the pool's price.
     await expect(pool.write.addLiquidity([10n * SHARE, 2_000n * USD, 0n, 1_001n * USD, maxUint256], { account: other.account })).to.be.rejectedWith("SlippageExceeded");
     await pool.write.addLiquidity([10n * SHARE, 2_000n * USD, 0n, 0n, maxUint256], { account: other.account });
     expect(await pool.read.balanceOf([other.account.address])).to.equal(100_000_000n);
@@ -95,7 +95,7 @@ describe("GrabitMag7Pool", () => {
     expect(await dollar.read.balanceOf([other.account.address])).to.equal(8_500n * USD);
     await expect(pool.write.removeLiquidity([50_000_001n, 0n, 0n, maxUint256], { account: other.account })).to.be.rejectedWith("InsufficientBalance");
 
-    // Offering fewer dollars than the USTX needs takes only the USTX those dollars match.
+    // Offering fewer dollars than the MAG7 needs takes only the MAG7 those dollars match.
     await pool.write.addLiquidity([5n * SHARE, 200n * USD, 0n, 0n, maxUint256], { account: other.account });
     expect(await fund.read.balanceOf([other.account.address])).to.equal(3n * SHARE);
     expect(await dollar.read.balanceOf([other.account.address])).to.equal(8_300n * USD);

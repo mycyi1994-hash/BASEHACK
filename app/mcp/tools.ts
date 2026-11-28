@@ -14,19 +14,19 @@ import { formatFeePips, readV4Quote, v4PoolDeployment, v4SwapCalls, type V4Deplo
 import { rangeErrorMessage, rangePoolDeployment } from "@/lib/stocks/range-liquidity";
 import { NotDeployedError, isDeployed, isFundDeployed } from "@/lib/deployment";
 import { FAUCET_TERMS } from "@/lib/faucet-terms";
-import { GET as readNavApi } from "../api/v1/ustx/route";
-import { GET as readPoolsApi } from "../api/v1/ustx/pools/route";
-import { GET as readActivityApi } from "../api/v1/ustx/activity/route";
+import { GET as readNavApi } from "../api/v1/mag7/route";
+import { GET as readPoolsApi } from "../api/v1/mag7/pools/route";
+import { GET as readActivityApi } from "../api/v1/mag7/activity/route";
 
-// The tools Ganymede's MCP server offers (lib/mcp/server.ts): reads of USTX on Base Sepolia for AI
+// The tools Ganymede's MCP server offers (lib/mcp/server.ts): reads of MAG7 on Base Sepolia for AI
 // agents, built on the public APIs and the same checks the Transparency page runs. None signs or
-// writes. Demo dollars and USTX on Base Sepolia have no value.
+// writes. Demo dollars and MAG7 on Base Sepolia have no value.
 
 const ONE = 1_000_000n;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 /** "99.754470" from micros, six decimals; "-0.050500" below zero. */
 const usd = (micros: bigint | string) => { const value = BigInt(micros); const size = value < 0n ? -value : value; return `${value < 0n ? "-" : ""}${size / ONE}.${(size % ONE).toString().padStart(6, "0")}`; };
-const ustx = usd;
+const mag7 = usd;
 const NO_INPUT = { type: "object" as const, properties: {}, additionalProperties: false };
 const DEMO = "Base Sepolia with demo dollars (dUSD) that have no value. Not investment advice or an offer.";
 type Venue = "fund" | "pool" | "v4" | "range";
@@ -77,12 +77,12 @@ function amountMicros(value: unknown, label: string, min: bigint, max: bigint): 
   return micros;
 }
 
-export function ustxTools(origin: string): McpTool[] {
+export function mag7Tools(origin: string): McpTool[] {
   const page = (path: string) => `${origin}${path}`;
   // The latest NAV record, stale or not: the fund accepts it for an hour (validUntil).
   const lastRecord = async () => {
     try {
-      const nav = (await json(await readNavApi(new Request(page("/api/v1/ustx"))))).nav as Record<string, string>;
+      const nav = (await json(await readNavApi(new Request(page("/api/v1/mag7"))))).nav as Record<string, string>;
       const validUntil = Date.parse(nav.validUntil);
       return { navMicros: BigInt(nav.perShareMicros), effectiveAt: nav.effectiveAt, open: Number.isFinite(validUntil) && Date.now() < validUntil };
     } catch {
@@ -98,29 +98,29 @@ export function ustxTools(origin: string): McpTool[] {
     `That price is ${Math.abs(gap).toFixed(2)}% ${gap >= 0 ? "above" : "below"} the last NAV of $${usd(record.navMicros)} (recorded at ${record.effectiveAt}); ${side === "buy" ? "buying" : "selling"} there ${(side === "buy") === (gap >= 0) ? "costs" : "gains"} that much against the NAV.`;
   return [
     {
-      name: "get_ustx_nav",
-      title: "USTX NAV on Base Sepolia",
-      description: "The latest net asset value per USTX share, read from the NAV registry on Base Sepolia at call time: the price per share, when its prices were taken, until when the fund accepts it, the shares outstanding, and the recording transaction. Prices come from Coinbase Chainlink NAV feeds on Base every five minutes.",
+      name: "get_mag7_nav",
+      title: "MAG7 NAV on Base Sepolia",
+      description: "The latest net asset value per MAG7 share, read from the NAV registry on Base Sepolia at call time: the price per share, when its prices were taken, until when the fund accepts it, the shares outstanding, and the recording transaction. Prices come from Coinbase Chainlink NAV feeds on Base every five minutes.",
       inputSchema: NO_INPUT,
       run: async () => {
-        const body = await json(await readNavApi(new Request(page("/api/v1/ustx"))));
+        const body = await json(await readNavApi(new Request(page("/api/v1/mag7"))));
         const nav = body.nav as Record<string, string>;
         const validUntil = Date.parse(nav.validUntil);
         return {
-          ticker: "USTX", name: "US Tech Basket", constituents: (body.product as { constituents: string[] }).constituents,
+          ticker: "MAG7", name: "Magnificent 7 Basket", constituents: (body.product as { constituents: string[] }).constituents,
           navUsd: nav.perShareUsd, effectiveAt: nav.effectiveAt, recordedAt: nav.recordedAt, validUntil: nav.validUntil,
           usableForOrders: Number.isFinite(validUntil) && Date.now() < validUntil, ageSeconds: Math.max(0, Math.round((Date.now() - Date.parse(nav.effectiveAt)) / 1000)),
           ...(Number.isFinite(validUntil) && Date.now() < validUntil ? {} : { ordersNote: ORDERS_PAUSED }),
-          sharesOutstanding: ustx(nav.sharesOutstandingMicros), holdingsHash: nav.holdingsHash,
+          sharesOutstanding: mag7(nav.sharesOutstandingMicros), holdingsHash: nav.holdingsHash,
           record: body.record, pricedBy: "Coinbase Chainlink NAV feeds on Base", feed: body.feed,
-          verifyYourself: page("/products/ustx/transparency"), environment: DEMO,
+          verifyYourself: page("/products/mag7/transparency"), environment: DEMO,
         };
       },
     },
     {
-      name: "verify_ustx_nav",
-      title: "Verify the USTX NAV record",
-      description: "Checks the latest USTX record on Base Sepolia against its document: the SHA-256 of the document's exact bytes must equal the fingerprint in the registry, every holding's units × price must add up exactly to the recorded NAV, and no price may be older than the record's time. Returns each check with its detail and the record it checked.",
+      name: "verify_mag7_nav",
+      title: "Verify the MAG7 NAV record",
+      description: "Checks the latest MAG7 record on Base Sepolia against its document: the SHA-256 of the document's exact bytes must equal the fingerprint in the registry, every holding's units × price must add up exactly to the recorded NAV, and no price may be older than the record's time. Returns each check with its detail and the record it checked.",
       inputSchema: NO_INPUT,
       run: async () => {
         const { record, publication, checks, registry } = await verifiedRecord();
@@ -134,14 +134,14 @@ export function ustxTools(origin: string): McpTool[] {
             explorerUrl: publication?.txHash ? `${FUND_DEPLOYMENT.explorerUrl}/tx/${publication.txHash}` : null,
           },
           note: "Ganymede's server ran these checks against a direct read of Base Sepolia. Anyone can run the same checks in a browser at the Transparency page, or on a downloaded evidence file with `npm run verify:evidence`. They show the record is consistent with its document; they cannot show the prices themselves are right, which the publisher compares with the tokens' Aerodrome pools on Base mainnet before recording.",
-          verifyYourself: page("/products/ustx/transparency"), environment: DEMO,
+          verifyYourself: page("/products/mag7/transparency"), environment: DEMO,
         };
       },
     },
     {
-      name: "get_ustx_holdings",
-      title: "What one USTX share holds",
-      description: "The Coinbase tokenized stocks behind one USTX share in the latest verified record: each token's Base mainnet address, units per share, NAV-feed price (with the feed, its last update and the token multiplier it includes), value per share and weight.",
+      name: "get_mag7_holdings",
+      title: "What one MAG7 share holds",
+      description: "The Coinbase tokenized stocks behind one MAG7 share in the latest verified record: each token's Base mainnet address, units per share, NAV-feed price (with the feed, its last update and the token multiplier it includes), value per share and weight.",
       inputSchema: NO_INPUT,
       run: async () => {
         const { record, checks } = await verifiedRecord();
@@ -155,20 +155,20 @@ export function ustxTools(origin: string): McpTool[] {
             weightPercent: (Number(BigInt(holding.valueMicros) * 10_000n / BigInt(composition.navPerShareMicros)) / 100).toFixed(2), priceTime: holding.priceTime, priceSource: holding.priceSource, feed: holding.feed ?? null, feedUpdatedAt: holding.feedUpdatedAt ?? null, multiplier: holding.multiplier ?? null,
           })),
           holdingsHash: record.holdingsHash,
-          note: "The testnet fund issues USTX at this NAV but holds no tokenized stocks; the units say what a share tracks.",
+          note: "The testnet fund issues MAG7 at this NAV but holds no tokenized stocks; the units say what a share tracks.",
           environment: DEMO,
         };
       },
     },
     {
-      name: "quote_ustx_order",
-      title: "Quote a USTX order",
-      description: "What an order of USTX would get right now at each venue on Base Sepolia: the fund at the recorded NAV (no fee), the USTX/dUSD constant-product pool (0.3% fee) and the Uniswap v4 pool held at the NAV (a fee from 0.30% to 1.00% as the record ages), and which gives the most. Buying, amount is in demo dollars; selling, in USTX. Quotes only: the user places the order with their own wallet.",
+      name: "quote_mag7_order",
+      title: "Quote a MAG7 order",
+      description: "What an order of MAG7 would get right now at each venue on Base Sepolia: the fund at the recorded NAV (no fee), the MAG7/dUSD constant-product pool (0.3% fee) and the Uniswap v4 pool held at the NAV (a fee from 0.30% to 1.00% as the record ages), and which gives the most. Buying, amount is in demo dollars; selling, in MAG7. Quotes only: the user places the order with their own wallet.",
       inputSchema: {
         type: "object",
         properties: {
-          side: { type: "string", enum: ["buy", "sell"], description: "buy USTX with demo dollars, or sell USTX for them" },
-          amount: { type: "number", description: "buy: demo dollars to spend (10 to 1,000,000); sell: USTX to sell (0.000001 to 100,000)" },
+          side: { type: "string", enum: ["buy", "sell"], description: "buy MAG7 with demo dollars, or sell MAG7 for them" },
+          amount: { type: "number", description: "buy: demo dollars to spend (10 to 1,000,000); sell: MAG7 to sell (0.000001 to 100,000)" },
         },
         required: ["side", "amount"],
         additionalProperties: false,
@@ -176,7 +176,7 @@ export function ustxTools(origin: string): McpTool[] {
       run: async (args) => {
         const side = args.side;
         if (side !== "buy" && side !== "sell") throw new ToolInputError("side must be \"buy\" or \"sell\".");
-        const amount = side === "buy" ? amountMicros(args.amount, "amount (demo dollars)", FUND_MIN_INVESTMENT_MICROS, 1_000_000n * ONE) : amountMicros(args.amount, "amount (USTX)", 1n, 100_000n * ONE);
+        const amount = side === "buy" ? amountMicros(args.amount, "amount (demo dollars)", FUND_MIN_INVESTMENT_MICROS, 1_000_000n * ONE) : amountMicros(args.amount, "amount (MAG7)", 1n, 100_000n * ONE);
         if (!isFundDeployed() || !isDeployed("pool")) throw new NotDeployedError(["fund", "pool"]);
         const V4_POOL_DEPLOYMENT = v4PoolDeployment();
         const RANGE_POOL_DEPLOYMENT = rangePoolDeployment();
@@ -188,12 +188,12 @@ export function ustxTools(origin: string): McpTool[] {
         ]);
         const nav = pool.nav.navMicros;
         const route = routeOrder(side, amount, nav, pool);
-        const out = (micros: bigint | null) => micros === null ? null : side === "buy" ? `${ustx(micros)} USTX` : `${usd(micros)} dUSD`;
+        const out = (micros: bigint | null) => micros === null ? null : side === "buy" ? `${mag7(micros)} MAG7` : `${usd(micros)} dUSD`;
         const price = (micros: bigint | null) => micros === null ? null : usd(side === "buy" ? pricePerShare(amount, micros) : pricePerShare(micros, amount));
         const venues = {
           fund: { name: side === "buy" ? "Invest at the fund at the NAV" : "Redeem at the fund at the NAV", receive: out(route.fund), pricePerShareUsd: route.fund === null ? null : nav === null ? null : usd(nav), fee: "none",
             unavailable: route.fund === null ? (nav === null ? ORDERS_PAUSED : "The fund takes buys of at least $10.") : null },
-          pool: { name: "USTX/dUSD constant-product pool", receive: out(route.pool), pricePerShareUsd: price(route.pool), fee: `${Number(POOL_FEE_BPS) / 100}%`, unavailable: route.pool === null ? "No liquidity for this order." : null },
+          pool: { name: "MAG7/dUSD constant-product pool", receive: out(route.pool), pricePerShareUsd: price(route.pool), fee: `${Number(POOL_FEE_BPS) / 100}%`, unavailable: route.pool === null ? "No liquidity for this order." : null },
           v4: V4_POOL_DEPLOYMENT ? { name: "Uniswap v4 pool held at the NAV", receive: out(v4?.amountOut ?? null), pricePerShareUsd: price(v4?.amountOut ?? null),
             fee: v4?.feePips != null ? formatFeePips(v4.feePips) : null, unavailable: v4 === null ? "The v4 pool could not be quoted right now." : v4.reason } : null,
           range: RANGE_POOL_DEPLOYMENT ? { name: "Range pool of providers' own bins, guarded by the NAV", receive: out(range?.amountOut ?? null), pricePerShareUsd: price(range?.amountOut ?? null),
@@ -209,23 +209,23 @@ export function ustxTools(origin: string): McpTool[] {
           ...(bestGap !== null && record && Math.abs(bestGap) > 2 ? [gapNote(side, bestGap, record)] : []),
         ];
         return {
-          side, amount: side === "buy" ? `${usd(amount)} dUSD` : `${ustx(amount)} USTX`, navUsd: nav === null ? null : usd(nav),
+          side, amount: side === "buy" ? `${usd(amount)} dUSD` : `${mag7(amount)} MAG7`, navUsd: nav === null ? null : usd(nav),
           lastNav: record ? { navUsd: usd(record.navMicros), effectiveAt: record.effectiveAt, ordersOpen: record.open } : null,
           venues, vsLastNavPercent: gaps, best: best?.[0] ?? null, ...(warnings.length ? { warnings } : {}),
-          howToExecute: `Open ${page("/products/ustx")}, connect a wallet on Base Sepolia, and the order panel routes to the best venue; or call prepare_ustx_order for the transactions a wallet would sign. Every order needs the user's own signature.`,
+          howToExecute: `Open ${page("/products/mag7")}, connect a wallet on Base Sepolia, and the order panel routes to the best venue; or call prepare_mag7_order for the transactions a wallet would sign. Every order needs the user's own signature.`,
           environment: DEMO,
         };
       },
     },
     {
-      name: "prepare_ustx_order",
-      title: "Prepare a USTX order for a wallet to sign",
-      description: "The unsigned transactions a wallet would sign on Base Sepolia (chain 84532) to place a USTX order where it gets the most right now, or at the venue named: claiming demo dollars when buying with too few, an approval when the allowance falls short, then the order, with a minimum of the quote less 1% and, at a pool, a ten-minute deadline. Nothing is signed or sent here: the wallet signs each transaction in order, after the one before is mined, and the order should be dry-run first. While the NAV record is over an hour old the fund and the NAV-guarded pools refuse orders, so only the constant-product pool can be offered.",
+      name: "prepare_mag7_order",
+      title: "Prepare a MAG7 order for a wallet to sign",
+      description: "The unsigned transactions a wallet would sign on Base Sepolia (chain 84532) to place a MAG7 order where it gets the most right now, or at the venue named: claiming demo dollars when buying with too few, an approval when the allowance falls short, then the order, with a minimum of the quote less 1% and, at a pool, a ten-minute deadline. Nothing is signed or sent here: the wallet signs each transaction in order, after the one before is mined, and the order should be dry-run first. While the NAV record is over an hour old the fund and the NAV-guarded pools refuse orders, so only the constant-product pool can be offered.",
       inputSchema: {
         type: "object",
         properties: {
-          side: { type: "string", enum: ["buy", "sell"], description: "buy USTX with demo dollars, or sell USTX for them" },
-          amount: { type: "number", description: "buy: demo dollars to spend (10 to 1,000,000); sell: USTX to sell (0.000001 to 100,000)" },
+          side: { type: "string", enum: ["buy", "sell"], description: "buy MAG7 with demo dollars, or sell MAG7 for them" },
+          amount: { type: "number", description: "buy: demo dollars to spend (10 to 1,000,000); sell: MAG7 to sell (0.000001 to 100,000)" },
           wallet: { type: "string", description: "the 0x address that will sign; its balances and allowances are read from Base Sepolia" },
           venue: { type: "string", enum: ["best", "fund", "pool", "v4", "range"], description: "where to place the order; best, the default, is the venue that gives the most" },
         },
@@ -235,7 +235,7 @@ export function ustxTools(origin: string): McpTool[] {
       run: async (args) => {
         const side = args.side;
         if (side !== "buy" && side !== "sell") throw new ToolInputError("side must be \"buy\" or \"sell\".");
-        const amount = side === "buy" ? amountMicros(args.amount, "amount (demo dollars)", FUND_MIN_INVESTMENT_MICROS, 1_000_000n * ONE) : amountMicros(args.amount, "amount (USTX)", 1n, 100_000n * ONE);
+        const amount = side === "buy" ? amountMicros(args.amount, "amount (demo dollars)", FUND_MIN_INVESTMENT_MICROS, 1_000_000n * ONE) : amountMicros(args.amount, "amount (MAG7)", 1n, 100_000n * ONE);
         if (typeof args.wallet !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(args.wallet)) throw new ToolInputError("wallet must be a 0x address of 40 hex digits.");
         const wallet = args.wallet.toLowerCase();
         const asked = args.venue ?? "best";
@@ -264,13 +264,13 @@ export function ustxTools(origin: string): McpTool[] {
         const now = Math.max(Math.floor(Date.now() / 1000), chainTime);
         const held = side === "buy" ? account.dollarsMicros : account.sharesMicros;
         const base = {
-          chain: FUND_WALLET_CHAIN, from: wallet, side, amount: side === "buy" ? `${usd(amount)} dUSD` : `${ustx(amount)} USTX`,
-          balance: side === "buy" ? `${usd(held)} dUSD` : `${ustx(held)} USTX`, ...(account.gasWei < FAUCET_TERMS.lowWei ? { gas: `The wallet has almost no test ETH for gas: ${page("/pools")} or POST /api/faucet gives 0.0005 once.` } : {}),
+          chain: FUND_WALLET_CHAIN, from: wallet, side, amount: side === "buy" ? `${usd(amount)} dUSD` : `${mag7(amount)} MAG7`,
+          balance: side === "buy" ? `${usd(held)} dUSD` : `${mag7(held)} MAG7`, ...(account.gasWei < FAUCET_TERMS.lowWei ? { gas: `The wallet has almost no test ETH for gas: ${page("/pools")} or POST /api/faucet gives 0.0005 once.` } : {}),
           environment: DEMO,
         };
         const out = venue ? outs[venue] : null;
         if (!venue || out === null) return { ...base, venue, transactions: [], unavailable: venue ? why[venue] : "No venue can fill this order right now." };
-        const receive = (micros: bigint) => side === "buy" ? `${ustx(micros)} USTX` : `${usd(micros)} dUSD`;
+        const receive = (micros: bigint) => side === "buy" ? `${mag7(micros)} MAG7` : `${usd(micros)} dUSD`;
         const gap = record ? gapToNav(side, amount, out, record.navMicros) : null;
         // While orders are paused only the constant-product pool trades, at a price that drifts from the NAV: it is prepared only when asked for by name.
         if (asked === "best" && nav === null) {
@@ -283,7 +283,7 @@ export function ustxTools(origin: string): McpTool[] {
         const order: TransactionCall = venue === "fund" ? (side === "buy" ? fundCalls.invest(amount, minimum) : fundCalls.redeem(amount, minimum))
           : swap ? swap.swap(side, amount, minimum, deadline)
           : side === "buy" ? poolCalls.buy(amount, minimum, deadline) : poolCalls.sell(amount, minimum, deadline);
-        // What the order spends is approved to whoever takes it: the fund, the pool or the v4 router. Redeeming burns USTX and needs none.
+        // What the order spends is approved to whoever takes it: the fund, the pool or the v4 router. Redeeming burns MAG7 and needs none.
         const allowance = venue === "fund" ? (side === "buy" ? account.allowanceMicros : null)
           : swap ? (venue === "v4" ? v4 : range)!.allowanceMicros
           : side === "buy" ? account.poolDollarAllowanceMicros : account.poolShareAllowanceMicros;
@@ -294,7 +294,7 @@ export function ustxTools(origin: string): McpTool[] {
         const claim = side === "buy" && held < amount && account.nextClaimAt <= now;
         const transactions = [
           ...(claim ? [{ ...fundCalls.claim(), value: "0x0", purpose: `Claim ${usd(FUND_CLAIM_MICROS)} demo dollars (once a day)` }] : []),
-          ...(approval ? [{ ...approval, value: "0x0", purpose: side === "buy" ? `Approve ${usd(amount)} demo dollars` : `Approve ${ustx(amount)} USTX` }] : []),
+          ...(approval ? [{ ...approval, value: "0x0", purpose: side === "buy" ? `Approve ${usd(amount)} demo dollars` : `Approve ${mag7(amount)} MAG7` }] : []),
           { ...order, value: "0x0", purpose: `${VENUE_ACTIONS[side][venue]}: at least ${receive(minimum)}` },
         ];
         return {
@@ -307,9 +307,9 @@ export function ustxTools(origin: string): McpTool[] {
       },
     },
     {
-      name: "get_ustx_pools",
-      title: "USTX liquidity pools",
-      description: "The USTX/dUSD pools on Base Sepolia: the constant-product pool, the Uniswap v4 pool held at the NAV and the range pool of providers' own bins. For each: price, fee, value at the NAV, and for the first two what their trades made or lost for their liquidity providers at the NAV over the same NAV records (the constant-product pool loses to arbitrage after each record; the v4 pool moves to the NAV first). When the NAV record is over an hour old, values at the NAV are null and navUnavailable says why",
+      name: "get_mag7_pools",
+      title: "MAG7 liquidity pools",
+      description: "The MAG7/dUSD pools on Base Sepolia: the constant-product pool, the Uniswap v4 pool held at the NAV and the range pool of providers' own bins. For each: price, fee, value at the NAV, and for the first two what their trades made or lost for their liquidity providers at the NAV over the same NAV records (the constant-product pool loses to arbitrage after each record; the v4 pool moves to the NAV first). When the NAV record is over an hour old, values at the NAV are null and navUnavailable says why",
       inputSchema: NO_INPUT,
       run: async () => {
         const body = await json(await readPoolsApi());
@@ -329,16 +329,16 @@ export function ustxTools(origin: string): McpTool[] {
       },
     },
     {
-      name: "get_ustx_market_activity",
-      title: "USTX market activity",
-      description: "The latest events of the USTX market on Base Sepolia, newest first: investments and redemptions at the NAV, trades in the pools, the keeper's arbitrage, liquidity and lending, each with its transaction; and the last 24 hours' trades and volume.",
+      name: "get_mag7_market_activity",
+      title: "MAG7 market activity",
+      description: "The latest events of the MAG7 market on Base Sepolia, newest first: investments and redemptions at the NAV, trades in the pools, the keeper's arbitrage, liquidity and lending, each with its transaction; and the last 24 hours' trades and volume.",
       inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 40, description: "rows to return, 10 if not given" } }, additionalProperties: false },
       run: async (args) => {
         const limit = args.limit === undefined ? 10 : Number(args.limit);
         if (!Number.isInteger(limit) || limit < 1 || limit > 40) throw new ToolInputError("limit must be a whole number from 1 to 40.");
         const body = await json(await readActivityApi());
         const rows = (body.rows as Array<Record<string, unknown>>).slice(0, limit).map(row => ({
-          kind: row.kind, at: row.at, dollars: row.dollarsMicros ? usd(row.dollarsMicros as string) : null, ustx: row.sharesMicros ? ustx(row.sharesMicros as string) : null,
+          kind: row.kind, at: row.at, dollars: row.dollarsMicros ? usd(row.dollarsMicros as string) : null, mag7: row.sharesMicros ? mag7(row.sharesMicros as string) : null,
           navUsd: row.navMicros ? usd(row.navMicros as string) : null, account: row.account, explorerUrl: row.explorerUrl,
         }));
         const day = body.day as Record<string, unknown>;

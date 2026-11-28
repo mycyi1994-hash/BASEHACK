@@ -7,8 +7,8 @@ import { baseSepolia } from "./chain";
 import { nonceCounts, outbidFees, type Fees } from "./fees";
 
 /**
- * The USTX arbitrage keeper, a Worker of its own (wrangler.keeper.jsonc). Every five minutes it
- * asks GrabitNavArbitrage for the trade that closes the USTX pool's gap to the NAV and, when that
+ * The MAG7 arbitrage keeper, a Worker of its own (wrangler.keeper.jsonc). Every five minutes it
+ * asks GrabitNavArbitrage for the trade that closes the MAG7 pool's gap to the NAV and, when that
  * trade earns at least a cent, sends it from its own wallet. That keeps the pool's market price
  * near the NAV, the way ETF creation and redemption do for a fund.
  *
@@ -17,7 +17,7 @@ import { nonceCounts, outbidFees, type Fees } from "./fees";
  * that would revert. With V4_HOOK_ADDRESS set, it also moves the Uniswap v4 pool to each new NAV
  * record, which turns the deposits waiting for that record into LP tokens; with RANGE_ARBITRAGE_ADDRESS
  * set, it brings the pool of one's own positions to the NAV through the fund, which needs no money
- * beyond, at times, the rest of the fund's $10 minimum investment, repaid in USTX. Its key (KEEPER_PRIVATE_KEY, a Worker secret) holds test ETH for gas and
+ * beyond, at times, the rest of the fund's $10 minimum investment, repaid in MAG7. Its key (KEEPER_PRIVATE_KEY, a Worker secret) holds test ETH for gas and
  * no-value demo dollars, claimed from the demo dollar when it runs low. It has no role on any
  * contract, and a trade that is no longer profitable when it lands reverts in the arbitrage contract.
  */
@@ -59,7 +59,7 @@ export interface RepegChain {
  * The pool of one's own positions: its arbitrage needs no money, so the keeper only runs it as a call
  * and sends it when it pays. Where the pool pays less than the fund needs (selling into under the
  * fund's $10 minimum investment), the arbitrage draws the rest from the keeper's demo dollars and
- * repays it in USTX worth more at the NAV, so it needs the keeper's allowance.
+ * repays it in MAG7 worth more at the NAV, so it needs the keeper's allowance.
  */
 export interface RangeChain {
   /** The keeper's demo-dollar allowance to the arbitrage, and approving it in full. */
@@ -67,7 +67,7 @@ export interface RangeChain {
   approveDollars(): Promise<Sent>;
   /** The arbitrage's profit in demo-dollar micros, run as a call, or the error it would revert with. */
   simulate(): Promise<{ profit: bigint } | { revert: string }>;
-  /** USTX's price in the pool against the NAV, as a fraction (−0.012 is 1.2% under it); null while the hook has no usable NAV. */
+  /** MAG7's price in the pool against the NAV, as a fraction (−0.012 is 1.2% under it); null while the hook has no usable NAV. */
   navGap(): Promise<number | null>;
   arbitrage(minProfit: bigint): Promise<Sent>;
 }
@@ -84,7 +84,7 @@ export type RangeOutcome = { action: "none"; reason: string } | { action: "arbit
  * Brings the range pool to the NAV when that earns at least a cent, insisting on half of it when it
  * lands. A profit of exactly 0 means no position lies between the price and the NAV, and the trade
  * only moves the price across that empty stretch, which positions need before they can open; or that
- * the pool pays less than the fund's minimum, and the keeper's demo dollars make up the rest for USTX
+ * the pool pays less than the fund's minimum, and the keeper's demo dollars make up the rest for MAG7
  * worth more at the NAV. Either is sent for the gas alone. A profit under a cent means only a little
  * liquidity lies there; that trade is sent too, insisting on half of it, while the price is too far
  * from the NAV for positions to open, since nothing else would bring it back. The keeper approves
@@ -412,7 +412,7 @@ export function settlementKeeperChain(env: KeeperEnv): KeeperChain {
         const slot0 = BigInt(await publicClient.readContract({ address: manager, abi: POOL_MANAGER_ABI, functionName: "extsload", args: [slot] }));
         const poolSqrt = slot0 & ((1n << 160n) - 1n);
         if (navSqrt === 0n || poolSqrt === 0n) return null;
-        // Pool prices are currency1 per currency0, so USTX's price in demo dollars is the ratio squared, or its inverse.
+        // Pool prices are currency1 per currency0, so MAG7's price in demo dollars is the ratio squared, or its inverse.
         const ratio = (Number(poolSqrt) / Number(navSqrt)) ** 2;
         return (assetIsCurrency0 ? ratio : 1 / ratio) - 1;
       },

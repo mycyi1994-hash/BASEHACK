@@ -20,11 +20,11 @@ function json(value: unknown, status: number, cache: string): Response {
 export const POOLS_FRESH_MS = 30_000;
 export const POOLS_STALE_MS = 10 * 60_000;
 
-/** USTX's liquidity pools on Base Sepolia, read at readAt. Reads only. */
+/** MAG7's liquidity pools on Base Sepolia, read at readAt. Reads only. */
 export async function GET() {
   if (!arePoolsDeployed()) return json(notDeployedBody(), 503, "no-store");
   try {
-    const { value, stale } = await cachedRead("ustx-pools", () => poolsForRequest(engineEnv().DB, POOLS_STALE_MS), { freshMs: POOLS_FRESH_MS, staleMs: POOLS_STALE_MS });
+    const { value, stale } = await cachedRead("mag7-pools", () => poolsForRequest(engineEnv().DB, POOLS_STALE_MS), { freshMs: POOLS_FRESH_MS, staleMs: POOLS_STALE_MS });
     const isStale = stale || value.stale;
     return json({ ...value.body, readAt: new Date(value.readAt).toISOString(), stale: isStale }, 200, isStale ? "public, max-age=15" : "public, max-age=30");
   } catch (error) {

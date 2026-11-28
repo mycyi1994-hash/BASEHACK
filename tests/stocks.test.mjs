@@ -170,7 +170,7 @@ test("latestNav decoding matches the registry's struct layout", () => {
   assert.equal(decoded.navPerShareMicros, "101234567");
   assert.equal(decoded.holdingsHash, `0x${hash}`);
   assert.equal(decoded.effectiveAt, new Date(1_790_000_000_000).toISOString());
-  assert.equal(STOCKS_PRODUCT.id, "us-tech-x", "STOCKS_PRODUCT_KEY is keccak256 of this id; recompute it if the id changes");
+  assert.equal(STOCKS_PRODUCT.id, "mag7", "STOCKS_PRODUCT_KEY is keccak256 of this id; recompute it if the id changes");
   assert.match(STOCKS_PRODUCT_KEY, /^0x[0-9a-f]{64}$/);
 });
 

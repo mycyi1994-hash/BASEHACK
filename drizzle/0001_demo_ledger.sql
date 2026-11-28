@@ -1,4 +1,4 @@
--- Demo investing in USTX with demo dollars. No real money and no on-chain shares:
+-- Demo investing in MAG7 with demo dollars. No real money and no on-chain shares:
 -- an account is a private browser session (the paper session cookie, hashed).
 CREATE TABLE IF NOT EXISTS `demo_accounts` (
 	`subject` text PRIMARY KEY NOT NULL,

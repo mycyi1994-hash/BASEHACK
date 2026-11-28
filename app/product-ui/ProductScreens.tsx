@@ -22,7 +22,7 @@ import { useRecordCheck } from "./useRecordCheck";
 import { PriceSource } from "./PriceSource";
 import PriceConfidence from "./PriceConfidence";
 
-const VERIFY = "/products/ustx/transparency";
+const VERIFY = "/products/mag7/transparency";
 
 export function DataState() {
   const { error, data, loading, reload } = useMarket();
@@ -80,18 +80,18 @@ function NavValue() {
 }
 
 function ProductIdentity({ compact = false }: { compact?: boolean }) {
-  return <div className={`gmd-product-identity${compact ? " is-compact" : ""}`}><div className="gmd-product-monogram" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><div><span className="gmd-ticker">USTX <span>Equity basket</span></span>{compact ? <h2>US Tech Basket</h2> : <h1>US Tech Basket</h1>}<p>Apple, Microsoft, NVIDIA, Alphabet, Amazon, Meta, Tesla, Oracle and Palantir.</p></div></div>;
+  return <div className={`gmd-product-identity${compact ? " is-compact" : ""}`}><div className="gmd-product-monogram" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><div><span className="gmd-ticker">MAG7 <span>Equity basket</span></span>{compact ? <h2>Magnificent 7 Basket</h2> : <h1>Magnificent 7 Basket</h1>}<p>Apple, Microsoft, NVIDIA, Alphabet, Amazon, Meta, Tesla, Oracle and Palantir.</p></div></div>;
 }
 
 export function MarketScreen({ preview = false }: { preview?: boolean }) {
   const { data, loading } = useMarket();
   const composition = data ? compositionForRecord(data) : null;
   const points = data ? publicationHistory(data) : [];
-  const detail = preview ? designLink("product") : "/products/ustx";
+  const detail = preview ? designLink("product") : "/products/mag7";
   const screen = <><div className="gmd-page-heading"><div><h1>Markets</h1><p>A basket of tokenized US tech stocks, recorded on {PROOF_DEPLOYMENT.name}.</p></div>{preview ? <span className="gmd-badge">Example account view</span> : <div className="gmd-page-actions"><Link prefetch={false} className="gmd-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="gmd-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
     {!preview && <PageGuide />}
     <DataState />
-    <section id="market-fund-preview" tabIndex={-1} className="gmd-market-feature" aria-label="US Tech Basket"><div className="gmd-market-primary"><div className="gmd-feature-title"><ProductIdentity compact /><Link prefetch={false} className="gmd-button" href={preview ? detail : `${detail}#investment`}>Invest <Icon name="arrow" size={18} /></Link></div><NavValue />{!preview && <FundStats />}{!preview && <PoolGapsLine />}<MarketChart points={points} loading={loading} /><div className="gmd-feature-bottom"><span>Equal weight <i /> Rebalanced quarterly <i /> Min. $10</span><span className="gmd-badge">Demo fund</span></div></div><div className="gmd-market-composition"><Holdings composition={composition} compact loading={loading} /></div></section>
+    <section id="market-fund-preview" tabIndex={-1} className="gmd-market-feature" aria-label="Magnificent 7 Basket"><div className="gmd-market-primary"><div className="gmd-feature-title"><ProductIdentity compact /><Link prefetch={false} className="gmd-button" href={preview ? detail : `${detail}#investment`}>Invest <Icon name="arrow" size={18} /></Link></div><NavValue />{!preview && <FundStats />}{!preview && <PoolGapsLine />}<MarketChart points={points} loading={loading} /><div className="gmd-feature-bottom"><span>Equal weight <i /> Rebalanced quarterly <i /> Min. $10</span><span className="gmd-badge">Demo fund</span></div></div><div className="gmd-market-composition"><Holdings composition={composition} compact loading={loading} /></div></section>
     {!preview && <PriceConfidence compact />}
     {!preview && <MarketPulse />}
   </>;

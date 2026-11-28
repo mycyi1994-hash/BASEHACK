@@ -267,7 +267,7 @@ test("the range pool's arbitrage is sent when it pays a cent, insisting on half 
   }
   assert.deepEqual(sent, [325_000n, 0n]);
   // ...and is sent, insisting on half of it, once the price is too far for them: a few dollars of
-  // USTX over a pool 3% under the NAV earn about a third of a cent, and nothing else moves it.
+  // MAG7 over a pool 3% under the NAV earn about a third of a cent, and nothing else moves it.
   assert.deepEqual(await runRangeArbitrage(chain({ profit: 3_301n }, -0.029)), { action: "recentre", profit: "3301", ...landed });
   assert.deepEqual(await runRangeArbitrage(chain({ profit: 1n }, 0.0096)), { action: "recentre", profit: "1", ...landed });
   assert.deepEqual(sent, [325_000n, 0n, 1_650n, 0n]);
@@ -316,7 +316,7 @@ test("reads the range pool's price against the NAV from the hook and Uniswap's P
   const manager = "0x00000000000000000000000000000000000000aa";
   const poolId = "0xcdf2037d5744c2bc575bc595e109ac0cb942bcdec8d229c3cf0517edb9bb2942";
   const stateSlot = "0x82e0159c7e66a997561511741bdb0118e92b14965af4fd7e84f15ce23d8a0791";
-  // A NAV of $100 (USTX and demo dollars both have six decimals) and a pool 1% under it in square-root terms.
+  // A NAV of $100 (MAG7 and demo dollars both have six decimals) and a pool 1% under it in square-root terms.
   const navSqrt = 10n * 2n ** 96n;
   const poolSqrt = navSqrt * 99n / 100n;
   const state = { assetIsCurrency0: true, nav: "ok" };
@@ -347,9 +347,9 @@ test("reads the range pool's price against the NAV from the hook and Uniswap's P
     KEEPER_PRIVATE_KEY: `0x${"1".repeat(64)}`, ARBITRAGE_ADDRESS: `0x${"a".repeat(40)}`, DOLLAR_ADDRESS: `0x${"b".repeat(40)}`, RANGE_ARBITRAGE_ADDRESS: arbitrage,
     SETTLEMENT_RPC_URL: "https://rpc.example/key",
   });
-  // USTX at 0.99² of the NAV: 1.99% under it.
+  // MAG7 at 0.99² of the NAV: 1.99% under it.
   assert.ok(Math.abs(await chain.range.navGap() - (0.9801 - 1)) < 1e-12);
-  // With USTX as currency1 the pool's price is demo dollars per USTX's inverse: 2.03% over the NAV.
+  // With MAG7 as currency1 the pool's price is demo dollars per MAG7's inverse: 2.03% over the NAV.
   state.assetIsCurrency0 = false;
   assert.ok(Math.abs(await chain.range.navGap() - (1 / 0.9801 - 1)) < 1e-12);
   // A NAV the hook will not use: no gap to act on.

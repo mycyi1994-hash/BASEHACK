@@ -4,21 +4,21 @@ import {
 } from "./fund";
 import { deployment } from "../deployment";
 
-// The USTX/dUSD pool on Uniswap v4 (contracts/GrabitRwaLiquidityHook.sol). Its hook holds all of
+// The MAG7/dUSD pool on Uniswap v4 (contracts/GrabitRwaLiquidityHook.sol). Its hook holds all of
 // the pool's liquidity for depositors, in ranges it moves to each NAV record, charges a swap fee
 // that rises from 0.30% to 1.00% as the record ages, and issues its own LP token. A deposit waits
 // for the next NAV record, which turns it into LP tokens at that NAV; until then it can be
 // cancelled. Withdrawals pay out at once, with any NAV. It runs on Base Sepolia once deployed and
 // seeded by `npm run deploy:v4` with the user's approval; v4PoolDeployment() reads that pin from
 // lib/deployment.ts, and onchain/test/AppV4Client.test.ts checks a seeded pin. Selectors are
-// pinned and tied to the compiled hook in onchain/test/AppFundClient.test.ts. Demo dollars and USTX
+// pinned and tied to the compiled hook in onchain/test/AppFundClient.test.ts. Demo dollars and MAG7
 // have no value.
 
 export type V4Deployment = {
   poolManager: string;
   hook: string;
   router: string;
-  /** The tokens: USTX (the fund) and demo dollars. The lower address is the pool's currency0. */
+  /** The tokens: MAG7 (the fund) and demo dollars. The lower address is the pool's currency0. */
   asset: string;
   dollar: string;
   assetIsCurrency0: boolean;
@@ -89,7 +89,7 @@ export const V4_ERRORS: Record<string, string> = {
 /** The pool manager wraps a hook's revert during a swap: WrappedError(address, bytes4, bytes, bytes). */
 const WRAPPED_ERROR = "0x90bfb865";
 
-/** The hook's feed answers have 8 decimals; USTX and demo dollars have 6. */
+/** The hook's feed answers have 8 decimals; MAG7 and demo dollars have 6. */
 const NAV_UNIT = 100_000_000n;
 const Q192 = 1n << 192n;
 const ONE = 1_000_000n;
@@ -98,7 +98,7 @@ const FIRST_DEPOSIT_MICROS = 10_000_000n;
 
 export type V4Nav = { answer: bigint; navMicros: bigint; updatedAt: number } | { answer: null; reason: string };
 
-/** Amounts by token, USTX and demo dollars, rather than by the pool's currency0 and currency1. */
+/** Amounts by token, MAG7 and demo dollars, rather than by the pool's currency0 and currency1. */
 export type V4Amounts = { sharesMicros: bigint; dollarsMicros: bigint };
 export type V4Range = { lower: number; upper: number; liquidity: bigint };
 
@@ -114,7 +114,7 @@ export type V4Pool = V4Amounts & {
   nav: V4Nav;
   /** The swap fee now, in hundredths of a basis point; null while the NAV cannot be used. */
   feePips: number | null;
-  /** The pool's price: USTX in demo-dollar micros, from its square root. */
+  /** The pool's price: MAG7 in demo-dollar micros, from its square root. */
   sqrtPriceX96: bigint;
   priceMicros: bigint;
   base: V4Range;
@@ -130,26 +130,26 @@ export type V4Account = {
   /** A deposit still waiting for the next NAV record, and LP tokens an earlier record converted one into. */
   waiting: V4Amounts | null;
   claimableLpMicros: bigint;
-  /** USTX and demo dollars approved to the hook. */
+  /** MAG7 and demo dollars approved to the hook. */
   assetAllowanceMicros: bigint;
   dollarAllowanceMicros: bigint;
 };
 
-/** (amount0, amount1) as USTX and demo dollars. */
+/** (amount0, amount1) as MAG7 and demo dollars. */
 export const byToken = (deployment: V4Deployment, amount0: bigint, amount1: bigint): V4Amounts =>
   deployment.assetIsCurrency0 ? { sharesMicros: amount0, dollarsMicros: amount1 } : { sharesMicros: amount1, dollarsMicros: amount0 };
-/** USTX and demo dollars as (amount0, amount1). */
+/** MAG7 and demo dollars as (amount0, amount1). */
 export const byCurrency = (deployment: V4Deployment, amounts: V4Amounts): [bigint, bigint] =>
   deployment.assetIsCurrency0 ? [amounts.sharesMicros, amounts.dollarsMicros] : [amounts.dollarsMicros, amounts.sharesMicros];
 
-/** USTX in demo-dollar micros at a pool price given as √(currency1 / currency0) × 2^96. */
+/** MAG7 in demo-dollar micros at a pool price given as √(currency1 / currency0) × 2^96. */
 export function v4PriceMicros(sqrtPriceX96: bigint, assetIsCurrency0: boolean): bigint {
   if (sqrtPriceX96 === 0n) return 0n;
   const squared = sqrtPriceX96 * sqrtPriceX96;
   return assetIsCurrency0 ? squared * ONE / Q192 : Q192 * ONE / squared;
 }
 
-/** USTX in dollars at a tick, as a float for display: 1.0001^tick, or its inverse. */
+/** MAG7 in dollars at a tick, as a float for display: 1.0001^tick, or its inverse. */
 export function tickToUsd(tick: number, assetIsCurrency0: boolean): number {
   const price = Math.pow(1.0001, tick);
   return assetIsCurrency0 ? price : 1 / price;
@@ -279,7 +279,7 @@ export function v4DepositQuote(maxima: V4Amounts, pool: Pick<V4Pool, "supply" | 
   return { ...amounts, lpEstimateMicros };
 }
 
-/** The demo dollars a deposit of `sharesMicros` USTX takes at the holdings' ratio, rounded up so USTX sets the size; and the reverse. */
+/** The demo dollars a deposit of `sharesMicros` MAG7 takes at the holdings' ratio, rounded up so MAG7 sets the size; and the reverse. */
 export const v4PairedDollars = (sharesMicros: bigint, pool: V4Amounts) => pool.sharesMicros > 0n ? ceilDiv(sharesMicros * pool.dollarsMicros, pool.sharesMicros) : null;
 export const v4PairedShares = (dollarsMicros: bigint, pool: V4Amounts) => pool.dollarsMicros > 0n ? ceilDiv(dollarsMicros * pool.sharesMicros, pool.dollarsMicros) : null;
 
@@ -364,12 +364,12 @@ function poolKeyWords(deployment: V4Deployment): string {
   return `${addressWord(currency0)}${addressWord(currency1)}${word(BigInt(V4_DYNAMIC_FEE))}${word(BigInt(V4_TICK_SPACING))}${addressWord(deployment.hook)}`;
 }
 
-/** Whether a purchase of USTX with demo dollars swaps currency0 for currency1: only when the dollar is currency0. */
+/** Whether a purchase of MAG7 with demo dollars swaps currency0 for currency1: only when the dollar is currency0. */
 const zeroForOne = (deployment: V4Deployment, side: "buy" | "sell") => (side === "buy") !== deployment.assetIsCurrency0;
 
 /**
  * Trading on the pool through GrabitV4Router: approvals go to the router, which takes the input
- * with transferFrom. Buying, the amount is demo dollars; selling, USTX.
+ * with transferFrom. Buying, the amount is demo dollars; selling, MAG7.
  */
 export function v4SwapCalls(deployment: V4Deployment) {
   const approve = (token: string, micros: bigint): TransactionCall => ({ to: token, data: `${FUND_SELECTORS.approve}${addressWord(deployment.router)}${word(micros)}` });
@@ -415,7 +415,7 @@ export async function readV4Quote(deployment: V4Deployment, side: "buy" | "sell"
   });
 }
 
-/** The router's swap for `trader` in a receipt, as USTX and demo dollars; null when there is none. */
+/** The router's swap for `trader` in a receipt, as MAG7 and demo dollars; null when there is none. */
 export function v4SwapFill(receipt: FundReceipt, deployment: V4Deployment, trader: string): { side: "buy" | "sell"; sharesMicros: bigint; dollarsMicros: bigint } | null {
   for (const log of receipt.logs) {
     if (typeof log.address !== "string" || log.address.toLowerCase() !== deployment.router) continue;

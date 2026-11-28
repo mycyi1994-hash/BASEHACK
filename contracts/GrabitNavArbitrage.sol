@@ -26,10 +26,10 @@ interface IArbPool {
 }
 
 /// @title GrabitNavArbitrage
-/// @notice Closes the gap between the USTX pool price and the NAV in one transaction, the way ETF
+/// @notice Closes the gap between the MAG7 pool price and the NAV in one transaction, the way ETF
 ///         creation and redemption keep a fund's market price near its NAV. Below the NAV it buys
-///         USTX in the pool and redeems it at the fund; above the NAV it invests at the fund and
-///         sells the new USTX in the pool. The caller puts in demo dollars and receives every demo
+///         MAG7 in the pool and redeems it at the fund; above the NAV it invests at the fund and
+///         sells the new MAG7 in the pool. The caller puts in demo dollars and receives every demo
 ///         dollar that comes back; the transaction reverts unless that is at least the input plus
 ///         `minProfit`.
 /// @dev Holds nothing between transactions and has no owner.
@@ -49,20 +49,20 @@ contract GrabitNavArbitrage {
     error Unprofitable(uint256 dollarsIn, uint256 dollarsOut);
     error TransferFailed();
 
-    constructor(address ustxPool) {
-        if (ustxPool == address(0)) revert InvalidAddress();
-        IArbFund basketFund = IArbFund(IArbPool(ustxPool).fund());
+    constructor(address mag7Pool) {
+        if (mag7Pool == address(0)) revert InvalidAddress();
+        IArbFund basketFund = IArbFund(IArbPool(mag7Pool).fund());
         IArbDollar demoDollar = IArbDollar(basketFund.dollar());
-        pool = IArbPool(ustxPool);
+        pool = IArbPool(mag7Pool);
         fund = basketFund;
         dollar = demoDollar;
         // The fund and the pool pull from this contract only inside a caller's transaction.
         if (!demoDollar.approve(address(basketFund), type(uint256).max)) revert TransferFailed();
-        if (!demoDollar.approve(ustxPool, type(uint256).max)) revert TransferFailed();
-        if (!basketFund.approve(ustxPool, type(uint256).max)) revert TransferFailed();
+        if (!demoDollar.approve(mag7Pool, type(uint256).max)) revert TransferFailed();
+        if (!basketFund.approve(mag7Pool, type(uint256).max)) revert TransferFailed();
     }
 
-    /// @notice Pool below NAV: buys USTX in the pool with `dollarsIn` demo dollars (approved to this
+    /// @notice Pool below NAV: buys MAG7 in the pool with `dollarsIn` demo dollars (approved to this
     ///         contract) and redeems it at the fund.
     function buyAndRedeem(uint256 dollarsIn, uint256 minProfit) external returns (uint256 dollarsOut) {
         _receive(dollarsIn);
@@ -72,7 +72,7 @@ contract GrabitNavArbitrage {
     }
 
     /// @notice Pool above NAV: invests `dollarsIn` demo dollars (approved to this contract) at the
-    ///         fund and sells the new USTX in the pool.
+    ///         fund and sells the new MAG7 in the pool.
     function investAndSell(uint256 dollarsIn, uint256 minProfit) external returns (uint256 dollarsOut) {
         _receive(dollarsIn);
         uint256 shares = fund.invest(dollarsIn, 0);
@@ -89,7 +89,7 @@ contract GrabitNavArbitrage {
         (uint256 s, uint256 d) = pool.getReserves();
         if (s == 0 || d == 0) return (false, 0, 0);
         uint256 keep = BPS - pool.FEE_BPS();
-        // Buying x dollars of USTX and redeeming it gains most where (d + γx)² = γ·s·d·NAV, γ = keep/BPS.
+        // Buying x dollars of MAG7 and redeeming it gains most where (d + γx)² = γ·s·d·NAV, γ = keep/BPS.
         uint256 root = _sqrt(keep * s * d / BPS * nav / ONE_SHARE);
         if (root > d) {
             dollarsIn = (root - d) * BPS / keep;

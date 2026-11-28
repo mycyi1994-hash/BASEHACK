@@ -1,8 +1,8 @@
 /**
- * USTX usage since launch, with the team's and the tests' wallets (lib/stocks/team-wallets.ts) kept
+ * MAG7 usage since launch, with the team's and the tests' wallets (lib/stocks/team-wallets.ts) kept
  * apart, so the figures show what other wallets did. The activity cron carries it forward from the
  * rows its index adds (lib/stocks/activity-index.ts), starting from nothing at the fund's
- * deployment. GET /api/v1/ustx/usage serves it.
+ * deployment. GET /api/v1/mag7/usage serves it.
  */
 import type { ActivityIndex, ActivityKind, MarketActivity } from "./activity";
 import { teamWallets } from "./team-wallets";

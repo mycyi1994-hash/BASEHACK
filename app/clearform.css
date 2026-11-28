@@ -5407,7 +5407,7 @@ button:active:not(:disabled),.button:active {
   }
 }
 
-/* USTX is the primary journey; the strategy lab is a separate simulation. */
+/* MAG7 is the primary journey; the strategy lab is a separate simulation. */
 .basket-overview { margin: 42px 0 64px; scroll-margin-top: 110px; }
 .basket-overview > header, .basket-overview > footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .basket-overview h2 { font: 500 clamp(25px, 2.4vw, 38px)/1.2 var(--font-display); }

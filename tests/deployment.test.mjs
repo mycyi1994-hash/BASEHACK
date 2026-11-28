@@ -15,10 +15,10 @@ import { rangeArbitrages, rangePoolDeployment } from "../lib/stocks/range-liquid
 import { runActivityIndex, runLpMarkout } from "../lib/stocks/activity-index.ts";
 import { runPoolsSnapshot } from "../lib/stocks/pools-api.ts";
 import { runNavSnapshot } from "../lib/stocks/nav-api.ts";
-import { GET as navApi } from "../app/api/v1/ustx/route.ts";
-import { GET as poolsApi } from "../app/api/v1/ustx/pools/route.ts";
-import { GET as activityApi } from "../app/api/v1/ustx/activity/route.ts";
-import { GET as usageApi } from "../app/api/v1/ustx/usage/route.ts";
+import { GET as navApi } from "../app/api/v1/mag7/route.ts";
+import { GET as poolsApi } from "../app/api/v1/mag7/pools/route.ts";
+import { GET as activityApi } from "../app/api/v1/mag7/activity/route.ts";
+import { GET as usageApi } from "../app/api/v1/mag7/usage/route.ts";
 import { GET as fundApi } from "../app/api/fund/route.ts";
 import { POST as mcp } from "../app/mcp/route.ts";
 
@@ -91,10 +91,10 @@ test("the public APIs answer 503 not_deployed, and read and write nothing, befor
     t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the contracts are deployed"); });
     try {
       for (const [name, response] of [
-        ["/api/v1/ustx", await navApi(new Request("https://ganymede.test/api/v1/ustx"))],
-        ["/api/v1/ustx/pools", await poolsApi()],
-        ["/api/v1/ustx/activity", await activityApi()],
-        ["/api/v1/ustx/usage", await usageApi()],
+        ["/api/v1/mag7", await navApi(new Request("https://ganymede.test/api/v1/mag7"))],
+        ["/api/v1/mag7/pools", await poolsApi()],
+        ["/api/v1/mag7/activity", await activityApi()],
+        ["/api/v1/mag7/usage", await usageApi()],
         ["/api/fund", await fundApi()],
       ]) {
         assert.equal(response.status, 503, name);
@@ -140,8 +140,8 @@ test("the MCP tools say the contracts are not deployed rather than that the chai
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
       }))).json()).result;
       for (const [name, args] of [
-        ["get_ustx_nav", {}], ["verify_ustx_nav", {}], ["quote_ustx_order", { side: "buy", amount: 100 }],
-        ["prepare_ustx_order", { side: "buy", amount: 100, wallet: `0x${"a".repeat(40)}` }], ["get_ustx_pools", {}], ["get_ustx_market_activity", {}],
+        ["get_mag7_nav", {}], ["verify_mag7_nav", {}], ["quote_mag7_order", { side: "buy", amount: 100 }],
+        ["prepare_mag7_order", { side: "buy", amount: 100, wallet: `0x${"a".repeat(40)}` }], ["get_mag7_pools", {}], ["get_mag7_market_activity", {}],
       ]) {
         const result = await call(name, args);
         assert.equal(result.isError, true, name);

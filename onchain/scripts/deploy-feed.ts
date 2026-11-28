@@ -1,9 +1,9 @@
 /**
- * Deploys the USTX NAV feed on Base Sepolia, next to the NAV registry that
+ * Deploys the MAG7 NAV feed on Base Sepolia, next to the NAV registry that
  * `npm run deploy` recorded:
  *
- *   GrabitNavFeed   reads    = GrabitNavRegistry, product "us-tech-x"
- *                     answers  = AggregatorV3Interface, 8 decimals, "USTX / USD"
+ *   GrabitNavFeed   reads    = GrabitNavRegistry, product "mag7"
+ *                     answers  = AggregatorV3Interface, 8 decimals, "MAG7 / USD"
  *
  * The feed has no owner and no settings to change; it only reads the registry.
  *
@@ -15,8 +15,8 @@ import type { Address, Hex } from "viem";
 import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 import { productKey } from "../../relayer/src/ids";
 
-const FEED_PRODUCT_ID = "us-tech-x";
-const FEED_DESCRIPTION = "USTX / USD";
+const FEED_PRODUCT_ID = "mag7";
+const FEED_DESCRIPTION = "MAG7 / USD";
 
 async function main() {
   const rail = railFor(hre.network.name);

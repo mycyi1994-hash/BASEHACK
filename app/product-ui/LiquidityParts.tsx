@@ -83,7 +83,7 @@ export function WalletGate({ provider, chain, purpose }: { provider: Provider | 
     <div className="gmd-wallet-gate-actions"><a className="gmd-button is-secondary" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={16} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></div>
   </div>;
   if (!connected) return <div className="gmd-wallet-gate">
-    <p>Connect wallet to provide liquidity with USTX and demo dollars, which have no value, and earn the pool’s fees.</p>
+    <p>Connect wallet to provide liquidity with MAG7 and demo dollars, which have no value, and earn the pool’s fees.</p>
     <button type="button" className="gmd-button" disabled={busy} onClick={() => void connect()}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button>
     {message && <p className="gmd-caption" role="status">{message}</p>}
   </div>;

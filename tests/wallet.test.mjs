@@ -5,14 +5,14 @@ import { readFileSync } from "node:fs";
 import { evaluateBasket, constituentsWithAddresses, STOCKS_CONSTITUENTS } from "../lib/stocks/basket.ts";
 import { decodeSymbol, MAINNET, quantity, readBalances, readTokenFacts, tokenExplorerUrl, STOCK_TOKENS } from "../lib/stocks/mainnet.ts";
 import { buildStatement, formatUnits, parseUsd, planBasket, valueWallet } from "../lib/stocks/wallet.ts";
-import { abiString, LIST, POOLS_READ, ustxQuotes, word } from "./fixtures/base-market.mjs";
+import { abiString, LIST, POOLS_READ, mag7Quotes, word } from "./fixtures/base-market.mjs";
 
 const now = "2026-11-30T15:30:00.000Z";
 const WAD = 10n ** 18n;
 const TOKEN = 10n ** 8n;
 
 async function composition() {
-  const quotes = ustxQuotes(now, (i) => 200_000_000n + BigInt(i) * 50_000_000n);
+  const quotes = mag7Quotes(now, (i) => 200_000_000n + BigInt(i) * 50_000_000n);
   return (await evaluateBasket({ constituents: constituentsWithAddresses(), quotes, previous: null, now, maxQuoteAgeMinutes: 60 })).composition;
 }
 

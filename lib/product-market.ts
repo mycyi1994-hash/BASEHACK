@@ -22,7 +22,7 @@ const hash = (s: unknown): s is string => typeof s === "string" && /^0x[0-9a-f]{
 export function decodeMarketSnapshot(value: unknown): MarketSnapshot {
   if (!value || typeof value !== "object") throw new Error("The market response is unavailable.");
   const data = value as MarketSnapshot;
-  if (data.product?.id !== "us-tech-x" || !data.pricing || !Array.isArray(data.pricing.constituents)
+  if (data.product?.id !== "mag7" || !data.pricing || !Array.isArray(data.pricing.constituents)
     || !data.registry || !Array.isArray(data.history)) throw new Error("The market response is incomplete.");
   if (data.onchain && (!integer(data.onchain.navPerShareMicros) || !hash(data.onchain.holdingsHash)
     || (data.onchain.effectiveAt !== null && !timestamp(data.onchain.effectiveAt)))) throw new Error("The published value is invalid.");
@@ -95,7 +95,7 @@ export type ConstituentFigures = {
   address: string;
   priceMicros: bigint;
   priceTime: string;
-  /** Token units in one USTX share, 1e-18 fixed point. */
+  /** Token units in one MAG7 share, 1e-18 fixed point. */
   unitsWad: bigint;
   /** What those units are worth at the price: this asset's part of the NAV per share. */
   valueMicros: bigint;

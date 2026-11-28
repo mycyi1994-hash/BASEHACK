@@ -4,12 +4,12 @@ import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, maxUint256, parseEventLogs, zeroAddress, type Hash } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const HOLDINGS = toBytes32("3858e1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c296fb");
 const USD = 1_000_000n;
 const SHARE = 1_000_000n;
 const WAD = 10n ** 18n;
-const NAV = 100n * USD; // $100 per USTX keeps the arithmetic readable
+const NAV = 100n * USD; // $100 per MAG7 keeps the arithmetic readable
 
 // Interest accrues every second, so balances read a block later can be a few micros higher.
 function expectNear(actual: bigint, expected: bigint, tolerance: bigint) {
@@ -37,7 +37,7 @@ async function deploy() {
   const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
   const fund = await hre.viem.deployContract(
     "GrabitBasketFund",
-    ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address],
+    ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address],
     { client: { wallet: admin } },
   );
   await dollar.write.setMinter([fund.address], { account: admin.account });
@@ -45,7 +45,7 @@ async function deploy() {
 
   async function publish(nav: bigint) {
     await time.increase(60);
-    await registry.write.publishNav([USTX, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
+    await registry.write.publishNav([MAG7, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
   }
   // Claims 10,000 demo dollars and approves the fund and the market for everything.
   async function prepare(wallet: typeof admin) {
@@ -54,7 +54,7 @@ async function deploy() {
     await dollar.write.approve([fund.address, maxUint256], { account: wallet.account });
     await fund.write.approve([market.address, maxUint256], { account: wallet.account });
   }
-  // Buys USTX at the recorded NAV and posts all of it as collateral.
+  // Buys MAG7 at the recorded NAV and posts all of it as collateral.
   async function post(wallet: typeof admin, dollars: bigint) {
     await fund.write.invest([dollars, 0n], { account: wallet.account });
     const shares = await fund.read.balanceOf([wallet.account.address]);
@@ -123,7 +123,7 @@ describe("GrabitLendingMarket", () => {
     await expect(market.write.withdraw([maxUint256], { account: lender.account })).to.be.rejectedWith("InvalidAmount");
   });
 
-  it("lends up to half the value of the USTX posted, at the NAV the fund trades at", async () => {
+  it("lends up to half the value of the MAG7 posted, at the NAV the fund trades at", async () => {
     const { market, dollar, lender, borrower, other, publish, prepare, post, activate } = await deploy();
     await activate();
     await publish(NAV);
@@ -257,7 +257,7 @@ describe("GrabitLendingMarket", () => {
     expect(await market.read.isLiquidatable([borrower.account.address])).to.equal(false);
     await expect(market.write.liquidate([borrower.account.address, maxUint256, 0n], { account: liquidator.account })).to.be.rejectedWith("NotLiquidatable");
 
-    // USTX falls 25%: $750 of collateral carries at most $487.50 of debt.
+    // MAG7 falls 25%: $750 of collateral carries at most $487.50 of debt.
     const lower = 75n * USD;
     await publish(lower);
     expect(await market.read.isLiquidatable([borrower.account.address])).to.equal(true);
@@ -268,19 +268,19 @@ describe("GrabitLendingMarket", () => {
     const { repaid, seized, navPerShareMicros } = await liquidation(
       await market.write.liquidate([borrower.account.address, maxUint256, 0n], { account: liquidator.account }),
     );
-    // Half the debt, paid for with USTX worth 8% more at the new NAV.
+    // Half the debt, paid for with MAG7 worth 8% more at the new NAV.
     expectNear(repaid, debt / 2n, 10n);
     expect(seized).to.equal((repaid * 108n * SHARE) / (100n * lower));
     expect(navPerShareMicros).to.equal(lower);
     expect(await fund.read.balanceOf([liquidator.account.address])).to.equal(seized);
 
-    // The fund redeems the seized USTX at NAV, so the bonus is real.
+    // The fund redeems the seized MAG7 at NAV, so the bonus is real.
     const before = await dollar.read.balanceOf([liquidator.account.address]);
     await fund.write.redeem([seized, 0n], { account: liquidator.account });
     const proceeds = (await dollar.read.balanceOf([liquidator.account.address])) - before;
     expectNear(proceeds, (repaid * 108n) / 100n, 100n);
 
-    // What is left is healthy again: about $480 of USTX against $250 of debt.
+    // What is left is healthy again: about $480 of MAG7 against $250 of debt.
     expect(await market.read.collateralOf([borrower.account.address])).to.equal(10n * SHARE - seized);
     expectNear(await market.read.borrowBalanceOf([borrower.account.address]), debt - repaid, 10n);
     expect(await market.read.isLiquidatable([borrower.account.address])).to.equal(false);
@@ -297,7 +297,7 @@ describe("GrabitLendingMarket", () => {
     await post(borrower, 1_000n * USD);
     await market.write.borrow([500n * USD], { account: borrower.account });
 
-    // USTX falls 60%: $400 of collateral against $500 of debt.
+    // MAG7 falls 60%: $400 of collateral against $500 of debt.
     const crash = 40n * USD;
     await publish(crash);
     const first = await liquidation(await market.write.liquidate([borrower.account.address, maxUint256, 0n], { account: liquidator.account }));
@@ -415,7 +415,7 @@ describe("GrabitLendingMarket", () => {
       expect(sum(0), `${where}: lenders' principal`).to.equal(await market.read.totalSupplyPrincipal());
       expect(sum(1), `${where}: borrowers' principal`).to.equal(await market.read.totalBorrowPrincipal());
       expect(sum(2), `${where}: collateral`).to.equal(await market.read.totalCollateral());
-      expect(await fund.read.balanceOf([market.address]), `${where}: USTX held`).to.equal(await market.read.totalCollateral());
+      expect(await fund.read.balanceOf([market.address]), `${where}: MAG7 held`).to.equal(await market.read.totalCollateral());
       // What the market holds and is owed always covers what it owes its lenders, to rounding.
       const assets = (await market.read.cash()) + (await market.read.totalBorrowed());
       const owed = await market.read.totalSupplied();
@@ -512,7 +512,7 @@ describe("GrabitLendingMarket", () => {
             }
             const done = await attempt("liquidate", () => market.write.liquidate([address, maxUint256, 0n], { account: liquidator.account }), ["NotLiquidatable", "InvalidAmount"]);
             // Only a loan past the threshold can be liquidated, at most half of it is repaid at a
-            // time, and never more USTX is taken than was posted.
+            // time, and never more MAG7 is taken than was posted.
             if (done) {
               expect(liquidatable, `${where}: liquidated a covered loan`).to.equal(true);
               expect(await market.read.collateralOf([address]) <= held).to.equal(true);
@@ -525,7 +525,7 @@ describe("GrabitLendingMarket", () => {
         await checkBooks(where);
       }
     }
-    // Everyone can still leave: borrowers repay and take back their USTX, then lenders withdraw all.
+    // Everyone can still leave: borrowers repay and take back their MAG7, then lenders withdraw all.
     if (paused) await market.write.unpause({ account: admin.account });
     await time.increase(86_400);
     await publish(nav);

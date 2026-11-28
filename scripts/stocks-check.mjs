@@ -1,5 +1,5 @@
 /**
- * Readiness check for the GMD US TECH x basket on Base mainnet. Reads only, no key:
+ * Readiness check for the Grabit MAG7 basket on Base mainnet. Reads only, no key:
  *
  *   npm run stocks:check              # verify + listing + prices + pools + session
  *   npm run stocks:check -- verify    # each pinned c-token's code, symbol and 8 decimals

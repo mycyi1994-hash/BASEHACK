@@ -1,5 +1,5 @@
 /**
- * The seven Coinbase Tokenized Stocks USTX holds on Base mainnet (8453), pinned in code and never
+ * The seven Coinbase Tokenized Stocks MAG7 holds on Base mainnet (8453), pinned in code and never
  * read from any API response at run time. Each row was taken from Coinbase's Tokenized Stocks API
  * on 28 November 2026 (`GET /v1/tokenized-stocks` and `/v1/tokenized-stocks/nav-feeds`, recorded in
  * fixtures/base-tokenized-stocks/) and confirmed on chain over https://mainnet.base.org: the token

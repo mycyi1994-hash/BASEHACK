@@ -2,16 +2,16 @@ import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateBasket, constituentsWithAddresses } from "../lib/stocks/basket.ts";
-import { ustxQuotes } from "./fixtures/base-market.mjs";
+import { mag7Quotes } from "./fixtures/base-market.mjs";
 import { compositionForRecord, constituentFigures, currentWeights, formatCountdown, navAtFixing, nextRecordAt, publicationHistory, decodeMarketSnapshot, waitLabel } from "../lib/product-market.ts";
 
 async function fixture() {
   const now = "2026-09-24T07:00:00.456Z";
   const constituents = constituentsWithAddresses();
-  const quotes = ustxQuotes(now, (i) => 250_000_000n + BigInt(i));
+  const quotes = mag7Quotes(now, (i) => 250_000_000n + BigInt(i));
   const evaluated = await evaluateBasket({ constituents, quotes, previous: null, now, maxQuoteAgeMinutes: 60 });
   const publication = { asOf: now, navPerShareMicros: evaluated.composition.navPerShareMicros, holdingsHash: evaluated.holdingsHash, canonical: evaluated.canonical, status: "confirmed", txHash: null };
-  return { product: { id: "us-tech-x" }, pricing: { constituents }, registry: {}, latest: { evaluatedAt: now, status: "ready", warnings: [], blockers: [], composition: evaluated.composition, canonical: evaluated.canonical, publication }, history: [publication], onchainError: null, onchain: { effectiveAt: "2026-09-24T07:00:00Z", navPerShareMicros: publication.navPerShareMicros, holdingsHash: publication.holdingsHash } };
+  return { product: { id: "mag7" }, pricing: { constituents }, registry: {}, latest: { evaluatedAt: now, status: "ready", warnings: [], blockers: [], composition: evaluated.composition, canonical: evaluated.canonical, publication }, history: [publication], onchainError: null, onchain: { effectiveAt: "2026-09-24T07:00:00Z", navPerShareMicros: publication.navPerShareMicros, holdingsHash: publication.holdingsHash } };
 }
 
 test("customer composition belongs to the displayed record, never to an unmatched latest snapshot", async () => {
@@ -53,7 +53,7 @@ test("composition weight is actual recorded value weight, not the target fixing 
 
 test("malformed API values fail loading instead of rendering an invented zero", async () => {
   const data = await fixture();
-  assert.equal(decodeMarketSnapshot(data).product.id, "us-tech-x");
+  assert.equal(decodeMarketSnapshot(data).product.id, "mag7");
   assert.throws(() => decodeMarketSnapshot({ ...data, onchain: { ...data.onchain, navPerShareMicros: "not a number" } }));
   assert.throws(() => decodeMarketSnapshot({ product: { id: "other" } }));
   assert.throws(() => decodeMarketSnapshot({ ...data, history: [null] }));

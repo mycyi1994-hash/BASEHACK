@@ -12,7 +12,7 @@ import {
 } from "../lib/stocks/activity.ts";
 import { ACTIVITY_CRON, STATE_MARKET_ACTIVITY, runActivityIndex } from "../lib/stocks/activity-index.ts";
 import { STATE_USAGE } from "../lib/stocks/usage.ts";
-import { GET, OPTIONS } from "../app/api/v1/ustx/activity/route.ts";
+import { GET, OPTIONS } from "../app/api/v1/mag7/activity/route.ts";
 
 const F = ACTIVITY_FIRST_BLOCK;
 const USD = 1_000_000n;
@@ -100,7 +100,7 @@ test("market events read as rows, newest first, with an arbitrage as one row", a
 
 test("the v4 pool's trades through its router and its liquidity are rows of their own, apart from the constant-product pool's figures", async () => {
   const V4 = V4_POOL_DEPLOYMENT;
-  // USTX is currency0 of the pool on Base Sepolia: buying it is not zero for one.
+  // MAG7 is currency0 of the pool on Base Sepolia: buying it is not zero for one.
   const swapped = (trader, poolId, zeroForOne, amountIn, amountOut, at) => log(V4.router, [V4_SWAPPED_TOPIC, topic(trader), poolId], [zeroForOne ? 1n : 0n, amountIn, amountOut], at);
   const logs = [
     swapped(ALICE, V4.poolId, false, 25n * USD, 249_877n, { block: F + 20, index: 0, hash: tx(21) }),
@@ -220,7 +220,7 @@ test("the last 24 hours count trades, their volume, arbitrage, loans and the poo
   const sale = { ...rows[3], kind: "sell", hash: tx(50), block: F + 500, at: new Date(at(F + 500)).toISOString(), dollarsMicros: 20n * USD };
   const more = withNewerRows(day, [sale]);
   assert.deepEqual([more.trades, more.volumeMicros, more.loans], [4, day.volumeMicros + 20n * USD, 2]);
-  // A sale pays its fee in USTX: 0.3% of what went in, worth $20 ÷ 0.997 × 0.003 of what came out.
+  // A sale pays its fee in MAG7: 0.3% of what went in, worth $20 ÷ 0.997 × 0.003 of what came out.
   assert.deepEqual([more.poolTrades, more.poolVolumeMicros, more.poolFeesMicros], [3, day.poolVolumeMicros + 20n * USD, day.poolFeesMicros + 60_180n]);
   // Served figures are checked before they are used.
   assert.deepEqual(parseActivityDay(JSON.parse(JSON.stringify(activityDayJson(day)))), day);
@@ -377,10 +377,10 @@ test("the NAV chart marks every arbitrage and orders of $1,000 or more, and noth
 /** Two runs of the range pool's arbitrage and one that moved the price across an empty stretch. */
 const [RANGE] = RANGE_ARBITRAGES;
 const RANGE_RUNS = [
-  // Bought 1.771892 USTX in the range pool and redeemed it at the fund for $178.730444, keeping $0.026.
+  // Bought 1.771892 MAG7 in the range pool and redeemed it at the fund for $178.730444, keeping $0.026.
   log(fund, [FUND_EVENTS.redeemed, topic(RANGE)], [1_771_892n, 178_730_444n, 100_870_000n, TIME], { block: F + 30, index: 4, hash: tx(31) }),
   log(RANGE, [ACTIVITY_EVENTS.arbitraged, topic(keeper)], [1n, 1_771_892n, 26_000n, 100_870_000n], { block: F + 30, index: 6, hash: tx(31) }),
-  // Invested $10 at the fund and sold 0.099 USTX in the range pool for $10.05.
+  // Invested $10 at the fund and sold 0.099 MAG7 in the range pool for $10.05.
   log(fund, [FUND_EVENTS.invested, topic(RANGE)], [10n * USD, 99_000n, 101_000_000n, TIME], { block: F + 40, index: 2, hash: tx(32) }),
   log(RANGE, [ACTIVITY_EVENTS.arbitraged, topic(keeper)], [0n, 99_000n, 50_000n, 101_000_000n], { block: F + 40, index: 5, hash: tx(32) }),
   log(RANGE, [ACTIVITY_EVENTS.arbitraged, topic(keeper)], [1n, 0n, 0n, 101_000_000n], { block: F + 50, index: 0, hash: tx(33) }),

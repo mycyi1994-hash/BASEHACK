@@ -120,7 +120,7 @@ test("the pool is quoted with its own arithmetic, and an order goes where it get
   assert.equal(poolAmountOut(0n, 1n, 1n), 0n);
   assert.equal(poolAmountOut(5n, 0n, 1n), 0n);
   const nav = 100_000_000n;
-  // Buying $100: the fund gives 1.000000 USTX, the $5,000 pool 0.980103 after its fee and the order's 2% price impact.
+  // Buying $100: the fund gives 1.000000 MAG7, the $5,000 pool 0.980103 after its fee and the order's 2% price impact.
   assert.deepEqual(routeOrder("buy", 100_000_000n, nav, pool), { fund: 1_000_000n, pool: 980_103n, best: "fund" });
   // 6% below the NAV, the pool is the better buy and the fund the better place to sell.
   const cheap = { sharesMicros: 50_000_000n, dollarsMicros: 4_700_000_000n };

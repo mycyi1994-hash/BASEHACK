@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluateBasket, constituentsWithAddresses } from "../lib/stocks/basket.ts";
-import { ustxQuotes } from "./fixtures/base-market.mjs";
+import { mag7Quotes } from "./fixtures/base-market.mjs";
 import { buildEvidence, decodeNavPublished, NAV_PUBLISHED_TOPIC, parseEvidence, verifyEvidence } from "../lib/stocks/evidence.ts";
 import { STOCKS_PRODUCT_KEY } from "../lib/stocks/onchain.ts";
 import { PROOF_DEPLOYMENT } from "../lib/stocks/proof.ts";
@@ -18,7 +18,7 @@ const pass = { state: "pass", detail: "" };
 
 async function fixture() {
   const constituents = constituentsWithAddresses();
-  const quotes = ustxQuotes(now);
+  const quotes = mag7Quotes(now);
   const evaluation = await evaluateBasket({ constituents, quotes, previous: null, now, maxQuoteAgeMinutes: 60 });
   const record = { navPerShareMicros: evaluation.composition.navPerShareMicros, holdingsHash: evaluation.holdingsHash, effectiveAt: "2026-09-23T12:26:11.000Z", publishedAt: now, sharesOutstandingMicros: "0" };
   return { canonical: evaluation.canonical, record };

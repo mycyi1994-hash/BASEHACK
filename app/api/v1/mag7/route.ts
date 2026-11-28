@@ -32,7 +32,7 @@ const usd = (micros: string) => `${BigInt(micros) / 1_000_000n}.${(BigInt(micros
 export const NAV_FRESH_MS = 30_000;
 export const NAV_STALE_MS = 10 * 60_000;
 
-/** The latest USTX NAV record, read from the registry on Base Sepolia at readAt. Reads only. */
+/** The latest MAG7 NAV record, read from the registry on Base Sepolia at readAt. Reads only. */
 export async function GET(request: Request) {
   if (!isFundDeployed() || !isDeployed("feed", "pool", "arbitrage", "keeper", "lending")) return json(notDeployedBody(), 503, "no-store");
   const env = engineEnv();
@@ -40,11 +40,11 @@ export async function GET(request: Request) {
   const registry = env.NAV_REGISTRY_ADDRESS ?? "";
   const settlement = new SettlementClient(env);
   try {
-    const { value: read, stale: memoryStale } = await cachedRead("ustx-nav", () => navForRequest(env, NAV_STALE_MS), { freshMs: NAV_FRESH_MS, staleMs: NAV_STALE_MS });
+    const { value: read, stale: memoryStale } = await cachedRead("mag7-nav", () => navForRequest(env, NAV_STALE_MS), { freshMs: NAV_FRESH_MS, staleMs: NAV_STALE_MS });
     const { record, transactionHash, calculatedAt, wallets } = read.body;
     const stale = memoryStale || read.stale;
     return json({
-      product: { id: STOCKS_PRODUCT.id, ticker: "USTX", name: "US Tech Basket", constituents: STOCKS_CONSTITUENTS.map(constituent => constituent.symbol) },
+      product: { id: STOCKS_PRODUCT.id, ticker: "MAG7", name: "Magnificent 7 Basket", constituents: STOCKS_CONSTITUENTS.map(constituent => constituent.symbol) },
       nav: {
         perShareUsd: usd(record.navPerShareMicros),
         perShareMicros: record.navPerShareMicros,
@@ -88,7 +88,7 @@ export async function GET(request: Request) {
       },
       shares: {
         token: FUND_DEPLOYMENT.fund,
-        symbol: "USTX",
+        symbol: "MAG7",
         decimals: 6,
         network: FUND_DEPLOYMENT.name,
         chainId: FUND_DEPLOYMENT.chainId,
@@ -104,7 +104,7 @@ export async function GET(request: Request) {
       feed: {
         address: FUND_DEPLOYMENT.feed,
         interface: "AggregatorV3Interface",
-        description: "USTX / USD",
+        description: "MAG7 / USD",
         decimals: 8,
         network: FUND_DEPLOYMENT.name,
         chainId: FUND_DEPLOYMENT.chainId,
@@ -117,18 +117,18 @@ export async function GET(request: Request) {
         keeper: FUND_DEPLOYMENT.keeper,
         network: FUND_DEPLOYMENT.name,
         chainId: FUND_DEPLOYMENT.chainId,
-        rule: "A constant-product USTX/dUSD pool with a 0.3% fee; premiumBps() gives its gap to the NAV, and the arbitrage contract closes it through the fund in one transaction; a keeper checks every five minutes and does so when closing the gap earns at least a cent.",
+        rule: "A constant-product MAG7/dUSD pool with a 0.3% fee; premiumBps() gives its gap to the NAV, and the arbitrage contract closes it through the fund in one transaction; a keeper checks every five minutes and does so when closing the gap earns at least a cent.",
         explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/address/${FUND_DEPLOYMENT.pool}`,
       },
       lending: {
         market: FUND_DEPLOYMENT.lending,
         network: FUND_DEPLOYMENT.name,
         chainId: FUND_DEPLOYMENT.chainId,
-        rule: "Borrow demo dollars up to 50% of USTX collateral valued at the fund's currentNav(); past 65% anyone can repay up to half and take USTX worth 8% more.",
+        rule: "Borrow demo dollars up to 50% of MAG7 collateral valued at the fund's currentNav(); past 65% anyone can repay up to half and take MAG7 worth 8% more.",
         explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/address/${FUND_DEPLOYMENT.lending}`,
       },
       verify: {
-        page: `${origin}/products/ustx/transparency`,
+        page: `${origin}/products/mag7/transparency`,
         documents: `${origin}/api/stocks`,
         rule: "sha256 of the composition document equals holdingsHash, and the sum of token units × price equals perShareMicros.",
       },

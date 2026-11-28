@@ -9,17 +9,17 @@ const INVESTOR = "0x107633a3aa88c81d4c47d01992e089573e2e87c9";
 
 test("publish_nav maps to publishNav on the registry with the product key", () => {
   const plan = planCall({
-    entityType: "nav", entityId: `us-tech-x:${EFFECTIVE_AT}`, action: "publish_nav",
-    productId: "us-tech-x", navPerShareMicros: "99999994", holdingsHash: HASH, effectiveAt: EFFECTIVE_AT,
+    entityType: "nav", entityId: `mag7:${EFFECTIVE_AT}`, action: "publish_nav",
+    productId: "mag7", navPerShareMicros: "99999994", holdingsHash: HASH, effectiveAt: EFFECTIVE_AT,
   });
   assert.equal(plan.target, "navRegistry");
   assert.equal(plan.functionName, "publishNav");
-  assert.deepEqual(plan.args, [productKey("us-tech-x"), 99999994n, 0n, `0x${HASH}`, 1790162153n]);
+  assert.deepEqual(plan.args, [productKey("mag7"), 99999994n, 0n, `0x${HASH}`, 1790162153n]);
 });
 
 test("publish_nav without a holdings hash is rejected before any RPC call", () => {
   assert.throws(
-    () => planCall({ entityType: "nav", entityId: "x", action: "publish_nav", productId: "us-tech-x", navPerShareMicros: "1", effectiveAt: EFFECTIVE_AT }),
+    () => planCall({ entityType: "nav", entityId: "x", action: "publish_nav", productId: "mag7", navPerShareMicros: "1", effectiveAt: EFFECTIVE_AT }),
     (error) => error instanceof RequestError && error.status === 400,
   );
 });
@@ -72,5 +72,5 @@ test("identifier helpers accept the engine's formats and reject the rest", () =>
   assert.equal(toUnixSeconds(EFFECTIVE_AT), 1790162153n);
   assert.throws(() => toUnixSeconds("not a date"));
   assert.match(productKey("core-20"), /^0x[0-9a-f]{64}$/);
-  assert.notEqual(productKey("core-20"), productKey("us-tech-x"));
+  assert.notEqual(productKey("core-20"), productKey("mag7"));
 });

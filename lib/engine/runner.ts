@@ -340,11 +340,11 @@ export async function runEngineCycle(
     await repo.seed();
     const execution = new UpbitExecutionClient(env);
     const settlementClient = new SettlementClient(env);
-    // Run the USTX basket before the independent legacy venue feed. A venue
+    // Run the MAG7 basket before the independent legacy venue feed. A venue
     // failure must not prevent a tokenized-stock pricing attempt.
     const stocks = await runStocksCycle(env, repo, settlementClient).catch((error) => ({
       navsPublished: 0, settlementsQueued: 0,
-      warnings: [`USTX pricing cycle failed: ${error instanceof Error ? error.message : "unknown error"}`],
+      warnings: [`MAG7 pricing cycle failed: ${error instanceof Error ? error.message : "unknown error"}`],
     }));
     const market = await loadMarketData();
     await repo.saveMarketSnapshot(market.ticks);
@@ -423,11 +423,11 @@ export async function runEngineCycle(
 }
 
 /**
- * The scheduled five-minute job: the USTX NAV record alone, under the engine's lease. The paper
+ * The scheduled five-minute job: the MAG7 NAV record alone, under the engine's lease. The paper
  * strategies of the earlier engine run through the operator API only, so the record's CPU time
  * stays within the smallest Workers limit and never waits on them.
  */
-export async function runUstxNavCycle(env: EngineEnv): Promise<StocksCycleResult | null> {
+export async function runMag7NavCycle(env: EngineEnv): Promise<StocksCycleResult | null> {
   const repo = new EngineRepository(env.DB);
   const owner = `${newId("cycle")}:scheduled`;
   if (!(await repo.acquireLease("portfolio-engine", owner, LEASE_TTL_SECONDS))) return null;

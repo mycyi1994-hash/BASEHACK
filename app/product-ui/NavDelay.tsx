@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { shortTime } from "@/lib/product-market";
 import { closedSessionText, marketSession, type MarketSession } from "@/lib/stocks/market-session";
 
-// Whether the latest USTX NAV record is past the hour the fund and the lending market accept it,
+// Whether the latest MAG7 NAV record is past the hour the fund and the lending market accept it,
 // from the public NAV API (served from a recent read), shared by every component on the page and
 // read again every two minutes. Until the first read, and whenever it fails, nothing is claimed.
 
@@ -13,7 +13,7 @@ let shared: { at: number; value: Promise<NavRecord> } | null = null;
 
 function readRecord(): Promise<NavRecord> {
   if (shared && Date.now() - shared.at < 60_000) return shared.value;
-  const value = fetch("/api/v1/ustx", { cache: "no-store" })
+  const value = fetch("/api/v1/mag7", { cache: "no-store" })
     .then(response => response.ok ? response.json() : null)
     .then(body => typeof body?.nav?.effectiveAt === "string" && typeof body.nav.validUntil === "string" ? { effectiveAt: body.nav.effectiveAt, validUntil: body.nav.validUntil } : null)
     .catch(() => null);

@@ -20,11 +20,11 @@ export type DeploymentName =
   | "registry"
   /** GrabitDemoDollar (dUSD). */
   | "dollar"
-  /** GrabitBasketFund: USTX itself. */
+  /** GrabitBasketFund: MAG7 itself. */
   | "fund"
-  /** GrabitNavFeed: the registry's USTX NAV in the Chainlink AggregatorV3Interface. */
+  /** GrabitNavFeed: the registry's MAG7 NAV in the Chainlink AggregatorV3Interface. */
   | "feed"
-  /** GrabitMag7Pool (USTX/dUSD, constant product) and GrabitNavArbitrage. */
+  /** GrabitMag7Pool (MAG7/dUSD, constant product) and GrabitNavArbitrage. */
   | "pool"
   | "arbitrage"
   /** GrabitLendingMarket. */
@@ -40,7 +40,7 @@ export type DeploymentName =
 export type Deployment = Record<DeploymentName, string | null> & {
   /** Blocks the market activity, the pool launch and the pools' results are read from. */
   blocks: { fund: number | null; pool: number | null; v4Hook: number | null };
-  /** The block time of the USTX/dUSD pool's first deposit (blocks.pool), ISO 8601. */
+  /** The block time of the MAG7/dUSD pool's first deposit (blocks.pool), ISO 8601. */
   poolLaunchedAt: string | null;
   /** The Uniswap v4 pool held at the NAV (GrabitRwaLiquidityHook), once `npm run deploy:v4` has seeded it. */
   v4Pool: V4Deployment | null;

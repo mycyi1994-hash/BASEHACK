@@ -1,9 +1,9 @@
 /**
  * Runs the Uniswap v4 RWA liquidity hook against the recorded Base Sepolia contracts without
  * touching the chain. It forks Base Sepolia into Hardhat's in-process network and deploys
- * Uniswap's PoolManager, GrabitRwaLiquidityHook (USTX / dUSD, priced by the recorded
+ * Uniswap's PoolManager, GrabitRwaLiquidityHook (MAG7 / dUSD, priced by the recorded
  * GrabitNavFeed) and GrabitV4Router with the routine `npm run deploy:v4` uses. Then, with local
- * test accounts: a liquidity provider deposits USTX bought at the live NAV with the same value in
+ * test accounts: a liquidity provider deposits MAG7 bought at the live NAV with the same value in
  * dUSD; a trader buys and sells; a second provider deposits, which waits for the next record; the
  * (impersonated) publisher records a NAV 1% higher, which opens an arbitrage against the live
  * constant-product pool, while the next swap re-pegs the hooked pool and turns the waiting deposit
@@ -29,7 +29,7 @@ const MAINNET_RPC = BASE_MAINNET.rpcUrl;
 const USD = 1_000_000n;
 const SHARE = 1_000_000n;
 const usd = (micros: bigint) => `$${Number(formatUnits(micros, 6)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
-const ustx = (micros: bigint) => `${formatUnits(micros, 6)} USTX`;
+const mag7 = (micros: bigint) => `${formatUnits(micros, 6)} MAG7`;
 const price = (value: number) => `$${value.toFixed(4)}`;
 
 async function main() {
@@ -78,7 +78,7 @@ async function main() {
   const [, answer, , updatedAt] = await feed.read.latestRoundData();
   const age = (await publicClient.getBlock()).timestamp - updatedAt;
   const liveNav = BigInt(answer) / 100n;
-  console.log(`live USTX NAV ${usd(liveNav)} from ${feed.address}, recorded ${age} s before the fork's latest block`);
+  console.log(`live MAG7 NAV ${usd(liveNav)} from ${feed.address}, recorded ${age} s before the fork's latest block`);
   if (age > 3_000n) {
     await record(liveNav);
     console.log("  over 50 minutes old: recorded the same NAV again at the fork's time");
@@ -95,8 +95,8 @@ async function main() {
     asset: fund.address,
     dollar: dollar.address,
     feed: feed.address,
-    name: "Ganymede USTX-dUSD v4 LP",
-    symbol: "USTX-V4LP",
+    name: "Ganymede MAG7-dUSD v4 LP",
+    symbol: "MAG7-V4LP",
     log: line => console.log(line),
   });
   const hook = await hre.viem.getContractAt("GrabitRwaLiquidityHook", deployed.hook.address);
@@ -124,7 +124,7 @@ async function main() {
     return parseEventLogs({ abi: [...hook.abi, ...router.abi, ...poolManagerArtifact().abi], logs: receipt.logs });
   }
   const deadline = async () => (await publicClient.getBlock()).timestamp + 900n;
-  console.log(`pool ${poolId}: USTX is currency${assetIsCurrency0 ? 0 : 1}, opened at ${price(await poolPrice())}`);
+  console.log(`pool ${poolId}: MAG7 is currency${assetIsCurrency0 ? 0 : 1}, opened at ${price(await poolPrice())}`);
 
   for (const wallet of [provider, trader, second]) {
     await dollar.write.claim({ account: wallet.account });
@@ -136,7 +136,7 @@ async function main() {
   let logs = await send("first deposit", await hook.write.deposit([...pair(providerShares, 5_000n * USD), await deadline()], { account: provider.account }));
   const firstShares = await hook.read.balanceOf([provider.account.address]);
   const [baseLower, baseUpper] = await hook.read.baseRange();
-  console.log(`\nprovider bought ${ustx(providerShares)} for $5,000 at the fund and deposited it with $5,000: ${formatUnits(firstShares, 6)} LP shares`);
+  console.log(`\nprovider bought ${mag7(providerShares)} for $5,000 at the fund and deposited it with $5,000: ${formatUnits(firstShares, 6)} LP shares`);
   const [low, high] = [tickToUsd(baseLower, assetIsCurrency0), tickToUsd(baseUpper, assetIsCurrency0)].sort((a, b) => a - b);
   console.log(`  base range ${price(low)} to ${price(high)} around the NAV; holdings worth ${usd(await valueAt(liveNav))} at the NAV`);
 
@@ -144,7 +144,7 @@ async function main() {
   logs = await send("swap", await router.write.swapExactInput([key, !assetIsCurrency0, 1_000n * USD, 0n, await deadline()], { account: trader.account }));
   const bought = (await fund.read.balanceOf([trader.account.address])) - traderBefore;
   const fee = (logs.find(event => event.eventName === "Swap")!.args as { fee: number }).fee;
-  console.log(`\ntrader bought ${ustx(bought)} for $1,000 (${usd((1_000n * USD * SHARE) / bought)} each, fee ${(fee / 10_000).toFixed(4)}%); pool price now ${price(await poolPrice())}`);
+  console.log(`\ntrader bought ${mag7(bought)} for $1,000 (${usd((1_000n * USD * SHARE) / bought)} each, fee ${(fee / 10_000).toFixed(4)}%); pool price now ${price(await poolPrice())}`);
   await send("swap", await router.write.swapExactInput([key, assetIsCurrency0, bought / 2n, 0n, await deadline()], { account: trader.account }));
   console.log(`trader sold half of it back; pool price ${price(await poolPrice())}`);
 
@@ -154,9 +154,9 @@ async function main() {
   logs = await send("later deposit", await hook.write.deposit([...pair(secondShares, 2_000n * USD), await deadline()], { account: second.account }));
   const [waiting0, waiting1] = await hook.read.pendingOf([second.account.address]);
   const waiting = split([waiting0, waiting1]);
-  console.log(`second provider deposited ${ustx(waiting.shares)} and ${usd(waiting.dollars)} at the pool's ratio; it waits for the next NAV record`);
+  console.log(`second provider deposited ${mag7(waiting.shares)} and ${usd(waiting.dollars)} at the pool's ratio; it waits for the next NAV record`);
 
-  // A NAV 1% higher: the constant-product pool now sells USTX below the NAV.
+  // A NAV 1% higher: the constant-product pool now sells MAG7 below the NAV.
   const newNav = (liveNav * 101n) / 100n;
   await record(newNav);
   console.log(`\npublisher (impersonated) records a NAV 1% higher: ${usd(newNav)}`);
@@ -176,7 +176,7 @@ async function main() {
       const profit = (await dollar.read.balanceOf([trader.account.address])) - dollarsBefore;
       const [afterShares, afterDollars] = await v2.read.getReserves();
       const loss = before - ((afterShares * newNav) / SHARE + afterDollars);
-      console.log(`  an arbitrage bought its USTX below the NAV and redeemed it at the fund for ${usd(profit)}; its providers (${usd(before)} at the new NAV) lost ${usd(loss)}`);
+      console.log(`  an arbitrage bought its MAG7 below the NAV and redeemed it at the fund for ${usd(profit)}; its providers (${usd(before)} at the new NAV) lost ${usd(loss)}`);
     } else {
       console.log("  live constant-product pool: no profitable arbitrage at this size");
     }
@@ -201,13 +201,13 @@ async function main() {
   const paid = split([out0, out1]);
   const worth = (paid.shares * newNav) / SHARE + paid.dollars;
   const held = (providerShares * newNav) / SHARE + 5_000n * USD;
-  console.log(`\nprovider withdrew ${ustx(paid.shares)} and ${usd(paid.dollars)}: ${usd(worth)} at the new NAV (holding the deposit instead: ${usd(held)})`);
+  console.log(`\nprovider withdrew ${mag7(paid.shares)} and ${usd(paid.dollars)}: ${usd(worth)} at the new NAV (holding the deposit instead: ${usd(held)})`);
   const secondOwned = await hook.read.claimableShares([second.account.address]);
   const [second0, second1] = await hook.read.previewWithdraw([secondOwned]);
   await send("claim and withdraw", await hook.write.withdraw([secondOwned, second0, second1, await deadline()], { account: second.account }));
   const secondPaid = split([second0, second1]);
   const secondWorth = (secondPaid.shares * newNav) / SHARE + secondPaid.dollars;
-  console.log(`second provider claimed its shares and withdrew ${ustx(secondPaid.shares)} and ${usd(secondPaid.dollars)}: ${usd(secondWorth)} at the new NAV`);
+  console.log(`second provider claimed its shares and withdrew ${mag7(secondPaid.shares)} and ${usd(secondPaid.dollars)}: ${usd(secondWorth)} at the new NAV`);
 
   console.log("\ngas used");
   for (const [label, used] of gas) console.log(`  ${label.padEnd(20)} ${used.toLocaleString("en-US")}`);
