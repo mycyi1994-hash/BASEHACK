@@ -4,7 +4,7 @@
  * rows its index adds (lib/stocks/activity-index.ts), starting from nothing at the fund's
  * deployment. GET /api/v1/mag7/usage serves it.
  */
-import type { ActivityIndex, ActivityKind, MarketActivity } from "./activity";
+import { CALL_DESK_KINDS, type ActivityIndex, type ActivityKind, type MarketActivity } from "./activity";
 import { teamWallets } from "./team-wallets";
 
 export const STATE_USAGE = "stocks:usage";
@@ -21,6 +21,11 @@ export type Usage = {
   /** Actions by kind: all wallets, and wallets outside the team's. */
   kinds: Record<string, { all: number; outside: number }>;
   team: { actions: number; volumeMicros: string };
+  /**
+   * The covered call desk's share of it (absent in usage counted before the desk was indexed): its
+   * actions by wallet outside the team's, and the premiums those wallets paid for calls, in micros.
+   */
+  callDesk?: { wallets: Record<string, number>; premiumsMicros: string };
 };
 
 /** Usage before the index has counted anything. */
@@ -34,6 +39,13 @@ function countRows(usage: Usage, rows: MarketActivity[], team: Record<string, st
   for (const row of [...rows].sort((a, b) => a.block - b.block || a.logIndex - b.logIndex)) {
     const volume = TRADE_KINDS.has(row.kind) ? row.dollarsMicros ?? 0n : 0n;
     const ours = row.account in team;
+    if (CALL_DESK_KINDS.has(row.kind) && !ours) {
+      const desk = next.callDesk ?? { wallets: {}, premiumsMicros: "0" };
+      next.callDesk = {
+        wallets: { ...desk.wallets, [row.account]: (desk.wallets[row.account] ?? 0) + 1 },
+        premiumsMicros: row.kind === "callBuy" ? add(desk.premiumsMicros, row.dollarsMicros ?? 0n) : desk.premiumsMicros,
+      };
+    }
     const kind = next.kinds[row.kind] ?? { all: 0, outside: 0 };
     next.kinds[row.kind] = { all: kind.all + 1, outside: kind.outside + (ours ? 0 : 1) };
     if (ours) {
@@ -74,6 +86,8 @@ export type UsageSummary = {
   outside: { wallets: number; activeLast7Days: number; actions: number; volumeMicros: string };
   team: { wallets: number; actions: number; volumeMicros: string };
   kinds: Record<string, { all: number; outside: number }>;
+  /** The covered call desk: its actions (all wallets, and outside the team's), the wallets outside the team's that used it, and the premiums they paid. */
+  callDesk: { actions: number; outsideActions: number; wallets: number; callsBought: number; premiumsMicros: string };
 };
 
 export function summarizeUsage(usage: Usage, nowMs: number, team: Record<string, string> = teamWallets()): UsageSummary {
@@ -91,5 +105,23 @@ export function summarizeUsage(usage: Usage, nowMs: number, team: Record<string,
     },
     team: { wallets: Object.keys(team).length, actions: usage.team.actions, volumeMicros: usage.team.volumeMicros },
     kinds: usage.kinds,
+    callDesk: {
+      actions: [...CALL_DESK_KINDS].reduce((sum, kind) => sum + (usage.kinds[kind]?.all ?? 0), 0),
+      outsideActions: [...CALL_DESK_KINDS].reduce((sum, kind) => sum + (usage.kinds[kind]?.outside ?? 0), 0),
+      wallets: Object.keys(usage.callDesk?.wallets ?? {}).length,
+      callsBought: usage.kinds.callBuy?.outside ?? 0,
+      premiumsMicros: usage.callDesk?.premiumsMicros ?? "0",
+    },
   };
+}
+
+/** Index creators on Base mainnet, from the factory's views: how many indexes, and who made them. */
+export type IndexUsage = { total: number; counted: number; creators: string[] };
+
+/**
+ * Distinct wallets outside the team's across both chains: those that used the Base Sepolia contracts
+ * and those that created an index on Base mainnet, each wallet once.
+ */
+export function distinctWallets(usage: Usage | null, indexes: IndexUsage | null, team: Record<string, string> = teamWallets()): number {
+  return new Set([...Object.keys(usage?.wallets ?? {}), ...(indexes?.creators ?? []).map(creator => creator.toLowerCase()).filter(creator => !(creator in team))]).size;
 }

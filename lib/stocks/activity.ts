@@ -10,7 +10,8 @@ import { LENDING_EVENTS } from "./lending";
 import { buyFeeMicros, sellFeeMicros } from "./liquidity";
 import { rangeArbitrages } from "./range-liquidity";
 import { V4_EVENTS, V4_SWAPPED_TOPIC, byToken, v4PoolDeployment } from "./v4-liquidity";
-import { requireBlock } from "../deployment";
+import { deployedAddress, requireBlock } from "../deployment";
+import { CALL_DESK_EVENTS } from "../calls/desk";
 
 /** GrabitBasketFund's deployment block (lib/deployment.ts): no market event is older. Throws while it is not deployed. */
 export const activityFirstBlock = (): number => requireBlock("fund");
@@ -43,8 +44,12 @@ function sources(): Record<string, readonly string[]> {
     // The range pool's arbitrage reports each run with an event of the same signature as the
     // constant-product pool's, which it is told apart from by its address.
     ...Object.fromEntries(rangeArbitrages().map(address => [address, [ACTIVITY_EVENTS.arbitraged]])),
+    // The covered call desk, once it is pinned: deposits, their withdrawals, calls bought and claims.
+    ...(callDesk() ? { [callDesk()!]: DESK_TOPICS } : {}),
   };
 }
+const callDesk = () => deployedAddress("callDesk");
+const DESK_TOPICS = [CALL_DESK_EVENTS.deposited, CALL_DESK_EVENTS.depositWithdrawn, CALL_DESK_EVENTS.callsBought, CALL_DESK_EVENTS.claimed] as const;
 const isRangeArbitrage = (address: string) => rangeArbitrages().includes(address);
 
 export type ActivityKind =
@@ -59,8 +64,13 @@ export type ActivityKind =
   // In the Uniswap v4 pool held at the NAV: trades through its router, and its liquidity.
   | "v4Buy" | "v4Sell" | "v4Deposit" | "v4Withdraw"
   // In the lending market, named as in lib/stocks/lending.ts.
-  | "deposit" | "withdrawCollateral" | "borrow" | "repay" | "lend" | "withdraw" | "liquidate";
-const KINDS = new Set<string>(["invest", "redeem", "buy", "sell", "addLiquidity", "removeLiquidity", "arbitrage", "rangeArbitrage", "v4Buy", "v4Sell", "v4Deposit", "v4Withdraw", "deposit", "withdrawCollateral", "borrow", "repay", "lend", "withdraw", "liquidate"]);
+  | "deposit" | "withdrawCollateral" | "borrow" | "repay" | "lend" | "withdraw" | "liquidate"
+  // At the covered call desk (lib/calls/desk.ts): MAG7 deposited for the next epoch or taken back,
+  // calls bought with demo-dollar premiums, and a depositor's claim after settlement.
+  | "callDeposit" | "callWithdraw" | "callBuy" | "callClaim";
+const KINDS = new Set<string>(["invest", "redeem", "buy", "sell", "addLiquidity", "removeLiquidity", "arbitrage", "rangeArbitrage", "v4Buy", "v4Sell", "v4Deposit", "v4Withdraw", "deposit", "withdrawCollateral", "borrow", "repay", "lend", "withdraw", "liquidate", "callDeposit", "callWithdraw", "callBuy", "callClaim"]);
+/** The covered call desk's rows. */
+export const CALL_DESK_KINDS: ReadonlySet<ActivityKind> = new Set<ActivityKind>(["callDeposit", "callWithdraw", "callBuy", "callClaim"]);
 /** The keeper's arbitrage, in either pool. */
 export const isArbitrage = (kind: ActivityKind) => kind === "arbitrage" || kind === "rangeArbitrage";
 
@@ -129,6 +139,7 @@ const indexed = (topic: string | undefined) => {
 
 /** One event as a row of its own, before its block time is known. */
 function eventRow(log: ChainLog): EventRow {
+  if (log.address === callDesk()) return deskRow(log);
   const row = { hash: log.hash, block: log.block, logIndex: log.logIndex, at: "", account: indexed(log.topics[1]), dollarsMicros: null, sharesMicros: null, navMicros: null, dollarsOutMicros: null, boughtInPool: null, borrower: null };
   const [topic] = log.topics;
   const V4 = v4PoolDeployment();
@@ -178,6 +189,18 @@ function eventRow(log: ChainLog): EventRow {
       const [repaid, seized, nav] = words(log.data, 3);
       return { ...row, kind: "liquidate", borrower: indexed(log.topics[2]), dollarsMicros: repaid, sharesMicros: seized, navMicros: nav };
     }
+    default: throw invalid();
+  }
+}
+
+/** A covered call desk event: the epoch is its first indexed topic and the wallet its second. */
+function deskRow(log: ChainLog): EventRow {
+  const row = { hash: log.hash, block: log.block, logIndex: log.logIndex, at: "", account: indexed(log.topics[2]), dollarsMicros: null, sharesMicros: null, navMicros: null, dollarsOutMicros: null, boughtInPool: null, borrower: null };
+  switch (log.topics[0]) {
+    case CALL_DESK_EVENTS.deposited: return { ...row, kind: "callDeposit", sharesMicros: words(log.data, 1)[0] };
+    case CALL_DESK_EVENTS.depositWithdrawn: return { ...row, kind: "callWithdraw", sharesMicros: words(log.data, 1)[0] };
+    case CALL_DESK_EVENTS.callsBought: { const [shares, premium, nav] = words(log.data, 4); return { ...row, kind: "callBuy", sharesMicros: shares, dollarsMicros: premium, navMicros: nav }; }
+    case CALL_DESK_EVENTS.claimed: { const [shares, dollars] = words(log.data, 3); return { ...row, kind: "callClaim", sharesMicros: shares, dollarsMicros: dollars }; }
     default: throw invalid();
   }
 }

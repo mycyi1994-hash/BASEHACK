@@ -12,6 +12,7 @@ import {
 import { Icon } from "./Icons";
 import { useAsk } from "./AskGrabit";
 import { ChartHead, useWidth } from "./ChartParts";
+import { fetchWhenDeployed, poolsApiDeployed } from "./deployedFetch";
 
 // Liquidity strategies on Pools, laid out as Meteora lays out its shapes: Spot, Curve and Spot +
 // Curve split a deposit between the two pooled pools; Bid-Ask and Custom open a position of one's
@@ -42,7 +43,7 @@ export function useMeasuredResults() {
   const [value, setValue] = useState<{ constantProduct: bigint | null; v4: bigint | null; from: string | null } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/v1/mag7/pools", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((body: { lpResults?: { from?: string } | null; pools?: Array<{ id?: string; lpResult?: { per10kYearMicros?: string | null } | null }> } | null) => {
+    fetchWhenDeployed(poolsApiDeployed(), "/api/v1/mag7/pools", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((body: { lpResults?: { from?: string } | null; pools?: Array<{ id?: string; lpResult?: { per10kYearMicros?: string | null } | null }> } | null) => {
       if (cancelled || !body) return;
       const rate = (id: string) => { const raw = body.pools?.find(pool => pool.id === id)?.lpResult?.per10kYearMicros; return typeof raw === "string" ? BigInt(raw) : null; };
       setValue({ constantProduct: rate("mag7-dusd"), v4: rate("mag7-dusd-v4"), from: body.lpResults?.from ?? null });

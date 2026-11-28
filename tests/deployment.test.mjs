@@ -163,3 +163,23 @@ test("the MCP tools say the contracts are not deployed rather than that the chai
     }
   });
 });
+
+test("usage counts the index factory alone once it is pinned, each other part saying why it is unavailable", async (t) => {
+  const { setTestMainnetDeployment } = await import("../lib/deployment.ts");
+  await undeployed(async () => {
+    setTestMainnetDeployment({ indexFactory: `0x${"f".repeat(40)}` });
+    t.mock.method(globalThis, "fetch", async () => { throw new Error("Base is down"); });
+    try {
+      const response = await usageApi();
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.deepEqual(body.baseSepolia, { state: "unavailable", reason: NOT_DEPLOYED });
+      assert.deepEqual(body.callDesk, { state: "unavailable", reason: `GrabitCallDesk: ${NOT_DEPLOYED}` });
+      assert.deepEqual(body.indexes, { state: "unavailable", reason: "Base mainnet could not be read just now." });
+      assert.equal(body.distinctWallets, 0);
+      assert.equal(body.outside, undefined, "no Base Sepolia figures without the fund");
+    } finally {
+      setTestMainnetDeployment(null);
+    }
+  });
+});

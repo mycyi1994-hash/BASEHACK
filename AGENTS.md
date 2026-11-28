@@ -50,9 +50,15 @@ than one hour old, so outside the session cash orders and new loans close until 
 ### Pages
 
 The header carries one testnet notice ("You are on Base Sepolia. Balances are demo funds with no
-real value.") and "Connect wallet". The sidebar groups pages as Invest, Verify and Build (Indexes, Integrations, For issuers)
-(`app/product-ui/ProductShell.tsx`).
+real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in 3 minutes), Invest, Verify and Build (Indexes, Integrations, For issuers)
+(`app/product-ui/ProductShell.tsx`); below 931px the header's menu button lists the same groups.
 
+- **Try it in 3 minutes** (`/start`, `app/product-ui/Start.tsx`): the judge's quick start, linked from
+  Markets and the sidebar. Six steps in order (what MAG7 is with the seven feeds read live from Base;
+  a wallet on Base Sepolia; test ETH and demo dollars; invest; Portfolio and Transparency; one
+  programmable piece), each marked done, to do or unavailable from the wallet, the chains and the pins
+  now, never from anything stored; unavailable steps give the reason (not deployed, US geoblock, market
+  closed and when it reopens). It ends with "Usage since launch" (`app/product-ui/Usage.tsx`), also on Markets.
 - **Markets** (`/`): MAG7 with its NAV, the price source, the two-source price comparison, the
   market's latest activity and a detail panel for each constituent.
 - **MAG7** (`/products/mag7`): order panel (wallet only; routed to the fund or the pools at the
@@ -82,7 +88,7 @@ real value.") and "Connect wallet". The sidebar groups pages as Invest, Verify a
   fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged.
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
-  by `npm run verify:evidence`), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
+  by `npm run verify:evidence`, opened by "What's new on Base", `app/product-ui/BasePrimitives.tsx`: each Base primitive with its state now and how another protocol reads it), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
 - `/proof` redirects to Transparency and `/?app=select|portfolio` to MAG7 and Portfolio. The
   retired won-denominated paper Lab, its ETF pages and the GRBCORE share-ledger activity pages
   (`/lab*`, `/etfs/*`, `/activity*`) were removed with their engine and answer 404. The operator API
@@ -160,7 +166,7 @@ security control; the country is a network location a VPN changes.
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
   (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
   units of the stored basket fixing; needs no Base Sepolia deployment), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
-  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart),
+  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call desk's events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.

@@ -5,6 +5,7 @@ import { shortTime } from "@/lib/product-market";
 import { closedSessionText, marketSession, type MarketSession } from "@/lib/stocks/market-session";
 import { guardText, readSessionGuard, type GuardStatus } from "@/lib/stocks/session-guard";
 import { mainnetDeployment } from "@/lib/deployment";
+import { fetchWhenDeployed, navApiDeployed } from "./deployedFetch";
 
 // Whether the latest MAG7 NAV record is past the hour the fund and the lending market accept it,
 // from the public NAV API (served from a recent read), shared by every component on the page and
@@ -15,7 +16,7 @@ let shared: { at: number; value: Promise<NavRecord> } | null = null;
 
 function readRecord(): Promise<NavRecord> {
   if (shared && Date.now() - shared.at < 60_000) return shared.value;
-  const value = fetch("/api/v1/mag7", { cache: "no-store" })
+  const value = fetchWhenDeployed(navApiDeployed(), "/api/v1/mag7", { cache: "no-store" })
     .then(response => response.ok ? response.json() : null)
     .then(body => typeof body?.nav?.effectiveAt === "string" && typeof body.nav.validUntil === "string" ? { effectiveAt: body.nav.effectiveAt, validUntil: body.nav.validUntil } : null)
     .catch(() => null);

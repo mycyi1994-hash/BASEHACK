@@ -6,7 +6,7 @@ import { DEMO_ORDER_EVENT, formatSharesShort } from "@/lib/demo/format";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { compositionForRecord, publicationHistory, shortTime, signedPercent, sinceFirstRecord } from "@/lib/product-market";
 import { PROOF_DEPLOYMENT } from "@/lib/stocks/proof";
-import { NOT_DEPLOYED, explorerUrlOf } from "@/lib/deployment";
+import { NOT_DEPLOYED, explorerUrlOf, isFundDeployed } from "@/lib/deployment";
 import { POOL_FEE_BPS, describePremium, readPoolMarket, type PoolMarket } from "@/lib/stocks/fund";
 import { gapsOf, poolRead, withPoolRead, type PoolGapId } from "@/lib/stocks/pool-gaps";
 import { useMarket } from "./MarketProvider";
@@ -14,6 +14,7 @@ import { BasketTable, useRecordComposition } from "./Basket";
 import { Icon, Skeleton } from "./Icons";
 import Holdings from "./Holdings";
 import { useNotePoolRead, usePools } from "./PoolGaps";
+import { fetchWhenDeployed } from "./deployedFetch";
 
 // Fund figures for MAG7, all from Base Sepolia: size and shares outstanding from the NAV record,
 // the wallets holding MAG7 from the fund contract, and the last 24 hours of orders at the fund from
@@ -42,7 +43,7 @@ function useFundTotals() {
       active?.abort();
       const controller = new AbortController();
       active = controller;
-      fetch("/api/fund", { cache: "no-store", signal: controller.signal })
+      fetchWhenDeployed(isFundDeployed(), "/api/fund", { cache: "no-store", signal: controller.signal })
         .then(async response => { if (!response.ok) throw new Error("unavailable"); return decodeFund(await response.json()); })
         .then(fund => { if (active === controller) setState({ fund, loadedAt: Date.now(), failed: false }); })
         .catch(() => { if (active === controller && !controller.signal.aborted) setState(previous => ({ ...previous, failed: true })); });

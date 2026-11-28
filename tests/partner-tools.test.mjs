@@ -166,3 +166,20 @@ test("the OpenAPI document lists every public read, and none of the retired ones
   for (const path of ["/api/v1/mag7/dex-quotes", "/api/v1/funds"]) assert.equal(body.paths[path], undefined, path);
   assert.deepEqual(body.servers, [{ url: "/", description: "This deployment" }], "no site address is pinned");
 });
+
+test("usage counts the covered call desk's wallets and premiums, and distinct wallets across both chains", async () => {
+  const { distinctWallets } = await import("../lib/stocks/usage.ts");
+  const admin = TEST_DEPLOYMENT.administrator;
+  const rows = [row(14, wallet(9), "callClaim", 0n), row(13, wallet(9), "callBuy", 2_500_000n), row(12, admin, "callBuy", 1_000_000n), row(11, wallet(7), "callDeposit", null), row(10, wallet(7))];
+  const usage = addUsage(EMPTY_USAGE, rows, 14);
+  assert.deepEqual(usage.callDesk, { wallets: { [wallet(7)]: 1, [wallet(9)]: 2 }, premiumsMicros: "2500000" });
+  const summary = summarizeUsage(usage, Date.parse("2026-10-05T00:00:00Z"));
+  assert.deepEqual(summary.callDesk, { actions: 4, outsideActions: 3, wallets: 2, callsBought: 1, premiumsMicros: "2500000" });
+  // A premium is not trade volume: only wallet(7)'s order at the fund is.
+  assert.equal(summary.outside.volumeMicros, "100000000");
+  // An index creator who also traded counts once; a team wallet that created an index not at all.
+  assert.equal(distinctWallets(usage, { total: 3, counted: 3, creators: [wallet(7), wallet(8), admin] }), 3);
+  assert.equal(distinctWallets(null, null), 0);
+  // Usage stored before the desk was indexed has no callDesk, and still summarizes.
+  assert.deepEqual(summarizeUsage({ ...EMPTY_USAGE }, 0).callDesk, { actions: 0, outsideActions: 0, wallets: 0, callsBought: 0, premiumsMicros: "0" });
+});

@@ -118,9 +118,13 @@ export const OPENAPI = {
       get: {
         operationId: "getMag7Usage",
         summary: "Usage since launch, the team's wallets apart",
-        description: "Every event of the MAG7 fund, both pools and the lending market on Base Sepolia since launch: wallets outside the team's list, their actions and demo-dollar volume, the team's and test wallets' actions, actions by kind, and questions asked of Ask Grabit.",
+        description: "Every event of the MAG7 fund, both pools, the lending market and the covered call desk on Base Sepolia since launch: wallets outside the team's list, their actions and demo-dollar volume, the team's and test wallets' actions, actions by kind, the call desk's use, the indexes created on Base mainnet, distinct wallets across both chains, and questions asked of Ask Grabit. A part that cannot be read has state unavailable and a reason; 503 not_deployed while neither the fund nor the index factory is deployed.",
         responses: {
-          200: { description: "The usage", content: { "application/json": { schema: { type: "object", required: ["outside", "team"], properties: {
+          200: { description: "The usage", content: { "application/json": { schema: { type: "object", required: ["baseSepolia", "callDesk", "indexes", "distinctWallets"], properties: {
+            baseSepolia: { type: "object", properties: { state: { type: "string", enum: ["live", "unavailable"] }, reason: { type: "string" } } },
+            callDesk: { type: "object", properties: { state: { type: "string", enum: ["live", "unavailable"] }, reason: { type: "string" }, actions: { type: "integer" }, outsideActions: { type: "integer" }, wallets: { type: "integer" }, callsBought: { type: "integer" }, premiumsMicros: micros } },
+            indexes: { type: "object", properties: { state: { type: "string", enum: ["live", "stale", "unavailable"] }, reason: { type: "string" }, total: { type: "integer" }, counted: { type: "integer" }, creators: { type: "integer" }, factory: address, readAt: iso } },
+            distinctWallets: { type: "integer" },
             fromBlock: { type: "integer" }, toBlock: { type: "integer" }, since: { type: ["string", "null"], format: "date-time" },
             outside: { type: "object", properties: { wallets: { type: "integer" }, activeLast7Days: { type: "integer" }, actions: { type: "integer" }, volumeMicros: micros } },
             team: { type: "object", properties: { wallets: { type: "integer" }, actions: { type: "integer" }, volumeMicros: micros } },

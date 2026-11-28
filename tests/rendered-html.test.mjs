@@ -136,7 +136,11 @@ test("transparency is a customer proof page that starts unverified and states it
   const response = await render("/products/mag7/transparency");
   const html = visible(await response.text());
   assert.equal(response.status, 200);
-  assert.match(html, /Checking the MAG7 price/);
+  // No registry is pinned yet: the check says there is no record, not that a source failed.
+  assert.match(html, /No NAV record to check yet/);
+  assert.match(html, /The MAG7 NAV registry: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /No record yet/);
+  assert.doesNotMatch(html, /A price source could not be reached/);
   assert.match(html, /Coinbase NAV feeds/);
   assert.match(html, /Base pool prices/);
   assert.doesNotMatch(html, /OKX|X Layer|xStock/);
@@ -174,7 +178,7 @@ test("the developer page keeps the checks, the experiment on a local copy and th
 });
 
 test("public pages are in US dollars and say nothing of paper portfolios", async () => {
-  for (const path of ["/", "/pools", "/borrow", "/calls", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/calls", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
     const html = visible(await (await render(path)).text());
     assert.doesNotMatch(html, /\bKRW\b|₩|paper portfolio|paper strateg|Strategy Lab|GRBCORE|share ledger|earlier work/i, path);
     if (!["/developers", "/issuers"].includes(path)) {
@@ -185,7 +189,7 @@ test("public pages are in US dollars and say nothing of paper portfolios", async
 
 test("public pages and llms.txt name no earlier network, wallet or token family", async () => {
   const earlier = /okx|onchainos|x[ -]?layer|\bokb\b|giwa|xstock|dojang/i;
-  for (const path of ["/", "/pools", "/borrow", "/calls", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
     assert.doesNotMatch(visible(await (await render(path)).text()), earlier, path);
   }
   const { readFile } = await import("node:fs/promises");
@@ -196,7 +200,7 @@ test("public pages and llms.txt carry no earlier project or fund name", async ()
   // The project and the fund were renamed to Grabit and MAG7. The old names are spelled with a
   // character class here so that a repository-wide search for them finds nothing.
   const earlier = /gan[y]mede|us[ ]tech[ ]basket|us-tech[-]x|\bU[S]TX\b|\bg[m]d-|\bG[M]D\b/i;
-  for (const path of ["/", "/pools", "/borrow", "/calls", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
     const html = await (await render(path)).text();
     assert.doesNotMatch(html, earlier, path);
     if (path !== "/proof") assert.match(visible(html), /Grabit|MAG7/, path); // /proof redirects
@@ -262,7 +266,8 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /const fund = &quot;&lt;not deployed on base sepolia yet&gt;&quot;;/);
   assert.match(developers, /MAG7 token on Basescan: Not deployed on Base Sepolia yet/);
   assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* not deployed on base sepolia yet \*\/\)/);
-  assert.doesNotMatch(developers, /0x[0-9a-f]{40}(?![0-9a-f])/i, "no contract address is named before it is deployed");
+  // The one address named is Coinbase's own AAPLc NAV feed on Base mainnet, in the Base panel's sample.
+  assert.doesNotMatch(developers.replace(/0x787f13dea48db0897cbcdd985de77809d837f988/gi, ""), /0x[0-9a-f]{40}(?![0-9a-f])/i, "no contract address is named before it is deployed");
   assert.match(developers, /Read the NAV from a contract/);
   assert.match(developers, /Trade MAG7 on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);
@@ -358,3 +363,48 @@ test("Indexes previews in the browser, and says the factory is not deployed on B
   assert.match(detail, /Index factory not deployed on Base yet, so no index exists to read/);
 });
 
+
+test("the quick start walks the loop in order and says honestly what is not deployed yet", async () => {
+  const response = await render("/start");
+  assert.equal(response.status, 200);
+  const html = visible(await response.text());
+  assert.match(html, /<title>Try it in 3 minutes · Grabit<\/title>/);
+  assert.match(html, /<h1>Try Grabit in 3 minutes<\/h1>/);
+  const steps = [...html.matchAll(/<h2 id="start-step-(\d)"><span class="grb-sr-only">Step \d: <\/span>([^<]*)<\/h2>/g)].map(([, n, title]) => [Number(n), title]);
+  assert.deepEqual(steps.map(([n]) => n), [1, 2, 3, 4, 5, 6]);
+  assert.match(steps[1][1], /Connect a wallet on Base Sepolia/);
+  assert.match(html, /Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet/);
+  // Nothing is deployed: each step that needs a contract says so instead of a figure or a tick.
+  assert.match(html, /The MAG7 NAV record: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /The MAG7 fund: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /The NAV registry: Not deployed on Base Sepolia yet, so there is no record to verify yet\./);
+  assert.match(html, /The call desk: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /factory: not deployed on Base yet/);
+  assert.match(html, /Usage since launch/);
+  assert.match(html, /UNAVAILABLE/);
+  assert.doesNotMatch(html, /grb-start-step is-done/, "no step is done before anything is read");
+  assert.doesNotMatch(html, /\$\d|coming soon/i, "no figure without the contracts, and no promise");
+  for (const href of ["/products/mag7#investment", "/portfolio", "/products/mag7/transparency", "/indexes", "/calls", "/pools"]) assert.match(html, new RegExp(`href="${href}"`), href);
+});
+
+test("Markets and the sidebar lead to the quick start, and the phone menu lists every page", async () => {
+  const html = visible(await (await render("/")).text());
+  assert.match(html, /href="\/start"[^>]*>[\s\S]*?Try it in 3 minutes/);
+  assert.match(html, /Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet\./, "the seven constituents, no others");
+  assert.doesNotMatch(html, /Oracle|Palantir/);
+  const menu = html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(menu, "the phone menu is rendered");
+  for (const href of ["/start", "/", "/pools", "/borrow", "/calls", "/portfolio", "/products/mag7/transparency", "/methodology", "/limitations", "/indexes", "/developers", "/issuers"]) assert.match(menu, new RegExp(`href="${href}"`), href);
+  assert.match(html, /aria-controls="grb-mobile-menu-panel"/);
+});
+
+test("Integrations lists the Base primitives with their state and how to read each", async () => {
+  const html = visible(await (await render("/developers")).text());
+  assert.match(html, /What’s new on Base/);
+  for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
+  assert.match(html, /latestRoundData\(\) returns/);
+  assert.match(html, /MarketClosed\(SessionState state, uint256 nextOpen\)/);
+  assert.match(html, /GrabitCallDesk: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /address\(0\) \/\* GrabitIndexFactory: not deployed on base yet \*\//, "no address stands in for an undeployed contract");
+  assert.doesNotMatch(html, /basescan\.org\/address\/0x0{40}/);
+});

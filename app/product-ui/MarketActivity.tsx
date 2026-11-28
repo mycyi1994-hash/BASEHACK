@@ -14,6 +14,7 @@ import { deployedAddress } from "@/lib/deployment";
 import { useMarket } from "./MarketProvider";
 import { Icon, Skeleton } from "./Icons";
 import { useWalletAccount } from "./WalletAccount";
+import { activityApiDeployed, fetchWhenDeployed } from "./deployedFetch";
 
 // Market activity for MAG7 on Base Sepolia: orders at the fund, trades in the pool, the keeper's
 // arbitrage and the lending market, on the MAG7 page and in brief on Markets. The app's scheduled job
@@ -34,7 +35,7 @@ function useActivityLoader(): Activity {
   useEffect(() => {
     const controller = new AbortController();
     (async () => {
-      const body = await fetch("/api/v1/mag7/activity", { cache: "no-store", signal: controller.signal })
+      const body = await fetchWhenDeployed(activityApiDeployed(), "/api/v1/mag7/activity", { cache: "no-store", signal: controller.signal })
         .then(response => response.ok ? response.json() as Promise<{ day?: unknown; highlights?: unknown }> : null)
         .catch(() => null);
       const served = parseActivityIndex(body);
@@ -97,6 +98,7 @@ const ICONS: Record<ActivityKind, Parameters<typeof Icon>[0]["name"]> = {
   invest: "arrow", redeem: "back", buy: "arrow", sell: "back", addLiquidity: "market", removeLiquidity: "market", arbitrage: "refresh", rangeArbitrage: "refresh",
   v4Buy: "arrow", v4Sell: "back", v4Deposit: "market", v4Withdraw: "market",
   deposit: "lock", withdrawCollateral: "back", borrow: "wallet", repay: "check", lend: "arrow", withdraw: "back", liquidate: "info",
+  callDeposit: "lock", callWithdraw: "back", callBuy: "activity", callClaim: "check",
 };
 
 /** What a row says: its title, the detail under it, and the amount beside it. */
@@ -131,6 +133,10 @@ function describe(row: MarketActivity): { title: string; detail: string; amount:
     case "lend": return { title: "Lent demo dollars", detail: "Earning what borrowers pay", amount: usd(row.dollarsMicros) };
     case "withdraw": return { title: "Withdrew lent dollars", detail: "With interest", amount: usd(row.dollarsMicros) };
     case "liquidate": return { title: "Liquidated a loan", detail: `Repaid for ${row.borrower ? short(row.borrower) : "a borrower"}, took ${mag7(row.sharesMicros)}`, amount: usd(row.dollarsMicros) };
+    case "callDeposit": return { title: "Deposited at the call desk", detail: "MAG7 for the next weekly epoch", amount: mag7(row.sharesMicros) };
+    case "callWithdraw": return { title: "Took back a call desk deposit", detail: "Before its epoch started", amount: mag7(row.sharesMicros) };
+    case "callBuy": return { title: "Bought covered calls", detail: `On ${mag7(row.sharesMicros)}, NAV ${usd(row.navMicros)}`, amount: usd(row.dollarsMicros) };
+    case "callClaim": return { title: "Claimed from the call desk", detail: `${mag7(row.sharesMicros)} and premiums`, amount: usd(row.dollarsMicros) };
   }
 }
 

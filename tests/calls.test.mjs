@@ -163,3 +163,38 @@ test("the explainer's terms are the ones the deploy script gives the contract", 
   assert.deepEqual(CALL_DESK_TERMS, { strikeBps: 200, volatility: 0.3, rate: 0.04 });
   assert.equal(YEAR_SECONDS, 365 * DAY);
 });
+
+test("the market activity index reads the desk's deposits, calls bought and claims once it is pinned, each under its wallet", async () => {
+  const { scanActivity } = await import("../lib/stocks/activity.ts");
+  const { CALL_DESK_EVENTS } = await import("../lib/calls/desk.ts");
+  setTestDeployment({ ...TEST_DEPLOYMENT, callDesk: DESK });
+  try {
+    const buyer = `0x${"b".repeat(40)}`;
+    const topic = (address) => `0x${"0".repeat(24)}${address.slice(2)}`;
+    const log = (index, event, data) => ({
+      address: DESK, topics: [event, `0x${word(3)}`, topic(buyer)], data, blockNumber: "0x64", logIndex: `0x${index.toString(16)}`,
+      transactionHash: `0x${String(index).repeat(64).slice(0, 64)}`, blockTimestamp: "0x6553f100",
+    });
+    let asked = null;
+    const rpc = async (method, params) => {
+      if (method !== "eth_getLogs") throw new Error(method);
+      asked = params[0];
+      return [
+        log(1, CALL_DESK_EVENTS.deposited, words(5n * USD)),
+        log(2, CALL_DESK_EVENTS.callsBought, words(2n * USD, 1_750_000n, 101n * USD, 1_700_000_000)),
+        log(3, CALL_DESK_EVENTS.claimed, words(4n * USD, 3_500_000n, 0)),
+      ];
+    };
+    const rows = await scanActivity(rpc, 100, 100);
+    assert.ok(asked.address.includes(DESK), "the desk's address is read");
+    assert.deepEqual(rows.map(row => [row.kind, row.account, row.sharesMicros, row.dollarsMicros]), [
+      ["callClaim", buyer, 4n * USD, 3_500_000n], ["callBuy", buyer, 2n * USD, 1_750_000n], ["callDeposit", buyer, 5n * USD, null],
+    ]);
+    setTestDeployment(TEST_DEPLOYMENT);
+    const unpinned = async (method, params) => { asked = params[0]; return []; };
+    await scanActivity(unpinned, 100, 100);
+    assert.ok(!asked.address.includes(DESK), "nothing is read from an unpinned desk");
+  } finally {
+    setTestDeployment(TEST_DEPLOYMENT);
+  }
+});
