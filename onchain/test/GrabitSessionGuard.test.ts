@@ -4,6 +4,7 @@ import { reset, time } from "@nomicfoundation/hardhat-network-helpers";
 import { encodeFunctionData, getAddress, zeroAddress } from "viem";
 import { marketSession, newYorkInstant, NYSE_HOLIDAYS, type ClosedReason } from "../../lib/stocks/market-session";
 import { decodeSessionStatus, GUARD_STATES, SESSION_STATUS_SELECTOR } from "../../lib/stocks/session-guard";
+import { nextTradingWeeks, nextWeekdayHoliday, nyAt, type TradingWeeks } from "../scripts/_calendar";
 
 /** GrabitSessionGuard.SessionState, in declaration order, keyed by the app's reasons. */
 const STATE: Record<"open" | ClosedReason, number> = { open: 0, weekend: 1, holiday: 2, before_open: 3, after_close: 4, calendar: 5 };
@@ -66,7 +67,13 @@ describe("GrabitSessionGuard", () => {
   // Other test files move the shared chain's clock far ahead (past 2028); start from a fresh chain at
   // today's time, so the on-chain tests can travel to chosen moments of 2026 and 2027. reset() also
   // clears the fixture snapshots of the files before this one.
-  before(async () => { await reset(); });
+  // The tests that travel go to the next whole trading week after today (scripts/_calendar.ts), so they
+  // keep working on any date the calendar covers; the views compare fixed moments without travelling.
+  let week: TradingWeeks;
+  before(async () => {
+    await reset();
+    week = nextTradingWeeks(Number(await time.latest()) + 3_600);
+  });
   let snapshot: string;
   beforeEach(async () => { snapshot = await hre.network.provider.request({ method: "evm_snapshot", params: [] }) as string; });
   // Time travel in these tests must not leak into the other test files.
@@ -152,27 +159,27 @@ describe("GrabitSessionGuard", () => {
   describe("on chain now", () => {
     it("is open, and passes the feed's round through, only while the session is open", async () => {
       const { feed, guard } = await deploy();
-      // Monday 30 Nov 2026 at 10:00 New York (EST).
-      await time.increaseTo(seconds("2026-11-30T15:00:00Z"));
+      // Monday at 10:00 New York.
+      await time.increaseTo(week.at(0, "10:00"));
       expect(await guard.read.isSessionOpen()).to.equal(true);
       const round = await feed.read.latestRoundData();
       expect(await guard.read.latestRoundData()).to.deep.equal(round);
       expect(await guard.read.latestRoundDataUnchecked()).to.deep.equal(round);
       const [state, nextOpen, closesAt] = await guard.read.sessionStatus();
       expect([state, nextOpen, closesAt]).to.deep.equal(expected(await time.latest()));
-      expect(closesAt).to.equal(BigInt(seconds("2026-12-01T01:00:00Z")));
+      expect(closesAt).to.equal(BigInt(week.at(0, "20:00")));
     });
 
     it("reverts the strict read with MarketClosed and the next open while closed, and the unchecked read still answers", async () => {
       const { feed, guard } = await deploy();
-      // Monday 30 Nov 2026 at 20:00:00 New York: the session has just closed.
-      await time.increaseTo(seconds("2026-12-01T01:00:00Z"));
+      // Monday at 20:00:00 New York: the session has just closed.
+      await time.increaseTo(week.at(0, "20:00"));
       expect(await guard.read.isSessionOpen()).to.equal(false);
-      // AfterClose (4), reopening Tuesday at 04:00 EST, 09:00Z.
-      await expect(guard.read.latestRoundData()).to.be.rejectedWith(new RegExp(`MarketClosed\\(4, ${seconds("2026-12-01T09:00:00Z")}\\)`));
+      // AfterClose (4), reopening Tuesday at 04:00 New York.
+      await expect(guard.read.latestRoundData()).to.be.rejectedWith(new RegExp(`MarketClosed\\(4, ${week.at(1, "04:00")}\\)`));
       expect(await guard.read.latestRoundDataUnchecked()).to.deep.equal(await feed.read.latestRoundData());
       // A Saturday gives Weekend (1).
-      await time.increaseTo(seconds("2026-12-05T15:00:00Z"));
+      await time.increaseTo(week.at(5, "10:00"));
       await expect(guard.read.latestRoundData()).to.be.rejectedWith(/MarketClosed\(1, /);
     });
 
@@ -193,7 +200,7 @@ describe("GrabitSessionGuard", () => {
       expect(await guard.read.getRoundData([roundId])).to.deep.equal(await feed.read.getRoundData([roundId]));
       await expect(guard.read.getRoundData([roundId + 1n])).to.be.rejectedWith("no data");
       // A feed that stops answering makes the reads revert, never answer something else.
-      await time.increaseTo(seconds("2026-11-30T15:00:00Z"));
+      await time.increaseTo(week.at(0, "10:00"));
       await feed.write.setReverts([true]);
       await expect(guard.read.latestRoundData()).to.be.rejectedWith("MockAggregator: reverts");
     });
@@ -204,11 +211,13 @@ describe("GrabitSessionGuard", () => {
       await expect(hre.viem.deployContract("GrabitSessionGuard", [notAFeed.address])).to.be.rejected;
     });
 
-    it("answers isSessionOpen() from the same state as sessionStatus(), hour by hour through a week and Christmas", async () => {
+    it("answers isSessionOpen() from the same state as sessionStatus(), hour by hour through a week and a holiday", async () => {
       const { guard } = await deploy();
       const moments: number[] = [];
-      for (let unix = seconds("2026-11-30T00:30:00Z"); unix <= seconds("2026-12-07T12:30:00Z"); unix += HOUR) moments.push(unix);
-      moments.push(seconds("2026-12-25T15:00:00Z"), seconds("2026-12-28T09:00:00Z"));
+      // Sunday 19:30 New York before the week to the next Monday at 07:30, then the next weekday holiday after it and its reopening.
+      for (let unix = week.at(-1, "19:30"); unix <= week.at(7, "07:30"); unix += HOUR) moments.push(unix);
+      const holiday = nextWeekdayHoliday(week.at(7, "08:00"));
+      moments.push(nyAt(holiday.date, "10:00"), seconds(holiday.nextOpenAt));
       let open = 0;
       for (const unix of moments) {
         await time.increaseTo(unix);
@@ -217,7 +226,7 @@ describe("GrabitSessionGuard", () => {
         expect(state, iso(unix)).to.equal(expected(unix)[0]);
         if (state === STATE.open) open++;
       }
-      expect(open).to.equal(5 * 16 + 4 + 1, "16 open hours each weekday, four on Monday 7 December to 07:30, and 04:00 on Monday 28 December");
+      expect(open).to.equal(5 * 16 + 4 + 1, "16 open hours each weekday, four on the next Monday to 07:30, and the open after the holiday");
     });
 
     it("costs little gas to read, even on the slowest next-open search", async () => {
@@ -226,13 +235,13 @@ describe("GrabitSessionGuard", () => {
       const gasOf = async (functionName: "isSessionOpen" | "sessionStatus" | "latestRoundData") =>
         publicClient.estimateGas({ to: guard.address, data: encodeFunctionData({ abi: guard.abi, functionName }) });
       const report: Record<string, bigint> = {};
-      // Open on a Monday morning; and Thursday 23 Dec 2027 at 21:00 New York, after the close, whose
-      // next-open search passes the Christmas holiday (Friday 24) and the weekend to Monday 27 December.
-      await time.increaseTo(seconds("2027-12-20T15:00:00Z"));
+      // Open on a Monday morning; and the Thursday before the next Friday holiday at 21:00 New York,
+      // after the close, whose next-open search passes the holiday and the weekend to Monday.
+      await time.increaseTo(week.at(0, "10:00"));
       report.isSessionOpenOpen = await gasOf("isSessionOpen");
       report.latestRoundDataOpen = await gasOf("latestRoundData");
       report.sessionStatusOpen = await gasOf("sessionStatus");
-      await time.increaseTo(seconds("2027-12-24T02:00:00Z"));
+      await time.increaseTo(nyAt(nextWeekdayHoliday(week.at(0, "11:00"), { friday: true }).eve, "21:00"));
       report.sessionStatusThursdayNight = await gasOf("sessionStatus");
       console.log("      gas (incl. 21,000 base):", Object.entries(report).map(([name, gas]) => `${name} ${gas}`).join(", "));
       for (const gas of Object.values(report)) expect(gas < 80_000n).to.equal(true);
@@ -244,10 +253,10 @@ describe("GrabitSessionGuard", () => {
       const { guard } = await deploy();
       expect(SESSION_STATUS_SELECTOR).to.equal(encodeFunctionData({ abi: guard.abi, functionName: "sessionStatus" }));
       expect(GUARD_STATES.length).to.equal(NAMES.length);
-      await time.increaseTo(seconds("2026-12-05T15:00:00Z"));
+      await time.increaseTo(week.at(5, "10:00"));
       const publicClient = await hre.viem.getPublicClient();
       const { data } = await publicClient.call({ to: guard.address, data: SESSION_STATUS_SELECTOR });
-      expect(decodeSessionStatus(data)).to.deep.equal({ state: "weekend", nextOpenAt: "2026-12-07T09:00:00.000Z", closesAt: null });
+      expect(decodeSessionStatus(data)).to.deep.equal({ state: "weekend", nextOpenAt: week.iso(7, "04:00"), closesAt: null });
     });
   });
 
@@ -255,22 +264,22 @@ describe("GrabitSessionGuard", () => {
     it("values a position only while the session is open, and passes MarketClosed on to its caller", async () => {
       const { feed, guard } = await deploy();
       const consumer = await hre.viem.deployContract("SessionAwareConsumer", [guard.address, 25n * 3600n]);
-      await time.increaseTo(seconds("2026-11-30T15:00:00Z"));
+      await time.increaseTo(week.at(0, "10:00"));
       await feed.write.push([18_000_000_000n]); // $180.00000000, answered now
       // 2.5 tokens at $180 = $450, in 18 decimals.
       expect(await consumer.read.settlementValue([25n * 10n ** 17n])).to.equal(450n * 10n ** 18n);
-      expect(await consumer.read.canSettle()).to.deep.equal([true, 0, BigInt(seconds("2026-11-30T09:00:00Z"))]);
-      await time.increaseTo(seconds("2026-12-01T01:00:01Z"));
+      expect(await consumer.read.canSettle()).to.deep.equal([true, 0, BigInt(week.at(0, "04:00"))]);
+      await time.increaseTo(week.at(0, "20:00") + 1);
       await expect(consumer.read.settlementValue([10n ** 18n])).to.be.rejectedWith(/MarketClosed\(4, /);
-      expect(await consumer.read.canSettle()).to.deep.equal([false, STATE.after_close, BigInt(seconds("2026-12-01T09:00:00Z"))]);
+      expect(await consumer.read.canSettle()).to.deep.equal([false, STATE.after_close, BigInt(week.at(1, "04:00"))]);
     });
 
     it("still applies its own staleness limit while the session is open", async () => {
       const { feed, guard } = await deploy();
       const consumer = await hre.viem.deployContract("SessionAwareConsumer", [guard.address, 3600n]);
-      await time.increaseTo(seconds("2026-11-30T15:00:00Z"));
+      await time.increaseTo(week.at(0, "10:00"));
       await feed.write.push([18_000_000_000n]);
-      await time.increaseTo(seconds("2026-11-30T16:00:30Z"));
+      await time.increaseTo(week.at(0, "11:00") + 30);
       await expect(consumer.read.settlementValue([10n ** 18n])).to.be.rejectedWith("StalePrice");
       await feed.write.push([0n]);
       await expect(consumer.read.settlementValue([10n ** 18n])).to.be.rejectedWith("InvalidPrice");

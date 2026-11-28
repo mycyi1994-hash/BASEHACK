@@ -59,7 +59,12 @@ const config: HardhatUserConfig = {
   },
   networks: {
     // A forked node can report Base Sepolia's chain id, so the app and wallets accept it (HARDHAT_CHAIN_ID=84532).
-    ...(process.env.HARDHAT_CHAIN_ID ? { hardhat: { chainId: Number(process.env.HARDHAT_CHAIN_ID) } } : {}),
+    // HARDHAT_INITIAL_DATE (ISO) starts the in-process chain at another date, to check that the
+    // time-travel tests still pass later in the calendar (onchain/README.md, "Date-robust tests").
+    hardhat: {
+      ...(process.env.HARDHAT_CHAIN_ID ? { chainId: Number(process.env.HARDHAT_CHAIN_ID) } : {}),
+      ...(process.env.HARDHAT_INITIAL_DATE ? { initialDate: process.env.HARDHAT_INITIAL_DATE } : {}),
+    },
     baseSepolia: {
       url: process.env.BASE_SEPOLIA_RPC_URL || RAILS.baseSepolia.rpcUrl,
       chainId: RAILS.baseSepolia.chainId,
