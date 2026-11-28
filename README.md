@@ -59,7 +59,11 @@ Grabit adds what a protocol needs to build on those feeds:
 | Base Account and EIP-6963 wallets | One wallet picker: injected wallets found with EIP-6963, plus Base Account (`@base-org/account` 2.6.0). | [`lib/wallet/providers.ts`](lib/wallet/providers.ts), [`app/product-ui/WalletAccount.tsx`](app/product-ui/WalletAccount.tsx) |
 | Builder Codes | When `BASE_BUILDER_CODE` is set, every wallet transaction and every MCP-prepared transaction ends with the ERC-8021 suffix. | [`lib/builder-code.ts`](lib/builder-code.ts) |
 | US geoblock | HTTP 451 on transacting paths from the US and its territories, plus a one-time attestation before a wallet's first transaction. | [`lib/geoblock.ts`](lib/geoblock.ts), [`lib/attestation.ts`](lib/attestation.ts) |
-| MCP tools | Nine read-only tools at `/mcp`, including `get_index` and `get_mag7_calls`. None signs or sends. | [`app/mcp/tools.ts`](app/mcp/tools.ts) |
+| MCP tools | Ten read-only tools at `/mcp`, including `get_index`, `get_mag7_calls` and `get_mag7_puts`. None signs or sends. | [`app/mcp/tools.ts`](app/mcp/tools.ts) |
+| One confirmation (EIP-5792) | Where the wallet batches (Base Account does), an exact approval and the action it allows go as one `wallet_sendCalls`, simulated first with `eth_simulateV1`, behind the same geoblock and attestation checks. Untested with a real wallet. | [`lib/wallet/batch.ts`](lib/wallet/batch.ts), [`app/product-ui/WalletBatch.ts`](app/product-ui/WalletBatch.ts) |
+| Gas sponsorship (off) | A policed proxy to a CDP paymaster on Base Sepolia for the app's own contracts. **Off until `CDP_PAYMASTER_URL` is configured**, which it is not. | [`lib/paymaster/`](lib/paymaster/) |
+| One-click basket buy (disabled) | Buying MAG7's seven Coinbase tokenized stocks on Base mainnet with the wallet's own USDC through the Aerodrome pools, in one batch. **Built and disabled** (`ONE_CLICK_BUY_ENABLED` is `"false"`): the panel is a live, read-only quote with no control that sends. | [`lib/oneclick/`](lib/oneclick/), [`app/product-ui/OneClickBuy.tsx`](app/product-ui/OneClickBuy.tsx) |
+| Farcaster mini app | A mini app manifest at `/.well-known/farcaster.json` and embed tags; the host's wallet is offered first inside a mini app host. | [`lib/miniapp.ts`](lib/miniapp.ts) |
 
 The Base port itself is also quest-period work: Base Sepolia as the settlement rail, the Coinbase
 NAV feeds as the price source, the seven c-token constituents, and the removal of the previous price
@@ -257,8 +261,8 @@ and needs the owner's approval.
 
 | Suite | Command | Result (28 Nov 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 312 passing, 0 failing |
-| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 195 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 358 passing, 0 failing |
+| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 220 passing, 0 failing |
 | Relayer | `cd relayer && npm test` | 43 passing, 0 failing |
 
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the three suites above and Slither
@@ -280,18 +284,19 @@ and needs the owner's approval.
 - No trading for US users. Transacting paths answer HTTP 451 to the US, PR, GU, VI, AS, MP and UM,
   and every visitor confirms "I am not a U.S. person and I am not in the United States" before a
   wallet's first transaction. The country check is a network location; a VPN changes it.
-- Demo funds only. MAG7, dUSD and the call desk run on Base Sepolia with demo dollars that have no
+- Demo funds only. MAG7, dUSD and the call and put desks run on Base Sepolia with demo dollars that have no
   value. No real deposits, withdrawals or custody.
 - No shareholder rights. Neither MAG7 nor a user-created index is a share of any company, and neither
   gives voting, dividend or other shareholder rights. A user-created index is a price, not a token.
 - Base mainnet use is read-only: the app reads Coinbase's feeds and the Aerodrome pools, and the only
   mainnet transaction it ever asks a wallet to send is a user's own `createIndex`, once the factory
-  is deployed.
+  is deployed. The one-click basket buy on Base mainnet is built but disabled (`ONE_CLICK_BUY_ENABLED`
+  is `"false"`) and sends nothing.
 - No affiliation. Grabit reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
   Aerodrome pools as public data. It has no partnership with, endorsement by or sponsorship from
   Coinbase, Base, Chainlink, Aerodrome, Uniswap or any listed company.
 - No offer and no promised return. Nothing here is an offer to buy or sell a security or a fund.
-  Pool fees, lending interest and call premiums are paid in demo dollars with no value.
+  Pool fees, lending interest and call and put premiums are paid in demo dollars with no value.
 - Not investment advice. The audit of the public copy is in [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md),
   and `tests/compliance.test.mjs` scans the rendered pages, llms.txt, OpenAPI, MCP and these docs.
 

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { siteOrigin } from "@/lib/site";
+import { miniappEmbeds } from "@/lib/miniapp";
+import { MiniAppReady } from "./product-ui/MiniApp";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
-  const imageUrl = `${siteOrigin(requestHeaders)}/images/clearform-stack.webp`;
+  const origin = siteOrigin(requestHeaders);
+  const imageUrl = `${origin}/images/clearform-stack.webp`;
   const title = "Grabit — Magnificent 7 Basket";
   const description = "Invest in seven US tech leaders in one share. The Magnificent 7 Basket tracks Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet through Coinbase tokenized stocks, priced from Coinbase Chainlink NAV feeds on Base and recorded on Base Sepolia so you can verify every NAV. Demo dollars on Base Sepolia.";
 
@@ -19,6 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [{ url: imageUrl, width: 1254, height: 1254, alt: "Six transparent layers representing the Grabit MAG7 model basket" }],
     },
     twitter: { card: "summary_large_image", title, description, images: [imageUrl] },
+    // A shared link opens as a Farcaster mini app (lib/miniapp.ts).
+    other: miniappEmbeds(origin),
   };
 }
 
@@ -38,7 +43,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en">
       <head><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: RELOAD_ON_STALE_BUILD }} /></head>
-      <body>{children}</body>
+      <body>{children}<MiniAppReady /></body>
     </html>
   );
 }

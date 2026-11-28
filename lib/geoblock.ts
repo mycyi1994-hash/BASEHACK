@@ -57,14 +57,18 @@ export function eligibilityOf(country: string | null): Eligibility {
 /** MCP tools that return transactions to sign. */
 export const TRANSACTING_MCP_TOOLS: readonly string[] = ["prepare_mag7_order"];
 
+/** POST paths that help a visitor transact: test ETH, a paymaster ticket or sponsorship, and the one-click buy quote a wallet signs from. */
+export const TRANSACTING_PATHS: readonly string[] = ["/api/faucet", "/api/paymaster-ticket", "/api/one-click/quote"];
+
 /**
- * Whether a request asks for something that helps a visitor transact: test ETH or an MCP call to a tool that returns unsigned transactions. `body` is the request's text,
- * read only for POST /mcp.
+ * Whether a request asks for something that helps a visitor transact: test ETH, gas sponsorship, a
+ * one-click quote, or an MCP call to a tool that returns unsigned transactions. `body` is the
+ * request's text, read only for POST /mcp.
  */
 export function isTransactingRequest(method: string, pathname: string, body: string | null = null): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   const verb = method.toUpperCase();
-  if (path === "/api/faucet") return verb === "POST";
+  if (TRANSACTING_PATHS.includes(path) || path.startsWith("/api/paymaster/")) return verb === "POST";
   if (path === "/mcp" && verb === "POST") return mcpCallsTransactingTool(body);
   return false;
 }

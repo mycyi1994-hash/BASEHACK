@@ -90,6 +90,14 @@ merges) are quest-period work, dated 28 Nov 2026 (`git log --format='%h %ad %s' 
 - **`GrabitPutDesk`.** Weekly cash-secured puts on MAG7 against demo-dollar collateral, the options
   desk's Puts tab (`/options/puts`; `/puts` redirects there), `GET /api/v1/mag7/puts`, MCP
   `get_mag7_puts`: `d069559`, `bef4178`.
+- **One confirmation (EIP-5792).** An exact approval and its action as one `wallet_sendCalls` where
+  the wallet batches, simulated first, behind the same geoblock and attestation checks: `c072163`.
+- **Gas sponsorship, off.** A policed CDP paymaster proxy on Base Sepolia, off until
+  `CDP_PAYMASTER_URL` is configured (it is not): `6e0bef6`.
+- **One-click basket buy, disabled.** Buying the seven Coinbase tokenized stocks on Base mainnet with
+  the wallet's own USDC, built and tested but disabled (`ONE_CLICK_BUY_ENABLED` is `"false"`); the
+  panel is a live read-only quote: `3604c67`, `8923aa9`.
+- **Farcaster mini app.** Manifest, embed tags and the host's wallet: `66c48ac`.
 - **Coinbase's on-chain pause flag.** `GrabitFeedNav` and the publisher read each constituent's
   pause flag from Coinbase's OracleRegistry on Base (verified source, recorded reads, a fork run that
   pauses a token): `f419734`.

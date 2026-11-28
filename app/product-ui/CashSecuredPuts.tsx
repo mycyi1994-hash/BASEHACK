@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { DEMO_ORDER_EVENT, formatShares, parseShares } from "@/lib/demo/format";
-import { FUND_WALLET_CHAIN, fundExplorer, fundRpc, simulateFundCall, waitForFundReceipt, type TransactionCall } from "@/lib/stocks/fund";
+import { FUND_WALLET_CHAIN, fundExplorer, fundRpc, simulateFundCall, type TransactionCall } from "@/lib/stocks/fund";
 import { checkSettlement, firstRecordAtOrAfter, withPremiumSlippage, type SettlementCheck } from "@/lib/calls/desk";
 import {
   PUT_DESK_RULES, PUT_DESK_TERMS, capacityFor, checkPutPremium, putDeskCalls, putDeskErrorMessage, putDeskFilled, putPayoffCurve, putPayoutFor,
@@ -16,6 +16,7 @@ import GasNotice from "./GasNotice";
 import { useWalletAccount } from "./WalletAccount";
 import { NotDeployedNotice } from "./NotDeployed";
 import { TxLink, sendFromWallet, switchToTestnet, useWalletChain, useWalletProvider } from "./WalletInvest";
+import { approveThenAct, batchedLabel, usesSendCalls } from "./WalletBatch";
 import { RegionNotice, TransactGate } from "./Eligibility";
 import { useTransactState } from "./ClientConfig";
 import { ChartHead, useWidth } from "./ChartParts";
@@ -266,24 +267,19 @@ function PutDeskSection() {
     if (!provider || !address) return;
     const from = address;
     const mark = (key: Step["key"], state: Step["state"], hash?: string) => setSteps(current => current.map(step => step.key === key ? { ...step, state, hash: hash ?? step.hash } : step));
-    setSteps([...(approval ? [{ key: "approve", label: approval.label, state: "idle" } as Step] : []), { key: "action", label, state: "idle" }]);
     setWorking(true); setFailure(null); setDone(null);
     let block = Math.max(watermark, desk?.block ?? 0);
     try {
-      if (approval) {
-        mark("approve", "wallet");
-        const hash = await sendFromWallet(provider, from, approval.call);
-        mark("approve", "chain", hash);
-        const receipt = await waitForFundReceipt(hash);
-        if (receipt.status !== "success") throw new Error("The approval failed on Base Sepolia.");
-        block = Math.max(block, receipt.block);
-        mark("approve", "done");
-      }
-      await simulateFundCall(from, request, { minBlock: block });
-      mark("action", "wallet");
-      const hash = await sendFromWallet(provider, from, request);
-      mark("action", "chain", hash);
-      const receipt = await waitForFundReceipt(hash);
+      // One confirmation for the approval and the deposit or purchase where the wallet batches (EIP-5792).
+      const batched = await usesSendCalls(provider, from, Boolean(approval)).catch(() => false);
+      setSteps(batched && approval ? [{ key: "action", label: batchedLabel(approval.label, label), state: "idle" }]
+        : [...(approval ? [{ key: "approve", label: approval.label, state: "idle" } as Step] : []), { key: "action", label, state: "idle" }]);
+      const { receipt, hash } = await approveThenAct({
+        provider, from, approval: approval?.call ?? null, action: request, batched, minBlock: block,
+        markApproval: (state, txHash) => mark("approve", state, txHash), markAction: (state, txHash) => mark("action", state, txHash),
+        sendOne: sendFromWallet, simulateAction: simulateFundCall, approvalFailed: "The approval failed on Base Sepolia.",
+      });
+      block = Math.max(block, receipt.block);
       if (receipt.status !== "success" || !putDeskFilled(receipt, action)) throw new Error("The transaction did not go through on Base Sepolia. See it on Basescan.");
       mark("action", "done");
       setDone({ text, hash });

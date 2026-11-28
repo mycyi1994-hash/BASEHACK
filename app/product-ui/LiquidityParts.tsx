@@ -7,6 +7,7 @@ import { useWalletAccount } from "./WalletAccount";
 import { TxLink, sendFromWallet, switchToTestnet, type Provider } from "./WalletInvest";
 import { RegionNotice, TransactGate } from "./Eligibility";
 import { useTransactState } from "./ClientConfig";
+import { sendCallsOnTestnet, usesSendCalls } from "./WalletBatch";
 
 // What the liquidity panels on Pools share: the wallet gate, the plan of transactions a deposit or a
 // withdrawal takes, and the steps list that follows it.
@@ -29,18 +30,45 @@ export async function orderDeadline() {
 }
 
 /**
- * Sends a plan's transactions one after another from the wallet. Each call other than an approval
- * is dry-run first, so a revert shows its reason before the wallet opens. `progress` keeps the
- * newest block and the hashes even when a step fails. Once `signal` aborts (the panel has gone),
- * the wallet is not asked for another step.
+ * Sends a plan's transactions from the wallet. Each call other than an approval is dry-run first, so
+ * a revert shows its reason before the wallet opens. Where the wallet batches (EIP-5792), the
+ * approvals just before an action go with it as one confirmation: an approval's request needs nothing
+ * from an earlier receipt, so it is worked out the same way, and the batch is simulated in order.
+ * `progress` keeps the newest block and the hashes even when a step fails. Once `signal` aborts (the
+ * panel has gone), the wallet is not asked for another step.
  */
-export async function runPlan<K extends string>(plan: PlanStep<K>[], options: { provider: Provider; from: string; progress: PlanProgress; mark: (key: K, state: StepState, hash?: string) => void; signal?: AbortSignal }) {
+export async function runPlan<K extends string>(plan: PlanStep<K>[], options: { provider: Provider; from: string; progress: PlanProgress; mark: (key: K, state: StepState, hash?: string) => void; signal?: AbortSignal; batched?: boolean }) {
   const { provider, from, progress, mark, signal } = options;
+  const batched = options.batched ?? await usesSendCalls(provider, from, true).catch(() => false);
+  let pending: { step: PlanStep<K>; request: TransactionCall }[] = [];
   for (const step of plan) {
     signal?.throwIfAborted();
     progress.step = step.key;
     const request = await step.request(progress);
     if (!request) { mark(step.key, "skipped"); continue; }
+    if (batched && step.approval) { pending.push({ step, request }); continue; }
+    if (batched && pending.length) {
+      const group = [...pending, { step, request }];
+      pending = [];
+      for (const entry of group) mark(entry.step.key, "wallet");
+      const sent = await sendCallsOnTestnet(provider, from, group.map(entry => entry.request), { minBlock: progress.block });
+      const hash = sent.transactionHashes[sent.transactionHashes.length - 1];
+      progress.lastHash = hash;
+      for (const entry of group) mark(entry.step.key, "chain", hash);
+      const receipt = await waitForFundReceipt(hash);
+      if (receipt.status !== "success") throw new Error("The transaction did not go through on Base Sepolia.");
+      progress.block = Math.max(progress.block, receipt.block);
+      progress.hashes.push(...sent.transactionHashes);
+      step.read?.(receipt);
+      for (const entry of group) mark(entry.step.key, "done");
+      continue;
+    }
+    await sendOne(step, request);
+  }
+  // Approvals left at the end of a plan (none today) go one by one.
+  for (const entry of pending) await sendOne(entry.step, entry.request);
+
+  async function sendOne(step: PlanStep<K>, request: TransactionCall) {
     if (!step.approval) await simulateFundCall(from, request, { minBlock: progress.block });
     signal?.throwIfAborted();
     mark(step.key, "wallet");

@@ -19,4 +19,26 @@ export type EngineEnv = {
   NAV_REGISTRY_ADDRESS?: string;
   /** Minutes a NAV-feed read may be old before it blocks a record (default 10). See lib/stocks/cycle.ts. */
   STOCKS_MAX_QUOTE_AGE_MINUTES?: string;
+  /**
+   * Secret: the CDP paymaster endpoint for Base Sepolia (https://api.developer.coinbase.com/rpc/v1/base-sepolia/<client key>),
+   * used only by the proxy (lib/paymaster/proxy.ts). Unset: no gas sponsorship is offered.
+   */
+  CDP_PAYMASTER_URL?: string;
+  /** Sponsored operations per wallet and per site per UTC day (defaults 20 and 500; lib/paymaster/policy.ts). */
+  PAYMASTER_DAILY_PER_WALLET?: string;
+  PAYMASTER_DAILY_SITE?: string;
+  /** The one-click basket buy on Base mainnet (lib/oneclick/): "true" enables sending; anything else leaves the preview only. */
+  ONE_CLICK_BUY_ENABLED?: string;
+  /** Per-order and per-wallet daily caps in US dollars (defaults 25 and 50), and the largest slippage in basis points (default 50). */
+  ONE_CLICK_MAX_USD?: string;
+  ONE_CLICK_DAILY_USD?: string;
+  ONE_CLICK_MAX_SLIPPAGE_BPS?: string;
+  /** The Farcaster mini app manifest (lib/miniapp.ts): the signed account association, absent until the owner signs it. */
+  MINIAPP_ACCOUNT_ASSOCIATION_HEADER?: string;
+  MINIAPP_ACCOUNT_ASSOCIATION_PAYLOAD?: string;
+  MINIAPP_ACCOUNT_ASSOCIATION_SIGNATURE?: string;
+  /** The public origin the manifest names (https://…, no path); defaults to the request's own origin. */
+  MINIAPP_HOME_URL?: string;
+  /** https origins allowed to frame the pages (a Farcaster web client), comma separated; empty refuses every frame. */
+  MINIAPP_FRAME_ANCESTORS?: string;
 };

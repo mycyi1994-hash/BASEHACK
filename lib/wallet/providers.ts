@@ -22,7 +22,7 @@ export type Eip1193Provider = {
 export type Eip6963Info = { uuid: string; name: string; icon: string; rdns: string };
 export type Eip6963Detail = { info: Eip6963Info; provider: Eip1193Provider };
 
-export type WalletKind = "injected" | "base-account";
+export type WalletKind = "injected" | "base-account" | "miniapp";
 export type WalletOption = {
   /** "eip6963:<rdns>", "injected" (window.ethereum) or "base-account". */
   id: string;
@@ -35,6 +35,8 @@ export type WalletOption = {
 };
 
 export const BASE_ACCOUNT_ID = "base-account";
+/** The wallet a Farcaster mini app host gives the page (`sdk.wallet.getEthereumProvider()`). */
+export const MINIAPP_WALLET_ID = "miniapp";
 export const LEGACY_INJECTED_ID = "injected";
 export const WALLET_CHOICE_KEY = "grabit-wallet-choice";
 
@@ -69,8 +71,10 @@ export function discoverWallets(target: EventTarget, onChange: (wallets: Eip6963
  * them, then Base Account. The Coinbase Wallet extension, when installed, is an injected wallet like
  * any other; Base Account is the smart wallet in a popup and needs no extension.
  */
-export function walletOptions(announced: readonly Eip6963Detail[], legacy: Eip1193Provider | null | undefined): WalletOption[] {
-  const options: WalletOption[] = announced.map(detail => ({ id: `eip6963:${detail.info.rdns || detail.info.uuid}`, name: detail.info.name.trim() || "Browser wallet", icon: safeIcon(detail.info.icon), kind: "injected", provider: detail.provider }));
+export function walletOptions(announced: readonly Eip6963Detail[], legacy: Eip1193Provider | null | undefined, miniapp: Eip1193Provider | null = null): WalletOption[] {
+  // Inside a mini app, the host's wallet comes first: it is the wallet the visitor is already in.
+  const host: WalletOption[] = miniapp ? [{ id: MINIAPP_WALLET_ID, name: "Mini app wallet", icon: null, kind: "miniapp", provider: miniapp }] : [];
+  const options: WalletOption[] = [...host, ...announced.map(detail => ({ id: `eip6963:${detail.info.rdns || detail.info.uuid}`, name: detail.info.name.trim() || "Browser wallet", icon: safeIcon(detail.info.icon), kind: "injected" as const, provider: detail.provider }))];
   if (legacy && typeof legacy.request === "function" && !announced.some(detail => detail.provider === legacy)) {
     options.push({ id: LEGACY_INJECTED_ID, name: "Browser wallet", icon: null, kind: "injected", provider: legacy });
   }
@@ -126,4 +130,41 @@ let baseAccount: Promise<Eip1193Provider> | null = null;
 export function loadBaseAccount(origin: string, chainId: number, dataSuffix: `0x${string}` | null, load: () => Promise<BaseAccountModule> = () => import("@base-org/account") as unknown as Promise<BaseAccountModule>): Promise<Eip1193Provider> {
   baseAccount ??= load().then(module => markSmartWallet(module.createBaseAccountSDK(baseAccountOptions(origin, chainId, dataSuffix)).getProvider())).catch(error => { baseAccount = null; throw error; });
   return baseAccount;
+}
+
+/**
+ * Whether the page may be inside a mini app host: framed (a web client's iframe) or in a React Native
+ * WebView (the mobile clients). Only then is the mini app SDK loaded and asked.
+ */
+export function mightBeMiniApp(win: { parent?: unknown; self?: unknown; ReactNativeWebView?: unknown } | null | undefined): boolean {
+  return Boolean(win && (win.ReactNativeWebView || (win.parent && win.parent !== win.self)));
+}
+
+type MiniAppModule = { sdk: { isInMiniApp: () => Promise<boolean>; actions: { ready: () => Promise<void> }; wallet: { getEthereumProvider: () => Promise<unknown> } } };
+
+/**
+ * Inside a Farcaster mini app: tells the host the page is ready (`sdk.actions.ready()`, without which
+ * the host keeps its splash screen) and returns the host's EIP-1193 wallet, or null when the host has
+ * none. Null outside a mini app, where nothing is called. The SDK (`@farcaster/miniapp-sdk` 0.4.0) is
+ * loaded only here.
+ */
+export async function connectMiniApp(load: () => Promise<MiniAppModule> = () => import("@farcaster/miniapp-sdk") as unknown as Promise<MiniAppModule>): Promise<{ inMiniApp: boolean; provider: Eip1193Provider | null }> {
+  const { sdk } = await load();
+  if (!await sdk.isInMiniApp()) return { inMiniApp: false, provider: null };
+  await sdk.actions.ready();
+  const provider = await sdk.wallet.getEthereumProvider().catch(() => undefined) as Eip1193Provider | undefined;
+  return { inMiniApp: true, provider: provider && typeof provider.request === "function" ? provider : null };
+}
+
+let miniappWallet: Eip1193Provider | null = null;
+const miniappListeners = new Set<(provider: Eip1193Provider | null) => void>();
+/** The mini app host's wallet, once found (app/product-ui/MiniApp.tsx), for the wallet picker. */
+export const currentMiniAppWallet = () => miniappWallet;
+export function setMiniAppWallet(provider: Eip1193Provider | null) {
+  miniappWallet = provider;
+  for (const listener of miniappListeners) listener(provider);
+}
+export function onMiniAppWallet(listener: (provider: Eip1193Provider | null) => void): () => void {
+  miniappListeners.add(listener);
+  return () => miniappListeners.delete(listener);
 }

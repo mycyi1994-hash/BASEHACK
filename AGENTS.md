@@ -13,8 +13,9 @@ Two chains are involved:
   Aerodrome Slipstream pools are the second check (`lib/stocks/pool-prices.ts`); Portfolio values
   any wallet's c-tokens there (`lib/stocks/wallet.ts`, `lib/stocks/mainnet.ts`). The public RPC
   allows 25 calls a second, so batches go one at a time. The app sends nothing to Base mainnet itself;
-  the only transaction it ever asks a wallet to send there is a user's own `createIndex` (Indexes, below),
-  and only once the factory is deployed.
+  the only transaction it asks a wallet to send there is a user's own `createIndex` (Indexes, below),
+  and only once the factory is deployed. The one-click basket buy (below) would ask a wallet to buy
+  c-tokens there with its own USDC; it is built but disabled and sends nothing.
 - **Base Sepolia (84532), the settlement rail** (`lib/chains.ts`). The NAV registry, demo dollar
   (dUSD), fund, NAV feed, pools, arbitrage, lending market and Uniswap v4 hooks run here once
   deployed. **Nothing is deployed yet:** every pin in `lib/deployment.ts` is `null`, and every
@@ -150,6 +151,101 @@ Solidity ignores the trailing bytes: `onchain/test/BuilderCodeSuffix.test.ts` fi
 and without the suffix and finds the same events and state. **The user must register the project on
 the Base Dashboard to get a code**, then set `BASE_BUILDER_CODE` on the Worker.
 
+### One confirmation: EIP-5792 batches (`lib/wallet/batch.ts`, `app/product-ui/WalletBatch.ts`)
+
+Where the wallet answers `wallet_getCapabilities` with `atomic` `supported` or `ready` on Base
+Sepolia (Base Account does), an approval and the action it allows go to the wallet as one
+`wallet_sendCalls` (version `2.0.0`, `atomicRequired: true`, every call with value `0x0`), and the
+panel shows one step ("Approve demo dollars and invest in MAG7"): invest and the pools
+(`WalletInvest`), lending (`Lending`), the call desk's and the put desk's deposit and purchase
+(`CoveredCalls`, `CashSecuredPuts`) and the
+liquidity plans (`runPlan` in `LiquidityParts`: the approvals just before each action go with it).
+The batch is first simulated in order with `eth_simulateV1` (both public Base RPCs answer it; checked
+28 Nov 2026), then sent, then polled with `wallet_getCallsStatus` (100 pending, 200 confirmed,
+400/500/600 failed; v1 "PENDING"/"CONFIRMED" too) and the last receipt read as before. Approvals stay
+exact amounts. A wallet without the method, or one that answers `unsupported`, keeps the sequential
+path through `sendFromWallet`. `createIndex` is a single call and stays on `sendFromWalletOnBase`.
+Builder Code in a batch: the ERC-8021 `dataSuffix` capability `{ value, optional: true }`
+(docs.base.org "Builder Codes" for app developers; docs.cdp.coinbase.com Coinbase Wallet SDK reference,
+capabilities/dataSuffix: "appended to the end of the calldata for each call in the batch" / "to
+`userOp.callData`"; viem 2.57 `sendCalls` sends the same). Base Account is not sent it, because the
+SDK's `preference.attribution.dataSuffix` already appends it "to the initCode and executeBatch
+calldata" (`@base-org/account` 2.6.0 `core/provider/interface.d.ts`); a wallet that reports
+`dataSuffix: { supported: false }` gets the suffix on each call's own calldata instead. The geoblock
+and attestation checks are the same as `sendFromWallet`'s. **Untested with a real wallet**: only
+mocked providers (`tests/wallet-batch.test.mjs`).
+
+### Gas sponsorship on Base Sepolia (`lib/paymaster/`, `/api/paymaster/<ticket>`)
+
+Off unless the Worker secret `CDP_PAYMASTER_URL` is set. Then `GET /api/eligibility` says
+`paymaster: true` (never the URL); for a wallet that reports `paymasterService.supported` on Base
+Sepolia, the page asks `POST /api/paymaster-ticket` (same-site, US geoblock 451, `attested: true` and
+the `x-grabit-attested: 1` header) for a URL `https://<site>/api/paymaster/<ticket>` (an HMAC of the
+wallet and the UTC day keyed from the CDP URL) and passes it as the EIP-5792/ERC-7677
+`paymasterService` capability (optional) of the batch; a single call goes through `wallet_sendCalls`
+too when it can be sponsored. The wallet then calls our proxy (`lib/paymaster/proxy.ts`, CORS open,
+geoblocked), which forwards to CDP only: `pm_getPaymasterStubData` / `pm_getPaymasterData`, one at a
+time; the ticket's wallet equals `userOp.sender`; chain 84532; the account's calldata decodes as
+Coinbase Smart Wallet `execute` / `executeBatch` and every inner call goes to a contract pinned in
+`lib/deployment.ts` with one of the app's selectors, carries no ETH, and approves only our contracts
+for less than the unlimited amount (`lib/paymaster/policy.ts`); 30 requests per visitor a minute;
+`PAYMASTER_DAILY_PER_WALLET` (20) operations per wallet and `PAYMASTER_DAILY_SITE` (500) per site per
+UTC day, counted on the stub request in D1 `engine_state`. A refusal or a paymaster error resends the
+batch with the wallet paying. The review says "gas sponsored by Grabit (no test ETH needed)" only
+when both sides support it, and "gas paid by your wallet in test ETH" otherwise.
+
+**What the user must create (none of it exists yet):**
+
+1. A CDP project at portal.cdp.coinbase.com, then Paymaster (Onchain Tools → Paymaster), network
+   **Base Sepolia**. The endpoint shown there, `https://api.developer.coinbase.com/rpc/v1/base-sepolia/<client key>`,
+   goes in the Worker secret `CDP_PAYMASTER_URL` (`npx wrangler secret put CDP_PAYMASTER_URL`), never in
+   the page or a commit (CDP: the URL carries the Client API Key and "anyone with this URL can send
+   requests that consume your gas credits").
+2. In the same Paymaster configuration, the contract allowlist: each Base Sepolia contract the
+   policy names once deployed (dUSD, MAG7 fund, MAG7/dUSD pool, lending market, call desk, the v4 hook
+   and router, the range hook), with the functions in `sponsorPolicy`, and per-operation, per-address and
+   global spend limits.
+3. ⚠️VERIFY on a live CDP project: whether CDP also requires the app's domain to be allowlisted for a
+   paymaster called through a proxy (its quickstart lists a domain allowlist for CDP's own wallets);
+   which EntryPoint Base Account uses on Base Sepolia (CDP's JSON-RPC reference names v0.6 only); that
+   a Base Account user operation's `callData` is `execute`/`executeBatch` as decoded here; and whether
+   the wallet calls the paymaster URL from the visitor's browser or from Coinbase's servers (the proxy's
+   geoblock reads the caller's country; if Coinbase's servers call it from the United States, every
+   sponsorship is refused and the batch falls back to the wallet paying).
+
+### Farcaster mini app (`lib/miniapp.ts`, `app/product-ui/MiniApp.tsx`)
+
+The Worker serves `GET /.well-known/farcaster.json` from config before the app, and every page
+carries the `fc:miniapp` embed (`launch_miniapp`) and the legacy `fc:frame` (`launch_frame`) in its
+`<head>` (`app/layout.tsx`), with images in `public/miniapp/` (`icon.png` 1024², `splash.png` 200²,
+`embed.png` 1200 × 800; redrawn by `scripts/miniapp-images.mjs`). Spec: miniapps.farcaster.xyz
+(`llms-full.txt`) and the `@farcaster/miniapp-core` zod schemas (`manifest.ts`, `embeds.ts`), read
+28 Nov 2026. The manifest's `accountAssociation` comes only from `MINIAPP_ACCOUNT_ASSOCIATION_HEADER`,
+`_PAYLOAD` and `_SIGNATURE` (vars, empty by default), and only when the payload's `domain` equals the
+manifest's host and the header's type is `custody` or `auth`; until then it is absent and the manifest
+says `noindex: true`. `MINIAPP_HOME_URL` (https origin) names the domain, else the request's origin.
+Inside a host, `@farcaster/miniapp-sdk` 0.4.0 (pinned, published 27 Oct 2026; loaded only when the
+page is framed or in a React Native WebView, never for `/embed/`) calls `sdk.actions.ready()` and
+gives the host's wallet (`sdk.wallet.getEthereumProvider()`), which the provider abstraction offers
+first as "Mini app wallet" (`walletOptions(…, miniapp)`, kind `miniapp`) and uses when no other wallet
+was chosen. Pages still refuse every frame; a Farcaster **web** client shows mini apps in an iframe, so
+it works there only once `MINIAPP_FRAME_ANCESTORS` names its https origin(s) (empty by default; mobile
+clients use a WebView and need nothing). ⚠️VERIFY which origins the web clients frame from before
+setting it.
+
+Base's docs (docs.base.org "Migrated and Deprecated Products", read 28 Nov 2026) say MiniKit and Base
+App mini apps are **sunset**: Base App is now Coinbase Wallet, which opens standard web apps in its
+in-app browser with no manifest; an app is listed by registering it on the Base Dashboard. There the
+site runs as a web page and its injected wallet is found by EIP-6963 like any other.
+
+**The user's steps:** (1) deploy on the final domain; (2) for Coinbase Wallet / Base App, register the
+app on the Base Dashboard (the same project as the Builder Code); (3) for Farcaster, open the
+Farcaster developer tools' manifest tool (farcaster.xyz/~/developers, ⚠️VERIFY the current location),
+enter the exact domain, sign the account association with the Farcaster account that will own the
+app, and set the three `MINIAPP_ACCOUNT_ASSOCIATION_*` values (and `MINIAPP_HOME_URL`) in the build
+environment, then rebuild and deploy; (4) check the manifest and an embed with the developer tools'
+preview.
+
 ### US geoblock (`lib/geoblock.ts`, `worker/index.ts`)
 
 The quest FAQ excludes projects that enable trading for US users, and Coinbase tokenized stocks are
@@ -216,7 +312,9 @@ placeholder until a fresh database is created (`relayer/README.md`).
 ### Out of scope
 
 Real money stays out of scope: no real deposits, withdrawals, custody or payment destinations, no
-value for dUSD or MAG7, and no US users. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
+value for dUSD or MAG7, and no US users. The one exception built is the non-custodial one-click basket
+buy on Base mainnet (the user's own USDC to the user's own wallet, Grabit holds nothing), and it is
+disabled until the user decides otherwise. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
 session guard, the index factory and the index feeds it creates, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
 Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
@@ -258,6 +356,59 @@ views: the public RPC refuses `eth_getLogs`. Public API: `GET /api/v1/indexes` a
 (`npm run deploy:mainnet-readonly` in `onchain/`, which also pins its address and block).
 `npm run fork:index-factory` in `onchain/` runs
 it on a Base mainnet fork (`fixtures/base-tokenized-stocks/index-factory-fork-run.json`).
+
+### One-click basket buy on Base mainnet (`lib/oneclick/`, `app/product-ui/OneClickBuy.tsx`) — BUILT BUT DISABLED
+
+A new real-money path, so it is off: `ONE_CLICK_BUY_ENABLED` is pinned to `"false"` in
+`vite.config.ts` (only the exact string `"true"` enables it, `oneClickConfig`) and **the user has not
+approved enabling it**. Non-custodial: from the visitor's own wallet, USDC buys each stock of MAG7
+(equal weights) or of a created index (its current value weights; every stock needs a pinned pool, so
+an index holding ANTc, CRCLc, INTCc, MSTRc, SNDKc or SPCXc cannot be bought) through the pinned
+Aerodrome Slipstream pools, recipient the buyer; Grabit never holds funds and issues nothing. Shown on
+the MAG7 page ("Buy the seven stocks directly", `#one-click`), on `/indexes/<address>` ("Buy this
+index") and as an option in `/start` step 6. While disabled the panel is the live, read-only preview
+(per stock: USDC in, what you would receive, the minimum, price paid, the pool's fee, price impact
+against the pool's mid price, the pool against its NAV feed; totals; the gates) and says "One-click
+buying is not enabled"; it has no control that sends. The rest is built and tested:
+
+- Contracts (Base mainnet, verified 28 Nov 2026): the pinned pools' factory `0x9cb22058…7a76` is
+  Dromos Labs' Metadex Slipstream (aero.xyz) Base deployment, `dromos-labs/metadex-slipstream-public`
+  `deployment-addresses/cl-base.json`, which lists `swapRouter` `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418`
+  (on chain `factory()` = the pools' factory, `WETH9()` = `0x4200…0006`) and `metaquoter`
+  `0x1dDfeC5058180C207F55BB77D95AcDd0d8227868`. It is not in `aerodrome-finance/slipstream`'s README,
+  whose three routers serve other factories. The router ABI is the repository's `ISwapRouter`
+  (`exactInputSingle` with `int24 tickSpacing`); the metaquoter's `quoteExactInputSingleV3(pool,
+  tokenIn, amountIn, sqrtPriceLimitX96)` comes from another integrator, ⚠️VERIFY against Aero's own
+  docs, and is checked: `node --experimental-loader ./tests/cloudflare-loader.mjs
+  scripts/one-click-record.mjs` recorded, for each of the seven pools, the quote for $25/7 and an
+  `eth_simulateV1` of approve + `exactInputSingle` + `balanceOf` through the real router from a USDC
+  holder: the router paid exactly the quoted amount and the c-token reached the recipient
+  (`fixtures/base-tokenized-stocks/aero-quotes.json`, `aero-router-read.json`). That is the swap test:
+  a Hardhat fork cannot run the B20 tokens, but the public node's simulation does.
+- An order: the quote is read in the browser (`readBasketQuote`: feeds, pools, the router's factory,
+  each pool's fee, the quoter per leg), then `POST /api/one-click/quote` (same-site, US geoblock 451,
+  10 a minute per visitor) quotes again and adds the Coinbase Tokenized Stocks API check;
+  `intent: "sign"` needs the attestation and answers 403 `one_click_disabled` while disabled. When
+  enabled it counts the order against `ONE_CLICK_DAILY_USD` (50) per wallet per UTC day in D1 and
+  returns the calls: one exact USDC approval to the router for the order's total, then one
+  `exactInputSingle` per stock with `amountOutMinimum` = the fresh quote less `ONE_CLICK_MAX_SLIPPAGE_BPS`
+  (50, at most 100) and a deadline ten minutes after the quote's block. The page rebuilds them, refuses
+  any difference, refuses a blocked or unattested visitor (`mayTransact`, the page's
+`walletMayTransact`: the same geoblock and attestation refusal as `sendFromWallet`, applied before the
+simulation because the batch does not pass through those senders), simulates all of them from the
+wallet with `eth_simulateV1`, and sends one
+  `wallet_sendCalls` on 8453 (Builder Code as the `dataSuffix` capability, or Base Account's SDK
+  suffix) or, without batching, each through `sendFromWalletOnBase` (chain switch and check, gates,
+  suffix), each remaining swap simulated again first (`lib/oneclick/send.ts`).
+- Refused (`oneClickGates`): the US session closed; a feed older than 24 h 15 min; a Base read older
+  than two minutes; a token paused or changed in the Coinbase API; a token paused in Coinbase's
+OracleRegistry on Base, or a registry that cannot be read (`legsRegistryGate` in `lib/oneclick/quote.ts`,
+`oracleRegistryGate`, read at the quote's block in the browser preview and again on the server); any pool more than 1% from its feed
+  (the publisher's `POOL_TOLERANCE`); a leg quoted at nothing; a router not on the pools' factory; over
+  `ONE_CLICK_MAX_USD` (25) an order or the day's cap (also checked in the browser, per wallet in
+  localStorage, as a convenience). Minimum order $1.
+- **To enable it (the user's decision, not taken):** change `ONE_CLICK_BUY_ENABLED` to `"true"` in
+  `vite.config.ts`, rebuild and deploy. Untested with a real wallet and real USDC.
 
 ### On-chain US session (`contracts/GrabitSessionGuard.sol`)
 

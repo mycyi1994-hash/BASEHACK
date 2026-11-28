@@ -92,12 +92,17 @@ figure. The submission docs say which posts and links wait for a deploy (`docs/s
 | Covered calls deposit, buy, settle, claim (`/options`, Calls tab) | wallet sends only | `CoveredCalls`: `RegionNotice` |
 | Cash-secured puts deposit, withdraw, buy, claim (`/options/puts`) | wallet sends only | `CashSecuredPuts`: `RegionNotice` |
 | `createIndex` on Base mainnet (`/indexes`) | wallet sends only | `Indexes`: `RegionNotice` (and the button only exists once the factory is pinned) |
+| One-click basket buy on Base mainnet (`/products/mag7#one-click`, `/indexes/<address>`), **disabled** | `POST /api/one-click/quote` 451; `intent: "sign"` needs the attestation and answers 403 while disabled | `OneClickBuy`: no sending control while disabled; `RegionNotice` once enabled |
+| Gas sponsorship (`POST /api/paymaster-ticket`, `POST /api/paymaster/<ticket>`), off until configured | 451, and the ticket needs the attestation | — |
 | Quick start (`/start`) | — | steps 3 and 4 "Unavailable" with the geoblock message |
 
 Every wallet transaction in the app goes through `sendFromWallet` or `sendFromWalletOnBase`
 (`app/product-ui/WalletInvest.tsx`), and both call `walletMayTransact` and throw the geoblock message
 for a blocked visitor before anything reaches the wallet, so a control that slipped past a page gate
-still cannot send. An unknown country follows `UNKNOWN_COUNTRY_POLICY` ("attestation"); every visitor
+still cannot send. The two EIP-5792 batch paths apply the same refusal before they simulate or send:
+`sendCallsOnTestnet` (`app/product-ui/WalletBatch.ts`, for an approval and its action on Base
+Sepolia) and `sendBasketOrder` (`lib/oneclick/send.ts`, the disabled one-click buy, given the page's
+`walletMayTransact`). An unknown country follows `UNKNOWN_COUNTRY_POLICY` ("attestation"); every visitor
 confirms "I am not a U.S. person and I am not in the United States" before a wallet's first
 transaction. The country is a network location a VPN changes; the attestation is a convenience for
 honest visitors, not a security control.
@@ -117,8 +122,13 @@ honest visitors, not a security control.
   patterns and for any "annualized"/"annualised" figure, since most figures render only once the
   contracts are deployed;
 - checks that every product page carries the Not an offer note with each of its parts;
-- checks that no file in `app/product-ui/` but `WalletInvest.tsx` reaches a wallet send primitive, that
-  both gated sends check the geoblock before sending, and that each transacting page imports the
-  region notice.
+- scans the mini app manifest copy and embeds and the text of the one-click, paymaster and batch code
+  (`lib/oneclick/`, `lib/paymaster/`, `lib/wallet/batch.ts`, their routes, `WalletBatch.ts`);
+- checks that no file in `app/product-ui/` but `WalletInvest.tsx` reaches a single-transaction send
+  primitive and none but `WalletBatch.ts` a batch, that in `lib/` only `lib/stocks/wallet-send.ts` and
+  `lib/wallet/batch.ts` ask a wallet to send and only `lib/oneclick/send.ts` calls the batch, that every
+  gated send (`sendFromWallet`, `sendFromWalletOnBase`, `sendCallsOnTestnet`, `sendBasketOrder`) refuses
+  a blocked or unattested visitor before sending, and that each transacting page imports the region
+  notice.
 
 `tests/geoblock.test.mjs` already covers the 451 answers and the eligibility endpoint.

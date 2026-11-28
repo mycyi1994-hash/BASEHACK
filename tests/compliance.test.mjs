@@ -111,6 +111,24 @@ test("llms.txt, the OpenAPI document, the MCP instructions and every tool descri
   for (const tool of mag7Tools("https://grabit.example")) assertClean(`MCP ${tool.name}`, `${tool.title ?? ""} ${tool.description} ${JSON.stringify(tool.inputSchema)}`);
 });
 
+test("the one-click, paymaster and mini app text (manifest, embeds, server messages) pass the same scan", async () => {
+  const { MINIAPP_COPY, miniappEmbeds } = await import("../lib/miniapp.ts");
+  assertClean("mini app manifest copy", JSON.stringify(MINIAPP_COPY));
+  assertClean("mini app embeds", JSON.stringify(miniappEmbeds("https://grabit.example")));
+  assert.match(MINIAPP_COPY.description, /demo/i);
+  assert.match(MINIAPP_COPY.description, /no value/);
+  assert.match(MINIAPP_COPY.description, /holds none/);
+  const files = ["lib/miniapp.ts", "lib/oneclick/route.ts", "lib/oneclick/quote.ts", "lib/oneclick/send.ts", "lib/oneclick/server.ts", "lib/oneclick/aero.ts",
+    "lib/paymaster/policy.ts", "lib/paymaster/proxy.ts", "lib/paymaster/ticket.ts", "lib/wallet/batch.ts", "lib/wallet/approve-then-act.ts",
+    "app/api/one-click/quote/route.ts", "app/api/paymaster-ticket/route.ts", "app/api/paymaster/[ticket]/route.ts", "app/product-ui/WalletBatch.ts"];
+  for (const file of files) {
+    const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
+    const copy = [...source.matchAll(/"([^"\n]*)"|`([^`]*)`/g)].map(match => match[1] ?? match[2]).join(" \n ");
+    assertClean(file, copy);
+    assert.doesNotMatch(copy, /\bannuali[sz]ed\b/i, `${file} shows an annualised figure`);
+  }
+});
+
 test("the README and the submission documents pass the same scan", async () => {
   const files = ["../README.md", ...(await readdir(new URL("../docs/submission/", import.meta.url))).filter(name => name.endsWith(".md")).map(name => `../docs/submission/${name}`)];
   for (const file of files) assertClean(file, (await readFile(new URL(file, import.meta.url), "utf8")).replace(/\s+/g, " "));
@@ -118,12 +136,33 @@ test("the README and the submission documents pass the same scan", async () => {
 
 test("every wallet transaction in the app goes through a send that checks the US geoblock and the attestation first", async () => {
   const dir = new URL("../app/product-ui/", import.meta.url);
-  const sources = Object.fromEntries(await Promise.all((await readdir(dir)).filter(name => name.endsWith(".tsx")).map(async name => [name, await readFile(new URL(name, dir), "utf8")])));
-  // Only WalletInvest reaches the wallet send primitives; everything else calls its two gated sends.
+  const sources = Object.fromEntries(await Promise.all((await readdir(dir)).filter(name => /\.tsx?$/.test(name)).map(async name => [name, await readFile(new URL(name, dir), "utf8")])));
+  // Only WalletInvest reaches the single-transaction send primitives, and only WalletBatch the
+  // EIP-5792 batch; everything else calls their gated sends.
   for (const [name, source] of Object.entries(sources)) {
-    if (name === "WalletInvest.tsx") continue;
-    assert.doesNotMatch(source, /\b(sendWalletTransaction|sendOnBase)\(|eth_sendTransaction|eth_sendRawTransaction|wallet_sendCalls/, name);
+    if (name !== "WalletInvest.tsx") assert.doesNotMatch(source, /\b(sendWalletTransaction|sendOnBase)\(|eth_sendTransaction|eth_sendRawTransaction/, name);
+    if (name !== "WalletBatch.ts") assert.doesNotMatch(source, /\bsendBatch\(|method: "wallet_sendCalls"/, name);
   }
+  // The batch sender on Base Sepolia applies the same refusal before it simulates or sends.
+  const batch = sources["WalletBatch.ts"];
+  const gateBody = batch.match(/function gate\(from: string\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.match(gateBody, /walletMayTransact\(from\)[\s\S]*=== "blocked"\) throw new Error\(GEOBLOCK_MESSAGE\)[\s\S]*!== "ready"\) throw/, "WalletBatch's gate refuses a blocked or unattested visitor");
+  const sendCalls = batch.match(/export async function sendCallsOnTestnet\([\s\S]*?\n\}/)?.[0] ?? "";
+  assert.ok(sendCalls.search(/\bgate\(from\);/) > 0 && sendCalls.search(/\bgate\(from\);/) < sendCalls.search(/\bsendBatch\(/), "sendCallsOnTestnet gates before it sends");
+  assert.equal([...batch.matchAll(/\bsendBatch\(/g)].length, [...sendCalls.matchAll(/\bsendBatch\(/g)].length, "every batch send in WalletBatch is inside sendCallsOnTestnet");
+  // In lib/, only the two senders speak to the wallet, and the one-click batch refuses first too.
+  const lib = new URL("../lib/", import.meta.url);
+  for (const name of (await readdir(lib, { recursive: true })).filter(file => file.endsWith(".ts"))) {
+    const source = await readFile(new URL(name, lib), "utf8");
+    if (!["stocks/wallet-send.ts", "wallet/batch.ts"].includes(name)) assert.doesNotMatch(source, /method: "(eth_sendTransaction|eth_sendRawTransaction|wallet_sendCalls)"/, `lib/${name}`);
+    if (!["wallet/batch.ts", "oneclick/send.ts"].includes(name)) assert.doesNotMatch(source, /\bsendBatch\(/, `lib/${name}`);
+  }
+  const oneClick = await readFile(new URL("oneclick/send.ts", lib), "utf8");
+  const order = oneClick.match(/export async function sendBasketOrder\([\s\S]*?\n\}/)?.[0] ?? "";
+  const refuse = order.search(/=== "blocked"\) throw new Error\(GEOBLOCK_MESSAGE\)/);
+  assert.ok(order.search(/input\.mayTransact\(input\.from\)/) > 0 && refuse > 0 && order.search(/!== "ready"\) throw/) > refuse, "sendBasketOrder refuses a blocked or unattested visitor");
+  assert.ok(refuse < order.search(/simulateCalls\(/) && refuse < order.search(/\bsendBatch\(/) && refuse < order.search(/input\.sendOne\(/), "sendBasketOrder refuses before it simulates or sends");
+  assert.match(sources["OneClickBuy.tsx"], /mayTransact: walletMayTransact/, "the one-click panel passes the page's geoblock and attestation state");
   const invest = sources["WalletInvest.tsx"];
   for (const send of ["sendFromWallet", "sendFromWalletOnBase"]) {
     const body = invest.match(new RegExp(`export async function ${send}\\([^)]*\\)[^{]*\\{([\\s\\S]*?)\\n\\}`))?.[1];
@@ -134,7 +173,7 @@ test("every wallet transaction in the app goes through a send that checks the US
     assert.ok(gate >= 0 && blocked > gate && sent > blocked, `${send} checks the geoblock before it sends`);
   }
   // Each page with transacting controls replaces them with the region notice for a blocked visitor.
-  for (const name of ["CoveredCalls.tsx", "CashSecuredPuts.tsx", "Indexes.tsx", "Lending.tsx", "LiquidityParts.tsx", "InvestPanel.tsx", "WalletInvest.tsx", "GasNotice.tsx"]) {
+  for (const name of ["CoveredCalls.tsx", "CashSecuredPuts.tsx", "OneClickBuy.tsx", "Indexes.tsx", "Lending.tsx", "LiquidityParts.tsx", "InvestPanel.tsx", "WalletInvest.tsx", "GasNotice.tsx"]) {
     assert.match(sources[name], /RegionNotice|useRegionBlocked/, name);
   }
   assert.match(sources["Start.tsx"], /eligibility\?\.canTransact === false/, "the quick start marks the transacting steps unavailable");

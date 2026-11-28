@@ -78,7 +78,7 @@ export function StartScreen() {
   const address = source === "wallet" && shown ? shown : null;
   const chain = useWalletChain(provider, address ?? "");
   const onSepolia = chain === FUND_WALLET_CHAIN.chainId;
-  const { eligibility } = useClientConfig();
+  const { eligibility, oneClick } = useClientConfig();
   const blocked = eligibility?.canTransact === false;
   const session = useMarketSession();
   const gauge = useDexNavGauge(null);
@@ -178,6 +178,7 @@ export function StartScreen() {
         <ul className="grb-start-options">
           <li><b>Build an index</b><span>Pick up to ten Coinbase tokenized stocks and weights; the preview prices it live from the feeds.{factory ? "" : ` Creating it on chain waits for the factory: ${NOT_DEPLOYED_MAINNET.replace(/^N/, "n")}.`}</span><Link prefetch={false} className="grb-inline-link" href="/indexes">Indexes <Icon name="arrow" size={14} /></Link></li>
           <li><b>Write or buy an option</b><span>{desk || putDesk ? "Deposit MAG7 for a covered call’s premium or demo dollars for a cash-secured put’s, or buy either, priced on chain with Black–Scholes." : `The options desk: ${NOT_DEPLOYED}. The page still prices a call and a put from a NAV you type.`}{(desk || putDesk) && !(desk && putDesk) ? ` The ${desk ? "put" : "call"} desk: ${NOT_DEPLOYED}.` : ""}</span><Link prefetch={false} className="grb-inline-link" href="/options">Options <Icon name="arrow" size={14} /></Link></li>
+          <li><b>Buy the seven stocks directly</b><span>{oneClick.enabled ? "Buy the real Coinbase tokenized stocks on Base in MAG7’s weights with USDC, in one wallet confirmation." : "A live quote for buying the real Coinbase tokenized stocks on Base in MAG7’s weights with USDC. One-click buying is not enabled, so it is a read-only preview."}</span><Link prefetch={false} className="grb-inline-link" href="/products/mag7#one-click">One-click basket <Icon name="arrow" size={14} /></Link></li>
           <li><b>See the weekend rule</b><span>{session ? session.open ? `The US session is open now${session.closesAt ? ` until ${shortTime(session.closesAt)}` : ""}. ` : `${closedSessionText(session, shortTime)} ` : ""}When it is closed, the v4 pools keep trading on the last NAV with a fee that rises the further a trade pushes the price away.</span><Link prefetch={false} className="grb-inline-link" href="/pools">Pools <Icon name="arrow" size={14} /></Link></li>
         </ul>
       </Step>

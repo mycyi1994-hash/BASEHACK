@@ -23,13 +23,13 @@ export const GENERATED_BASE_SEPOLIA: Deployment | null = {
   "keeper": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc",
   "faucet": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
   "blocks": {
-    "fund": 64838501,
-    "pool": 64838516,
-    "v4Hook": 64838517,
-    "callDesk": 64838506,
-    "putDesk": 64838507
+    "fund": 64849470,
+    "pool": 64849485,
+    "v4Hook": 64849486,
+    "callDesk": 64849475,
+    "putDesk": 64849476
   },
-  "poolLaunchedAt": "2026-11-28T18:13:12.000Z",
+  "poolLaunchedAt": "2026-11-28T18:49:46.000Z",
   "v4Pool": {
     "poolManager": "0x05e73354cfdd6745c338b50bcfdfa3aa6fa03408",
     "hook": "0x76932cd6c761003caed47b459e926b44f83b68c0",

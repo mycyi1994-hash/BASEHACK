@@ -21,6 +21,7 @@ import { BasketList, useRecordComposition } from "./Basket";
 import { useWalletAccount } from "./WalletAccount";
 import { RegionNotice, TransactGate, useRegionBlocked } from "./Eligibility";
 import { currentBuilderSuffix, useTransactState, walletMayTransact } from "./ClientConfig";
+import { approveThenAct, batchedLabel, gasText, useGasPayer, usesSendCalls, useWalletBatching } from "./WalletBatch";
 import { attributed } from "@/lib/builder-code";
 import { isSmartWallet } from "@/lib/wallet/providers";
 import { GEOBLOCK_MESSAGE } from "@/lib/geoblock";
@@ -157,6 +158,9 @@ export function WalletInvest() {
   const ready = Boolean(provider) && connected && onTestnet;
   const { composition, holdingsHash } = useRecordComposition();
   const { now } = useMarket();
+  // Whether the wallet sends an approval and its order as one confirmation (EIP-5792).
+  const batches = useWalletBatching(ready ? provider : null, address);
+  const gasPayer = useGasPayer(ready ? provider : null, address);
 
   const [snapshot, setSnapshot] = useState<{ owner: string; account: FundAccount } | null>(null);
   const [readFailure, setReadFailure] = useState<{ owner: string; message: string } | null>(null);
@@ -281,25 +285,21 @@ export function WalletInvest() {
     const approval = v4Calls ? (side === "buy" ? v4Calls.approveDollars(size) : v4Calls.approveShares(size))
       : side === "buy" ? (at === "fund" ? fundCalls.approve(size) : poolCalls.approveDollars(size)) : poolCalls.approveShares(size);
     const mark = (key: Step["key"], state: Step["state"], hash?: string) => setSteps(current => current.map(step => step.key === key ? { ...step, state, hash: hash ?? step.hash } : step));
-    setSteps([...(needsApproval ? [{ key: "approve", label: side === "buy" ? "Approve demo dollars" : "Approve MAG7", state: "idle" } as Step] : []), { key: "order", label: ORDER_LABELS[side][at], state: "idle" }]);
-    setPhase("working"); setFailure(null);
+    const approvalLabel = side === "buy" ? "Approve demo dollars" : "Approve MAG7";
     let block = Math.max(watermark, account.block);
+    setPhase("working"); setFailure(null);
     try {
-      if (needsApproval) {
-        mark("approve", "wallet");
-        const hash = await sendFromWallet(provider, from, approval);
-        mark("approve", "chain", hash);
-        const receipt = await waitForFundReceipt(hash);
-        if (receipt.status !== "success") throw new Error("The approval failed on Base Sepolia.");
-        block = Math.max(block, receipt.block);
-        mark("approve", "done");
-      }
+      // One confirmation for both where the wallet batches (EIP-5792); two otherwise.
+      const batched = await usesSendCalls(provider, from, needsApproval).catch(() => false);
+      setSteps(batched && needsApproval ? [{ key: "order", label: batchedLabel(approvalLabel, ORDER_LABELS[side][at]), state: "idle" }]
+        : [...(needsApproval ? [{ key: "approve", label: approvalLabel, state: "idle" } as Step] : []), { key: "order", label: ORDER_LABELS[side][at], state: "idle" }]);
       const request = await order();
-      await simulateFundCall(from, request, { minBlock: block });
-      mark("order", "wallet");
-      const hash = await sendFromWallet(provider, from, request);
-      mark("order", "chain", hash);
-      const receipt = await waitForFundReceipt(hash);
+      const { receipt, hash } = await approveThenAct({
+        provider, from, approval: needsApproval ? approval : null, action: request, batched, minBlock: block,
+        markApproval: (state, txHash) => mark("approve", state, txHash), markAction: (state, txHash) => mark("order", state, txHash),
+        sendOne: sendFromWallet, simulateAction: simulateFundCall, approvalFailed: "The approval failed on Base Sepolia.",
+      });
+      block = Math.max(block, receipt.block);
       const fundFilled = receipt.status === "success" && at === "fund" ? fundFill(receipt) : null;
       const poolFilled = receipt.status === "success" && at === "pool" ? poolFill(receipt) : null;
       const v4Filled = receipt.status === "success" && swapDeployment ? v4SwapFill(receipt, swapDeployment, from) : null;
@@ -393,8 +393,8 @@ export function WalletInvest() {
       </> : <div><dt>Price per share</dt><dd>{formatUsdMicros(priceOf(venue, quote), 4)} with the {feeText(venue)}</dd></div>}
       <div><dt>You receive</dt><dd>{outText(quote)}</dd></div>
       <div><dt>Minimum accepted</dt><dd>{outText(withSlippage(quote))}</dd></div>
-      <div><dt>Network</dt><dd>Base Sepolia, fee in test ETH</dd></div>
-      <div><dt>Wallet confirmations</dt><dd>{needsApproval ? `2: approve, then ${side === "buy" ? (venue === "fund" ? "invest" : "buy") : "sell"}` : "1"}</dd></div>
+      <div><dt>Network</dt><dd>{gasText(gasPayer)}</dd></div>
+      <div><dt>Wallet confirmations</dt><dd>{needsApproval && !batches ? `2: approve, then ${side === "buy" ? (venue === "fund" ? "invest" : "buy") : "sell"}` : needsApproval ? "1: approve and order together" : "1"}</dd></div>
     </dl>
     {failure && <p className="grb-inline-error" role="alert">{failure}</p>}
     <button type="button" className="grb-button" onClick={() => void run()}>Confirm in wallet <Icon name="arrow" size={17} /></button>

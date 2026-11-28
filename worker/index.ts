@@ -7,6 +7,7 @@ import { ACTIVITY_CRON, runActivityIndex, runLpMarkout } from "../lib/stocks/act
 import { POOLS_CRON, runPoolsSnapshot } from "../lib/stocks/pools-api";
 import { runNavSnapshot } from "../lib/stocks/nav-api";
 import { COUNTRY_HEADER, cloudflareCountry, geoblock } from "../lib/geoblock";
+import { frameAncestors, miniappManifestResponse } from "../lib/miniapp";
 
 interface Env extends EngineEnv {
   ASSETS: Fetcher;
@@ -61,17 +62,18 @@ function withNonce(request: Request, nonce: string, country: string | null): Req
 }
 
 // Headers on every response. Pages refuse to be framed, so another site cannot lay its own page
-// over a wallet prompt; the badges under /embed/ are made to be framed anywhere.
-function withSecurityHeaders(response: Response, pathname: string, nonce: string): Response {
+// over a wallet prompt; the badges under /embed/ are made to be framed anywhere. MINIAPP_FRAME_ANCESTORS
+// may name https origins (a Farcaster web client) that may frame the pages (lib/miniapp.ts).
+function withSecurityHeaders(response: Response, pathname: string, nonce: string, ancestors: readonly string[] = []): Response {
   const embeddable = pathname.startsWith("/embed/");
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Strict-Transport-Security", "max-age=31536000");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-  headers.set("Content-Security-Policy", `frame-ancestors ${embeddable ? "*" : "'none'"}; base-uri 'self'; object-src 'none'; form-action 'self'`);
+  headers.set("Content-Security-Policy", `frame-ancestors ${embeddable ? "*" : ancestors.length ? ancestors.join(" ") : "'none'"}; base-uri 'self'; object-src 'none'; form-action 'self'`);
   headers.set("Content-Security-Policy-Report-Only", scriptPolicy(nonce));
-  if (embeddable) headers.delete("X-Frame-Options");
+  if (embeddable || ancestors.length) headers.delete("X-Frame-Options");
   else headers.set("X-Frame-Options", "DENY");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
@@ -92,6 +94,11 @@ const worker = {
       }, allowedWidths), url.pathname, nonce);
     }
 
+    // The Farcaster mini app manifest, from config (lib/miniapp.ts).
+    const manifest = miniappManifestResponse(request, env);
+    if (manifest) return withSecurityHeaders(manifest, url.pathname, nonce);
+    const ancestors = frameAncestors(env);
+
     // The US geoblock (lib/geoblock.ts): transacting paths answer 451 to the United States and its
     // territories; everything that reads stays open.
     const country = cloudflareCountry(request);
@@ -100,7 +107,7 @@ const worker = {
 
     // Public reads must not consume the database's write budget or start trades.
     // Pricing runs on the cron schedule or through the authenticated operator API.
-    return withSecurityHeaders(await handler.fetch(withNonce(request, nonce, country), env, ctx), url.pathname, nonce);
+    return withSecurityHeaders(await handler.fetch(withNonce(request, nonce, country), env, ctx), url.pathname, nonce, ancestors);
   },
 
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

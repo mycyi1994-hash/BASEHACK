@@ -69,7 +69,9 @@ test("public product routes share navigation and select the right destination be
 
 test("product pages offer investing from a wallet on Base Sepolia next to the verification", async () => {
   for (const path of ["/", "/products/mag7", "/products/mag7/transparency"]) {
-    const html = visible(await (await render(path)).text());
+    const page = visible(await (await render(path)).text());
+    // The one-click basket buy (Base mainnet, real stocks with USDC) is its own section, disabled; the rest of the page is the demo.
+    const html = page.replace(/<section class="[^"]*grb-one-click[\s\S]*?<\/section>/, "");
     assert.doesNotMatch(html, /Subscriptions not open|Investment access|Know what you own|before investing|USDC/, path);
     assert.match(html, /href="\/products\/mag7\/transparency"/, path);
     assert.match(html, /Base Sepolia/, path);
@@ -93,6 +95,11 @@ test("product pages offer investing from a wallet on Base Sepolia next to the ve
   assert.match(product, /Coinbase Chainlink NAV feeds on Base/);
   assert.doesNotMatch(product, /Testnet demo · demo dollars|Proof of NAV|model share/, "one testnet notice, customer wording");
   assert.match(product, /id="investment"/);
+  // The one-click basket buy is built but disabled: the page says so and offers nothing that sends.
+  const oneClick = product.match(/<section class="[^"]*grb-one-click[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.match(oneClick, /Buy the seven stocks directly/);
+  assert.match(oneClick, /One-click buying is not enabled\./);
+  assert.doesNotMatch(oneClick, /Buy with one confirmation|<button[^>]*class="grb-button"/, "no button that sends");
 });
 
 test("Pools says the pools are not deployed on Base Sepolia yet, and shows no figures", async () => {
@@ -426,4 +433,21 @@ test("Integrations lists the Base primitives with their state and how to read ea
   assert.match(html, /GrabitPutDesk: Not deployed on Base Sepolia yet\./);
   assert.match(html, /address\(0\) \/\* GrabitIndexFactory: not deployed on base yet \*\//, "no address stands in for an undeployed contract");
   assert.doesNotMatch(html, /basescan\.org\/address\/0x0{40}/);
+});
+
+test("every page carries the Farcaster mini app embed, and the Worker serves the manifest from config", async () => {
+  const html = await (await render("/start")).text();
+  const tag = (name) => { const match = html.match(new RegExp(`<meta name="${name}" content="([^"]*)"`)); return match ? JSON.parse(match[1].replaceAll("&quot;", "\"").replaceAll("&amp;", "&")) : null; };
+  const miniapp = tag("fc:miniapp");
+  assert.ok(miniapp, "fc:miniapp meta tag");
+  assert.equal(miniapp.version, "1");
+  assert.equal(miniapp.button.action.type, "launch_miniapp");
+  assert.match(miniapp.imageUrl, /^http:\/\/localhost(:\d+)?\/miniapp\/embed\.png$/);
+  assert.equal(tag("fc:frame")?.button.action.type, "launch_frame");
+  const manifest = await render("/.well-known/farcaster.json");
+  assert.equal(manifest.status, 200);
+  const body = await manifest.json();
+  assert.equal(body.accountAssociation, undefined, "no association is configured in the build");
+  assert.equal(body.miniapp.name, "Grabit");
+  assert.equal(manifest.headers.get("X-Frame-Options"), "DENY");
 });

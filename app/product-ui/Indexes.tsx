@@ -15,6 +15,8 @@ import { PageGuide } from "./ProductShell";
 import { useWalletAccount } from "./WalletAccount";
 import { TransactGate, RegionNotice, useRegionBlocked } from "./Eligibility";
 import { BASE_WALLET_CHAIN, sendFromWalletOnBase, switchToBase, useWalletChain } from "./WalletInvest";
+import { OneClickBuy } from "./OneClickBuy";
+import type { LegTarget } from "@/lib/oneclick/route";
 
 // Build-your-own indexes of Coinbase tokenized stocks on Base (lib/stocks/index-builder.ts). The
 // builder reads every feed live from Base mainnet; the factory and the indexes are read while the
@@ -169,6 +171,12 @@ export function IndexesScreen() {
 }
 
 /** One index, read from Base in this browser, with its NAV recomputed here from the feeds at the same block. */
+/** The index's current value weights (units × feed price over the NAV), for the one-click buy. */
+function indexTarget(detail: IndexDetail): LegTarget {
+  const total = BigInt(detail.recomputed);
+  return { kind: "index", address: detail.address, holdings: detail.constituents.map(row => ({ symbol: row.symbol, weightBps: total > 0n ? Number(BigInt(row.value) * 10_000n / total) : row.weightBps })) };
+}
+
 export function IndexDetailScreen({ address }: { address: string }) {
   const factory = mainnetDeployment().indexFactory;
   const [state, setState] = useState<{ detail: IndexDetail | null } | { error: string } | null>(null);
@@ -203,5 +211,6 @@ export function IndexDetailScreen({ address }: { address: string }) {
       <div className="grb-data-table-scroll"><table className="grb-table"><thead><tr><th>Stock</th><th>Weight at launch</th><th>Units per share</th><th>Feed price</th><th>Value per share</th><th>Feed updated</th></tr></thead><tbody>{detail.constituents.map(row => <tr key={row.feed}><th scope="row">{row.symbol ?? shortAddress(row.feed)}</th><td>{percentText(row.weightBps)}</td><td>{units(row.unitsWad)}</td><td>{usd8(row.answer, 4)}</td><td>{usd8(row.value, 4)}</td><td>{shortTime(row.updatedAt)}</td></tr>)}</tbody></table></div>
       <p className="grb-caption">NAV per share = the sum of units × feed price for each stock, rounded down per stock to 8 decimals, as the contract computes it.</p>
     </section>
+    <OneClickBuy id="one-click" target={indexTarget(detail)} title="Buy this index" intro="Its stocks on Base mainnet in their weights now (each one’s value in the index), bought with USDC from your own wallet through the Aerodrome pools." />
   </>;
 }

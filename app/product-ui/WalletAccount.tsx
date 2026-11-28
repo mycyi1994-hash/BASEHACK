@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { FUND_DEPLOYMENT } from "@/lib/stocks/fund";
 import {
-  BASE_ACCOUNT_ID, discoverWallets, loadBaseAccount, readChoice, restoreChoice, walletOptions, writeChoice,
+  BASE_ACCOUNT_ID, MINIAPP_WALLET_ID, currentMiniAppWallet, discoverWallets, loadBaseAccount, onMiniAppWallet, readChoice, restoreChoice, walletOptions, writeChoice,
   type Eip1193Provider, type Eip6963Detail, type WalletOption,
 } from "@/lib/wallet/providers";
 import { useClientConfig } from "./ClientConfig";
@@ -36,6 +36,7 @@ export function WalletAccountProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState("");
   const [announced, setAnnounced] = useState<Eip6963Detail[]>([]);
   const [legacy, setLegacy] = useState<Eip1193Provider | null>(null);
+  const [miniapp, setMiniapp] = useState<Eip1193Provider | null>(null);
   const [chosen, setChosen] = useState<{ option: WalletOption; provider: Eip1193Provider } | null>(null);
   const [picking, setPicking] = useState(false);
   const revision = useRef(0);
@@ -54,6 +55,18 @@ export function WalletAccountProvider({ children }: { children: ReactNode }) {
     const stop = discoverWallets(window, setAnnounced);
     queueMicrotask(() => setLegacy((window as { ethereum?: Eip1193Provider }).ethereum ?? null));
     return stop;
+  }, []);
+
+  // Inside a Farcaster mini app, the host's wallet (app/product-ui/MiniApp.tsx): offered first, and
+  // used straight away when no other wallet was chosen, since it is the wallet the visitor is in.
+  useEffect(() => {
+    const found = (target: Eip1193Provider | null) => {
+      setMiniapp(target);
+      if (target) setChosen(current => current ?? { option: walletOptions([], null, target)[0], provider: target });
+    };
+    const existing = currentMiniAppWallet();
+    if (existing) queueMicrotask(() => found(existing));
+    return onMiniAppWallet(found);
   }, []);
 
   // The public address being viewed, kept for this tab.
@@ -79,6 +92,7 @@ export function WalletAccountProvider({ children }: { children: ReactNode }) {
       }).catch(() => {});
       return;
     }
+    if (saved === MINIAPP_WALLET_ID) { restored.current = true; return; }
     const option = restoreChoice(walletOptions(announced, legacy), saved);
     if (option?.provider) { restored.current = true; const found = { option, provider: option.provider }; queueMicrotask(() => { if (alive.current) setChosen(current => current ?? found); }); }
   }, [announced, legacy, chosen, config.eligibility, config.builderDataSuffix]);
@@ -146,7 +160,7 @@ export function WalletAccountProvider({ children }: { children: ReactNode }) {
     activeSource.current = "wallet";
     setAddress(""); setSource("wallet"); setMessage(""); remember("");
   }
-  const options = walletOptions(announced, legacy);
+  const options = walletOptions(announced, legacy, miniapp);
   return <Context.Provider value={{ address, source, busy, message, provider, walletName: chosen?.option.name ?? null, connect, chooseWallet: () => setPicking(true), watch, clearWatch }}>
     {children}
     {picking && <WalletPicker options={options} onPick={option => void connectWith(option)} onClose={() => setPicking(false)} />}
@@ -171,7 +185,7 @@ function WalletPicker({ options, onPick, onClose }: { options: WalletOption[]; o
         {options.map((option, index) => <li key={option.id}><button type="button" ref={index === 0 ? first : undefined} onClick={() => onPick(option)}>
           <span className="grb-wallet-picker-icon" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element -- the wallet's own data: URI icon (EIP-6963) */}
           {option.icon ? <img src={option.icon} alt="" width={28} height={28} /> : <Icon name="wallet" size={20} />}</span>
-          <span><b>{option.name}</b><small>{option.kind === "base-account" ? "Coinbase’s smart wallet. Opens in a window; no extension needed." : option.id === "injected" ? "The wallet in this browser" : "Installed in this browser"}</small></span>
+          <span><b>{option.name}</b><small>{option.kind === "base-account" ? "Coinbase’s smart wallet. Opens in a window; no extension needed." : option.kind === "miniapp" ? "The wallet of the app you opened Grabit in" : option.id === "injected" ? "The wallet in this browser" : "Installed in this browser"}</small></span>
         </button></li>)}
       </ul>
       {!injected.length && <p className="grb-caption">No wallet extension was found in this browser. On a phone, you can also open this page in your wallet app’s browser. <a className="grb-inline-link" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={14} /><span className="grb-sr-only"> (opens in a new tab)</span></a></p>}
