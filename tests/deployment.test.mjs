@@ -56,7 +56,7 @@ test("the settlement rail is Base Sepolia, and nothing is pinned on it yet", asy
     [DEFAULT_SETTLEMENT_CHAIN.chainId, DEFAULT_SETTLEMENT_CHAIN.name, DEFAULT_SETTLEMENT_CHAIN.label, DEFAULT_SETTLEMENT_CHAIN.rpcUrl, DEFAULT_SETTLEMENT_CHAIN.explorerUrl, DEFAULT_SETTLEMENT_CHAIN.nativeCurrency.symbol, DEFAULT_SETTLEMENT_CHAIN.nativeCurrency.decimals],
     [84532, "Base Sepolia", "BASE SEPOLIA", "https://sepolia.base.org", "https://sepolia.basescan.org", "ETH", 18],
   );
-  assert.throws(() => resolveSettlementChain("giwa-sepolia"), /Unknown SETTLEMENT_CHAIN/);
+  assert.throws(() => resolveSettlementChain("unknown-chain"), /Unknown SETTLEMENT_CHAIN/);
   // No address is invented: every pin is null until `npm run deploy*` records it.
   const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
   assert.ok(Object.values(addresses).every(value => value === null));
