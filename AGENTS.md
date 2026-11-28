@@ -143,6 +143,67 @@ Solidity ignores the trailing bytes: `onchain/test/BuilderCodeSuffix.test.ts` fi
 and without the suffix and finds the same events and state. **The user must register the project on
 the Base Dashboard to get a code**, then set `BASE_BUILDER_CODE` on the Worker.
 
+### One confirmation: EIP-5792 batches (`lib/wallet/batch.ts`, `app/product-ui/WalletBatch.ts`)
+
+Where the wallet answers `wallet_getCapabilities` with `atomic` `supported` or `ready` on Base
+Sepolia (Base Account does), an approval and the action it allows go to the wallet as one
+`wallet_sendCalls` (version `2.0.0`, `atomicRequired: true`, every call with value `0x0`), and the
+panel shows one step ("Approve demo dollars and invest in MAG7"): invest and the pools
+(`WalletInvest`), lending (`Lending`), the call desk's deposit and purchase (`CoveredCalls`) and the
+liquidity plans (`runPlan` in `LiquidityParts`: the approvals just before each action go with it).
+The batch is first simulated in order with `eth_simulateV1` (both public Base RPCs answer it; checked
+28 Nov 2026), then sent, then polled with `wallet_getCallsStatus` (100 pending, 200 confirmed,
+400/500/600 failed; v1 "PENDING"/"CONFIRMED" too) and the last receipt read as before. Approvals stay
+exact amounts. A wallet without the method, or one that answers `unsupported`, keeps the sequential
+path through `sendFromWallet`. `createIndex` is a single call and stays on `sendFromWalletOnBase`.
+Builder Code in a batch: the ERC-8021 `dataSuffix` capability `{ value, optional: true }`
+(docs.base.org "Builder Codes" for app developers; docs.cdp.coinbase.com Coinbase Wallet SDK reference,
+capabilities/dataSuffix: "appended to the end of the calldata for each call in the batch" / "to
+`userOp.callData`"; viem 2.57 `sendCalls` sends the same). Base Account is not sent it, because the
+SDK's `preference.attribution.dataSuffix` already appends it "to the initCode and executeBatch
+calldata" (`@base-org/account` 2.6.0 `core/provider/interface.d.ts`); a wallet that reports
+`dataSuffix: { supported: false }` gets the suffix on each call's own calldata instead. The geoblock
+and attestation checks are the same as `sendFromWallet`'s. **Untested with a real wallet**: only
+mocked providers (`tests/wallet-batch.test.mjs`).
+
+### Gas sponsorship on Base Sepolia (`lib/paymaster/`, `/api/paymaster/<ticket>`)
+
+Off unless the Worker secret `CDP_PAYMASTER_URL` is set. Then `GET /api/eligibility` says
+`paymaster: true` (never the URL); for a wallet that reports `paymasterService.supported` on Base
+Sepolia, the page asks `POST /api/paymaster-ticket` (same-site, US geoblock 451, `attested: true` and
+the `x-grabit-attested: 1` header) for a URL `https://<site>/api/paymaster/<ticket>` (an HMAC of the
+wallet and the UTC day keyed from the CDP URL) and passes it as the EIP-5792/ERC-7677
+`paymasterService` capability (optional) of the batch; a single call goes through `wallet_sendCalls`
+too when it can be sponsored. The wallet then calls our proxy (`lib/paymaster/proxy.ts`, CORS open,
+geoblocked), which forwards to CDP only: `pm_getPaymasterStubData` / `pm_getPaymasterData`, one at a
+time; the ticket's wallet equals `userOp.sender`; chain 84532; the account's calldata decodes as
+Coinbase Smart Wallet `execute` / `executeBatch` and every inner call goes to a contract pinned in
+`lib/deployment.ts` with one of the app's selectors, carries no ETH, and approves only our contracts
+for less than the unlimited amount (`lib/paymaster/policy.ts`); 30 requests per visitor a minute;
+`PAYMASTER_DAILY_PER_WALLET` (20) operations per wallet and `PAYMASTER_DAILY_SITE` (500) per site per
+UTC day, counted on the stub request in D1 `engine_state`. A refusal or a paymaster error resends the
+batch with the wallet paying. The review says "gas sponsored by Grabit (no test ETH needed)" only
+when both sides support it, and "gas paid by your wallet in test ETH" otherwise.
+
+**What the user must create (none of it exists yet):**
+
+1. A CDP project at portal.cdp.coinbase.com, then Paymaster (Onchain Tools → Paymaster), network
+   **Base Sepolia**. The endpoint shown there, `https://api.developer.coinbase.com/rpc/v1/base-sepolia/<client key>`,
+   goes in the Worker secret `CDP_PAYMASTER_URL` (`npx wrangler secret put CDP_PAYMASTER_URL`), never in
+   the page or a commit (CDP: the URL carries the Client API Key and "anyone with this URL can send
+   requests that consume your gas credits").
+2. In the same Paymaster configuration, the contract allowlist: each Base Sepolia contract the
+   policy names once deployed (dUSD, MAG7 fund, MAG7/dUSD pool, lending market, call desk, the v4 hook
+   and router, the range hook), with the functions in `sponsorPolicy`, and per-operation, per-address and
+   global spend limits.
+3. ⚠️VERIFY on a live CDP project: whether CDP also requires the app's domain to be allowlisted for a
+   paymaster called through a proxy (its quickstart lists a domain allowlist for CDP's own wallets);
+   which EntryPoint Base Account uses on Base Sepolia (CDP's JSON-RPC reference names v0.6 only); that
+   a Base Account user operation's `callData` is `execute`/`executeBatch` as decoded here; and whether
+   the wallet calls the paymaster URL from the visitor's browser or from Coinbase's servers (the proxy's
+   geoblock reads the caller's country; if Coinbase's servers call it from the United States, every
+   sponsorship is refused and the batch falls back to the wallet paying).
+
 ### US geoblock (`lib/geoblock.ts`, `worker/index.ts`)
 
 The quest FAQ excludes projects that enable trading for US users, and Coinbase tokenized stocks are
