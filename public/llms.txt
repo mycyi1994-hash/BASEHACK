@@ -7,7 +7,7 @@
 - [MCP server](/mcp): Model Context Protocol over Streamable HTTP (JSON responses, no key, no session; about 30 tool calls a minute per address, batches of at most four). Seven tools, none of which signs or sends: get_ustx_nav, verify_ustx_nav, get_ustx_holdings, quote_ustx_order (the fund and the three pools, each price's gap to the last NAV), prepare_ustx_order (the unsigned approval and order a user's wallet would sign), get_ustx_pools and get_ustx_market_activity.
 - [OpenAPI 3.1 spec](/api/v1/openapi.json): the public REST API, read-only, CORS open.
 - [Developer guide](/developers): API examples, reading the registry with viem, the Chainlink-compatible NAV feed, MCP client setup and the verification steps.
-- [Agent example](https://github.com/mycyi1994-hash/project-ganymede-submission/blob/main/examples/agent-quote.mjs): a dependency-free Node script that connects to the MCP server, reads the NAV, says whether orders are open, quotes an order and, given a wallet address, prepares its unsigned transactions.
+- [Agent example](https://github.com/mycyi1994-hash/BASEHACK/blob/main/examples/agent-quote.mjs): a dependency-free Node script that connects to the MCP server, reads the NAV, says whether orders are open, quotes an order and, given a wallet address, prepares its unsigned transactions.
 
 ## Public API
 

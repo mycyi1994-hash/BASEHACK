@@ -9,7 +9,7 @@ import { DocumentBar, DocumentMenu } from "./DocumentMenu";
 import { Icon } from "./Icons";
 import VerifyYourself from "./VerifyYourself";
 
-const REPOSITORY = "https://github.com/mycyi1994-hash/project-ganymede-submission";
+const REPOSITORY = "https://github.com/mycyi1994-hash/BASEHACK";
 const CHAIN = PROOF_DEPLOYMENT;
 
 /** A contract's address for a code sample, or what stands in for it while it is not deployed. */
@@ -202,7 +202,7 @@ export function DevelopersPage({ site }: { site: string }) {
         </section>
         <section id="verify"><h2>Verify it yourself</h2><p>The Transparency page shows customers the result. Here are the checks behind it, live in your browser: the registry read from {CHAIN.name}, the SHA-256 fingerprint of the original composition document and the NAV recalculated row by row. Break a copy to see which check catches which edit, then download the evidence file and re-check it anywhere.</p>
           <VerifyYourself />
-          <Code label="Re-check a downloaded file">{`git clone ${REPOSITORY}\ncd project-ganymede-submission && npm install\nnpm run verify:evidence -- ustx-evidence.json`}</Code>
+          <Code label="Re-check a downloaded file">{`git clone ${REPOSITORY}\ncd BASEHACK && npm install\nnpm run verify:evidence -- ustx-evidence.json`}</Code>
         </section>
         <section id="stack"><h2>Built on Base</h2>
           <ul className="gmd-stack-list">
