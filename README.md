@@ -1,14 +1,17 @@
 # Grabit on Base
 
-Grabit turns Coinbase tokenized stocks on Base into programmable baskets: a MAG7 basket fund, indexes
-anyone can create, a covered call desk and Uniswap v4 pools, all priced from Coinbase's Chainlink NAV
-feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
+Grabit turns Coinbase tokenized stocks on Base into programmable baskets: a demo MAG7 basket, indexes
+anyone can create, a covered call desk and Uniswap v4 pools, all priced by reading Coinbase's Chainlink
+NAV feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
 
 Entry for **Base Builder Quest: Stocks Maxxing Season**, Programmable Stock Markets track.
 Quest period: 5 November – 12 December 2026.
 
 > Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. Nothing is deployed yet
 > (every pin in [`lib/deployment.ts`](lib/deployment.ts) is `null`). Not available to US persons.
+> Not an offer of any security or fund and not investment advice; no return is promised. Grabit is an
+> independent project, not affiliated with or endorsed by Coinbase, Base, Chainlink, Aerodrome, Uniswap
+> or any company whose stock is named here.
 
 ## Where this code comes from
 
@@ -22,7 +25,7 @@ Quest period: 5 November – 12 December 2026.
 
 ## Why it matters on Base
 
-Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase, with a
+Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase Onchain SPV Ltd, with a
 Chainlink NAV feed for 14 of them on Base mainnet (`fixtures/base-tokenized-stocks/nav-feeds.json`).
 The feeds update on a 0.5% move or a 24-hour heartbeat, during US market hours only. Off-hours they
 hold the last value, and Base's docs say never to settle or liquidate against a frozen feed. The
@@ -272,7 +275,13 @@ and needs the owner's approval.
 - Base mainnet use is read-only: the app reads Coinbase's feeds and the Aerodrome pools, and the only
   mainnet transaction it ever asks a wallet to send is a user's own `createIndex`, once the factory
   is deployed.
-- Not investment advice.
+- No affiliation. Grabit reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
+  Aerodrome pools as public data. It has no partnership with, endorsement by or sponsorship from
+  Coinbase, Base, Chainlink, Aerodrome, Uniswap or any listed company.
+- No offer and no promised return. Nothing here is an offer to buy or sell a security or a fund.
+  Pool fees, lending interest and call premiums are paid in demo dollars with no value.
+- Not investment advice. The audit of the public copy is in [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md),
+  and `tests/compliance.test.mjs` scans the rendered pages, llms.txt, OpenAPI, MCP and these docs.
 
 ## Reproduce locally
 

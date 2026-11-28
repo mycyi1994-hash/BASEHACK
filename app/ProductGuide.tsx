@@ -6,7 +6,7 @@ import { DocumentBar, DocumentMenu } from "./product-ui/DocumentMenu";
 const guides = {
   methodology: {
     title: "How your basket is priced.",
-    intro: "MAG7 follows seven US technology companies through their Coinbase tokenized stocks on Base. Its net asset value (NAV) is the combined value of the holdings represented by one share.",
+    intro: "MAG7 follows seven US technology companies through their Coinbase tokenized stocks on Base. Its net asset value (NAV) is the combined value of the token amounts one share tracks. On Base Sepolia, MAG7 holds none of these tokens and gives no claim on them.",
     sections: [
       ["Seven holdings, one basket", "Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet start at approximately 14.29% each. Their weights move with market prices between quarterly rebalances."],
       ["A price for every holding", "Each share represents a fixed amount of each token until the next rebalance. We multiply those amounts by their prices from Coinbase’s Chainlink NAV feeds on Base and add the results. A feed publishes the share price times the token’s multiplier (reinvested dividends and corporate actions), so it is the token’s own price; the multiplier is shown and never applied twice. Each holding’s value is rounded down to six decimal places before adding."],

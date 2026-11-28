@@ -126,7 +126,7 @@ export function StartScreen() {
     <PageGuide />
     <ol className="grb-start-steps">
       <Step n={1} title="See what MAG7 is, and why its price is checkable" state={step1}>
-        <p>MAG7 is one share of seven Coinbase tokenized stocks on Base: Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet, in equal weight. Its NAV is computed from Coinbase’s Chainlink NAV feeds on Base, recorded on Base Sepolia with a fingerprint of the holdings, and recomputed in your browser, so you never have to trust our number.</p>
+        <p>MAG7 is a demo basket token on Base Sepolia that tracks seven Coinbase tokenized stocks on Base, holding none of them: Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet, in equal weight. Its NAV is computed from Coinbase’s Chainlink NAV feeds on Base, recorded on Base Sepolia with a fingerprint of the holdings, and recomputed in your browser, so you never have to trust our number.</p>
         {feeds ? <>
           <p className="grb-start-fact"><b>{feeds.state === "live" ? "Feeds live" : frozenLabel(feeds.frozenSince ?? feeds.feeds.blockTime, shortTime)}</b> · read from Base block {feeds.feeds.blockNumber.toLocaleString("en-US")} just now</p>
           <ul className="grb-start-feeds" aria-label="Coinbase NAV feeds now">{feeds.rows.map(row => <li key={row.symbol}><span>{row.symbol}</span><b>{formatUsdMicros(row.navMicros, 2)}</b></li>)}</ul>

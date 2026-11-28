@@ -148,7 +148,7 @@ export function PoolsScreen() {
   // Choosing the v4 pool opens its own panel below, with the details.
   const select = (pool: "live" | "v4") => { setSelected(pool); if (pool === "v4") setMore(true); };
   return <ActivityProvider><ShapeEditingProvider value={editing}>
-    <div className="grb-page-heading"><div><h1>Pools</h1><p>Provide liquidity to MAG7 and earn a fee on every trade: pick a strategy, enter demo dollars and press one button.</p></div></div>
+    <div className="grb-page-heading"><div><h1>Pools</h1><p>Provide liquidity to MAG7 with demo dollars; providers receive a share of the fee on every trade. Pick a strategy, enter demo dollars and press one button.</p></div></div>
     <PageGuide />
     {/* The panel comes first, as it shows on a phone; on a wide screen it sits beside the summary. */}
     <div className="grb-detail-layout grb-pools-layout">
