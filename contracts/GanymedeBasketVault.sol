@@ -13,8 +13,8 @@ interface IVaultToken {
 ///         delivers each constituent in proportion to the holdings, and redeeming pays each out in
 ///         proportion. The vault prices nothing and has no owner, so no one can mint shares without
 ///         the tokens or move the tokens without burning shares.
-/// @dev Shares have 6 decimals. xStocks keep balances as shares times a multiplier: a transfer can
-///      arrive a base unit short (on a mainnet fork, sending 10^18 AAPLx delivered
+/// @dev Shares have 6 decimals. Tokenized stocks keep balances as shares times a multiplier: a transfer can
+///      arrive a base unit short (on a mainnet fork, sending 10^18 of a tokenized stock delivered
 ///      10^18 − 1), and a dividend, split or fee paid through the multiplier changes every balance.
 ///      Proportional creation and redemption pass such changes to the shares instead of stranding
 ///      them or leaving the vault short. Creation takes the proportional amount rounded up plus

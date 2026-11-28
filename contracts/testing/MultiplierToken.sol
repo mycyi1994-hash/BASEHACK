@@ -2,7 +2,7 @@
 pragma solidity ^0.8.28;
 
 /// @title MultiplierToken
-/// @notice For tests only; never deployed. Keeps balances as shares times a multiplier, as xStocks do,
+/// @notice For tests only; never deployed. Keeps balances as shares times a multiplier, as tokenized stocks do,
 ///         so a transfer can arrive a base unit short and a dividend, split or fee changes every
 ///         balance at once.
 contract MultiplierToken {

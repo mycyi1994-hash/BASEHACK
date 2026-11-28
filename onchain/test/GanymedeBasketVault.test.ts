@@ -95,7 +95,7 @@ describe("GanymedeBasketVault", () => {
     const token = await hre.viem.deployContract("MultiplierToken", [creator.account.address, 10n ** 24n]);
     const vault = await hre.viem.deployContract("GanymedeBasketVault", ["Multiplier", "MUL", [token.address], [10n ** 18n]]);
     await token.write.approve([vault.address, maxUint256], { account: creator.account });
-    await token.write.setMultiplier([1_003_269_012_539_818_700n]); // AAPLx's multiplier on 25 September 2026
+    await token.write.setMultiplier([1_003_269_012_539_818_700n]); // a real tokenized stock's multiplier, 25 September 2026
     await vault.write.create([10n * SHARE, (await vault.read.amountsFor([10n * SHARE]))[1]], { account: creator.account });
     await vault.write.transfer([other.account.address, 5n * SHARE], { account: creator.account });
     // A 10% dividend reaches the holders instead of staying in the vault...
