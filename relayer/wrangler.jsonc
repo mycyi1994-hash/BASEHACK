@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ganymede-settlement-relayer",
+  "name": "ganymede-base-relayer",
   "main": "src/index.ts",
   "compatibility_date": "2026-07-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -20,8 +20,10 @@
     {
       "binding": "DB",
       // The relayer's own ledger, apart from the application's database.
-      "database_name": "ganymede-settlement-relayer",
-      "database_id": "e90fecd3-0e90-4a03-b52f-d9c05cc16ab5"
+      // PLACEHOLDER: no database exists for the Base deployment yet. Create one with
+      // `npm run db:create` and put the database_id it returns here before deploying.
+      "database_name": "ganymede-base-relayer",
+      "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],
 
