@@ -104,6 +104,24 @@ advice, and is limited to 30 questions per visitor and 400 per site a day.
 single 0.0005 test ETH on Base Sepolia from the Worker secret `FAUCET_PRIVATE_KEY`, a key used for
 nothing else with no role on any contract.
 
+### US geoblock (`lib/geoblock.ts`, `worker/index.ts`)
+
+The quest FAQ excludes projects that enable trading for US users, and Coinbase tokenized stocks are
+for persons outside the U.S. The Worker reads Cloudflare's country (`request.cf.country`, else the
+`CF-IPCountry` header) and answers **451** with a plain message to `POST /api/faucet`, `POST` and
+`DELETE /api/portfolio` (the paper ledger's orders) and MCP `tools/call` of `prepare_mag7_order`
+(the only tool returning unsigned transactions; batches too) from `US`, `PR`, `GU`, `VI`, `AS`,
+`MP` and `UM` (`BLOCKED_COUNTRIES`). The routes repeat the check with the country the Worker passes
+on in `x-grabit-country` (it drops any value a client sent). Reads, pages, the public API and the
+other MCP tools stay open. `GET /api/eligibility` tells the page the visitor's status (no cookie,
+no fingerprint); for a blocked visitor the order panel, borrowing and lending, liquidity and the
+test-ETH button become a notice (`app/product-ui/Eligibility.tsx`). An unknown country (no header,
+for example local development) follows `UNKNOWN_COUNTRY_POLICY`, today `"attestation"`.
+Before a wallet's first transaction every visitor ticks "I am not a U.S. person and I am not in the
+United States" (`lib/attestation.ts`, localStorage per address, read with try/catch), and
+`sendFromWallet` checks the same again. The attestation is a convenience for honest visitors, not a
+security control; the country is a network location a VPN changes.
+
 ### Partner surface
 
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`

@@ -16,6 +16,8 @@ import { useWalletAccount } from "./WalletAccount";
 import { useNavDelay } from "./NavDelay";
 import { PageGuide } from "./ProductShell";
 import { TxLink, sendFromWallet, switchToTestnet, useWalletProvider, useWalletChain } from "./WalletInvest";
+import { RegionNotice, TransactGate } from "./Eligibility";
+import { useTransactState } from "./ClientConfig";
 
 // Borrowing against MAG7 on Base Sepolia: post MAG7 as collateral in GrabitLendingMarket and
 // borrow demo dollars (no value) up to half of its value at the NAV recorded on Base Sepolia, or lend
@@ -89,9 +91,10 @@ export function LendingSection() {
   const provider = useWalletProvider();
   const { address, source, busy: connecting, message, connect } = useWalletAccount();
   const connected = source === "wallet" && Boolean(address);
+  const transact = useTransactState(address);
   const chain = useWalletChain(provider, connected ? address : "");
   const onTestnet = chain === FUND_WALLET_CHAIN.chainId;
-  const ready = Boolean(provider) && connected && onTestnet;
+  const ready = Boolean(provider) && connected && onTestnet && transact === "ready";
   const owner = ready ? address : null;
 
   const [snapshot, setSnapshot] = useState<{ owner: string | null; market: LendingMarket; account: LendingAccount | null } | null>(null);
@@ -281,13 +284,17 @@ export function LendingSection() {
 
   // What to do first without a wallet on Base Sepolia: on the page, and in the dialog.
   let gate: ReactNode = null;
-  if (!connected || !provider) {
+  if (transact === "blocked") {
+    gate = <RegionNotice />;
+  } else if (!connected || !provider) {
     gate = <><p>Connect wallet to deposit MAG7, borrow against it, or lend demo dollars.</p>
       <button type="button" className="grb-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
       {message && <p className="grb-caption" role="status">{message}</p>}</>;
   } else if (!onTestnet) {
     gate = <><p>{chain ? "Your wallet is on another network. The market is on Base Sepolia." : "Checking your wallet’s network…"}</p>
       <button type="button" className="grb-button" disabled={switching || !chain} onClick={() => { setSwitching(true); switchToTestnet(provider).catch(() => {}).finally(() => setSwitching(false)); }}>{switching ? "Switching…" : "Switch to Base Sepolia"}</button></>;
+  } else if (transact !== "ready") {
+    gate = <TransactGate address={address} />;
   } else if (!account) {
     gate = <p className="grb-caption" role="status">{readFailure ?? "Reading your wallet on Base Sepolia…"}</p>;
   }

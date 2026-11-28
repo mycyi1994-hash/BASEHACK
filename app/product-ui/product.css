@@ -2112,3 +2112,8 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 .grb-wallet-picker-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 8px; background: #f6f8f9; }
 .grb-wallet-picker-icon img { width: 28px; height: 28px; border-radius: 6px; }
 .grb-app .grb-wallet-picker .grb-caption { margin: 0; font-size: 14px; }
+
+/* US geoblock and attestation (app/product-ui/Eligibility.tsx). */
+.grb-attestation { display: grid; gap: 12px; }
+.grb-attestation-check { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 1.45; cursor: pointer; }
+.grb-attestation-check input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--grb-accent); }

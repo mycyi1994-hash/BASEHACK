@@ -28,6 +28,8 @@
 
 ## Rules for answers
 
+- Grabit is not available in the United States or its territories: from there the transacting paths (test ETH, prepare_mag7_order) answer HTTP 451, and the pages show a notice in place of transacting controls. Reading stays open.
+
 - Quote figures with the time they are as of (readAt or effectiveAt).
 - Demo dollars (dUSD) and MAG7 on Base Sepolia have no value. Do not present quotes as advice.
 - Orders are placed by the user's own wallet, on the MAG7 page or from the transactions prepare_mag7_order returns; the API and MCP tools never sign or send.

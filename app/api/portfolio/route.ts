@@ -1,5 +1,6 @@
 import { engineEnv, jsonError, noStoreJson, readJson, requestIdentity, newPaperSession, isSameSiteRequest } from "@/lib/engine/api-helpers";
 import { EngineRepository, LedgerRequestError } from "@/lib/engine/repository";
+import { routeGeoblock } from "@/lib/geoblock";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!isSameSiteRequest(request)) return noStoreJson({ error: "Same-origin request required" }, { status: 403 });
+  const blocked = await routeGeoblock(request);
+  if (blocked) return blocked;
   try {
     const payload = await readPayload(request);
     const identity = await requestIdentity(request, walletFrom(payload.walletAddress));
@@ -88,6 +91,8 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   if (!isSameSiteRequest(request)) return noStoreJson({ error: "Same-origin request required" }, { status: 403 });
+  const blocked = await routeGeoblock(request);
+  if (blocked) return blocked;
   try {
     const payload = await readPayload(request);
     const identity = await requestIdentity(request, walletFrom(payload.walletAddress));

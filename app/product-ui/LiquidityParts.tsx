@@ -5,6 +5,8 @@ import { FUND_WALLET_CHAIN, POOL_ORDER_SECONDS, fundErrorMessage, readChainTime,
 import { Icon } from "./Icons";
 import { useWalletAccount } from "./WalletAccount";
 import { TxLink, sendFromWallet, switchToTestnet, type Provider } from "./WalletInvest";
+import { RegionNotice, TransactGate } from "./Eligibility";
+import { useTransactState } from "./ClientConfig";
 
 // What the liquidity panels on Pools share: the wallet gate, the plan of transactions a deposit or a
 // withdrawal takes, and the steps list that follows it.
@@ -73,11 +75,13 @@ export function TxSteps<K extends string>({ steps, listRef }: { steps: TxStep<K>
 }
 
 /** What a panel shows until the wallet is installed, connected and on Base Sepolia; null once it is. */
-export function WalletGate({ provider, chain, purpose }: { provider: Provider | null; chain: string | null; purpose: string }) {
+export function WalletGate({ provider, chain }: { provider: Provider | null; chain: string | null; purpose?: string }) {
   const { address, source, busy, message, connect } = useWalletAccount();
   const [switching, setSwitching] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const connected = source === "wallet" && Boolean(address);
+  const transact = useTransactState(address);
+  if (transact === "blocked") return <RegionNotice />;
   if (!connected || !provider) return <div className="grb-wallet-gate">
     <p>Connect wallet to provide liquidity with MAG7 and demo dollars, which have no value, and earn the pool’s fees.</p>
     <button type="button" className="grb-button" disabled={busy} onClick={() => void connect()}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button>
@@ -91,5 +95,6 @@ export function WalletGate({ provider, chain, purpose }: { provider: Provider | 
     }}>{switching ? "Switching…" : "Switch to Base Sepolia"}</button>
     {failure && <p className="grb-inline-error" role="alert">{failure}</p>}
   </div>;
+  if (transact !== "ready") return <TransactGate address={address} />;
   return null;
 }

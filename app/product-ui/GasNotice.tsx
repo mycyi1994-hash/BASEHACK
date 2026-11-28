@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FUND_DEPLOYMENT, fundExplorer } from "@/lib/stocks/fund";
 import { FAUCET_TERMS, formatTestEth } from "@/lib/faucet-terms";
 import { Icon } from "./Icons";
+import { useRegionBlocked } from "./Eligibility";
 
 type Drip = { state: "sending" } | { state: "sent"; hash: string } | { state: "failed"; message: string };
 
@@ -13,6 +14,9 @@ type Drip = { state: "sending" } | { state: "sent"; hash: string } | { state: "f
  */
 export default function GasNotice({ address, gasWei, onFunded }: { address: string; gasWei: bigint; onFunded: () => void }) {
   const [drip, setDrip] = useState<Drip | null>(null);
+  // The faucet is closed to the United States and its territories (lib/geoblock.ts).
+  const blocked = useRegionBlocked();
+  if (blocked) return null;
   if (gasWei >= FAUCET_TERMS.lowWei && drip?.state !== "sent") return null;
   const faucet = <a href={FUND_DEPLOYMENT.faucetUrl} target="_blank" rel="noreferrer">Base Sepolia faucet<span className="grb-sr-only"> (opens in a new tab)</span></a>;
   async function ask() {

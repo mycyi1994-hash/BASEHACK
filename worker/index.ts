@@ -6,6 +6,7 @@ import type { EngineEnv } from "../lib/engine/types";
 import { ACTIVITY_CRON, runActivityIndex, runLpMarkout } from "../lib/stocks/activity-index";
 import { POOLS_CRON, runPoolsSnapshot } from "../lib/stocks/pools-api";
 import { runNavSnapshot } from "../lib/stocks/nav-api";
+import { COUNTRY_HEADER, cloudflareCountry, geoblock } from "../lib/geoblock";
 
 interface Env extends EngineEnv {
   ASSETS: Fetcher;
@@ -47,11 +48,15 @@ function scriptNonce(): string {
 const scriptPolicy = (nonce: string) => `script-src 'self' 'nonce-${nonce}'`;
 
 // vinext puts the nonce of the request's Content-Security-Policy header on every inline script it
-// writes, and the root layout reads x-nonce for its own; both are set here, whatever the client sent.
-function withNonce(request: Request, nonce: string): Request {
+// writes, and the root layout reads x-nonce for its own; both are set here, whatever the client sent,
+// and so is the visitor's country.
+function withNonce(request: Request, nonce: string, country: string | null): Request {
   const headers = new Headers(request.headers);
   headers.set("Content-Security-Policy", scriptPolicy(nonce));
   headers.set("x-nonce", nonce);
+  // The visitor's country as Cloudflare saw it, for the eligibility API; never a client's own value.
+  headers.delete(COUNTRY_HEADER);
+  if (country) headers.set(COUNTRY_HEADER, country);
   return new Request(request, { headers });
 }
 
@@ -87,9 +92,15 @@ const worker = {
       }, allowedWidths), url.pathname, nonce);
     }
 
+    // The US geoblock (lib/geoblock.ts): transacting paths answer 451 to the United States and its
+    // territories; everything that reads stays open.
+    const country = cloudflareCountry(request);
+    const blocked = await geoblock(request, country);
+    if (blocked) return withSecurityHeaders(blocked, url.pathname, nonce);
+
     // Public reads must not consume the database's write budget or start trades.
     // Pricing runs on the cron schedule or through the authenticated operator API.
-    return withSecurityHeaders(await handler.fetch(withNonce(request, nonce), env, ctx), url.pathname, nonce);
+    return withSecurityHeaders(await handler.fetch(withNonce(request, nonce, country), env, ctx), url.pathname, nonce);
   },
 
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

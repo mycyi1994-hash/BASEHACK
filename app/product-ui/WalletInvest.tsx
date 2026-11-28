@@ -19,6 +19,9 @@ import GasNotice from "./GasNotice";
 import { useMarket } from "./MarketProvider";
 import { BasketList, useRecordComposition } from "./Basket";
 import { useWalletAccount } from "./WalletAccount";
+import { RegionNotice, TransactGate, useRegionBlocked } from "./Eligibility";
+import { useTransactState, walletMayTransact } from "./ClientConfig";
+import { GEOBLOCK_MESSAGE } from "@/lib/geoblock";
 import { closedSessionNotice, delayText, useMarketSession, useNavDelay } from "./NavDelay";
 
 /** The pools as lib/deployment.ts pins them; null until each is deployed on Base Sepolia. */
@@ -114,6 +117,10 @@ export async function sendFromWallet(provider: Provider, from: string, request: 
   // Checked right before signing, so a network switch between steps cannot send it elsewhere.
   const chain = String(await provider.request({ method: "eth_chainId" })).toLowerCase();
   if (chain !== FUND_WALLET_CHAIN.chainId) throw new Error("Switch your wallet to Base Sepolia, then try again.");
+  // The geoblock and the attestation, checked again here (app/product-ui/ClientConfig.tsx).
+  const allowed = walletMayTransact(from);
+  if (allowed === "blocked") throw new Error(GEOBLOCK_MESSAGE);
+  if (allowed !== "ready") throw new Error("Confirm that you are not a U.S. person and not in the United States, then try again.");
   return sendWalletTransaction(provider, from, request);
 }
 
@@ -131,6 +138,8 @@ export function WalletInvest() {
   const session = useMarketSession();
   const provider = useWalletProvider();
   const { address, source, busy: connecting, message, connect } = useWalletAccount();
+  const blocked = useRegionBlocked();
+  const transact = useTransactState(address);
   const connected = source === "wallet" && Boolean(address);
   const chain = useWalletChain(provider, connected ? address : "");
   const onTestnet = chain === FUND_WALLET_CHAIN.chainId;
@@ -309,6 +318,7 @@ export function WalletInvest() {
   const closed = closedSessionNotice(session, delay);
   const paused = delay ? <p className="grb-inline-error" role="status">{closed && session && !session.open ? `The US stock market session is closed, so orders at the fund are closed until it reopens${session.nextOpenAt ? ` ${shortTime(session.nextOpenAt)}` : ""}; only the constant-product pool trades meanwhile.` : `The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</p> : null;
 
+  if (blocked) return <>{head}<RegionNotice /></>;
   if (!connected || !provider) return <>{head}{paused}<div className="grb-wallet-gate">
     <p>Connect wallet to invest on Base Sepolia. You pay with demo dollars, which have no value, and your MAG7 goes straight to your wallet.</p>
     <button type="button" className="grb-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
@@ -319,6 +329,7 @@ export function WalletInvest() {
     <button type="button" className="grb-button" disabled={switching || !chain} onClick={() => void switchNetwork()}>{switching ? "Switching…" : "Switch to Base Sepolia"}</button>
     {switchFailure && <p className="grb-inline-error" role="alert">{switchFailure}</p>}
   </div></>;
+  if (transact !== "ready") return <>{head}{paused}<TransactGate address={address} /></>;
   if (!account) return <>{head}{readFailure?.owner === address
     ? <div className="grb-inline-error" role="alert">{readFailure.message} <button type="button" className="grb-text-button" onClick={() => setReload(value => value + 1)}>Try again</button></div>
     : <p className="grb-caption" role="status">Reading your wallet on Base Sepolia…</p>}</>;
