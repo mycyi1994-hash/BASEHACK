@@ -13,6 +13,9 @@ export const dynamic = "force-dynamic";
 export function GET(request: Request) {
   const eligibility = eligibilityOf(requestCountry(request));
   // The Builder Code suffix the page's wallet flows append to calldata; null when none is configured.
-  const builderDataSuffix = builderCodeSuffix(engineEnv().BASE_BUILDER_CODE);
-  return noStoreJson({ ...eligibility, attestation: ATTESTATION_TEXT, builderDataSuffix }, { headers: { Vary: "CF-IPCountry" } });
+  const env = engineEnv();
+  const builderDataSuffix = builderCodeSuffix(env.BASE_BUILDER_CODE);
+  // Whether gas on Base Sepolia can be sponsored: only that a paymaster is configured, never its URL.
+  const paymaster = Boolean(env.CDP_PAYMASTER_URL);
+  return noStoreJson({ ...eligibility, attestation: ATTESTATION_TEXT, builderDataSuffix, paymaster }, { headers: { Vary: "CF-IPCountry" } });
 }

@@ -120,7 +120,7 @@ if (!exists("dist/server/wrangler.json")) {
   row(app, "D1 database_id", database && !PLACEHOLDER_ID.test(database.database_id) ? "ok" : "MISSING", database && PLACEHOLDER_ID.test(database.database_id) ? "placeholder: set CLOUDFLARE_D1_DATABASE_ID and rebuild" : database?.database_name ?? "");
   row(app, "crons", (built.triggers?.crons ?? []).length === 3 ? "ok" : "MISMATCH", (built.triggers?.crons ?? []).join(" | "));
   row(app, "var BASE_BUILDER_CODE", built.vars?.BASE_BUILDER_CODE ? "ok" : "optional", built.vars?.BASE_BUILDER_CODE ? "set" : "empty: register on the Base Dashboard and build with BASE_BUILDER_CODE");
-  secrets(app, built.name, ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY", "OPENAI_API_KEY"], deployed ? ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY"] : ["OPERATOR_TOKEN"]);
+  secrets(app, built.name, ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY", "OPENAI_API_KEY", "CDP_PAYMASTER_URL"], deployed ? ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY"] : ["OPERATOR_TOKEN"]);
 }
 
 // ── the relayer and the keeper ─────────────────────────────────────────────────
