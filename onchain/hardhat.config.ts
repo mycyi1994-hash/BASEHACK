@@ -20,13 +20,10 @@ resolver._resolveNodeModulesFileFromProjectRoot = function (this: unknown, fileN
 /**
  * Two independent keys, by design (see contracts/README.md):
  *
- *   ADMIN_PRIVATE_KEY    cold  — administrator on both contracts, transfer agent
- *                               on the share ledger. Role changes, pause, allowlist.
- *   RELAYER_PRIVATE_KEY  hot   — issuer on the share ledger, publisher on the NAV
- *                               registry. Mint/burn/publish only.
+ *   ADMIN_PRIVATE_KEY    cold  — administrator of the contracts. Role changes, pause.
+ *   RELAYER_PRIVATE_KEY  hot   — publisher on the NAV registry. Publish only.
  *
- * A leaked relayer key can mint and publish. It cannot pause, re-assign roles or
- * allowlist an investor. That separation is the whole point — never merge them.
+ * A leaked relayer key can publish records. It cannot pause or re-assign roles. That separation is the whole point — never merge them.
  */
 const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY ?? "";
 const RELAYER_PRIVATE_KEY = process.env.RELAYER_PRIVATE_KEY ?? "";

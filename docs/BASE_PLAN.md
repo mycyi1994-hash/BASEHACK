@@ -85,7 +85,7 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 | The previous network's mainnet Uniswap V3 pools as the 2nd price | Aerodrome Slipstream / Uniswap pools on Base | `lib/stocks/pool-prices.ts` |
 | Chainlink 24/5 feeds on OP Mainnet as the 3rd price | Dropped: the Base feeds are now the primary | `lib/stocks/chainlink-prices.ts` |
 | The previous network's testnet settlement rail | Base Sepolia 84532 | `lib/chains.ts`, `relayer/src/chain.ts`, `onchain/hardhat.config.ts` |
-| The previous wallet integration first, with its app deep link | Generic EIP-1193 plus Coinbase Wallet / Base Account | `app/WalletConnect.tsx`, `app/product-ui/Wallet*.tsx`, the deep-link module (deleted) |
+| The previous wallet integration first, with its app deep link | Generic EIP-1193 plus Coinbase Wallet / Base Account | `app/product-ui/Wallet*.tsx`; the old wallet button and the deep-link module (deleted) |
 | The previous network's explorer links | Basescan / Base Sepolia Basescan | all explorer URLs |
 | The previous price API's DEX aggregator quotes | Dropped, or replaced by an Aerodrome quote | `lib/stocks/dex-quotes.ts`, `/api/v1/mag7/dex-quotes` |
 | The previous tokenized-stock symbols (an `x` suffix) | c-token symbols (`AAPLc`) | basket config, public baskets, UI copy |

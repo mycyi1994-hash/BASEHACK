@@ -58,15 +58,13 @@ export function eligibilityOf(country: string | null): Eligibility {
 export const TRANSACTING_MCP_TOOLS: readonly string[] = ["prepare_mag7_order"];
 
 /**
- * Whether a request asks for something that helps a visitor transact: test ETH, the paper ledger's
- * orders, or an MCP call to a tool that returns unsigned transactions. `body` is the request's text,
+ * Whether a request asks for something that helps a visitor transact: test ETH or an MCP call to a tool that returns unsigned transactions. `body` is the request's text,
  * read only for POST /mcp.
  */
 export function isTransactingRequest(method: string, pathname: string, body: string | null = null): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   const verb = method.toUpperCase();
   if (path === "/api/faucet") return verb === "POST";
-  if (path === "/api/portfolio") return verb === "POST" || verb === "DELETE";
   if (path === "/mcp" && verb === "POST") return mcpCallsTransactingTool(body);
   return false;
 }

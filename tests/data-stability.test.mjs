@@ -5,15 +5,13 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
 import { EngineRepository } from "../lib/engine/repository.ts";
-import { runEngineCycle } from "../lib/engine/runner.ts";
+import { runMag7NavCycle } from "../lib/engine/runner.ts";
 import { jsonError } from "../lib/engine/api-helpers.ts";
 import { fetchStockQuotes } from "../lib/stocks/prices.ts";
 import { constituentsWithAddresses } from "../lib/stocks/basket.ts";
 import { baseMarket } from "./fixtures/base-market.mjs";
 import { runStocksCycle, STATE_BASKET, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST } from "../lib/stocks/cycle.ts";
 import { STATE_SERIES } from "../lib/stocks/series.ts";
-import { GET as marketGET } from "../app/api/market/route.ts";
-import { GET as portfolioGET } from "../app/api/portfolio/route.ts";
 import { GET as healthGET } from "../app/api/health/route.ts";
 import { GET as stocksGET } from "../app/api/stocks/route.ts";
 
@@ -34,39 +32,23 @@ function database() {
   return { db, sql, changes: () => Number(sql.prepare("SELECT total_changes() n").get().n) };
 }
 
-test("seed is retryable and writes nothing once the same catalog is initialized", async () => {
-  const { db, sql, changes } = database();
-  try {
-    const repo = new EngineRepository(db);
-    await repo.seed();
-    assert.equal((await repo.listProducts()).length, 4);
-    const before = changes();
-    await repo.seed();
-    assert.equal(changes(), before);
-  } finally { sql.close(); }
-});
-
-test("public market, portfolio and health GETs work with database writes disabled", async (t) => {
+test("the public health GET works with database writes disabled", async (t) => {
   const { db, sql } = database();
   try {
-    await new EngineRepository(db).seed();
     db.readOnly = true;
     env.DB = db;
-    env.TRADING_MODE = "paper";
     t.mock.method(globalThis, "fetch", async (_url, init) => Response.json({ result: JSON.parse(init.body).method === "eth_chainId" ? "0x14a34" : "0x123" }));
-    const market = await marketGET();
-    assert.equal(market.status, 200, await market.text());
-    const portfolio = await portfolioGET(new Request("https://test/api/portfolio"));
-    assert.equal(portfolio.status, 200);
-    assert.deepEqual((await portfolio.json()).positions, []);
-    assert.equal((await healthGET()).status, 200);
-  } finally { delete env.DB; delete env.TRADING_MODE; sql.close(); }
+    const response = await healthGET();
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.settlement.connected, true);
+    assert.equal(body.database.lastNavAttemptAt, null);
+  } finally { delete env.DB; sql.close(); }
 });
 
 test("the public health check reports an RPC failure without its error text", async (t) => {
   const { db, sql } = database();
   try {
-    await new EngineRepository(db).seed();
     env.DB = db;
     env.SETTLEMENT_RPC_URL = "https://rpc.example.test/v1/secret-provider-key";
     t.mock.method(console, "error", () => {});
@@ -79,28 +61,19 @@ test("the public health check reports an RPC failure without its error text", as
   } finally { delete env.DB; delete env.SETTLEMENT_RPC_URL; sql.close(); }
 });
 
-test("a cycle that is not due performs no writes or outbound requests", async (t) => {
-  const { db, sql, changes } = database();
-  try {
-    await new EngineRepository(db).setState("last_cycle", "{}");
-    db.readOnly = true;
-    t.mock.method(globalThis, "fetch", () => { throw Error("Unexpected network request"); });
-    const before = changes();
-    assert.equal((await runEngineCycle({ DB: db }, "request")).skipped, true);
-    assert.equal(changes(), before);
-  } finally { sql.close(); }
-});
-
-test("unchanged candles consume no additional writes", async () => {
+test("the NAV job does nothing while another worker holds its lease", async (t) => {
   const { db, sql, changes } = database();
   try {
     const repo = new EngineRepository(db);
-    await repo.seed();
-    const candles = new Map([["BTC", [{ symbol: "BTC", candleDate: "2026-09-23", openKrw: 1, highKrw: 2, lowKrw: 1, closeKrw: 2, volumeKrw: 9, source: "test" }]]]);
-    await repo.saveCandles(candles);
+    assert.equal(await repo.acquireLease("portfolio-engine", "other-worker", 240), true);
+    t.mock.method(globalThis, "fetch", () => { throw Error("Unexpected network request"); });
     const before = changes();
-    await repo.saveCandles(candles);
-    assert.equal(changes(), before);
+    assert.equal(await runMag7NavCycle({ DB: db }), null);
+    // Only the refused lease attempt touched the database: no state, no settlement.
+    assert.equal(sql.prepare("SELECT COUNT(*) n FROM engine_state").get().n, 0);
+    assert.equal(sql.prepare("SELECT COUNT(*) n FROM settlements").get().n, 0);
+    assert.ok(changes() - before <= 1);
+    assert.equal(sql.prepare("SELECT owner FROM worker_leases").get().owner, "other-worker");
   } finally { sql.close(); }
 });
 

@@ -21,11 +21,11 @@ Two independent keys. This separation is the security model — do not collapse 
 
 | Key | Holds | Exposure |
 | --- | --- | --- |
-| `ADMIN_PRIVATE_KEY` | administrator on both contracts, transfer agent on the share ledger | cold, used only for deploy / allowlist / pause |
-| `RELAYER_PRIVATE_KEY` | issuer on the share ledger, publisher on the NAV registry | hot, lives in the relayer Worker |
+| `ADMIN_PRIVATE_KEY` | administrator of the contracts | cold, used only for deploy / pause / role changes |
+| `RELAYER_PRIVATE_KEY` | publisher on the NAV registry | hot, lives in the relayer Worker |
 
-A leaked relayer key can mint, burn and publish. It cannot pause, reassign roles
-or allowlist an investor. In production both roles move to independent multisigs
+A leaked relayer key can publish NAV and rebalance records. It cannot pause or
+reassign roles. In production both roles move to independent multisigs
 (`contracts/README.md`).
 
 Generate fresh keys locally and keep them out of the repository:
@@ -52,10 +52,9 @@ Every deployment to Base Sepolia needs the user's approval.
 npm run deploy
 ```
 
-Deploys `GrabitFundShare` and `GrabitNavRegistry`, hands issuance to the
-relayer key, asserts every role landed as intended, and writes
-`deployments/base-sepolia.json`. It prints the two `hardhat verify` commands and
-the `.env` lines for the application.
+Deploys `GrabitNavRegistry` with the relayer key as publisher, asserts every
+role landed as intended, and writes `deployments/base-sepolia.json`. It prints
+the `hardhat verify` command and the `.env` lines for the application.
 
 The later steps add to the same record, each reading the earlier contracts from it:
 
@@ -113,20 +112,10 @@ constructor arguments. The compiler field needs the full version string, for
 example `v0.8.28+commit.7893614a`.
 
 **Option B: the plugin with an Etherscan v2 API key.** Set `ETHERSCAN_API_KEY`,
-then run the commands the deploy step printed:
+then run the command the deploy step printed:
 
 ```bash
-npx hardhat verify --network baseSepolia <fundShare> "Grabit Core 20" "GRBCORE" <admin>
 npx hardhat verify --network baseSepolia <navRegistry> <admin> <relayer>
-```
-
-## Allowlist an investor
-
-Minting to a wallet that is not allowlisted reverts with `TransferRestricted`.
-Allowlisting runs under `ADMIN`, never the relayer:
-
-```bash
-WALLETS=0xabc...,0xdef... npm run allowlist
 ```
 
 ## Inspect
@@ -135,7 +124,7 @@ WALLETS=0xabc...,0xdef... npm run allowlist
 npm run status
 ```
 
-Reads roles, total supply, pause state and the latest published NAV per product
+Reads the registry's roles, pause state and the latest published MAG7 NAV
 straight off chain, and prints the Basescan links.
 
 ## Status

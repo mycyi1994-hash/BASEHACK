@@ -43,13 +43,6 @@ export interface Deployment {
   admin: string;
   relayer: string;
   contracts: {
-    GrabitFundShare: {
-      address: string;
-      productId: string;
-      name: string;
-      symbol: string;
-      constructorArgs: unknown[];
-    };
     GrabitNavRegistry: { address: string; constructorArgs: unknown[] };
     // Wallet investing on Base Sepolia (scripts/deploy-fund.ts), deployed later.
     GrabitDemoDollar?: { address: string; deployedAt: string; constructorArgs: unknown[] };

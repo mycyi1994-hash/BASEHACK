@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { isAddress, sharedWalletAccount } from "@/lib/product-ledger";
 import { FUND_DEPLOYMENT } from "@/lib/stocks/fund";
 import {
   BASE_ACCOUNT_ID, discoverWallets, loadBaseAccount, readChoice, restoreChoice, walletOptions, writeChoice,
@@ -24,6 +23,9 @@ type WalletState = {
 };
 const Context = createContext<WalletState | null>(null);
 const WATCH_KEY = "grabit-public-ledger-address";
+const isAddress = (value: unknown): value is string => typeof value === "string" && /^0x[0-9a-f]{40}$/i.test(value);
+/** The first account a wallet shares, lowercase; empty when it shares none. */
+const sharedWalletAccount = (value: unknown): string => Array.isArray(value) && isAddress(value[0]) ? value[0].toLowerCase() : "";
 const storage = () => { try { return window.localStorage; } catch { return null; } };
 
 export function WalletAccountProvider({ children }: { children: ReactNode }) {

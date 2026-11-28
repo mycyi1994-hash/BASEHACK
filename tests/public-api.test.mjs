@@ -14,7 +14,7 @@ import { lookThrough, fundValueMicros } from "../lib/demo/basket.ts";
 import { formatUsdRounded } from "../lib/nav-display.ts";
 import { relativeTime, signedPercent, sinceFirstRecord } from "../lib/product-market.ts";
 
-const schema = readFileSync(new URL("../drizzle/0000_giant_speedball.sql", import.meta.url), "utf8") + readFileSync(new URL("../drizzle/0001_demo_ledger.sql", import.meta.url), "utf8");
+const schema = readFileSync(new URL("../drizzle/0000_giant_speedball.sql", import.meta.url), "utf8");
 function database() {
   const sql = new DatabaseSync(":memory:");
   sql.exec(schema);

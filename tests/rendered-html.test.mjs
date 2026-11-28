@@ -108,11 +108,14 @@ test("Pools says the pools are not deployed on Base Sepolia yet, and shows no fi
   assert.equal(html.match(/You are on Base Sepolia/g).length, 1, "one testnet notice");
 });
 
-test("legacy URLs, the retired paper Lab's among them, route to the dollar product", async () => {
-  for (const [path, target] of [["/?app=select", "/products/mag7"], ["/?app=portfolio", "/portfolio"], ["/proof", "/products/mag7/transparency"], ["/etfs/grb-core", "/products/mag7"], ["/lab", "/portfolio"], ["/lab/strategies/grb-core", "/products/mag7"], ["/lab/verification", "/developers"], ["/activity", "/products/mag7"], [`/activity/0x${"a".repeat(64)}`, "/products/mag7"]]) {
+test("legacy URLs route to the dollar product, and the retired paper Lab's are gone", async () => {
+  for (const [path, target] of [["/?app=select", "/products/mag7"], ["/?app=portfolio", "/portfolio"], ["/proof", "/products/mag7/transparency"]]) {
     const response = await render(path);
     assert.ok([307, 308].includes(response.status), `${path}: ${response.status}`);
     assert.equal(new URL(response.headers.get("location"), "http://localhost").pathname, target);
+  }
+  for (const path of ["/etfs/grb-core", "/lab", "/lab/strategies/grb-core", "/lab/verification", "/activity", `/activity/0x${"a".repeat(64)}`, "/api/market", "/api/portfolio"]) {
+    assert.equal((await render(path)).status, 404, path);
   }
 });
 
@@ -200,10 +203,6 @@ test("public pages and llms.txt carry no earlier project or fund name", async ()
   }
   const { readFile } = await import("node:fs/promises");
   assert.doesNotMatch(await readFile(new URL("../public/llms.txt", import.meta.url), "utf8"), earlier, "llms.txt");
-});
-
-test("unknown ETF slugs return not found", async () => {
-  assert.equal((await render("/etfs/not-a-real-etf")).status, 404);
 });
 
 test("Portfolio reads real tokenized stocks read-only and offers the basket calculator", async () => {
@@ -306,7 +305,7 @@ test("pages refuse to be framed while the badges may be, and every response carr
   assert.equal(badge.status, 200);
   assert.equal(badge.headers.get("x-frame-options"), null);
   assert.match(badge.headers.get("content-security-policy") ?? "", /frame-ancestors \*/);
-  const moved = await render("/lab");
+  const moved = await render("/proof");
   assert.equal(moved.status, 307);
   assert.equal(moved.headers.get("x-content-type-options"), "nosniff");
 });

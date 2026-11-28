@@ -2,7 +2,6 @@
 
 These contracts separate the fund's off-chain asset custody and execution from its on-chain share and disclosure records.
 
-- `GrabitFundShare.sol` is a six-decimal, permissioned fund-share ledger. Only allowlisted investors can hold or transfer shares. Subscription and redemption settlement identifiers are one-time and idempotent.
 - `GrabitNavRegistry.sol` publishes monotonic NAV snapshots and rebalance evidence hashes.
 - `GrabitBasketFund.sol` is the MAG7 share token on Base Sepolia. `invest(dollars, minShares)` takes demo dollars and issues shares at the latest NAV that `GrabitNavRegistry` holds for `mag7`; `redeem(shares, minDollars)` burns shares and pays demo dollars at that NAV. Orders need a record at most an hour old and at least $10, round down both ways, and revert past the caller's minimum. It holds no assets, no key can issue shares directly, and `investorCount()` counts holders on chain. The administrator can only pause.
 - `GrabitDemoDollar.sol` (dUSD) is a no-value demo dollar: anyone can `claim()` 10,000 once a day, and only the fund contract can mint more, to pay redemptions.

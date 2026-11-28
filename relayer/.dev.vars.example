@@ -4,7 +4,7 @@
 # Bearer token the application presents. Must equal the app's SETTLEMENT_RELAYER_TOKEN.
 RELAYER_API_TOKEN=local-dev-relayer-token
 
-# Hot key holding issuer + publisher. NEVER the administrator key.
+# Hot key holding the registry's publisher role. NEVER the administrator key.
 RELAYER_PRIVATE_KEY=
 
 # base-sepolia (the default and only rail).
@@ -13,6 +13,4 @@ SETTLEMENT_CHAIN=base-sepolia
 SETTLEMENT_RPC_URL=
 
 # Written by `cd onchain && npm run deploy`.
-FUND_SHARE_ADDRESS=
 NAV_REGISTRY_ADDRESS=
-# Eligibility is read from the share ledger's on-chain allowlist.

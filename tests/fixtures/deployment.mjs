@@ -24,7 +24,6 @@ export const TEST_DEPLOYMENT = {
   pool: at(0xf0b4),
   arbitrage: at(0xf0a5),
   lending: at(0xf0e6),
-  fundShare: at(0xf057),
   administrator: at(0xad01),
   relayer: at(0xad02),
   keeper: at(0xad03),

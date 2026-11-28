@@ -72,9 +72,13 @@ real value.") and "Connect wallet". The sidebar groups pages as Invest, Verify a
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
   by `npm run verify:evidence`), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
-- Retired routes redirect to the dollar product: `/lab*`, known `/etfs/<slug>` and `/activity*`.
-  The old operator console (`/?app=operations`) is not served; the operator API
-  (`/api/operations/*`) remains, behind `operatorIdentity` in `lib/engine/api-helpers.ts`.
+- `/proof` redirects to Transparency and `/?app=select|portfolio` to MAG7 and Portfolio. The
+  retired won-denominated paper Lab, its ETF pages and the GRBCORE share-ledger activity pages
+  (`/lab*`, `/etfs/*`, `/activity*`) were removed with their engine and answer 404. The operator API
+  is `POST /api/operations/run` (one MAG7 NAV record attempt now) and `GET /api/operations/status`
+  (the latest attempt and the relayer settlements), behind `operatorIdentity` in
+  `lib/engine/api-helpers.ts`: the bearer `OPERATOR_TOKEN`, or a trusted edge's email that is on
+  `OPERATIONS_ALLOW_EMAILS`.
 
 Keep pitch and developer material off the customer screens; it belongs on `/developers`.
 Public pages show US dollars only (tested in `tests/rendered-html.test.mjs`).
@@ -101,8 +105,6 @@ later visit that picked it. It needs no app id or key (docs.cdp.coinbase.com, "c
 the only input is the options object). The choice is kept in localStorage (`grabit-wallet-choice`).
 A smart wallet cannot sign a raw transaction, so `sendWalletTransaction` asks it to send the call
 with no fee or nonce of the app's; injected wallets keep the sign-then-broadcast path.
-`app/WalletConnect.tsx`, `app/HomeClient.tsx` and `app/etfs/[slug]/EtfDetailClient.tsx` are
-unreferenced leftovers and are not rendered.
 
 ### Builder Codes (`lib/builder-code.ts`)
 
@@ -122,8 +124,8 @@ the Base Dashboard to get a code**, then set `BASE_BUILDER_CODE` on the Worker.
 
 The quest FAQ excludes projects that enable trading for US users, and Coinbase tokenized stocks are
 for persons outside the U.S. The Worker reads Cloudflare's country (`request.cf.country`, else the
-`CF-IPCountry` header) and answers **451** with a plain message to `POST /api/faucet`, `POST` and
-`DELETE /api/portfolio` (the paper ledger's orders) and MCP `tools/call` of `prepare_mag7_order`
+`CF-IPCountry` header) and answers **451** with a plain message to `POST /api/faucet` and MCP
+`tools/call` of `prepare_mag7_order`
 (the only tool returning unsigned transactions; batches too) from `US`, `PR`, `GU`, `VI`, `AS`,
 `MP` and `UM` (`BLOCKED_COUNTRIES`). The routes repeat the check with the country the Worker passes
 on in `x-grabit-country` (it drops any value a client sent). Reads, pages, the public API and the
@@ -148,7 +150,16 @@ security control; the country is a network location a VPN changes.
   `get_mag7_holdings` (with `dexVsNav`, the gauge for the record's units), `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
   user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`.
 - Internal JSON behind the pages: `/api/stocks` (records, history and the basket document),
-  `/api/fund`, `/api/market`, `/api/health`.
+  `/api/fund`, `/api/health`.
+
+### Engine (`lib/engine/`)
+
+What remains of the earlier engine is what the MAG7 NAV job uses: the D1 store
+(`repository.ts`: key-value state, the job lease and the relayer outcome of each settlement, in
+the three tables of `db/schema.ts`), the settlement client that talks to the relayer
+(`settlement.ts`), `runMag7NavCycle` (`runner.ts`), hashing and ids (`fixed.ts`) and the API
+helpers. The won-denominated paper strategies, their Upbit market data and the paper investor
+ledger were removed with their tables.
 
 ### Crons (`worker/index.ts`, schedules in `vite.config.ts`)
 
@@ -164,7 +175,7 @@ Jobs that need a contract log that they are skipped while nothing is deployed.
 ### Other Workers (`relayer/`)
 
 `grabit-base-relayer` (`relayer/wrangler.jsonc`) is the only component holding a settlement key:
-it signs settlements (NAV and rebalance records, share issues) for Base Sepolia only.
+it signs the NAV and rebalance records for Base Sepolia only.
 `grabit-base-keeper` (`relayer/wrangler.keeper.jsonc`) closes the pools' gaps to the NAV every
 five minutes once its addresses are set. Neither is deployed; the relayer's D1 `database_id` is a
 placeholder until a fresh database is created (`relayer/README.md`).
@@ -175,9 +186,7 @@ Real money stays out of scope: no real deposits, withdrawals, custody or payment
 value for dUSD or MAG7, and no US users. The only contract meant for Base mainnet is a read-only
 basket NAV contract, and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
-`lib/product-contract.ts` keeps `canSubscribe`, `canRedeem`, `settlementAsset` and
-`custodyAddress` closed for real-money subscriptions; testnet demo orders are not real
-subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
+Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
 (`npm run fork:vault` in `onchain/`).
 
 ### On-chain basket NAV (`contracts/GrabitFeedNav.sol`)

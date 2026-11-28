@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { BrandMark } from "../DesignElements";
 import { Icon, type IconName } from "./Icons";
 import { AskGuide, AskProvider } from "./AskGrabit";
@@ -14,28 +14,6 @@ import { NavDelayNotice } from "./NavDelay";
 export type ProductSection = "markets" | "pools" | "borrow" | "verify" | "portfolio" | "activity";
 export type DesignScreen = "markets" | "product" | "order" | "portfolio" | "holding" | "activity" | "transaction";
 export function designLink(screen: DesignScreen, scenario?: string) { return `/design-preview?screen=${screen}${scenario ? `&scenario=${scenario}` : ""}`; }
-
-function AccountControl() {
-  const router = useRouter();
-  const { address, source, busy, message, connect, watch, clearWatch } = useWalletAccount();
-  const [input, setInput] = useState("");
-  const details = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = (event: PointerEvent) => { if (details.current && !details.current.contains(event.target as Node)) details.current.open = false; };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, []);
-  return <details ref={details} className="grb-account" onKeyDown={event => { if (event.key === "Escape" && details.current?.open) { details.current.open = false; details.current.querySelector("summary")?.focus(); } }}>
-    <summary><Icon name="wallet" size={17} /><span>{address ? address.slice(0, 6) + "…" + address.slice(-4) : "Connect wallet"}</span></summary>
-    <div className="grb-account-popover"><strong>{address ? source === "watch" ? "Viewing a public address" : "Connected wallet" : "Your wallet"}</strong>
-      <p>{address || "Connect to read your testnet share records. No signature or transaction is requested."}</p>
-      {(!address || source === "watch") && <button className="grb-button" disabled={busy} onClick={() => void connect()}>{busy ? "Connecting…" : "Connect browser wallet"}</button>}
-      <form className="grb-watch-form" onSubmit={event => { event.preventDefault(); if (watch(input)) { if (details.current) details.current.open = false; router.push("/portfolio"); } }}><label htmlFor="public-ledger-address">View a public address</label><input id="public-ledger-address" value={input} onChange={event => setInput(event.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off" /><button className="grb-small-button" type="submit">View records</button></form>
-      {source === "watch" && address && <button className="grb-inline-link" onClick={() => { clearWatch(); setInput(""); if (details.current) details.current.open = false; }}>Stop viewing address</button>}
-      <p role="status">{message}</p><p className="grb-caption">Read-only public records on Base Sepolia. No deposits or withdrawals.</p>
-    </div>
-  </details>;
-}
 
 /** The wallet button in the header: connects the browser’s wallet; once connected, opens the portfolio. */
 function HeaderWallet() {
@@ -49,9 +27,7 @@ function HeaderWallet() {
 
 export function ProductHeader({ section = "markets", preview }: { section?: ProductSection | null; preview?: DesignScreen }) {
   const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "pools", label: "Pools", href: "/pools", icon: "pool" }, { section: "borrow", label: "Borrow", href: "/borrow", icon: "coins" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Transparency", href: "/products/mag7/transparency", icon: "check" }] as const;
-  // The header address control only serves the separate test share ledger page.
-  const ledger = section === "activity";
-  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Grabit markets"><BrandMark /><span>Grabit</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={section === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : ledger ? <><span className="grb-environment"><i />Testnet ledger</span><AccountControl /></> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /></>}</div></div></header>;
+  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Grabit markets"><BrandMark /><span>Grabit</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={section === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /></>}</div></div></header>;
 }
 
 const SIDEBAR: { label: string; links: { href: string; label: string; icon: IconName }[] }[] = [

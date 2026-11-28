@@ -11,8 +11,8 @@
     // base-sepolia (the default and only rail). See src/chain.ts.
     "SETTLEMENT_CHAIN": "base-sepolia"
     // SETTLEMENT_RPC_URL overrides the chain's public RPC when set.
-    // FUND_SHARE_ADDRESS / NAV_REGISTRY_ADDRESS are set after deploy:
-    //   npx wrangler secret put FUND_SHARE_ADDRESS
+    // NAV_REGISTRY_ADDRESS is set after deploy:
+    //   npx wrangler secret put NAV_REGISTRY_ADDRESS
     // RELAYER_API_TOKEN and RELAYER_PRIVATE_KEY are secrets, never vars.
   },
 

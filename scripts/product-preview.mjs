@@ -1,4 +1,4 @@
-// Local UI preview. Only two public GET endpoints are proxied; transactions are never forwarded.
+// Local UI preview. Only one public GET endpoint is proxied; transactions are never forwarded.
 import { createServer, request } from "node:http";
 const port = Number(process.env.PRODUCT_PREVIEW_PORT || 3128);
 const devPort = Number(process.env.PRODUCT_DEV_PORT || 3127);
@@ -6,13 +6,12 @@ const failMarket = process.argv.includes("--fail-market");
 const cache = new Map();
 // The deployment whose public reads are proxied, for example http://localhost:3000.
 const SOURCE = process.env.PRODUCT_PREVIEW_SOURCE;
-if (!SOURCE) throw new Error("Set PRODUCT_PREVIEW_SOURCE to the site whose /api/stocks and /api/market are proxied.");
+if (!SOURCE) throw new Error("Set PRODUCT_PREVIEW_SOURCE to the site whose /api/stocks is proxied.");
 createServer(async (req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405); res.end("Read-only preview"); return; }
   const path = new URL(req.url, "http://localhost").pathname;
   if (path.startsWith("/api/")) {
-    if (path === "/api/portfolio") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify({ investor: null, positions: [], subscriptions: [], redemptions: [] })); return; }
-    if (!["/api/stocks", "/api/market"].includes(path)) { res.writeHead(404); res.end(); return; }
+    if (path !== "/api/stocks") { res.writeHead(404); res.end(); return; }
     if (failMarket) { res.writeHead(503, { "content-type": "application/json" }); res.end('{"error":"Local failure preview"}'); return; }
     try {
       let value = cache.get(path);

@@ -23,7 +23,6 @@
     "fork:v4": "hardhat run scripts/fork-v4.ts",
     "fork:range": "hardhat run scripts/deploy-range.ts",
     "fork:range-arbitrage": "hardhat run scripts/deploy-range-arbitrage.ts",
-    "allowlist": "hardhat run scripts/allowlist.ts --network baseSepolia",
     "status": "hardhat run scripts/status.ts --network baseSepolia",
     "verify:export": "hardhat run scripts/export-verification.ts --network baseSepolia"
   },

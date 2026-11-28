@@ -1,8 +1,8 @@
 /**
  * Durable Object that owns the relayer's hot key and its nonce.
  *
- * Why a Durable Object: one engine cycle emits several settlements (4 NAV
- * publications + rebalances + fund flows). Signing those concurrently from a
+ * Why a Durable Object: one cycle can emit several settlements (a NAV
+ * publication, retries of earlier ones and a rebalance record). Signing those concurrently from a
  * stateless Worker hands the same nonce to several transactions and all but one
  * fail. A single DO instance serialises every submission through one queue, so
  * nonces are issued in order.
@@ -19,7 +19,7 @@ import {
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { classifyRevert, planCall, RequestError, FUND_SHARE_ABI, NAV_REGISTRY_ABI, type SettlementRequest } from "./contracts";
+import { classifyRevert, planCall, RequestError, NAV_REGISTRY_ABI, type SettlementRequest } from "./contracts";
 import { navPayloadHash, SubmissionQueue } from "./publication-evidence";
 import { idempotencyKey } from "./ids";
 import { readSettlement, writeSettlement, type StoredSettlement } from "./store";
@@ -29,8 +29,6 @@ import { nonceCounts, outbidFees } from "./fees";
 
 /** Well inside the app's 45 s request budget; an unconfirmed hash is reconciled on the next ask. */
 const RECEIPT_TIMEOUT_MS = 12_000;
-/** The one product whose shares live on the configured FundShare ledger. */
-const DEFAULT_TOKENIZED_PRODUCT = "core-20";
 /** One queue that waits for each receipt keeps at most a few transactions ahead of the chain. */
 const MAX_AHEAD = 8;
 /** How long the oldest transaction ahead of the chain may wait before it counts as lost. */
@@ -86,8 +84,8 @@ export class Submitter implements DurableObject {
     };
   }
 
-  private contractAddress(target: "fundShare" | "navRegistry"): Address {
-    const raw = target === "fundShare" ? this.env.FUND_SHARE_ADDRESS : this.env.NAV_REGISTRY_ADDRESS;
+  private contractAddress(target: "navRegistry"): Address {
+    const raw = this.env.NAV_REGISTRY_ADDRESS;
     if (!/^0x[a-fA-F0-9]{40}$/.test(raw ?? "")) {
       throw new RequestError(`${target} address is not configured on the relayer`, 500, "contract_unconfigured");
     }
@@ -153,10 +151,6 @@ export class Submitter implements DurableObject {
       if (error instanceof RequestError) throw error;
       throw new RequestError(error instanceof Error ? error.message : "invalid settlement request", 400, "invalid_request");
     }
-    if (plan.target === "fundShare" && request.productId !== (this.env.FUND_SHARE_PRODUCT_ID || DEFAULT_TOKENIZED_PRODUCT)) {
-      // One FundShare ledger holds one product; minting another product there would mix cap tables.
-      throw new RequestError(`${request.productId} has no share ledger on chain`, 409, "product_not_tokenized");
-    }
     const address = this.contractAddress(plan.target);
     const { account, publicClient, walletClient } = this.clients();
 
@@ -171,7 +165,7 @@ export class Submitter implements DurableObject {
     }
 
     // Replay guard #2: simulate first. This is where the contract's own guards
-    // (SettlementAlreadyProcessed, StalePublication, ...) surface without
+    // (DuplicatePayload, StalePublication, ...) surface without
     // spending gas on a transaction that is certain to revert.
     let simulated;
     try {
@@ -188,12 +182,6 @@ export class Submitter implements DurableObject {
       if (name === "StalePublication" && plan.functionName === "publishNav") {
         const published = await publicClient.readContract({ address, abi: NAV_REGISTRY_ABI, functionName: "publishedPayload", args: [navPayloadHash(plan.args)] });
         if (published) disposition = { kind: "settled", reason: "exact NAV payload independently confirmed in registry history" };
-      }
-      // The share ledger checks the allowlist and pause before its replay guard, so a retry of
-      // a mint that already landed can revert with another error. Ask the ledger directly.
-      if (disposition?.kind !== "settled" && plan.target === "fundShare") {
-        const processed = await publicClient.readContract({ address, abi: FUND_SHARE_ABI, functionName: "processedSettlement", args: [plan.args[0] as Hex] }).catch(() => false);
-        if (processed) disposition = { kind: "settled", reason: "settlement id already processed on the share ledger" };
       }
       if (disposition?.kind === "settled") {
         const record: StoredSettlement = {

@@ -16,7 +16,6 @@ import { encodeAbiParameters, type AbiParameter } from "viem";
 import { loadDeployment, railFor } from "./_deployment";
 
 const CONTRACTS = {
-  GrabitFundShare: "contracts/GrabitFundShare.sol:GrabitFundShare",
   GrabitNavRegistry: "contracts/GrabitNavRegistry.sol:GrabitNavRegistry",
   GrabitDemoDollar: "contracts/GrabitDemoDollar.sol:GrabitDemoDollar",
   GrabitBasketFund: "contracts/GrabitBasketFund.sol:GrabitBasketFund",

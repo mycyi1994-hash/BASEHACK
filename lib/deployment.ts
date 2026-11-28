@@ -29,8 +29,6 @@ export type DeploymentName =
   | "arbitrage"
   /** GrabitLendingMarket. */
   | "lending"
-  /** GrabitFundShare: the retired GRBCORE test share ledger. */
-  | "fundShare"
   /** Operator wallets: no role beyond what each contract gives them. */
   | "administrator"
   | "relayer"
@@ -57,7 +55,6 @@ export const BASE_SEPOLIA_DEPLOYMENT: Deployment = {
   pool: null,
   arbitrage: null,
   lending: null,
-  fundShare: null,
   administrator: null,
   relayer: null,
   keeper: null,

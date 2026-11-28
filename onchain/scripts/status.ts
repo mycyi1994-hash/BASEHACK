@@ -16,32 +16,10 @@ async function main() {
   const deployment = loadDeployment(rail);
   const publicClient = await hre.viem.getPublicClient();
 
-  const share = await hre.viem.getContractAt(
-    "GrabitFundShare",
-    deployment.contracts.GrabitFundShare.address as Address,
-  );
   const registry = await hre.viem.getContractAt(
     "GrabitNavRegistry",
     deployment.contracts.GrabitNavRegistry.address as Address,
   );
-
-  const [name, symbol, totalSupply, issuer, administrator, sharePaused] = await Promise.all([
-    share.read.name(),
-    share.read.symbol(),
-    share.read.totalSupply(),
-    share.read.issuer(),
-    share.read.administrator(),
-    share.read.paused(),
-  ]);
-
-  console.log("GrabitFundShare");
-  console.log(`  address        ${deployment.contracts.GrabitFundShare.address}`);
-  console.log(`  fund           ${name} (${symbol})`);
-  console.log(`  totalSupply    ${totalSupply} micros`);
-  console.log(`  issuer         ${issuer}`);
-  console.log(`  administrator  ${administrator}`);
-  console.log(`  paused         ${sharePaused}`);
-  console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GrabitFundShare.address}`);
 
   const [publisher, registryAdmin, registryPaused] = await Promise.all([
     registry.read.publisher(),
@@ -49,7 +27,7 @@ async function main() {
     registry.read.paused(),
   ]);
 
-  console.log("\nGrabitNavRegistry");
+  console.log("GrabitNavRegistry");
   console.log(`  address        ${deployment.contracts.GrabitNavRegistry.address}`);
   console.log(`  publisher      ${publisher}`);
   console.log(`  administrator  ${registryAdmin}`);
@@ -57,7 +35,7 @@ async function main() {
   console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GrabitNavRegistry.address}`);
 
   console.log("\nlatest NAV per product");
-  for (const productId of ["mag7", "core-20", "digital-income", "tech-leaders", "next-frontier"]) {
+  for (const productId of ["mag7"]) {
     const snapshot = await registry.read.latestNav([productKey(productId)]);
     const [navPerShareMicros, sharesOutstanding, holdingsHash, effectiveAt] = snapshot;
     if (effectiveAt === 0n) {

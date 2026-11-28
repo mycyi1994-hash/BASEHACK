@@ -6,47 +6,10 @@ export function engineEnv(): EngineEnv {
   return env as unknown as EngineEnv;
 }
 
-export type RequestIdentity = {
-  subject: string;
-  email: string | null;
-  walletAddress: string | null;
-};
-
-function walletFromRequest(request: Request, payloadWallet?: unknown): string | null {
-  const raw = typeof payloadWallet === "string" ? payloadWallet : request.headers.get("x-grabit-wallet");
-  return raw && /^0x[a-fA-F0-9]{40}$/.test(raw) ? raw.toLowerCase() : null;
-}
-
 function authenticatedEmail(request: Request): string | null {
   const trusted = engineEnv().IDENTITY_HEADER_TRUSTED;
   if (trusted !== "true" && trusted !== "1") return null;
   return request.headers.get("oai-authenticated-user-email")?.trim().toLowerCase() || null;
-}
-
-const PAPER_COOKIE = "__Host-grabit-paper";
-
-export function paperSessionCookie(request: Request): string | null {
-  const matches = (request.headers.get("cookie") ?? "").split(";")
-    .map((part) => part.trim()).filter((part) => part.startsWith(`${PAPER_COOKIE}=`));
-  if (matches.length !== 1) return null;
-  const token = matches[0].slice(PAPER_COOKIE.length + 1);
-  return /^[a-f0-9]{64}$/.test(token) ? token : null;
-}
-
-export function newPaperSession(): { cookie: string; token: string } {
-  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return { token, cookie: `${PAPER_COOKIE}=${token}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000` };
-}
-
-// A wallet address is metadata, never proof of ownership. Only the private cookie
-// (hashed before use in the ledger) or an explicitly trusted edge identifies a user.
-export async function requestIdentity(request: Request, payloadWallet?: unknown, newToken?: string): Promise<RequestIdentity | null> {
-  const email = authenticatedEmail(request);
-  const walletAddress = walletFromRequest(request, payloadWallet);
-  if (email) return { subject: `email:${email}`, email, walletAddress };
-  if (engineEnv().TRADING_MODE === "live") return null;
-  const token = paperSessionCookie(request) ?? newToken;
-  return token ? { subject: `paper-session:${await sha256Hex(token)}`, email: null, walletAddress } : null;
 }
 
 /**
@@ -86,7 +49,8 @@ export async function operatorIdentity(request: Request): Promise<string | null>
 
   const email = authenticatedEmail(request);
   const allowlist = (currentEnv.OPERATIONS_ALLOW_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
-  if (email && (allowlist.includes(email) || (currentEnv.TRADING_MODE !== "live" && allowlist.length === 0))) return `operator:${email}`;
+  // A trusted edge's email names an operator only when it is on the allowlist.
+  if (email && allowlist.includes(email)) return `operator:${email}`;
   return null;
 }
 

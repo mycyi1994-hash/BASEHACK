@@ -13,7 +13,6 @@ Exactly the contract `lib/engine/settlement.ts` already expects:
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /v1/settlements` | Submit a settlement. Bearer auth + `Idempotency-Key`. |
-| `GET /v1/eligibility/{address}` | Wallet eligibility check. |
 | `GET /v1/health` | RPC reachability, configured contracts, signer presence. Unauthenticated. |
 
 ## How a settlement becomes a transaction
@@ -26,8 +25,8 @@ engine → POST /v1/settlements → Worker (auth, validate, replay check)
 
 Three properties matter:
 
-**Nonce serialisation.** One engine cycle emits several settlements — a NAV
-publication per product, plus rebalance evidence and fund flows. Signing those
+**Nonce serialisation.** One cycle can emit several settlements — the MAG7 NAV
+publication, retries of earlier ones and rebalance evidence. Signing those
 concurrently hands the same nonce to several transactions and all but one fail.
 Every submission funnels through a single Durable Object instance, so nonces are
 issued in order. A drifted nonce triggers a resync rather than poisoning the queue.
@@ -48,17 +47,15 @@ string the engine already sends as its `Idempotency-Key`.
 1. The relayer's D1 ledger returns the first result for a repeat request.
 2. `simulateContract` runs before spending gas, so a doomed call never becomes a
    transaction.
-3. The contracts' own `processedSettlement` / `publishedPayload` guards are the
+3. The registry's own `DuplicatePayload` / `publishedPayload` guards are the
    final backstop.
 
-The settlement id is derived from `entityType:entityId:action` and deliberately
-**not** from the request payload hash — the payload carries `effectiveAt`, which
-changes between retries, so keying on it would mint the same subscription twice.
-`relayer/src/ids.ts` is the single source of that derivation, and the contract
-tests in `onchain/test` import the same module.
+`relayer/src/ids.ts` is the single source of the identifiers (the product key,
+bytes32 hashes, times), and the on-chain tooling in `onchain/` imports the same
+module.
 
-**Reverts that mean "already done".** `SettlementAlreadyProcessed` and
-`DuplicatePayload` are recorded as `confirmed`, not failures. Returning an error
+**Reverts that mean "already done".** `DuplicatePayload` is recorded as
+`confirmed`, not a failure. Returning an error
 would make the engine retry forever against a guard that will never let it
 through.
 
@@ -68,14 +65,9 @@ retry of a published NAV also lands here, so the submitter reads
 `publishedPayload(keccak256(abi.encode(...)))` for the exact payload: present
 means `confirmed`, absent means `409 stale_publication`.
 
-The share ledger checks its allowlist and pause before its replay guard, so a
-retried mint or burn that already landed can revert with another error. On any
-share-ledger revert the submitter reads `processedSettlement(settlementId)` and
-confirms the request if the ledger has already processed it.
-
-Other reverts map to actionable responses: `TransferRestricted` →
-`409 investor_not_allowlisted`, `ContractPaused` → `503`, `Unauthorized` →
-`500 role_misconfigured` (the relayer key lost its issuer/publisher role).
+Other reverts map to actionable responses: `ContractPaused` → `503`,
+`Unauthorized` → `500 role_misconfigured` (the relayer key lost its publisher
+role).
 
 ## Setup
 
@@ -92,11 +84,8 @@ npm run db:create          # note the returned database_id
 npm run db:migrate
 
 npx wrangler secret put RELAYER_API_TOKEN         # shared with the app
-npx wrangler secret put RELAYER_PRIVATE_KEY       # hot key, issuer + publisher
-npx wrangler secret put FUND_SHARE_ADDRESS        # from onchain deploy
-npx wrangler secret put NAV_REGISTRY_ADDRESS
-# FUND_SHARE_PRODUCT_ID (optional, default core-20) names the one product that
-# ledger holds; mint/burn requests for any other product get 409 product_not_tokenized.
+npx wrangler secret put RELAYER_PRIVATE_KEY       # hot key, the registry's publisher
+npx wrangler secret put NAV_REGISTRY_ADDRESS      # from onchain deploy
 
 npm run deploy
 curl https://<worker>.workers.dev/v1/health
@@ -108,27 +97,18 @@ Then point the application at it:
 SETTLEMENT_CHAIN=base-sepolia
 SETTLEMENT_RELAYER_URL=https://<worker>.workers.dev
 SETTLEMENT_RELAYER_TOKEN=<RELAYER_API_TOKEN>
-FUND_SHARE_ADDRESS=0x...
 NAV_REGISTRY_ADDRESS=0x...
 ```
 
 No application code changes are needed — `lib/engine/settlement.ts` already branches on
 these being present. With them unset every settlement stays `simulated`.
 
-Trigger a cycle and the contracts start receiving real traffic:
+Trigger a NAV record attempt and the registry starts receiving real traffic:
 
 ```bash
 curl -X POST -H "Authorization: Bearer $OPERATOR_TOKEN" \
-     -H "Content-Type: application/json" -d '{"force":true}' \
      https://<app>/api/operations/run
 ```
-
-## Eligibility
-
-`/v1/eligibility/{address}` answers "can this wallet receive fund shares?"
-
-It reads `isAllowed(address)` on the share ledger — the exact check a mint
-enforces — and reports `"source": "onchain-allowlist"`.
 
 Each chain gets its own submitter Durable Object (`submitter-<chainId>`), since a
 nonce belongs to a signer on one chain.
@@ -150,15 +130,10 @@ nonce belongs to a signer on one chain.
 
 - Keep the relayer key funded with gas (test ETH on Base Sepolia) — an unfunded signer fails
   every submission.
-- Rotating the hot key needs no redeploy: `setIssuer` / `setPublisher` from the
-  admin key, then update the Worker secret.
-- The relayer cannot allowlist an investor. That is the transfer agent's job,
-  held by the cold key (`cd onchain && WALLETS=0x... npm run allowlist`).
-- Contract limits that code here cannot change (the contracts are fixed once
+- Rotating the hot key needs no redeploy: `setPublisher` from the admin key,
+  then update the Worker secret.
+- A contract limit that code here cannot change (the registry is fixed once
   deployed):
-  - Handing administration to a new key leaves the old key as transfer agent and
-    allowlisted. Rotate with `setTransferAgent(new)` and
-    `setInvestorPermission(old, false)` as well.
   - `publishRebalance` does not enforce ordering, so a late, older rebalance
     would overwrite `latestRebalanceHash`. The app publishes in order; readers
     that need history should use the `RebalancePublished` events.

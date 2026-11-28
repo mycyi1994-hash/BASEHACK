@@ -99,7 +99,7 @@ test("an unreadable pool or feed makes the gauge unavailable with the reason; no
   assert.match(other.basket.reason, /ORCLc, which has no pinned Base pool/);
 });
 
-const schema = readFileSync(new URL("../drizzle/0000_giant_speedball.sql", import.meta.url), "utf8") + readFileSync(new URL("../drizzle/0001_demo_ledger.sql", import.meta.url), "utf8");
+const schema = readFileSync(new URL("../drizzle/0000_giant_speedball.sql", import.meta.url), "utf8");
 function database() {
   const sql = new DatabaseSync(":memory:");
   sql.exec(schema);

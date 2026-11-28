@@ -42,11 +42,11 @@ test("the country comes from request.cf, then the CF-IPCountry header", () => {
   assert.equal(cloudflareCountry(visitor("/")), null);
 });
 
-test("transacting paths are the faucet, the paper ledger's orders and MCP calls of tools that return transactions", () => {
+test("transacting paths are the faucet and MCP calls of tools that return transactions", () => {
   assert.equal(isTransactingRequest("POST", "/api/faucet"), true);
   assert.equal(isTransactingRequest("POST", "/api/faucet/"), true);
-  assert.equal(isTransactingRequest("POST", "/api/portfolio"), true);
-  assert.equal(isTransactingRequest("DELETE", "/api/portfolio"), true);
+  // The retired paper ledger's routes are gone, and nothing at their path transacts.
+  assert.equal(isTransactingRequest("POST", "/api/portfolio"), false);
   assert.equal(isTransactingRequest("POST", "/mcp", JSON.stringify(prepare)), true);
   assert.equal(isTransactingRequest("POST", "/mcp", JSON.stringify([rpc("tools/list"), prepare])), true, "a batch carrying the call");
   for (const [method, path, body] of [["GET", "/api/portfolio"], ["GET", "/mcp"], ["POST", "/mcp", JSON.stringify(rpc("tools/call", { name: "quote_mag7_order", arguments: {} }))], ["POST", "/mcp", JSON.stringify(rpc("tools/list"))], ["POST", "/mcp", "{not json"], ["GET", "/api/v1/mag7"], ["GET", "/api/v1/mag7/dex-gauge"], ["GET", "/api/eligibility"], ["POST", "/api/assistant"], ["GET", "/products/mag7"]]) {
@@ -62,7 +62,7 @@ test("the Worker's check answers 451 to transacting requests from the US and its
     assert.deepEqual(await blocked.json(), { error: GEOBLOCK_MESSAGE, code: "region_unavailable" });
   }
   assert.equal((await geoblock(visitor("/mcp", { method: "POST", country: "US", body: prepare })))?.status, 451);
-  assert.equal((await geoblock(visitor("/api/portfolio", { method: "DELETE", header: "GU", body: {} })))?.status, 451);
+  assert.equal((await geoblock(visitor("/api/faucet", { method: "POST", header: "GU", body: {} })))?.status, 451);
   // Read-only pages and APIs from the US are unaffected.
   for (const [path, method, body] of [["/", "GET"], ["/products/mag7", "GET"], ["/api/v1/mag7", "GET"], ["/api/v1/mag7/dex-gauge", "GET"], ["/api/eligibility", "GET"], ["/mcp", "POST", rpc("tools/call", { name: "get_mag7_nav", arguments: {} })], ["/llms.txt", "GET"]]) {
     assert.equal(await geoblock(visitor(path, { method, country: "US", body })), null, path);
