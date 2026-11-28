@@ -607,3 +607,12 @@
 .grb-app .grb-base-item .grb-base-state { font-size: 15px; color: var(--grb-copy); overflow-wrap: anywhere; }
 .grb-base-item .grb-code { margin: 4px 0 0; min-width: 0; }
 .grb-base-item pre { overflow-x: auto; }
+
+/* One-click basket buy on Base mainnet (app/product-ui/OneClickBuy.tsx): disabled preview by default. */
+.grb-app .grb-one-click { margin-top: 28px; }
+.grb-app .grb-one-click .grb-one-click-off { margin-bottom: 16px; }
+.grb-app .grb-one-click .grb-one-click-off b { font-weight: 600; }
+.grb-app .grb-one-click .grb-one-click-amount { max-width: 420px; margin-bottom: 16px; }
+.grb-app .grb-one-click .grb-inline-error ul { margin: 6px 0 0; padding-inline-start: 20px; }
+.grb-app .grb-one-click .grb-facts { margin-block: 16px; }
+.grb-app .grb-one-click .grb-button { margin-block: 8px; }

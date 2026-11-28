@@ -1,5 +1,6 @@
 import { engineEnv, noStoreJson } from "@/lib/engine/api-helpers";
 import { builderCodeSuffix } from "@/lib/builder-code";
+import { oneClickConfig } from "@/lib/oneclick/route";
 import { ATTESTATION_TEXT, eligibilityOf, requestCountry } from "@/lib/geoblock";
 
 export const dynamic = "force-dynamic";
@@ -17,5 +18,7 @@ export function GET(request: Request) {
   const builderDataSuffix = builderCodeSuffix(env.BASE_BUILDER_CODE);
   // Whether gas on Base Sepolia can be sponsored: only that a paymaster is configured, never its URL.
   const paymaster = Boolean(env.CDP_PAYMASTER_URL);
-  return noStoreJson({ ...eligibility, attestation: ATTESTATION_TEXT, builderDataSuffix, paymaster }, { headers: { Vary: "CF-IPCountry" } });
+  // The one-click basket buy on Base mainnet: off unless ONE_CLICK_BUY_ENABLED is "true", with its caps.
+  const oneClick = oneClickConfig(env);
+  return noStoreJson({ ...eligibility, attestation: ATTESTATION_TEXT, builderDataSuffix, paymaster, oneClick }, { headers: { Vary: "CF-IPCountry" } });
 }

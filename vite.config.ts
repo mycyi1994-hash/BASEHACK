@@ -26,8 +26,20 @@ const localBindingConfig = {
   compatibility_flags: ["nodejs_compat", "global_fetch_strictly_public"],
   // Non-secret settings. BASE_BUILDER_CODE is the Base Builder Code (lib/builder-code.ts), taken from
   // the build's environment so a deploy never blanks it; empty means no attribution suffix.
+  // ONE_CLICK_BUY_ENABLED stays "false": the one-click basket buy on Base mainnet is a real-money
+  // path, built but disabled until the owner decides to enable it (lib/oneclick/route.ts).
+  // MINIAPP_* fill the Farcaster mini app manifest (lib/miniapp.ts); the account association is absent
+  // until the owner signs it for the domain.
   vars: {
     BASE_BUILDER_CODE: process.env.BASE_BUILDER_CODE ?? "",
+    ONE_CLICK_BUY_ENABLED: "false",
+    ONE_CLICK_MAX_USD: process.env.ONE_CLICK_MAX_USD ?? "25",
+    ONE_CLICK_DAILY_USD: process.env.ONE_CLICK_DAILY_USD ?? "50",
+    ONE_CLICK_MAX_SLIPPAGE_BPS: process.env.ONE_CLICK_MAX_SLIPPAGE_BPS ?? "50",
+    MINIAPP_HOME_URL: process.env.MINIAPP_HOME_URL ?? "",
+    MINIAPP_ACCOUNT_ASSOCIATION_HEADER: process.env.MINIAPP_ACCOUNT_ASSOCIATION_HEADER ?? "",
+    MINIAPP_ACCOUNT_ASSOCIATION_PAYLOAD: process.env.MINIAPP_ACCOUNT_ASSOCIATION_PAYLOAD ?? "",
+    MINIAPP_ACCOUNT_ASSOCIATION_SIGNATURE: process.env.MINIAPP_ACCOUNT_ASSOCIATION_SIGNATURE ?? "",
   },
   d1_databases: d1
     ? [

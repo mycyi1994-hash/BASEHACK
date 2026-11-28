@@ -69,7 +69,9 @@ test("public product routes share navigation and select the right destination be
 
 test("product pages offer investing from a wallet on Base Sepolia next to the verification", async () => {
   for (const path of ["/", "/products/mag7", "/products/mag7/transparency"]) {
-    const html = visible(await (await render(path)).text());
+    const page = visible(await (await render(path)).text());
+    // The one-click basket buy (Base mainnet, real stocks with USDC) is its own section, disabled; the rest of the page is the demo.
+    const html = page.replace(/<section class="[^"]*grb-one-click[\s\S]*?<\/section>/, "");
     assert.doesNotMatch(html, /Subscriptions not open|Investment access|Know what you own|before investing|USDC/, path);
     assert.match(html, /href="\/products\/mag7\/transparency"/, path);
     assert.match(html, /Base Sepolia/, path);
@@ -93,6 +95,11 @@ test("product pages offer investing from a wallet on Base Sepolia next to the ve
   assert.match(product, /Coinbase Chainlink NAV feeds on Base/);
   assert.doesNotMatch(product, /Testnet demo · demo dollars|Proof of NAV|model share/, "one testnet notice, customer wording");
   assert.match(product, /id="investment"/);
+  // The one-click basket buy is built but disabled: the page says so and offers nothing that sends.
+  const oneClick = product.match(/<section class="[^"]*grb-one-click[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.match(oneClick, /Buy the seven stocks directly/);
+  assert.match(oneClick, /One-click buying is not enabled\./);
+  assert.doesNotMatch(oneClick, /Buy with one confirmation|<button[^>]*class="grb-button"/, "no button that sends");
 });
 
 test("Pools says the pools are not deployed on Base Sepolia yet, and shows no figures", async () => {

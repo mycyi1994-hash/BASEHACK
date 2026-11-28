@@ -1,0 +1,134 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { formatUsdMicros } from "@/lib/nav-display";
+import { shortTime } from "@/lib/product-market";
+import { parseUsd } from "@/lib/stocks/wallet";
+import { formatDifference } from "@/lib/stocks/pool-prices";
+import { addressExplorerUrl } from "@/lib/stocks/mainnet";
+import { feePercentText } from "@/lib/oneclick/aero";
+import { ONE_CLICK_DISABLED, basketLegs, capProblem, legFromJson, paidPerToken, type LegJson, type LegTarget, type QuotedLeg } from "@/lib/oneclick/route";
+import { baseRpc, quoteTotals, readBasketQuote, waitForBaseReceipt, type BasketQuote } from "@/lib/oneclick/quote";
+import { BASE_CHAIN_ID, sendBasketOrder } from "@/lib/oneclick/send";
+import { appendsOwnAttribution } from "@/lib/wallet/batch";
+import { Icon } from "./Icons";
+import { useClientConfig, currentBuilderSuffix } from "./ClientConfig";
+import { RegionNotice, TransactGate, useRegionBlocked } from "./Eligibility";
+import { useWalletAccount } from "./WalletAccount";
+import { sendFromWalletOnBase } from "./WalletInvest";
+import { walletCapabilities } from "./WalletBatch";
+
+// One-click basket buy on Base mainnet (lib/oneclick/): the stocks of MAG7 or of an index, in their
+// weights, bought with USDC from the visitor's own wallet through the pinned Aerodrome pools, the
+// tokens going straight to that wallet. BUILT BUT DISABLED: until ONE_CLICK_BUY_ENABLED is "true" on
+// the Worker, this panel is the live, read-only preview and has no control that sends.
+
+const SPENT_KEY = "grabit-one-click:";
+const tokens = (amount: bigint) => { const whole = amount / 100_000_000n; return `${whole}.${(amount % 100_000_000n).toString().padStart(8, "0")}`; };
+const percent = (bps: number) => `${(bps / 100).toFixed(2)}%`;
+
+function spentToday(address: string): bigint {
+  try { return BigInt(window.localStorage.getItem(`${SPENT_KEY}${address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`) ?? "0"); } catch { return 0n; }
+}
+function noteSpent(address: string, micros: bigint) {
+  try { window.localStorage.setItem(`${SPENT_KEY}${address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`, (spentToday(address) + micros).toString()); } catch { /* The server counts it too. */ }
+}
+
+type Read = { state: "loading" } | { state: "live"; quote: BasketQuote; readAt: number } | { state: "unavailable"; reason: string };
+
+/** The quote for `usd` dollars, read by the browser from Base a moment after the amount stops changing, and every 30 seconds. */
+function useBasketQuote(target: LegTarget, totalMicros: bigint | null, slippageBps: number) {
+  // Keyed by the target's content, so a target written inline does not read Base again on every render.
+  const targetKey = JSON.stringify(target);
+  const legs = useMemo(() => basketLegs(JSON.parse(targetKey) as LegTarget), [targetKey]);
+  const key = "legs" in legs && totalMicros !== null && totalMicros > 0n ? `${legs.legs.map(leg => `${leg.symbol}:${leg.weightBps}`).join(",")}|${totalMicros}|${slippageBps}` : null;
+  const [read, setRead] = useState<{ key: string; read: Read } | null>(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!key || !("legs" in legs) || totalMicros === null) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      readBasketQuote({ legs: legs.legs, totalMicros, slippageBps })
+        .then(quote => { if (alive) setRead({ key, read: { state: "live", quote, readAt: Date.now() } }); })
+        .catch(error => { if (alive) setRead({ key, read: { state: "unavailable", reason: error instanceof Error ? error.message : "Base could not be read." } }); });
+    }, 400);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [key, legs, totalMicros, slippageBps, tick]);
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (!document.hidden) setTick(value => value + 1); }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const current: Read = !key ? { state: "loading" } : read?.key === key ? read.read : { state: "loading" };
+  return { problem: "problem" in legs ? legs.problem : null, read: current, retry: () => setTick(value => value + 1) };
+}
+
+export function OneClickBuy({ target, title, intro, id }: { target: LegTarget; title: string; intro: string; id?: string }) {
+  const { oneClick } = useClientConfig();
+  const blocked = useRegionBlocked();
+  const { address, source, provider } = useWalletAccount();
+  const connected = source === "wallet" && Boolean(address) && Boolean(provider);
+  const [amount, setAmount] = useState("10");
+  const totalMicros = parseUsd(amount);
+  const { problem: legProblem, read, retry } = useBasketQuote(target, totalMicros, oneClick.maxSlippageBps);
+  const cap = totalMicros === null ? "Enter an amount in dollars, such as 10." : capProblem(totalMicros, connected ? spentToday(address) : 0n, oneClick);
+  const quote = read.state === "live" ? read.quote : null;
+  const totals = quote ? quoteTotals(quote) : null;
+  const [sending, setSending] = useState<{ state: "working" | "done" | "failed"; message?: string; hashes?: string[] } | null>(null);
+  const titleId = `one-click-${target.kind}`;
+
+  async function buy() {
+    if (!oneClick.enabled || !provider || !connected || !totalMicros || cap) return;
+    setSending({ state: "working", message: "Checking the order on the server…" });
+    try {
+      const response = await fetch("/api/one-click/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target, usd: Number(totalMicros) / 1e6, address, attested: true, intent: "sign" }) });
+      const body = await response.json() as { error?: string; quote?: { legs: LegJson[] }; deadline?: string; calls?: { to: string; data: string }[] };
+      if (!response.ok || !body.quote || !body.deadline || !body.calls) throw new Error(body.error ?? "The order could not be prepared.");
+      const legs: QuotedLeg[] = body.quote.legs.map(legFromJson);
+      const capabilities = await walletCapabilities(provider, address, BASE_CHAIN_ID);
+      setSending({ state: "working", message: "Confirm in your wallet." });
+      const sent = await sendBasketOrder({
+        enabled: oneClick.enabled, provider, from: address, legs, deadline: BigInt(body.deadline), serverCalls: body.calls, capabilities,
+        dataSuffix: currentBuilderSuffix(), sdkAttribution: appendsOwnAttribution(provider), rpc: (method, params) => baseRpc(method, params),
+        sendOne: call => sendFromWalletOnBase(provider, address, call), waitReceipt: hash => waitForBaseReceipt(hash),
+      });
+      noteSpent(address, totalMicros);
+      setSending({ state: "done", hashes: sent.transactionHashes });
+    } catch (error) {
+      setSending({ state: "failed", message: error instanceof Error ? error.message : "The order did not go through." });
+    }
+  }
+
+  const chip = read.state === "live" ? (quote!.blockers.length ? "is-waiting" : "is-matched") : read.state === "unavailable" ? "is-unavailable" : "is-loading";
+  const chipText = read.state === "live" ? `Live · Base block ${quote!.blockNumber.toLocaleString("en-US")}` : read.state === "unavailable" ? "Unavailable" : "Reading Base…";
+
+  return <section className="grb-proof-history grb-pool-check grb-one-click" id={id} aria-labelledby={titleId}>
+    <header className="grb-section-heading"><div><h2 id={titleId}>{title}</h2><p>{intro}</p></div><span className={`grb-check-chip ${chip}`} aria-live="polite">{read.state === "live" && !quote!.blockers.length ? <Icon name="check" size={15} /> : <i aria-hidden="true" />}{chipText}</span></header>
+    {!oneClick.enabled && <div className="grb-data-notice grb-one-click-off" role="status"><Icon name="info" /><span><b>{ONE_CLICK_DISABLED}.</b> This is a real-money path on Base mainnet, so sending stays off until Grabit turns it on. The quote below is live and read-only; nothing in this panel can send a transaction.</span></div>}
+    {legProblem ? <p className="grb-pool-summary">Unavailable: {legProblem}</p> : <>
+      <div className="grb-lending-amount grb-one-click-amount">
+        <label htmlFor={`${titleId}-amount`}>Amount in USDC</label>
+        <div className="grb-lending-amount-box"><input id={`${titleId}-amount`} inputMode="decimal" autoComplete="off" value={amount} placeholder="10" onChange={event => setAmount(event.target.value)} aria-invalid={Boolean(cap)} aria-describedby={`${titleId}-help`} /><span className="grb-token-chip">USDC</span></div>
+        <p id={`${titleId}-help`} className={cap ? "is-problem" : undefined}>{cap ?? <>Up to <b>${oneClick.maxOrderUsd}</b> an order and <b>${oneClick.dailyUsd}</b> a day per wallet. Each stock is protected by a {percent(oneClick.maxSlippageBps)} slippage limit and a 10-minute deadline.</>}</p>
+      </div>
+      {read.state === "unavailable" && <p className="grb-pool-summary">Unavailable: {read.reason} <button type="button" className="grb-text-button" onClick={retry}>Try again</button></p>}
+      {quote && quote.blockers.length > 0 && <div className="grb-inline-error" role="status"><b>Buying would be refused now:</b><ul>{quote.blockers.map(blocker => <li key={blocker}>{blocker}</li>)}</ul></div>}
+      {quote && <div className="grb-data-table-scroll"><table className="grb-table"><thead><tr><th>Stock</th><th>Weight</th><th>USDC in</th><th>You would receive</th><th>Minimum accepted</th><th>Price paid</th><th>Pool fee</th><th>Price impact</th><th>Pool vs NAV</th></tr></thead>
+        <tbody>{quote.legs.map(leg => <tr key={leg.symbol}><th scope="row">{leg.symbol}</th><td>{percent(leg.weightBps)}</td><td>{formatUsdMicros(leg.amountIn, 2)}</td><td>{tokens(leg.amountOut)}</td><td>{tokens(leg.minOut)}</td><td>{formatUsdMicros(paidPerToken(leg.amountIn, leg.amountOut), 2)}</td><td><a className="grb-inline-tx" href={addressExplorerUrl(leg.pool)} target="_blank" rel="noreferrer">{feePercentText(leg.feePips)}<Icon name="external" size={12} /><span className="grb-sr-only"> {leg.symbol} pool on Basescan (opens in a new tab)</span></a></td><td>{percent(leg.impactBps)}</td><td>{formatDifference(leg.gapBps)}</td></tr>)}</tbody></table></div>}
+      {quote && totals && <dl className="grb-facts">
+        <div><dt>You pay</dt><dd>{formatUsdMicros(totals.paidMicros, 2)} USDC</dd></div>
+        <div><dt>Worth at the NAV feeds</dt><dd>{formatUsdMicros(totals.navValueMicros, 2)}</dd></div>
+        <div><dt>Largest price impact</dt><dd>{percent(totals.worstImpactBps)} (fee included)</dd></div>
+        <div><dt>Where the tokens go</dt><dd>Straight to your own wallet; Grabit never holds them</dd></div>
+        <div><dt>Network</dt><dd>Base, gas paid by your wallet in ETH</dd></div>
+        <div><dt>Wallet confirmations</dt><dd>1 with a wallet that batches; otherwise {quote.legs.length + 1}: approve USDC, then each stock</dd></div>
+        <div><dt>Quoted</dt><dd>Base block {quote.blockNumber.toLocaleString("en-US")}, {shortTime(quote.blockTime)}</dd></div>
+      </dl>}
+      {oneClick.enabled && (blocked ? <RegionNotice /> : !connected ? <p className="grb-caption">Connect a wallet on Base to buy.</p> : <TransactGate address={address}>
+        <button type="button" className="grb-button" disabled={Boolean(cap) || !quote || quote.blockers.length > 0 || sending?.state === "working"} onClick={() => void buy()}>Buy with one confirmation <Icon name="arrow" size={17} /></button>
+        {sending?.message && <p className={sending.state === "failed" ? "grb-inline-error" : "grb-caption"} role="status">{sending.message}</p>}
+        {sending?.state === "done" && <p className="grb-caption" role="status">Bought. {sending.hashes?.map(hash => <a key={hash} className="grb-inline-tx" href={`https://basescan.org/tx/${hash}`} target="_blank" rel="noreferrer">View on Basescan<Icon name="external" size={12} /></a>)}</p>}
+      </TransactGate>)}
+      <p className="grb-caption">Quoted by your browser from the Aerodrome Slipstream quoter and the pinned pools, priced against the Coinbase NAV feeds. Price paid is USDC per whole token after the pool fee; price impact is that price against the pool’s mid price. The order would be refused while the US session is closed, a feed is over 24 hours old or a token is paused, or any pool is more than 1% from its NAV feed. Coinbase tokenized stocks are not available to U.S. persons.</p>
+    </>}
+  </section>;
+}

@@ -310,6 +310,54 @@ views: the public RPC refuses `eth_getLogs`. Public API: `GET /api/v1/indexes` a
 `npm run fork:index-factory` in `onchain/` runs
 it on a Base mainnet fork (`fixtures/base-tokenized-stocks/index-factory-fork-run.json`).
 
+### One-click basket buy on Base mainnet (`lib/oneclick/`, `app/product-ui/OneClickBuy.tsx`) — BUILT BUT DISABLED
+
+A new real-money path, so it is off: `ONE_CLICK_BUY_ENABLED` is pinned to `"false"` in
+`vite.config.ts` (only the exact string `"true"` enables it, `oneClickConfig`) and **the user has not
+approved enabling it**. Non-custodial: from the visitor's own wallet, USDC buys each stock of MAG7
+(equal weights) or of a created index (its current value weights; every stock needs a pinned pool, so
+an index holding ANTc, CRCLc, INTCc, MSTRc, SNDKc or SPCXc cannot be bought) through the pinned
+Aerodrome Slipstream pools, recipient the buyer; Grabit never holds funds and issues nothing. Shown on
+the MAG7 page ("Buy the seven stocks directly", `#one-click`), on `/indexes/<address>` ("Buy this
+index") and as an option in `/start` step 6. While disabled the panel is the live, read-only preview
+(per stock: USDC in, what you would receive, the minimum, price paid, the pool's fee, price impact
+against the pool's mid price, the pool against its NAV feed; totals; the gates) and says "One-click
+buying is not enabled"; it has no control that sends. The rest is built and tested:
+
+- Contracts (Base mainnet, verified 28 Nov 2026): the pinned pools' factory `0x9cb22058…7a76` is
+  Dromos Labs' Metadex Slipstream (aero.xyz) Base deployment, `dromos-labs/metadex-slipstream-public`
+  `deployment-addresses/cl-base.json`, which lists `swapRouter` `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418`
+  (on chain `factory()` = the pools' factory, `WETH9()` = `0x4200…0006`) and `metaquoter`
+  `0x1dDfeC5058180C207F55BB77D95AcDd0d8227868`. It is not in `aerodrome-finance/slipstream`'s README,
+  whose three routers serve other factories. The router ABI is the repository's `ISwapRouter`
+  (`exactInputSingle` with `int24 tickSpacing`); the metaquoter's `quoteExactInputSingleV3(pool,
+  tokenIn, amountIn, sqrtPriceLimitX96)` comes from another integrator, ⚠️VERIFY against Aero's own
+  docs, and is checked: `node --experimental-loader ./tests/cloudflare-loader.mjs
+  scripts/one-click-record.mjs` recorded, for each of the seven pools, the quote for $25/7 and an
+  `eth_simulateV1` of approve + `exactInputSingle` + `balanceOf` through the real router from a USDC
+  holder: the router paid exactly the quoted amount and the c-token reached the recipient
+  (`fixtures/base-tokenized-stocks/aero-quotes.json`, `aero-router-read.json`). That is the swap test:
+  a Hardhat fork cannot run the B20 tokens, but the public node's simulation does.
+- An order: the quote is read in the browser (`readBasketQuote`: feeds, pools, the router's factory,
+  each pool's fee, the quoter per leg), then `POST /api/one-click/quote` (same-site, US geoblock 451,
+  10 a minute per visitor) quotes again and adds the Coinbase Tokenized Stocks API check;
+  `intent: "sign"` needs the attestation and answers 403 `one_click_disabled` while disabled. When
+  enabled it counts the order against `ONE_CLICK_DAILY_USD` (50) per wallet per UTC day in D1 and
+  returns the calls: one exact USDC approval to the router for the order's total, then one
+  `exactInputSingle` per stock with `amountOutMinimum` = the fresh quote less `ONE_CLICK_MAX_SLIPPAGE_BPS`
+  (50, at most 100) and a deadline ten minutes after the quote's block. The page rebuilds them, refuses
+  any difference, simulates all of them from the wallet with `eth_simulateV1`, and sends one
+  `wallet_sendCalls` on 8453 (Builder Code as the `dataSuffix` capability, or Base Account's SDK
+  suffix) or, without batching, each through `sendFromWalletOnBase` (chain switch and check, gates,
+  suffix), each remaining swap simulated again first (`lib/oneclick/send.ts`).
+- Refused (`oneClickGates`): the US session closed; a feed older than 24 h 15 min; a Base read older
+  than two minutes; a token paused or changed in the Coinbase API; any pool more than 1% from its feed
+  (the publisher's `POOL_TOLERANCE`); a leg quoted at nothing; a router not on the pools' factory; over
+  `ONE_CLICK_MAX_USD` (25) an order or the day's cap (also checked in the browser, per wallet in
+  localStorage, as a convenience). Minimum order $1.
+- **To enable it (the user's decision, not taken):** change `ONE_CLICK_BUY_ENABLED` to `"true"` in
+  `vite.config.ts`, rebuild and deploy. Untested with a real wallet and real USDC.
+
 ### On-chain US session (`contracts/GrabitSessionGuard.sol`)
 
 `GrabitSessionGuard` wraps any Chainlink feed (a Coinbase NAV feed or a `GrabitFeedNav`) and computes
