@@ -2,7 +2,8 @@
 
 Status: **in progress** (28 Nov 2026). Phase 1 (Base Sepolia rail, unpinned deployments) and phase 2 (Base price source and constituents) are built, and both deployments are one rehearsed command each (§9); nothing is deployed.
 Quest: Base Builder Quest, Stocks Maxxing Season. Track: **Programmable Stock Markets**.
-Deadline: **12 Dec 2026 23:59 UTC**. Internal target: **11 Dec**.
+Deadline: **12 Dec 2026 23:59 UTC** (quest FAQ: the form "by 11:59 PM UTC on December 12, 2026"; press that said 5 Dec is superseded by the official page). Internal target: **submit Thu 10 Dec**.
+Judging: Base's official X rules post (https://x.com/base/status/2118282398022479974, reported by search results and CryptoBriefing, 6 Nov 2026; X does not serve it to plain readers) weights **50% traction** (real usage, verified on chain), **25% product**, **25% build in public**; the web rules (https://www.base.org/stocksmaxxing/rules §7) say criteria are "weighted equally unless the Quest Page sets different weights", and the quest page sets none. Rules §13 disqualify "manipulating engagement or traction metrics": team wallets are counted apart (`lib/stocks/team-wallets.ts`) and any demo activity by the team is labelled team activity and excluded from usage. Submission (§5): a public X post with the demo video tagging @buildonbase, and the form.
 
 ## 1. What we verified on 28 Nov 2026
 
@@ -145,11 +146,10 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 | 30 Nov – 2 Dec | `GrabitFeedNav` contract with tests (staleness, pause, multiplier change). Market-session rules in the fund and lending. Base mainnet fork tests, including the in-kind vault with real c-tokens. |
 | 3–4 Dec | Deploy day (§9): `npm run rehearse`, then `npm run deploy:sepolia` (the whole stack, verified on Basescan) and the three Workers, then `npm run deploy:mainnet-readonly` (`GrabitFeedNav`, `GrabitSessionGuard`, `GrabitIndexFactory`), all **with the user's approval**, on a weekday in the US session. Tooling ready 28 Nov. |
 | 5–7 Dec | App port: wallet, copy, explorer links, the Aerodrome-vs-NAV gauge, the market-hours state, the US geoblock, Builder Codes. Workers cron re-pointed at Base. |
-| 8–9 Dec | Hardening and load test. README rewritten. Public API and `llms.txt` updated. |
-| 10 Dec | Demo video, X post, submission form draft. |
-| 11 Dec | Submit. 12 Dec is buffer only. |
+| 8–9 Dec | Hardening. Demo video, submission form draft, freeze. |
+| 10 Dec | **Submit**: the X post with the video (@buildonbase) and the form. 11–12 Dec are buffer only (form due 12 Dec 23:59 UTC). |
 
-Build in public: post progress on X during 30 Nov – 10 Dec for the community-voted award.
+Build in public: a dated post on X every day from 29 Nov to 10 Dec (`docs/submission/X_THREADS.md`), facts only, team activity labelled.
 
 ## 7. Decisions needed from the user
 

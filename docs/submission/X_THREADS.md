@@ -1,155 +1,148 @@
-# Build-in-public posts on X
+# Build-in-public plan on X: Sun 29 Nov – Thu 10 Dec 2026
 
-Every post is at most 280 characters (checked with `python3`, counting a URL as typed; X counts
-each link as 23). Tag @buildonbase where marked. Never claim users, volume or integrations that do
-not exist yet. Recount a post after filling its `<…>` placeholders. Posts marked **after deploy** wait for the deployment they describe, with the real
-address or link from the deploy output. Replace each `<…>` before posting.
+Base's official X rules post (https://x.com/base/status/2118282398022479974) is reported to weight
+judging 25% on building in public: dated progress posts and community growth. Every post below is
+dated, at most 280 characters counted as typed (links included at full length; X counts each link as
+23, so the real count is lower), and says only what is true on its date. Rules for every post:
 
-## Launch thread (post now, 28–29 Nov)
+- Facts only. No users, volume, integrations or partners that do not exist. Grabit is independent:
+  "reads Coinbase's NAV feeds", never "with" or "powered by" Coinbase, Base or Chainlink.
+- Say "not deployed yet" until it is. Posts marked **after deploy** wait for the deployment they
+  describe and carry the real address or transaction from the deploy output. If a deploy slips, post
+  the slip plainly instead and move the post.
+- Team activity is labelled as team activity (Official Rules §13; see "Traction" in `CHECKLIST.md`).
+- Each post links the commit it describes: `https://github.com/mycyi1994-hash/BASEHACK/commit/<sha>`.
+  The links resolve once the repository is public; check one in a logged-out browser before posting.
+- Screenshots come from `outputs/screenshots/`, which holds today: `1-dex-nav-gauge.png`,
+  `2-wallet-picker.png`, `3-geoblock-invest-panel.png`, `4-builder-code-config.png`,
+  `5-indexes-builder.png`, `6-index-detail.png`, `7-weekend-pools.png`. Posts that need a new
+  capture say so.
+- Recount any post you edit: `python3 -c "import sys; print(len(sys.stdin.read().strip()))" < post.txt`.
 
-**1/7**
-> Coinbase tokenized stocks are live on Base, priced by Chainlink NAV feeds.
+## Ready to post now (true on 28 Nov 2026)
+
+**Sun 29 Nov: the frozen feed** (266 characters)
+
+> Sunday on Base: Coinbase's NAV feeds for tokenized stocks hold Friday's close, while Aerodrome pools trade on.
 >
-> Those feeds freeze when the US market closes. The tokens keep trading all weekend.
+> We built a gauge of each stock's pool price vs its feed, labelled frozen off-hours. Open source:
+> https://github.com/mycyi1994-hash/BASEHACK/commit/aa4d1f4
+
+Screenshot: `outputs/screenshots/1-dex-nav-gauge.png`.
+
+**Mon 30 Nov: the US session on chain** (277 characters)
+
+> GrabitSessionGuard wraps any Chainlink feed and computes the US session on chain: Mon–Fri 04:00–20:00 NY, DST, NYSE holidays.
 >
-> We're building Grabit for @buildonbase Stocks Maxxing Season: the pieces you need to build on that safely.
+> Our v4 hooks use it: while closed, swaps away from the last NAV pay 1%→5%. Not deployed yet.
+> https://github.com/mycyi1994-hash/BASEHACK/commit/93ec83e
 
-Visual: screenshot of the MAG7 DEX-vs-NAV gauge on a Saturday, with "NAV feed frozen since …".
+Screenshot: `outputs/screenshots/7-weekend-pools.png`.
 
-**2/7**
-> Piece 1: GrabitFeedNav.
+**Tue 1 Dec: build your own index** (276 characters)
+
+> Build your own index of Coinbase tokenized stocks: pick 1–10 of 13, set weights; the preview prices it from their NAV feeds.
 >
-> A basket's NAV computed on chain from Coinbase's feeds, served as a standard Chainlink AggregatorV3 feed. No owner, no setters.
+> GrabitIndexFactory gives each index its own Chainlink-style feed. Fork-tested, not deployed.
+> https://github.com/mycyi1994-hash/BASEHACK/commit/1943625
+
+Screenshot: `outputs/screenshots/5-indexes-builder.png`.
+
+## Planned, to post on the date
+
+**Wed 2 Dec: Coinbase's pause flag** (true now; 265 characters)
+
+> Coinbase's NAV feeds read a pause flag from an on-chain registry during corporate actions. We found its verified source and wired it in: a paused stock now stops our basket NAV on chain and in the publisher.
+> https://github.com/mycyi1994-hash/BASEHACK/commit/f419734
+
+Screenshot: new capture of the terminal output of `npm run fork:oracle-registry` in `onchain/`
+(the "NVDAc paused … ConstituentPaused" lines).
+
+**Thu 3 Dec: how we keep it honest** (true now; 274 characters)
+
+> Grabit is a testnet demo: demo dollars with no value, closed to US users (HTTP 451 on every transacting path), and a test that fails the build on copy promising returns or claiming partners. CI runs it on every push.
+> https://github.com/mycyi1994-hash/BASEHACK/commit/66a855d
+
+Screenshot: `outputs/screenshots/3-geoblock-invest-panel.png`.
+
+**Fri 4 Dec: on Base Sepolia (after deploy)** (about 210 characters with the link)
+
+> Grabit is on Base Sepolia: NAV registry, demo dollar, MAG7 demo fund, v4 hooks with the session guard, and the covered call desk. Verified on Basescan:
+> <Basescan link>
 >
-> On a Base mainnet fork it matched our app's NAV to the last unit: 10000000005 at block 63287574.
+> Demo dollars only. Try it: <app URL>/start
 
-Visual: `feed-nav-fork-run.json` excerpt (`answer`, `exactMatchAt8Decimals: true`).
+Screenshot: new capture of the fund contract on Basescan. If the deploy has not happened, post instead:
+"The Base Sepolia deploy moved to <day>: <reason>. Everything is rehearsed on a fork: <commit link>".
 
-**3/7**
-> Piece 2: GrabitSessionGuard.
+**Sat 5 Dec: a weekend on the v4 pool (after deploy)**
+
+> Saturday: Coinbase's NAV feeds frozen since Friday, Aerodrome trading. Our testnet v4 pool is open too: right now a swap away from the last NAV pays <fee>%, back toward it 0.30%.
+> <app URL>/pools
+
+Screenshot: new capture of `/pools` with "US market now: closed" (compare with
+`outputs/screenshots/7-weekend-pools.png`).
+
+**Sun 6 Dec: covered calls priced on chain** (true now; 278 characters)
+
+> A weekly covered call desk on our demo MAG7 basket: the premium is Black–Scholes computed on chain (~25k gas), within 1 micro of our app's math over 1,620 inputs. A weekend expiry settles on the first NAV after the open.
+> https://github.com/mycyi1994-hash/BASEHACK/commit/e80fbec
+
+Screenshot: new capture of the options desk (`/options`, covered calls; `/calls` redirects there), "How a week’s call is priced".
+
+**Mon 7 Dec: the first record after a weekend (after deploy)**
+
+> Monday open: the first MAG7 NAV record after the weekend re-centred our testnet v4 pool: <tx link>
 >
-> Wrap any feed. It computes the US session on chain: Mon–Fri 04:00–20:00 New York, DST, NYSE holidays 2026–27.
+> Gap between Friday's frozen NAV and today's: <gap>%. That is what the weekend fee is for.
+
+Screenshot: new capture of `/pools` before and after the record.
+
+**Tue 8 Dec: the first index on Base (after the mainnet deploy, approved)**
+
+> First index created with GrabitIndexFactory on Base, by our team wallet as a test (team activity, not counted as usage): <name>, <weights>. It is its own Chainlink-compatible feed: <Basescan link>
 >
-> Outside the session, latestRoundData() reverts MarketClosed(state, nextOpen). No settling on a frozen price.
+> Build yours: <app URL>/indexes
 
-Visual: the `Settler` Solidity snippet from the README.
+Screenshot: `outputs/screenshots/6-index-detail.png` style, captured on the live index page.
 
-**4/7**
-> Piece 3: weekend-aware Uniswap v4 pools.
->
-> While the market is closed, a swap away from the last NAV pays 1%, rising to 5% over 24h. A swap back toward it pays 0.30%.
->
-> Liquidity stays open. Providers aren't picked off on Monday's news.
+**Wed 9 Dec: what we learned** (true now; 243 characters)
 
-Visual: Pools page, "Closed-market fee" and "Toward the NAV" panel.
-
-**5/7**
-> Piece 4: build your own index.
->
-> Pick 1–10 of 13 Coinbase tokenized stocks, set weights, and get an on-chain Chainlink-compatible price for it on Base. It starts at $100.00.
->
-> The preview reads every feed live from Base mainnet.
-
-Visual: GIF of the `/indexes` builder, picking four stocks and moving a weight.
-
-**6/7**
-> Piece 5: a covered call desk on our demo MAG7 basket.
->
-> Weekly calls, Black–Scholes computed on chain (about 25k gas), within 1 micro of our app's math over 1,620 inputs. A weekend expiry settles on the first NAV record after the open.
-
-Visual: Covered calls page, "How a week's call is priced".
-
-**7/7**
-> Testnet demo dollars only, closed to US users, not audited.
->
-> Everything is checked in your browser against Base. Code and fork runs are public: <repo URL>
->
-> Deploying to Base Sepolia this week. Follow along.
-
-Visual: Transparency page with the browser checks completed.
-
-## Daily progress posts (to the deadline)
-
-Planned dates follow `docs/submission/CHECKLIST.md`. Move a post if its milestone moves.
-
-**Day 1, Sun 29 Nov: session guard tests**
-> GrabitSessionGuard is checked against our app's calendar at every hour from 30 Dec 2025 to 2 Jan 2028, one second either side of every open and close, every DST change and every NYSE holiday.
->
-> From 2028 it fails closed until a new calendar ships. @buildonbase
-
-Visual: terminal output of `npx hardhat test` filtered to the guard tests.
-
-**Day 2, Mon 30 Nov: Base Sepolia deploy (after deploy)**
-> Grabit is on Base Sepolia: NAV registry, demo dollar, MAG7 fund, v4 hooks with the session guard, and the covered call desk.
->
-> Contracts verified on Basescan: <Basescan link>
->
-> Demo dollars only. @buildonbase
-
-Visual: Basescan page of the fund contract.
-
-**Day 3, Tue 1 Dec: first NAV record (after deploy)**
-> First MAG7 NAV record on Base Sepolia, taken from Coinbase's NAV feeds on Base mainnet during the US session: <tx link>
->
-> Open Transparency and your browser re-checks it against the feeds and the Aerodrome pools: <app URL>
-
-Visual: Transparency page with the checks completed.
-
-**Day 4, Wed 2 Dec: integrator snippet**
-> Building on Base with tokenized stocks? Don't settle on a frozen feed.
->
-> Read the price through GrabitSessionGuard. Outside the US session it reverts MarketClosed(state, nextOpen), so your keeper knows when to come back.
->
-> Snippet: <README link>
-
-Visual: the two Solidity snippets from the README, as an image.
-
-**Day 5, Thu 3 Dec: first index created (after deploy, mainnet factory approved)**
-> First index created with GrabitIndexFactory on Base: <index name>, <constituents and weights>.
->
-> It is its own Chainlink-compatible feed. Anyone can read it: <Basescan link>
->
-> Build yours at <app URL>/indexes @buildonbase
-
-Visual: the `/indexes/<address>` page with the on-chain `navStatus()` check.
-
-**Day 6, Fri 4 Dec: first call desk epoch (after deploy)**
-> First covered call epoch on the MAG7 desk, Base Sepolia: strike 2% above the NAV, expiry in 7 days, premium priced on chain.
->
-> Start tx: <tx link>
->
-> It expires on <date>; settlement waits for the first NAV record at or after that.
-
-Visual: the Covered calls page with the epoch's strike, expiry and premium.
-
-**Day 7, Sat 5 Dec: weekend pool behaviour (after deploy) and submission**
-> Saturday on Base: Coinbase NAV feeds frozen since Friday, Aerodrome still trading.
->
-> Our v4 pool is still open. Right now a swap away from the last NAV pays <fee>%, toward it 0.30%: <app URL>/pools
->
-> Demo video: <Loom URL> @buildonbase
-
-Visual: 60-second cut of the demo video (see `DEMO_SCRIPT.md`).
-
-**Day 8, Mon 7 Dec: re-centring at the open (after deploy)**
-> Monday open: the first NAV record after the weekend re-centred the v4 pool on the new NAV: <tx link>
->
-> Gap between the frozen Friday NAV and the new one: <gap>%. That's what the weekend fee is for.
-
-Visual: Pools page before and after the record, side by side.
-
-**Day 9, Wed 9 Dec: what we learned (optional)**
-> Things we learned building on Coinbase tokenized stocks on Base:
-> - the public RPC refuses eth_getLogs, so our index factory lists indexes from views
+> Building on Coinbase tokenized stocks on Base, we learned:
+> - the public RPC refuses eth_getLogs, so indexes are listed from views
 > - feed updatedAt is often hours old in session; we time records by block
-> - the API needs no key
-> @buildonbase
+> - B20 tokens don't run on a Hardhat fork
 
-Visual: none, or `getlogs-refused.json`.
+Screenshot: none.
 
-## Notes
+**Thu 10 Dec: the submission post (with the video)**
 
-- Post the X submission post (with the demo video and @buildonbase) separately from the threads, as
-  required by the rules. Pin it.
-- Reply to every question. Link the README for code questions.
-- If a milestone slips, say so plainly in the next post.
+> Grabit for @buildonbase Stocks Maxxing Season: programmable baskets of Coinbase tokenized stocks on Base, a US-session guard and weekend-aware pools. Testnet demo, not for US users.
+>
+> 3-min demo: <Loom URL>
+> Code: <repo URL>
+
+Attach the 60-second cut (`DEMO_SCRIPT.md`). Pin it. This is the public X post the Official Rules
+§5 require; submit the form the same day (`CHECKLIST.md`).
+
+## Community growth (honest actions only)
+
+Do:
+
+- **Reply to other builders' posts in the quest** with something specific: a question about their
+  design, a bug or a doc link. One useful reply a day, not a link drop.
+- **Share the Session Guard for others to use.** Post the two Solidity snippets from the README
+  ("For integrators") as an image, and offer to review any Base protocol that settles against a
+  Coinbase NAV feed. Once deployed, give the guard's address so others can read it; reads cost them
+  nothing.
+- **Post in partner and community channels** (the Base builders' Telegram and Discord groups, the
+  quest's channels) once a week with what shipped, the `/start` link and a question, following each
+  group's rules. Ask non-US people to try the testnet flow and tell us what broke.
+- **Answer every reply within a day.** If someone finds a problem, fix it in public and link the
+  commit.
+- **Write down what was hard** (the DX notes above) and tag the projects whose docs helped.
+
+Never: buy followers, likes or reposts; join engagement pods or "like for like" groups; run giveaways
+for follows; create or use fake or sock-puppet accounts; ask friends to transact only to raise the
+usage figure; post usage without saying whose it is. The Official Rules §13 disqualify "manipulating
+engagement or traction metrics".

@@ -7,7 +7,11 @@ anyone can create, a covered call desk and Uniswap v4 pools, all priced by readi
 NAV feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
 
 Entry for **Base Builder Quest: Stocks Maxxing Season**, Programmable Stock Markets track.
-Quest period: 5 November – 12 December 2026.
+Quest period: 5 November – 12 December 2026; the submission form is due by 23:59 UTC on 12 Dec 2026
+(we target 10 Dec). Judging weights as reported by Base's official X rules post: 50% traction (real
+on-chain usage), 25% product, 25% build in public; the [web rules](https://www.base.org/stocksmaxxing/rules)
+weight criteria equally unless the quest page says otherwise, and it does not. Team wallets are counted
+apart from usage, and any demo activity by the team is labelled as such (Rules §13).
 
 > Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. Nothing is deployed yet
 > (every pin in [`lib/deployment.ts`](lib/deployment.ts) is `null`). Not available to US persons.
@@ -252,7 +256,7 @@ and needs the owner's approval.
 
 | Suite | Command | Result (28 Nov 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 311 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 312 passing, 0 failing |
 | Contracts (Hardhat) | `cd onchain && npx hardhat test` | 195 passing, 0 failing |
 | Relayer | `cd relayer && npm test` | 43 passing, 0 failing |
 

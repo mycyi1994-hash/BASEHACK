@@ -4,6 +4,9 @@ Draft for the official submission form of Base Builder Quest: Stocks Maxxing Sea
 asks the form to "clearly describe what was built during the Quest Period". Every fact here comes
 from the repository; fill each `FILL` marker before submitting.
 
+The form is due by **11:59 PM UTC on Sat 12 Dec 2026** (quest FAQ); our target is **Thu 10 Dec**,
+with the X post (video, @buildonbase) the same day (`CHECKLIST.md`).
+
 ## Project name
 
 Grabit
@@ -24,10 +27,11 @@ them, but they update only during US market hours and freeze off-hours, while th
 week. Grabit adds the pieces a protocol needs to use those feeds safely. `GrabitFeedNav` computes a
 basket's NAV on chain from the feeds and serves it as a standard Chainlink feed. `GrabitSessionGuard`
 computes the US session on chain and refuses a frozen price. `GrabitIndexFactory` lets anyone create
-an index of up to ten stocks with its own on-chain price. Built for Base Sepolia with demo dollars and not yet deployed: a demo MAG7 basket fund, a
-covered call desk priced by on-chain Black–Scholes, and Uniswap v4 pools that charge a closed-market
-fee on weekends. The browser re-checks every price against Base mainnet. No US
-users, no real money.
+an index of up to ten stocks with its own on-chain price. Built for Base Sepolia with demo dollars:
+a demo MAG7 basket fund, a covered call desk priced by on-chain Black–Scholes, and Uniswap v4 pools
+that charge a closed-market fee on weekends. The browser re-checks every price against Base mainnet.
+No US users, no real money.
+<!-- FILL AFTER DEPLOY: say "deployed on Base Sepolia" here, or "not yet deployed" if it is not. -->
 
 ## Description (≤ 300 words)
 
@@ -35,8 +39,6 @@ Coinbase tokenized stocks on Base (`AAPLc`, `NVDAc` and others) have Chainlink N
 mainnet for 14 tokens. The feeds update on a 0.5% move or a 24-hour heartbeat, during US market
 hours only. Off-hours they hold the last value, and Base's docs say never to settle or liquidate
 against a frozen feed. The tokens and their Aerodrome pools trade around the clock.
-
-Grabit builds on that gap.
 
 - `GrabitFeedNav` computes a basket's NAV on chain from the Coinbase feeds and serves it through
   Chainlink's `AggregatorV3Interface`, so any Base protocol can read a basket price. No owner,
@@ -82,8 +84,15 @@ merges) are quest-period work, dated 28 Nov 2026 (`git log --format='%h %ad %s' 
 - **`GrabitSessionGuard`.** The US session on chain next to any feed: `a976ad8`.
 - **`GrabitIndexFactory` and the index builder.** Build-your-own indexes with an on-chain price,
   `/indexes`, `GET /api/v1/indexes`, MCP `get_index`: `1943625`.
-- **`GrabitCallDesk` and `GrabitBlackScholes`.** Weekly covered calls on MAG7, the `/calls` page,
-  `GET /api/v1/mag7/calls`, MCP `get_mag7_calls`: `e80fbec`, `de40ab6`.
+- **`GrabitCallDesk` and `GrabitBlackScholes`.** Weekly covered calls on MAG7, the options desk page
+  (`/options`; `/calls` redirects there), `GET /api/v1/mag7/calls`, MCP `get_mag7_calls`: `e80fbec`,
+  `de40ab6`. <!-- FILL AFTER MERGE: the put desk at `/options/puts` and its commits, if merged. -->
+- **Coinbase's on-chain pause flag.** `GrabitFeedNav` and the publisher read each constituent's
+  pause flag from Coinbase's OracleRegistry on Base (verified source, recorded reads, a fork run that
+  pauses a token): `f419734`.
+- **Compliance audit and CI.** The public copy audited against Rules §6 and the FAQ, a "Not an offer"
+  note on every page, a banned-phrase test; GitHub Actions running the three suites and a Slither
+  High gate: `66a855d`, `c2f36d3`, `34af392`, `ae8e260`.
 - **Weekend-aware v4 hooks.** Both Uniswap v4 hooks take an optional session guard and apply the
   closed-market rule: `93ec83e`.
 - **Renames, cleanup and absence tests.** Contracts, product, CSS and Workers renamed for Grabit on
@@ -132,6 +141,13 @@ geoblock existed in it.
 ## Team
 
 <!-- FILL: team members, roles, X handles, contact email -->
+
+## Usage and team activity
+
+Usage figures (`GET /api/v1/mag7/usage`, "Usage since launch" on `/start` and Markets) count the
+team's wallets (`lib/stocks/team-wallets.ts`) apart. Everything the team did on chain for the demo
+(deploy seeding, the first index, the first call desk epoch, the video's orders) is team activity
+and is not reported as usage. <!-- FILL AT SUBMISSION: the usage figures outside the team's wallets, with the time read. -->
 
 ## Compliance note
 
