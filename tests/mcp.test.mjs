@@ -26,7 +26,7 @@ const ECHO = [{
 }];
 
 test("initialize agrees a protocol version and names the server, its tools capability and how to use it", async () => {
-  const known = await (await handleMcp(post(rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "okx-ai", version: "1" } })), ECHO)).json();
+  const known = await (await handleMcp(post(rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "an-agent", version: "1" } })), ECHO)).json();
   assert.deepEqual([known.jsonrpc, known.id, known.result.protocolVersion], ["2.0", 1, "2025-03-26"]);
   assert.deepEqual(known.result.serverInfo, MCP_SERVER_INFO);
   assert.deepEqual(known.result.capabilities, { tools: { listChanged: false } });

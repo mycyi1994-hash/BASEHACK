@@ -187,7 +187,7 @@ test("a mined order is read back from the fund's event", async () => {
 test("wallet and RPC errors read as a customer would need them", () => {
   assert.equal(fundErrorMessage({ code: 4001, message: "User rejected the request." }), "You cancelled the request in your wallet.");
   assert.match(fundErrorMessage({ code: -32000, message: "insufficient funds for gas * price + value" }), /test ETH/);
-  // MetaMask nests the revert under data; OKX Wallet under data.originalError.
+  // MetaMask nests the revert under data; some other wallets under data.originalError.
   assert.match(fundErrorMessage({ code: -32603, message: "Internal JSON-RPC error.", data: { code: 3, message: "execution reverted", data: "0x860b82a9" } }), /minimum order is \$10/);
   assert.match(fundErrorMessage({ code: -32603, message: "failed", data: { originalError: { data: "0x854f3dd0" + word(1n) } } }), /last 24 hours/);
   assert.equal(fundErrorMessage({ message: "execution reverted" }), "The contract rejected this order.");

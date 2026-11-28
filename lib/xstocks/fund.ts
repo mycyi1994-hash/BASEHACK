@@ -438,7 +438,7 @@ export function fundErrorMessage(error: unknown): string {
   const record = (error ?? {}) as { code?: unknown; message?: unknown };
   const message = typeof record.message === "string" ? record.message : "";
   if (record.code === 4001 || /user (rejected|denied|cancel)/i.test(message)) return "You cancelled the request in your wallet.";
-  if (/insufficient funds|gas required exceeds|not enough (okb|gas)/i.test(message)) return "You need test ETH on Base Sepolia to pay the network fee.";
+  if (/insufficient funds|gas required exceeds|not enough (eth|gas)/i.test(message)) return "You need test ETH on Base Sepolia to pay the network fee.";
   const data = revertData(error);
   if (data) return FUND_ERRORS[data.slice(0, 10).toLowerCase()] ?? "The contract rejected this order.";
   if (/revert/i.test(message)) return "The contract rejected this order.";
