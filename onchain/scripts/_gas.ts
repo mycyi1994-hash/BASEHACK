@@ -11,9 +11,10 @@ const ORACLE_ABI = parseAbi(["function getL1FeeUpperBound(uint256 unsignedTxSize
 
 /**
  * Chainlink ETH / USD on Base mainnet (docs.chain.link, "Price Feed Addresses", Base; 8 decimals).
- * Read on 28 Nov 2026: description() reverts on this proxy (its aggregator reports
- * "DualAggregator 1.0.0" and has none), so readEthUsd checks it by decimals, version, aggregator type
- * and a plausible, fresh answer instead, and insists on "ETH / USD" whenever description() answers.
+ * Read on 28 Nov 2026: a plain eth_call of description() over mainnet.base.org reverted every time
+ * (its aggregator reports "DualAggregator 1.0.0"), while viem's readContract through the same RPC and
+ * a Hardhat fork answered "ETH / USD". So readEthUsd insists on "ETH / USD" whenever description()
+ * answers, and otherwise checks decimals, the aggregator's type and a plausible, fresh answer.
  */
 export const BASE_ETH_USD_FEED: Address = "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70";
 const FEED_ABI = parseAbi([
