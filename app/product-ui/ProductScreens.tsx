@@ -19,7 +19,7 @@ import { FundHoldings, FundOverview, FundStats } from "./Fund";
 import { ActivityProvider, MarketActivitySection, MarketPulse } from "./MarketActivity";
 import Holdings from "./Holdings";
 import { useRecordCheck } from "./useRecordCheck";
-import { OkxSource } from "./OkxSource";
+import { PriceSource } from "./PriceSource";
 import PriceConfidence from "./PriceConfidence";
 
 const VERIFY = "/products/ustx/transparency";
@@ -76,7 +76,7 @@ function NavValue() {
   }
   // Customers see when the price was recorded; an older record reads "last recorded", not an error.
   const state = !data && loading ? "Loading…" : !record ? "Confirming the price…" : record === unconfirmed ? "Price confirmation unavailable" : status.tone === "ready" ? `Recorded on ${PROOF_DEPLOYMENT.name}` : delay ? `Delayed ${delayText(delay.lateMs)}: last recorded on ${PROOF_DEPLOYMENT.name}` : `Last recorded on ${PROOF_DEPLOYMENT.name}`;
-  return <div className="gmd-nav-summary"><div><span className="gmd-label"><abbr title="Net asset value: what the xStocks behind one share are worth">NAV</abbr> per share <span>/ USD</span></span>{!data && loading ? <strong className="gmd-value"><i className="gmd-skeleton is-hero" aria-hidden="true" /><span className="gmd-sr-only">Loading</span></strong> : <strong key={flash?.at ?? "value"} className={`gmd-value${flash ? ` is-${flash.tone}` : ""}`}>{record ? formatUsdMicros(record.navPerShareMicros, 4) : "—"}</strong>}</div><div className="gmd-nav-meta"><OkxSource>Priced by Coinbase Chainlink NAV feeds on Base</OkxSource><span className={`gmd-status ${status.tone === "ready" && record !== unconfirmed ? "is-neutral" : "is-waiting"}`}><i />{state}</span><time dateTime={record?.effectiveAt ?? undefined}>{record ? shortTime(record.effectiveAt) : ""}</time>{next && <span className="gmd-live"><i aria-hidden="true" />{next}</span>}</div></div>;
+  return <div className="gmd-nav-summary"><div><span className="gmd-label"><abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV</abbr> per share <span>/ USD</span></span>{!data && loading ? <strong className="gmd-value"><i className="gmd-skeleton is-hero" aria-hidden="true" /><span className="gmd-sr-only">Loading</span></strong> : <strong key={flash?.at ?? "value"} className={`gmd-value${flash ? ` is-${flash.tone}` : ""}`}>{record ? formatUsdMicros(record.navPerShareMicros, 4) : "—"}</strong>}</div><div className="gmd-nav-meta"><PriceSource>Priced by Coinbase Chainlink NAV feeds on Base</PriceSource><span className={`gmd-status ${status.tone === "ready" && record !== unconfirmed ? "is-neutral" : "is-waiting"}`}><i />{state}</span><time dateTime={record?.effectiveAt ?? undefined}>{record ? shortTime(record.effectiveAt) : ""}</time>{next && <span className="gmd-live"><i aria-hidden="true" />{next}</span>}</div></div>;
 }
 
 function ProductIdentity({ compact = false }: { compact?: boolean }) {

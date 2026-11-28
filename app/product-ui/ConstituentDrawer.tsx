@@ -10,9 +10,9 @@ import { formatUnits } from "@/lib/xstocks/wallet";
 import { useMarket } from "./MarketProvider";
 import { AssetMark, assetNames, assetStyle, Icon } from "./Icons";
 
-// One xStock of the basket in detail: its OKX OnchainOS price and change since the units were fixed,
-// what it adds to the NAV, its weight against the equal-weight target, the tokens in a share and in
-// the whole fund, and its token contract on X Layer mainnet. A dialog: a side panel on wide
+// One tokenized stock of the basket in detail: its NAV-feed price and change since the units were
+// fixed, what it adds to the NAV, its weight against the equal-weight target, the tokens in a share
+// and in the whole fund, and its token contract on Base mainnet. A dialog: a side panel on wide
 // screens and a sheet from the bottom on phones.
 
 const SHARE = 1_000_000n;
@@ -61,6 +61,7 @@ function ConstituentDrawer({ symbol, onSelect, onClose }: { symbol: string; onSe
   }, []);
   const index = figures.findIndex(item => item.symbol === symbol);
   const asset: ConstituentFigures | undefined = figures[index];
+  const holding = composition?.holdings.find(item => item.symbol === symbol);
   const nav = data?.onchain?.navPerShareMicros ? BigInt(data.onchain.navPerShareMicros) : null;
   const name = assetNames[symbol] ?? symbol;
   const drift = asset ? asset.weightPercent - asset.targetPercent : 0;
@@ -71,15 +72,15 @@ function ConstituentDrawer({ symbol, onSelect, onClose }: { symbol: string; onSe
     <div className="gmd-drawer-body">
       <header className="gmd-drawer-head">
         <AssetMark symbol={symbol} />
-        <div><h2 id="constituent-title">{name}</h2><p>{symbol} · xStock on X Layer</p></div>
+        <div><h2 id="constituent-title">{name}</h2><p>{symbol} · Coinbase tokenized stock on Base</p></div>
         <button type="button" className="gmd-drawer-close" onClick={close} aria-label="Close"><Icon name="close" size={20} /></button>
       </header>
       {!asset || !composition ? <p className="gmd-caption">The latest record’s holdings are not available right now. They appear with the next recorded NAV.</p> : <>
         <div className="gmd-drawer-price">
-          <span className="gmd-label">OKX price</span>
+          <span className="gmd-label">NAV feed price</span>
           <strong>{formatUsdMicros(asset.priceMicros, 2)}</strong>
           {asset.changePercent !== null && fixedAt && <span className={`gmd-change ${changeTone(asset.changePercent)}`}>{signedPercent(asset.changePercent)}<span> since {shortDay(fixedAt)}</span></span>}
-          <small>OKX OnchainOS DEX price on X Layer, as of {shortTime(asset.priceTime)}</small>
+          <small>Coinbase Chainlink NAV feed on Base, read {shortTime(asset.priceTime)}{holding?.feedUpdatedAt ? `; the feed last moved ${shortTime(holding.feedUpdatedAt)}` : ""}{holding?.multiplier ? `. It includes the token multiplier ${holding.multiplier}` : ""}</small>
         </div>
         <section aria-labelledby="constituent-share">
           <h3 id="constituent-share">In one USTX share</h3>
@@ -94,20 +95,20 @@ function ConstituentDrawer({ symbol, onSelect, onClose }: { symbol: string; onSe
           <h3 id="constituent-fixing">Since the units were fixed</h3>
           <dl className="gmd-drawer-facts">
             <Fact label="Fixed at" note={`At equal weight on ${day(fixedAt)}`}>{formatUsdMicros(asset.fixingPriceMicros, 2)}</Fact>
-            <Fact label="Change" note="The OKX price now against the fixing price">{asset.changePercent === null ? "—" : <span className={`gmd-change-text ${changeTone(asset.changePercent)}`}>{signedPercent(asset.changePercent)}</span>}</Fact>
+            <Fact label="Change" note="The feed price now against the fixing price">{asset.changePercent === null ? "—" : <span className={`gmd-change-text ${changeTone(asset.changePercent)}`}>{signedPercent(asset.changePercent)}</span>}</Fact>
           </dl>
         </section>}
         {shares > 0n && <section aria-labelledby="constituent-fund">
           <h3 id="constituent-fund">Across the fund</h3>
           <dl className="gmd-drawer-facts">
-            <Fact label="Tokens for all shares" note={`${formatSharesShort(shares)} USTX shares recorded on X Layer`}>{formatUnits((shares * asset.unitsWad / SHARE).toString(), 4)} {symbol}</Fact>
-            <Fact label="Value" note="On testnet no xStocks are bought">{formatUsdRounded(shares * asset.valueMicros / SHARE)}</Fact>
+            <Fact label="Tokens for all shares" note={`${formatSharesShort(shares)} USTX shares recorded on Base Sepolia`}>{formatUnits((shares * asset.unitsWad / SHARE).toString(), 4)} {symbol}</Fact>
+            <Fact label="Value" note="On testnet no tokenized stocks are bought">{formatUsdRounded(shares * asset.valueMicros / SHARE)}</Fact>
           </dl>
         </section>}
         <section aria-labelledby="constituent-token">
           <h3 id="constituent-token">Token</h3>
           <a className="gmd-drawer-token" href={tokenExplorerUrl(asset.address)} target="_blank" rel="noreferrer">
-            <span><b>{symbol} on X Layer mainnet</b><code>{asset.address.slice(0, 10)}…{asset.address.slice(-8)}</code></span>
+            <span><b>{symbol} on Base mainnet</b><code>{asset.address.slice(0, 10)}…{asset.address.slice(-8)}</code></span>
             <span>Basescan<Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span></span>
           </a>
         </section>

@@ -344,7 +344,7 @@ export async function runEngineCycle(
     // failure must not prevent a tokenized-stock pricing attempt.
     const xstocks = await runXStocksCycle(env, repo, settlementClient).catch((error) => ({
       navsPublished: 0, settlementsQueued: 0,
-      warnings: [`xStocks cycle failed: ${error instanceof Error ? error.message : "unknown error"}`],
+      warnings: [`USTX pricing cycle failed: ${error instanceof Error ? error.message : "unknown error"}`],
     }));
     const market = await loadMarketData();
     await repo.saveMarketSnapshot(market.ticks);

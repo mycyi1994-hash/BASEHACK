@@ -141,7 +141,7 @@ export function ustxTools(origin: string): McpTool[] {
     {
       name: "get_ustx_holdings",
       title: "What one USTX share holds",
-      description: "The xStocks behind one USTX share in the latest verified record: each token's X Layer mainnet address, units per share, OKX OnchainOS price, value per share and weight.",
+      description: "The Coinbase tokenized stocks behind one USTX share in the latest verified record: each token's Base mainnet address, units per share, NAV-feed price (with the feed, its last update and the token multiplier it includes), value per share and weight.",
       inputSchema: NO_INPUT,
       run: async () => {
         const { record, checks } = await verifiedRecord();
@@ -150,12 +150,12 @@ export function ustxTools(origin: string): McpTool[] {
         return {
           navUsd: usd(composition.navPerShareMicros), asOf: composition.asOf, basketFixedAt: composition.basketFixedAt, verified: checks.hash.state === "pass" && checks.nav.state === "pass",
           holdings: composition.holdings.map(holding => ({
-            symbol: holding.symbol, tokenAddress: holding.address, chain: "X Layer mainnet (196)",
+            symbol: holding.symbol, tokenAddress: holding.address, chain: "Base mainnet (8453)",
             unitsPerShare: (Number(BigInt(holding.unitsWad)) / 1e18).toString(), priceUsd: usd(holding.priceMicros), valuePerShareUsd: usd(holding.valueMicros),
-            weightPercent: (Number(BigInt(holding.valueMicros) * 10_000n / BigInt(composition.navPerShareMicros)) / 100).toFixed(2), priceTime: holding.priceTime, priceSource: holding.priceSource,
+            weightPercent: (Number(BigInt(holding.valueMicros) * 10_000n / BigInt(composition.navPerShareMicros)) / 100).toFixed(2), priceTime: holding.priceTime, priceSource: holding.priceSource, feed: holding.feed ?? null, feedUpdatedAt: holding.feedUpdatedAt ?? null, multiplier: holding.multiplier ?? null,
           })),
           holdingsHash: record.holdingsHash,
-          note: "The testnet fund issues USTX at this NAV but holds no xStocks; the units say what a share tracks.",
+          note: "The testnet fund issues USTX at this NAV but holds no tokenized stocks; the units say what a share tracks.",
           environment: DEMO,
         };
       },

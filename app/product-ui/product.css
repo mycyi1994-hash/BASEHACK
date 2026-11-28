@@ -1584,7 +1584,7 @@ a.gmd-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 .gmd-price-confidence-heading > a, .gmd-price-confidence-heading > button { flex-shrink: 0; }
 .gmd-price-path { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .gmd-price-source { display: flex; flex-direction: column; min-width: 0; padding: 22px; border: 1px solid var(--gmd-line); border-radius: 10px; background: #f8fafb; }
-.gmd-price-source.is-okx { border-top: 3px solid #223d48; }
+.gmd-price-source.is-feeds { border-top: 3px solid #223d48; }
 .gmd-price-source.is-pools { border-top: 3px solid #a17227; background: #fcfaf6; }
 .gmd-price-source.is-browser { border-top: 3px solid #0b625b; background: #f0f8f5; }
 .gmd-price-source-label { display: flex; align-items: center; gap: 8px; color: var(--gmd-copy); font-size: 14px; margin-bottom: 16px; }
@@ -1645,7 +1645,7 @@ a.gmd-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 .gmd-price-confidence.is-compact .gmd-price-source { padding: 18px; }
 .gmd-price-confidence.is-compact .gmd-price-source p { display: none; }
 .gmd-app .gmd-price-confidence.is-compact .gmd-price-confidence-heading h2 { font-size: 26px; }
-.gmd-price-confidence.is-compact .gmd-price-source:is(.is-okx,.is-pools) small { display: none; }
+.gmd-price-confidence.is-compact .gmd-price-source:is(.is-feeds,.is-pools) small { display: none; }
 .gmd-price-confidence.is-compact .gmd-price-outcome.is-matched p { display: none; }
 .gmd-price-confidence.is-compact .gmd-price-outcome { padding: 16px; }
 .gmd-price-confidence.is-compact .gmd-price-checks { gap: 8px 16px; }

@@ -16,8 +16,8 @@ export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] 
 export const MCP_SERVER_INFO = { name: "ganymede-ustx", title: "Ganymede USTX", version: "1.0.0" } as const;
 
 export const MCP_INSTRUCTIONS = [
-  "Ganymede runs USTX, the US Tech Basket: one share tracks nine tokenized US tech stocks (AAPLx, MSFTx, NVDAx, AMZNx, METAx, TSLAx, GOOGLx, ORCLx, PLTRx).",
-  "Every five minutes the stocks are priced from Coinbase Chainlink NAV feeds on Base and the NAV, with a SHA-256 fingerprint of its full document, is recorded in a registry on Base Sepolia.",
+  "Ganymede runs USTX, the US Tech Basket: one share tracks seven Coinbase tokenized US tech stocks on Base (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc).",
+  "Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base and the NAV, with a SHA-256 fingerprint of its full document, is recorded in a registry on Base Sepolia.",
   "Use get_ustx_nav for the latest NAV and whether it is still valid, verify_ustx_nav to check that record against its document, get_ustx_holdings for what one share holds,",
   "quote_ustx_order to compare the fund at the NAV with the three USTX/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins), prepare_ustx_order for the unsigned transactions a user's wallet would sign for such an order, get_ustx_pools for the pools and their results for liquidity providers, and get_ustx_market_activity for the latest trades.",
   "Before saying an order can be placed now, check usableForOrders from get_ustx_nav: while the NAV record is over an hour old the fund, the lending market and the two NAV-guarded pools refuse orders, and the constant-product pool's price drifts from the NAV.",

@@ -85,7 +85,7 @@ export function WalletFundPosition({ address }: { address: string }) {
         </div>
         {loan && loan.suppliedMicros > 0n && lending && <p className="gmd-caption">This wallet also lends {formatUsdMicros(loan.suppliedMicros, 2)} of demo dollars in the lending market, earning {formatWadPercent(lending.market.supplyRateWad)} a year. <Link prefetch={false} href="/borrow">Manage lending</Link></p>}
         {owned > 0n && composition && <div className="gmd-inside-table">
-          <BasketTable composition={composition} sharesMicros={owned} label={`The USTX ${places.length > 1 ? `${places.slice(0, -1).join(", ")} and ${places.at(-1)}` : places[0] ?? "in this wallet"}, looked through to each xStock`} chart />
+          <BasketTable composition={composition} sharesMicros={owned} label={`The USTX ${places.length > 1 ? `${places.slice(0, -1).join(", ")} and ${places.at(-1)}` : places[0] ?? "in this wallet"}, looked through to each tokenized stock`} chart />
         </div>}
         <p className="gmd-caption">{owned === 0n ? <>Invest from your wallet on the <Link prefetch={false} href="/products/ustx#investment">USTX page</Link>. </> : null}Every order is a transaction on Base Sepolia. <a href={fundExplorer.address(address)} target="_blank" rel="noreferrer">See this wallet’s transactions on Basescan<span className="gmd-sr-only"> (opens in a new tab)</span></a>, or the <a href={fundExplorer.token(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">USTX token<span className="gmd-sr-only"> (opens in a new tab)</span></a>.</p>
       </>}

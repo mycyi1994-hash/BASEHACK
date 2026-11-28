@@ -175,13 +175,13 @@ export function FundOverview() {
       <div><dt>Rebalancing</dt><dd>Quarterly, back to equal weight</dd></div>
       <div><dt>Price source</dt><dd>Coinbase Chainlink NAV feeds on Base, every 5 minutes</dd></div>
       <div><dt>Share token</dt><dd>{explorerUrlOf("fund", "token") ? <a className="gmd-inline-tx" href={explorerUrlOf("fund", "token")!} target="_blank" rel="noreferrer">USTX on Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> : NOT_DEPLOYED}</dd></div>
-      <div><dt>Holds</dt><dd>No real stocks or money: a demo basket priced from xStocks</dd></div>
+      <div><dt>Holds</dt><dd>No real stocks or money: a demo basket priced from Coinbase tokenized stocks</dd></div>
       <div><dt>Last NAV record</dt><dd>{record ? <a className="gmd-inline-tx" href={tx ? `${PROOF_DEPLOYMENT.explorerUrl}/tx/${tx}` : explorerUrlOf("registry") ?? PROOF_DEPLOYMENT.explorerUrl} target="_blank" rel="noreferrer">{shortTime(record.effectiveAt)} · Basescan<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> : "—"}</dd></div>
     </dl>
   </section>;
 }
 
-/** Holdings, as on a fund factsheet: what all shares outstanding hold of each xStock. Before the first share, per share. */
+/** Holdings, as on a fund factsheet: what all shares outstanding hold of each tokenized stock. Before the first share, per share. */
 export function FundHoldings() {
   const figures = useFundFigures();
   const { data, loading } = useMarket();
@@ -190,6 +190,6 @@ export function FundHoldings() {
   return <section className="gmd-fund-holdings" aria-labelledby="holdings-title">
     <header className="gmd-section-heading"><div><h2 id="holdings-title">Holdings</h2><p>All {formatSharesShort(figures.shares)} USTX shares, looked through to each stock at the recorded prices as of {shortTime(composition.asOf)}.</p></div><span className="gmd-count">{composition.holdings.length} assets</span></header>
     <BasketTable composition={composition} sharesMicros={figures.shares} label="Fund holdings" />
-    <p className="gmd-caption">Equal weight at each quarterly rebalance; weights move with prices. On testnet no xStocks are bought.</p>
+    <p className="gmd-caption">Equal weight at each quarterly rebalance; weights move with prices. On testnet no tokenized stocks are bought.</p>
   </section>;
 }

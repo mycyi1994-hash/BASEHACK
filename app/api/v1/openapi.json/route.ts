@@ -18,7 +18,7 @@ export const OPENAPI = {
   info: {
     title: "Ganymede USTX public API",
     version: "1.0.0",
-    summary: "The verified NAV of USTX, a basket of nine tokenized US tech stocks, its pools and its market activity.",
+    summary: "The verified NAV of USTX, a basket of seven Coinbase tokenized US tech stocks on Base, its pools and its market activity.",
     description: "Read-only, no key, no cookies, CORS open to every origin. Prices come from Coinbase Chainlink NAV feeds on Base; every NAV is recorded on Base Sepolia (chain 84532) with a SHA-256 fingerprint of its document. Demo dollars and USTX on Base Sepolia have no value; nothing here is an offer or investment advice. AI agents can read the same data through the MCP server at /mcp. While a contract an endpoint reads is not deployed on Base Sepolia, it answers 503 with code not_deployed.",
   },
   servers: [{ url: "/", description: "This deployment" }],

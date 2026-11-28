@@ -23,7 +23,7 @@ test("Markets renders the actual product path without fabricated values or the v
   assert.match(html, />Invest </);
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
   assert.match(html, /Connect wallet/);
-  assert.match(html, /<abbr title="Net asset value: what the xStocks behind one share are worth">NAV<\/abbr> per share/);
+  assert.match(html, /<abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV<\/abbr> per share/);
   assert.match(html, /Priced by Coinbase Chainlink NAV feeds on Base/);
   assert.doesNotMatch(html, /Try to break it|Recent investor activity|Built on Base|What you can do/, "no pitch or developer material on the customer page");
   assert.match(html, /href="\/products\/ustx#investment"/);
@@ -134,15 +134,16 @@ test("transparency is a customer proof page that starts unverified and states it
   const html = visible(await response.text());
   assert.equal(response.status, 200);
   assert.match(html, /Checking the USTX price/);
-  assert.match(html, /OKX market prices/);
-  assert.match(html, /xStock pool prices/);
+  assert.match(html, /Coinbase NAV feeds/);
+  assert.match(html, /Base pool prices/);
+  assert.doesNotMatch(html, /OKX|X Layer|xStock/);
   assert.match(html, /Your browser’s result/);
   assert.match(html, /A calculation check, not a third price source/);
   assert.match(html, /Recent records/);
   assert.match(html, /Compare prices/);
   assert.match(html, /See the calculation/);
   assert.match(html, /Published record/);
-  assert.match(html, /range is ±1% of the OKX basket value/);
+  assert.match(html, /range is ±1% of the basket value at the NAV feeds/);
   assert.match(html, /do not confirm asset backing/);
   assert.doesNotMatch(html, /Price checks complete|Record matches|Calculation matches/, "no success before browser checks complete");
   assert.doesNotMatch(html, /Try to break it|npm run|Who controls the contracts|SHA-256|Public RPC|JavaScript|fingerprint|The technical checks/);
@@ -183,7 +184,7 @@ test("unknown ETF slugs return not found", async () => {
   assert.equal((await render("/etfs/not-a-real-etf")).status, 404);
 });
 
-test("Portfolio reads real xStocks read-only and offers the basket calculator", async () => {
+test("Portfolio reads real tokenized stocks read-only and offers the basket calculator", async () => {
   const html = visible(await (await render("/portfolio")).text());
   assert.match(html, /Connect wallet/);
   assert.match(html, /Or view any public address/);
@@ -211,7 +212,7 @@ test("the product page shows fund figures and Markets shows the price source and
   assert.doesNotMatch(product, /gmd-price-confidence/);
   for (const html of [markets]) {
     assert.match(html, /gmd-price-confidence is-compact/);
-    assert.match(html, /Two market sources/);
+    assert.match(html, /Two price sources/);
     assert.doesNotMatch(html, /Price checks complete/, "price comparison starts unchecked");
   }
   // Markets shows the latest activity in brief and links to the full list on the USTX page.

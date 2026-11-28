@@ -18,7 +18,7 @@ import GasNotice from "./GasNotice";
 import { useMarket } from "./MarketProvider";
 import { BasketList, useRecordComposition } from "./Basket";
 import { useWalletAccount } from "./WalletAccount";
-import { delayText, useNavDelay } from "./NavDelay";
+import { closedSessionNotice, delayText, useMarketSession, useNavDelay } from "./NavDelay";
 
 /** The pools as lib/deployment.ts pins them; null until each is deployed on Base Sepolia. */
 const V4_POOL_DEPLOYMENT = v4PoolDeployment();
@@ -128,6 +128,7 @@ export function TxLink({ hash, children = "Basescan" }: { hash: string; children
 
 export function WalletInvest() {
   const delay = useNavDelay();
+  const session = useMarketSession();
   const provider = useInjectedWallet();
   const { address, source, busy: connecting, message, connect } = useWalletAccount();
   const connected = source === "wallet" && Boolean(address);
@@ -305,7 +306,8 @@ export function WalletInvest() {
   const heading = phase === "filled" ? "Order filled" : phase === "working" ? "Confirm in your wallet" : phase === "review" && venue ? REVIEW_HEADINGS[side][venue] : "Invest in USTX";
   const head = <div className="gmd-order-heading"><h2 id="invest-title">{heading}</h2><Icon name="wallet" /></div>;
   // Before a wallet is connected, the panel already says when orders at the fund are waiting for a record.
-  const paused = delay && <p className="gmd-inline-error" role="status">{`The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</p>;
+  const closed = closedSessionNotice(session, delay);
+  const paused = delay ? <p className="gmd-inline-error" role="status">{closed && session && !session.open ? `The US stock market session is closed, so orders at the fund are closed until it reopens${session.nextOpenAt ? ` ${shortTime(session.nextOpenAt)}` : ""}; only the constant-product pool trades meanwhile.` : `The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</p> : null;
 
   if (!provider) return <>{head}{paused}<div className="gmd-wallet-gate">
     <p>Invest from your own wallet on Base Sepolia. Install a browser wallet extension, or open this page in your wallet app’s browser.</p>

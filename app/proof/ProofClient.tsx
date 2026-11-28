@@ -20,6 +20,9 @@ type Holding = {
   valueMicros: string;
   priceTime: string;
   priceSource: string;
+  feed?: string;
+  feedUpdatedAt?: string;
+  multiplier?: string;
 };
 
 type Composition = {
@@ -47,7 +50,7 @@ type ProofResponse = {
   registry: { chain: string; chainName: string; chainId: number; explorerUrl: string; address: string | null };
   latest: {
     evaluatedAt: string;
-    status: "awaiting_configuration" | "awaiting_prices" | "priced";
+    status: "awaiting_configuration" | "awaiting_prices" | "priced" | "market_closed";
     blockers: string[];
     warnings: string[];
     composition: Composition | null;
@@ -75,6 +78,7 @@ const STATUS_LABEL: Record<string, string> = {
   priced: "QUOTES ACCEPTED",
   awaiting_prices: "AWAITING ELIGIBLE QUOTES",
   awaiting_configuration: "AWAITING CONFIGURATION",
+  market_closed: "US SESSION CLOSED",
 };
 
 export default function ProofClient() {
@@ -233,14 +237,14 @@ export default function ProofClient() {
       <section className="proof-section proof-basket-section" aria-labelledby="proof-holdings">
         <header><div><span className="proof-result-eyebrow">{publishedComposition ? "PUBLISHED COMPOSITION" : "PUBLISHED COMPOSITION UNAVAILABLE"}</span><h2 id="proof-holdings">Calculate one model share.</h2></div><p>{composition ? `Priced ${time(composition.asOf)}` : error ? "Composition unavailable" : data ? "No document matched to this record" : "Waiting for composition data"}</p></header>
         {composition && !publishedComposition && <p className="proof-footnote">This composition has not been matched to the on-chain record shown above.</p>}
-        <div className="proof-basket-layout"><div className="proof-basket-method"><span>THE BASKET AT A GLANCE</span><strong>{composition ? String(composition.holdings.length).padStart(2, "0") : "—"}</strong><p>US tech xStocks</p><dl><div><dt>Allocation</dt><dd>Equal weight at fixing</dd></div><div><dt>Review</dt><dd>Quarterly</dd></div><div><dt>Pricing source</dt><dd>OKX OnchainOS · Base Sepolia</dd></div></dl><p className="basket-method-note">Fixed token units per model share. Their value changes with market prices.</p></div>
+        <div className="proof-basket-layout"><div className="proof-basket-method"><span>THE BASKET AT A GLANCE</span><strong>{composition ? String(composition.holdings.length).padStart(2, "0") : "—"}</strong><p>US tech tokenized stocks</p><dl><div><dt>Allocation</dt><dd>Equal weight at fixing</dd></div><div><dt>Review</dt><dd>Quarterly</dd></div><div><dt>Pricing source</dt><dd>Coinbase NAV feeds · Base</dd></div></dl><p className="basket-method-note">Fixed token units per model share. Their value changes with market prices.</p></div>
         <div className="proof-table-wrap proof-simple-wrap"><table className="proof-table proof-simple-table"><thead><tr><th scope="col">Token</th><th scope="col">Weight at fixing</th><th scope="col">Value / share</th></tr></thead><tbody>
           {(composition?.holdings ?? []).map((holding) => <tr key={holding.symbol}><th scope="row"><div className="proof-stock"><StockMark symbol={holding.symbol} /><span><b>{holding.symbol}</b><small>{data?.pricing.constituents.find((item) => item.symbol === holding.symbol)?.name}</small></span></div></th><td><span>{(holding.weightBps / 100).toFixed(2)}%</span><span className="proof-weight-track" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, holding.weightBps / 100))}%` }} /></span></td><td>{usd(holding.valueMicros, 4)}</td></tr>)}
         </tbody></table>{!composition && <p className="proof-empty">{data ? "No published composition matched this chain record. Check again or inspect the source records below." : error ? "Composition unavailable." : "Loading composition…"}</p>}</div>
         </div>
         <div className="nav-calculation"><div><span>For each holding</span><strong>Token units × token price</strong><p>Each holding is rounded down to USD micros before summing. Displayed amounts are rounded for reading; checks use full precision.</p></div><div><span>Sum of the holding values</span><strong>{composition ? usd(composition.holdings.reduce((sum, item) => sum + BigInt(item.valueMicros), 0n).toString(), 4) : "—"}</strong><p>USD per model share in the published document</p></div></div>
         <p className="proof-footnote">Weights are set at fixing and can drift with prices. {composition ? `Basket fixed ${time(composition.basketFixedAt)}.` : ""}</p>
-        <details className="detail-disclosure"><summary>Token addresses & pricing details <span aria-hidden="true">+</span></summary><div className="disclosure-content"><div className="proof-table-wrap"><table className="proof-table"><thead><tr><th scope="col">Token / address</th><th scope="col">Units / share</th><th scope="col">Price</th><th scope="col">Priced at</th></tr></thead><tbody>{(composition?.holdings ?? []).map((holding) => <tr key={holding.symbol}><th scope="row">{holding.symbol}<small><a href={`${data?.pricing.explorerUrl}/address/${holding.address}`} target="_blank" rel="noreferrer">{shortHash(holding.address)} ↗</a></small></th><td>{units(holding.unitsWad)}</td><td>{usd(holding.priceMicros, 4)}</td><td>{time(holding.priceTime)}</td></tr>)}</tbody></table></div>{data?.latest?.blockers && data.latest.blockers.length > 0 && <ul className="proof-blockers" aria-label="Why the latest NAV was not published">{data.latest.blockers.map((blocker) => <li key={blocker}>Not published: {blocker}</li>)}</ul>}<p className="proof-footnote">Latest pricing: {status === "loading" ? "LOADING DATA" : status === "unavailable" ? "DATA UNAVAILABLE" : STATUS_LABEL[status]} · {time(data?.latest?.evaluatedAt)}. Prices: OKX OnchainOS DEX, Base Sepolia (chain {data?.pricing.chainIndex ?? "196"}).</p></div></details>
+        <details className="detail-disclosure"><summary>Token addresses & pricing details <span aria-hidden="true">+</span></summary><div className="disclosure-content"><div className="proof-table-wrap"><table className="proof-table"><thead><tr><th scope="col">Token / address</th><th scope="col">Units / share</th><th scope="col">Price</th><th scope="col">Read at</th><th scope="col">Feed last moved</th></tr></thead><tbody>{(composition?.holdings ?? []).map((holding) => <tr key={holding.symbol}><th scope="row">{holding.symbol}<small><a href={`${data?.pricing.explorerUrl}/address/${holding.address}`} target="_blank" rel="noreferrer">{shortHash(holding.address)} ↗</a></small></th><td>{units(holding.unitsWad)}</td><td>{usd(holding.priceMicros, 4)}</td><td>{time(holding.priceTime)}</td><td>{holding.feedUpdatedAt ? time(holding.feedUpdatedAt) : "—"}{holding.multiplier ? <small>multiplier {holding.multiplier}</small> : null}</td></tr>)}</tbody></table></div>{data?.latest?.blockers && data.latest.blockers.length > 0 && <ul className="proof-blockers" aria-label="Why the latest NAV was not published">{data.latest.blockers.map((blocker) => <li key={blocker}>Not published: {blocker}</li>)}</ul>}<p className="proof-footnote">Latest pricing: {status === "loading" ? "LOADING DATA" : status === "unavailable" ? "DATA UNAVAILABLE" : STATUS_LABEL[status]} · {time(data?.latest?.evaluatedAt)}. Prices: Coinbase Chainlink NAV feeds, Base mainnet (chain {data?.pricing.chainIndex ?? "8453"}).</p></div></details>
       </section>
 
       <section className="proof-section proof-chain-summary" aria-labelledby="proof-record"><header><h2 id="proof-record">Read the chain record.</h2><p>{checks?.record ? "Fetched directly by your browser from Base Sepolia." : "Server snapshot only until the direct browser read succeeds."}</p></header><dl><div><dt>Recorded NAV / USD</dt><dd>{record ? usd(record.navPerShareMicros, 4) : "—"}</dd></div><div><dt>Composition fingerprint</dt><dd><code>{record?.holdingsHash ?? "Awaiting a record"}</code></dd></div><div><dt>Effective at</dt><dd><RecordTime value={record?.effectiveAt} /></dd></div></dl><p>The fingerprint identifies the exact published document. A matching fingerprint does not establish custody or backing.</p></section>
@@ -268,7 +272,7 @@ export default function ProofClient() {
       </section>
 
       <nav className="proof-document-links" aria-label="Methodology and limitations"><a href="/methodology">Read the calculation method ↗</a><a href="/limitations">Understand the limits ↗</a></nav>
-      <p className="proof-custody-note">Test environment. NAV evidence only. xStocks are issued by Backed; Ganymede does not custody them.</p><SiteFooter />
+      <p className="proof-custody-note">Test environment. NAV evidence only. The tokenized stocks are issued by Coinbase Onchain SPV Ltd; Ganymede does not custody them.</p><SiteFooter />
     </main>
   );
 }
