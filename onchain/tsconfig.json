@@ -36,7 +36,9 @@
       "../lib/stocks/coinbase-api.ts": "cjs",
       "../lib/engine/fixed.ts": "cjs",
       "../lib/chains.ts": "cjs",
-      "../lib/deployment.ts": "cjs"
+      "../lib/deployment.ts": "cjs",
+      // The Builder Code suffix, appended to calldata in test/BuilderCodeSuffix.test.ts.
+      "../lib/builder-code.ts": "cjs"
     }
   },
   "include": [
@@ -52,6 +54,7 @@
     "../lib/stocks/basket.ts",
     "../lib/stocks/chainlink-prices.ts",
     "../lib/stocks/prices.ts",
+    "../lib/builder-code.ts",
     // hardhat-viem writes contract types here on `npm run build`.
     "./artifacts/**/*.d.ts"
   ]

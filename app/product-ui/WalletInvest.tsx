@@ -20,7 +20,9 @@ import { useMarket } from "./MarketProvider";
 import { BasketList, useRecordComposition } from "./Basket";
 import { useWalletAccount } from "./WalletAccount";
 import { RegionNotice, TransactGate, useRegionBlocked } from "./Eligibility";
-import { useTransactState, walletMayTransact } from "./ClientConfig";
+import { currentBuilderSuffix, useTransactState, walletMayTransact } from "./ClientConfig";
+import { attributed } from "@/lib/builder-code";
+import { isSmartWallet } from "@/lib/wallet/providers";
 import { GEOBLOCK_MESSAGE } from "@/lib/geoblock";
 import { closedSessionNotice, delayText, useMarketSession, useNavDelay } from "./NavDelay";
 
@@ -121,7 +123,9 @@ export async function sendFromWallet(provider: Provider, from: string, request: 
   const allowed = walletMayTransact(from);
   if (allowed === "blocked") throw new Error(GEOBLOCK_MESSAGE);
   if (allowed !== "ready") throw new Error("Confirm that you are not a U.S. person and not in the United States, then try again.");
-  return sendWalletTransaction(provider, from, request);
+  // The Builder Code suffix on the calldata (lib/builder-code.ts). A smart wallet gets it from the
+  // Base Account SDK instead, which appends it to the account's own calldata.
+  return sendWalletTransaction(provider, from, attributed(request, isSmartWallet(provider) ? null : currentBuilderSuffix()));
 }
 
 /** Asks the wallet to list a token; wallets that do not support it simply decline. */

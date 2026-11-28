@@ -7,6 +7,7 @@ import { POST, GET, OPTIONS } from "../app/mcp/route.ts";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS } from "../lib/stocks/fund.ts";
 import { LIQUIDITY_SELECTORS } from "../lib/stocks/liquidity.ts";
 import { V4_SELECTORS } from "../lib/stocks/v4-liquidity.ts";
+import { env } from "cloudflare:workers";
 
 
 const USD = 1_000_000n;
@@ -206,6 +207,21 @@ test("an order is prepared as unsigned transactions for the wallet: the approval
   assert.ok(Date.parse(range.deadline) > Date.now());
   await assert.rejects(prepare.run({ side: "buy", amount: 500, wallet: "0x123" }), /wallet must be/);
   await assert.rejects(prepare.run({ side: "buy", amount: 500, wallet: WALLET, venue: "moon" }), /venue must be/);
+});
+
+test("with a Builder Code configured, every prepared transaction ends with its ERC-8021 suffix; without one, none does", async (t) => {
+  t.mock.method(globalThis, "fetch", walletChain());
+  const suffix = "62635f74657374303031" + "0a" + "00" + "80218021802180218021802180218021";
+  env.BASE_BUILDER_CODE = "bc_test001";
+  try {
+    const result = await prepare.run({ side: "buy", amount: 500, wallet: WALLET });
+    assert.deepEqual(result.transactions.map(({ data }) => data), [
+      `${FUND_SELECTORS.approve}${word(BigInt(FUND_DEPLOYMENT.fund))}${word(500n * USD)}${suffix}`,
+      `${FUND_SELECTORS.invest}${word(500n * USD)}${word(4_950_000n)}${suffix}`,
+    ]);
+  } finally { delete env.BASE_BUILDER_CODE; }
+  const plain = await prepare.run({ side: "buy", amount: 500, wallet: WALLET });
+  assert.ok(plain.transactions.every(({ data }) => !data.includes("8021802180218021")));
 });
 
 test("while the fund refuses a stale NAV, the best venue is not prepared, and a pool only when named", async (t) => {

@@ -10,6 +10,7 @@ import {
 import { readLiquidity } from "@/lib/stocks/liquidity";
 import { readLatestNav, type OnchainNav } from "@/lib/stocks/onchain";
 import { verifyComposition } from "@/lib/stocks/proof";
+import { attributed, builderCodeSuffix } from "@/lib/builder-code";
 import { frozenLabel, gaugeUnitsOf, readDexNavGauge } from "@/lib/stocks/dex-nav-gauge";
 import type { Composition } from "@/lib/stocks/basket";
 import { formatFeePips, readV4Quote, v4PoolDeployment, v4SwapCalls, type V4Deployment } from "@/lib/stocks/v4-liquidity";
@@ -306,10 +307,12 @@ export function mag7Tools(origin: string): McpTool[] {
           : swap ? (side === "buy" ? swap.approveDollars(amount) : swap.approveShares(amount))
           : side === "buy" ? poolCalls.approveDollars(amount) : poolCalls.approveShares(amount);
         const claim = side === "buy" && held < amount && account.nextClaimAt <= now;
+        // Each call carries the Builder Code suffix when one is configured (lib/builder-code.ts).
+        const suffix = builderCodeSuffix(engineEnv().BASE_BUILDER_CODE);
         const transactions = [
-          ...(claim ? [{ ...fundCalls.claim(), value: "0x0", purpose: `Claim ${usd(FUND_CLAIM_MICROS)} demo dollars (once a day)` }] : []),
-          ...(approval ? [{ ...approval, value: "0x0", purpose: side === "buy" ? `Approve ${usd(amount)} demo dollars` : `Approve ${mag7(amount)} MAG7` }] : []),
-          { ...order, value: "0x0", purpose: `${VENUE_ACTIONS[side][venue]}: at least ${receive(minimum)}` },
+          ...(claim ? [{ ...attributed(fundCalls.claim(), suffix), value: "0x0", purpose: `Claim ${usd(FUND_CLAIM_MICROS)} demo dollars (once a day)` }] : []),
+          ...(approval ? [{ ...attributed(approval, suffix), value: "0x0", purpose: side === "buy" ? `Approve ${usd(amount)} demo dollars` : `Approve ${mag7(amount)} MAG7` }] : []),
+          { ...attributed(order, suffix), value: "0x0", purpose: `${VENUE_ACTIONS[side][venue]}: at least ${receive(minimum)}` },
         ];
         return {
           ...base, venue, receive: receive(out), minimumReceive: receive(minimum), ...(venue === "fund" ? {} : { deadline: new Date(deadline * 1000).toISOString() }),

@@ -34,10 +34,22 @@ Also verified on 28 Nov 2026 (phase 2, fixtures in the same folder):
 
 **Decision (time):** a record's time is the Base block the feeds were read at, not the feeds' `updatedAt`. Feeds update only on a 0.5% move or a 24-hour heartbeat, so the oldest `updatedAt` is routinely hours old and would put almost every record past the fund's one-hour limit. Each holding carries `feedUpdatedAt`; the publisher refuses a record if any is more than 24 h 15 min old and the browser verifier checks the same against the record's time. Records are taken only in the US session (Mon–Fri 04:00–20:00 New York, except NYSE holidays), so the one-hour limit closes cash orders off-session.
 
+Verified on 28 Nov 2026 (wallets and Builder Codes; read with a browser fetch, since docs.base.org answers plain `curl` with a Vercel security checkpoint):
+
+| Fact | Evidence |
+| --- | --- |
+| The Base Account SDK documentation has moved to the Coinbase Developer Platform; the package is still `@base-org/account`. | docs.base.org/base-account/quickstart/web: "The package is still `@base-org/account`", recommended "until the next-generation Coinbase Wallet SDK is ready". |
+| The SDK is created with `createBaseAccountSDK({ appName, appLogoUrl, appChainIds, preference, … })` and `getProvider()` "Returns an EIP-1193 compliant Ethereum provider". No app id or key is listed; the options object is the only input. `preference.attribution.dataSuffix` is "appended to the initCode and executeBatch calldata" (the SDK's own type docs). | docs.cdp.coinbase.com/coinbase-wallet/reference/core/createBaseAccount.md; `node_modules/@base-org/account/dist/core/provider/interface.d.ts` |
+| Version used: `@base-org/account` **2.6.0**, published 29 Oct 2026 (`npm view @base-org/account time`), pinned exactly. | `package.json` |
+| Builder Codes: "Get your Builder Code by registering a project on Base Dashboard", under Settings → Project Settings → Builder Code; a code looks like `bc_b7k3p9da`, and the dashboard can show the "Encoded String", the full ERC-8021 suffix. "The Base App will auto-append your Builder Code to transactions its users make in your app"; other wallets need the app to add it. | docs.base.org/apps/builder-codes/app-developers.md |
+| The suffix "is appended to the end of transaction calldata"; for ERC-5792 wallets the `dataSuffix` capability's value "is appended to the end of the calldata for each call in the batch". | docs.base.org/apps/builder-codes/builder-codes.md; docs.cdp.coinbase.com/coinbase-wallet/reference/core/capabilities/dataSuffix.md |
+| ERC-8021 schema 0 layout, read backwards from the end: `codes ∥ codesLength (1 byte) ∥ schemaId 0x00 ∥ ercMarker`, the marker being `0x80218021802180218021802180218021`; test vector `0xdddddddd62617365617070070080218021802180218021802180218021` ("baseapp"). ox's `Attribution.toDataSuffix({ codes })` encodes the same (checked in `tests/builder-code.test.mjs`). | eip.tools/eip/8021; `node_modules/ox/erc8021/Attribution.ts` |
+| Discrepancy: the example suffix on Base's wallet-developer page, `0x07626173656170700080218021…`, puts the length before the code, which does not parse as ERC-8021 schema 0; the app refuses such a value. | docs.base.org/apps/builder-codes/builder-codes.md |
+
 ⚠️VERIFY before relying on it:
 - The Uniswap v4 PoolManager address on Base Sepolia.
-- Builder Codes integration details.
 - Whether there are rate limits on the Coinbase API.
+- That Base Account's `eth_sendTransaction` returns the transaction hash on Base Sepolia (assumed by `sendWalletTransaction`; not tried with a real account, since no transaction is sent from here).
 
 ## 2. Product on Base, in one paragraph
 
@@ -60,6 +72,7 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
    Status: built (`lib/stocks/dex-nav-gauge.ts`, `GET /api/v1/mag7/dex-gauge`, the MAG7 page and Transparency, `dexVsNav` in the MCP holdings tool). It reuses the pinned Slipstream pools and `comparePrices`; outside the session the gaps are shown as "NAV feed frozen since <time> (US market closed)". Tested with the recorded slot0 and feed answers (`tests/dex-nav-gauge.test.mjs`).
 4. **Coinbase Tokenized Stocks API integration.** Token list, multipliers, `paused_features` and the NAV-feed mapping are pinned and re-checked each cycle. A changed multiplier, a pause, a missing token or a re-mapped feed stops the record, and so does an unreachable API (`COINBASE_API_FAIL_CLOSED` in `lib/stocks/coinbase-api.ts`). Both endpoints are read every cycle.
 5. **Base port.** Base Sepolia deployment, Basescan verification, a generic EIP-1193 wallet plus Coinbase Wallet / Base Account, a US geoblock, and Builder Codes attribution.
+   Builder Codes: built (`lib/builder-code.ts`). `BASE_BUILDER_CODE` (empty by default) adds the ERC-8021 suffix to every wallet transaction and to `prepare_mag7_order`'s transactions; Base Account gets it through the SDK's `attribution.dataSuffix`. `GrabitBasketFund.invest` with the suffix fills identically on Hardhat (`onchain/test/BuilderCodeSuffix.test.ts`).
    US geoblock: built (`lib/geoblock.ts`): 451 on every transacting path from the US and its territories, a notice in place of transacting controls, and a one-time attestation before a wallet's first transaction.
    Wallets: built. EIP-6963 discovery of injected wallets plus Base Account (`@base-org/account` 2.6.0, lazy-loaded), behind one provider abstraction (`lib/wallet/providers.ts`).
 6. **Mainnet-fork in-kind vault run** with real c-tokens on Base (`fork:vault` re-targeted at Base). Blocked on Hardhat: B20 tokens are native precompiles its EVM cannot execute, so the script stops at its first check with exit code 2 and says why. It needs a fork whose EVM runs B20 tokens.

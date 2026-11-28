@@ -24,6 +24,11 @@ const localBindingConfig = {
   // Worker on the same Cloudflare account through its workers.dev URL, which
   // otherwise fails with Cloudflare error 1042.
   compatibility_flags: ["nodejs_compat", "global_fetch_strictly_public"],
+  // Non-secret settings. BASE_BUILDER_CODE is the Base Builder Code (lib/builder-code.ts), taken from
+  // the build's environment so a deploy never blanks it; empty means no attribution suffix.
+  vars: {
+    BASE_BUILDER_CODE: process.env.BASE_BUILDER_CODE ?? "",
+  },
   d1_databases: d1
     ? [
         {

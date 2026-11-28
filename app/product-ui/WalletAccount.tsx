@@ -65,7 +65,8 @@ export function WalletAccountProvider({ children }: { children: ReactNode }) {
 
   // The wallet chosen on an earlier visit, once it has announced itself again; read without prompting.
   useEffect(() => {
-    if (restored.current || chosen) return;
+    // Base Account is created with the Builder Code suffix, so it waits for the page's config.
+    if (restored.current || chosen || !config.eligibility) return;
     const saved = readChoice(storage());
     if (!saved) { restored.current = true; return; }
     if (saved === BASE_ACCOUNT_ID) {
@@ -78,7 +79,7 @@ export function WalletAccountProvider({ children }: { children: ReactNode }) {
     }
     const option = restoreChoice(walletOptions(announced, legacy), saved);
     if (option?.provider) { restored.current = true; const found = { option, provider: option.provider }; queueMicrotask(() => { if (alive.current) setChosen(current => current ?? found); }); }
-  }, [announced, legacy, chosen, config.builderDataSuffix]);
+  }, [announced, legacy, chosen, config.eligibility, config.builderDataSuffix]);
 
   // The chosen wallet's account, and its changes.
   const provider = chosen?.provider ?? null;

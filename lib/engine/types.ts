@@ -4,6 +4,8 @@ export type TradingMode = "paper" | "live";
 export type EngineEnv = {
   DB: D1Database;
   TRADING_MODE?: TradingMode;
+  /** Base Builder Code (lib/builder-code.ts): a code such as bc_xxxxxxxx or its encoded ERC-8021 suffix; empty for none. Not a secret. */
+  BASE_BUILDER_CODE?: string;
   UPBIT_ACCESS_KEY?: string;
   UPBIT_SECRET_KEY?: string;
   LIVE_TRADING_CONFIRMATION?: string;

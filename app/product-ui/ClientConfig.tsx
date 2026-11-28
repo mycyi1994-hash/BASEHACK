@@ -22,7 +22,9 @@ const storage = () => { try { return window.localStorage; } catch { return null;
  * What sendFromWallet checks right before a wallet is asked to sign: the same rule as the panels, so a
  * control that slipped past a gate still cannot send.
  */
-let current: { eligibility: Eligibility | null; attested: ReadonlySet<string> } = { eligibility: null, attested: new Set() };
+let current: { eligibility: Eligibility | null; attested: ReadonlySet<string>; suffix: `0x${string}` | null } = { eligibility: null, attested: new Set(), suffix: null };
+/** The Builder Code suffix sendFromWallet appends; null until read or when none is configured. */
+export const currentBuilderSuffix = () => current.suffix;
 export function walletMayTransact(address: string): TransactState {
   return transactState(current.eligibility, current.attested.has(address.toLowerCase()) || readAttestation(storage(), address));
 }
@@ -50,7 +52,7 @@ export function ClientConfigProvider({ children }: { children: ReactNode }) {
     writeAttestation(storage(), address);
     setAttested(previous => new Set([...previous, address.toLowerCase()]));
   }, []);
-  useEffect(() => { current = { eligibility, attested }; }, [eligibility, attested]);
+  useEffect(() => { current = { eligibility, attested, suffix: builderDataSuffix }; }, [eligibility, attested, builderDataSuffix]);
   return <Context.Provider value={{ eligibility, builderDataSuffix, attested, attest }}>{children}</Context.Provider>;
 }
 

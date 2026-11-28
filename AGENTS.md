@@ -104,6 +104,20 @@ advice, and is limited to 30 questions per visitor and 400 per site a day.
 single 0.0005 test ETH on Base Sepolia from the Worker secret `FAUCET_PRIVATE_KEY`, a key used for
 nothing else with no role on any contract.
 
+### Builder Codes (`lib/builder-code.ts`)
+
+`BASE_BUILDER_CODE` (Worker var, not a secret, empty by default; `vite.config.ts` takes it from the
+build's environment, and `.env.example` documents it) is the project's Base Builder Code from the
+Base Dashboard (Settings → Project Settings → Builder Code, for example `bc_xxxxxxxx`) or its encoded
+suffix. When set, every transaction the app asks a wallet to send (`sendFromWallet`) and every
+transaction `prepare_mag7_order` returns ends with the ERC-8021 schema-0 suffix
+(`codes ∥ length ∥ 0x00 ∥ 0x8021×8`); Base Account gets it through the SDK's
+`preference.attribution.dataSuffix` instead, which puts it on the smart account's calldata. Empty
+means no suffix anywhere. The page learns it from `GET /api/eligibility` (`builderDataSuffix`).
+Solidity ignores the trailing bytes: `onchain/test/BuilderCodeSuffix.test.ts` fills `invest()` with
+and without the suffix and finds the same events and state. **The user must register the project on
+the Base Dashboard to get a code**, then set `BASE_BUILDER_CODE` on the Worker.
+
 ### US geoblock (`lib/geoblock.ts`, `worker/index.ts`)
 
 The quest FAQ excludes projects that enable trading for US users, and Coinbase tokenized stocks are
