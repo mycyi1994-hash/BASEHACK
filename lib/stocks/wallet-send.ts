@@ -6,9 +6,11 @@
  * limit and the nonce the chain has confirmed, counted no earlier than the block in which the page
  * last saw one of the wallet's transactions mined. It first asks the wallet only to sign, and sends the
  * signed transaction to the public RPC itself, the way the relayer and the keeper do; a wallet that
- * cannot sign without sending is asked to send, with the same fee and nonce.
+ * cannot sign without sending is asked to send, with the same fee and nonce. A smart wallet (Base
+ * Account) is asked to send the call with no fee or nonce of the app's.
  */
 import { keccak256, type Hex } from "viem";
+import { isSmartWallet } from "../wallet/providers";
 import { FUND_WALLET_CHAIN, atBlock, fundRpc, hexBlock, quantity, readBlock, walletMinedBlock, type Rpc, type TransactionCall } from "./fund";
 
 export type WalletProvider = { request: (request: { method: string; params?: unknown[] }) => Promise<unknown> };
@@ -51,6 +53,13 @@ function rawTransaction(value: unknown): Hex | null {
  * as the wallet reported it; any other failure to sign falls back to the wallet sending.
  */
 export async function sendWalletTransaction(provider: WalletProvider, from: string, request: TransactionCall, rpc: Rpc = fundRpc()): Promise<string> {
+  // A smart wallet (Base Account) cannot sign a raw transaction, and the account's own nonce and fee
+  // are its bundler's to choose: it is asked to send the call as it stands.
+  if (isSmartWallet(provider)) {
+    const hash = await provider.request({ method: "eth_sendTransaction", params: [{ from, to: request.to, data: request.data, value: "0x0", chainId: FUND_WALLET_CHAIN.chainId }] });
+    if (typeof hash !== "string") throw new Error("The wallet did not return a transaction.");
+    return hash;
+  }
   let fee: WalletFee | null = null;
   try { fee = await walletFee(from, request, rpc); } catch { /* The public RPC is unreachable: the wallet sends as it would. */ }
   if (fee?.gas) {

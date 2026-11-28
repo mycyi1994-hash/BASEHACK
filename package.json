@@ -17,6 +17,7 @@
     "verify:evidence": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/verify-evidence.mjs"
   },
   "dependencies": {
+    "@base-org/account": "2.6.0",
     "drizzle-orm": "0.45.2",
     "next": "16.3.6",
     "react": "19.2.8",

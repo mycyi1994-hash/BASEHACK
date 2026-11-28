@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { shortTime, waitLabel } from "@/lib/product-market";
 import { parseUsd } from "@/lib/stocks/wallet";
@@ -13,6 +13,7 @@ import {
 import { v4PoolDeployment, formatFeePips, readV4Quote, v4ErrorMessage, v4SwapCalls, v4SwapFill, type V4Deployment, type V4Quote } from "@/lib/stocks/v4-liquidity";
 import { rangePoolDeployment, rangeErrorMessage } from "@/lib/stocks/range-liquidity";
 import { sendWalletTransaction } from "@/lib/stocks/wallet-send";
+import type { Eip1193Provider } from "@/lib/wallet/providers";
 import { Icon } from "./Icons";
 import GasNotice from "./GasNotice";
 import { useMarket } from "./MarketProvider";
@@ -29,7 +30,7 @@ const RANGE_POOL_DEPLOYMENT = rangePoolDeployment();
 // on the Uniswap v4 pool held at the NAV, whichever gives the most, and the shares land in the
 // wallet. Selling works the same way: redeem at the fund or sell in either pool.
 
-export type Provider = NonNullable<Window["ethereum"]>;
+export type Provider = Eip1193Provider;
 type Side = "buy" | "sell";
 type Phase = "form" | "review" | "working" | "filled";
 type Step = { key: "approve" | "order"; label: string; state: "idle" | "wallet" | "chain" | "done"; hash?: string };
@@ -78,10 +79,9 @@ function useV4Quote(deployment: V4Deployment | null, owner: string, side: Side, 
   return { quote: current?.quote ?? null, pending: deployment !== null && key !== null && current === null };
 }
 
-const noSubscription = () => () => {};
-/** The injected EIP-1193 wallet; null on the server and in browsers without one. */
-export function useInjectedWallet(): Provider | null {
-  return useSyncExternalStore(noSubscription, () => window.ethereum ?? null, () => null);
+/** The chosen wallet's EIP-1193 provider (lib/wallet/providers.ts); null until the visitor picks one. */
+export function useWalletProvider(): Provider | null {
+  return useWalletAccount().provider;
 }
 
 /** The chain the connected wallet is on, as lower-case hex; null until it is known. */
@@ -129,7 +129,7 @@ export function TxLink({ hash, children = "Basescan" }: { hash: string; children
 export function WalletInvest() {
   const delay = useNavDelay();
   const session = useMarketSession();
-  const provider = useInjectedWallet();
+  const provider = useWalletProvider();
   const { address, source, busy: connecting, message, connect } = useWalletAccount();
   const connected = source === "wallet" && Boolean(address);
   const chain = useWalletChain(provider, connected ? address : "");
@@ -309,11 +309,7 @@ export function WalletInvest() {
   const closed = closedSessionNotice(session, delay);
   const paused = delay ? <p className="grb-inline-error" role="status">{closed && session && !session.open ? `The US stock market session is closed, so orders at the fund are closed until it reopens${session.nextOpenAt ? ` ${shortTime(session.nextOpenAt)}` : ""}; only the constant-product pool trades meanwhile.` : `The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</p> : null;
 
-  if (!provider) return <>{head}{paused}<div className="grb-wallet-gate">
-    <p>Invest from your own wallet on Base Sepolia. Install a browser wallet extension, or open this page in your wallet app’s browser.</p>
-    <div className="grb-wallet-gate-actions"><a className="grb-button is-secondary" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={16} /><span className="grb-sr-only"> (opens in a new tab)</span></a></div>
-  </div></>;
-  if (!connected) return <>{head}{paused}<div className="grb-wallet-gate">
+  if (!connected || !provider) return <>{head}{paused}<div className="grb-wallet-gate">
     <p>Connect wallet to invest on Base Sepolia. You pay with demo dollars, which have no value, and your MAG7 goes straight to your wallet.</p>
     <button type="button" className="grb-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
     {message && <p className="grb-caption" role="status">{message}</p>}

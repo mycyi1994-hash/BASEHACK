@@ -22,7 +22,7 @@ import { PremiumGauge } from "./Fund";
 import { plain } from "./Lending";
 import { ActivityProvider, PoolActivitySection, dayWindow, useActivityDay } from "./MarketActivity";
 import { useWalletAccount } from "./WalletAccount";
-import { TxLink, sendFromWallet, useInjectedWallet, useWalletChain, type Provider } from "./WalletInvest";
+import { TxLink, sendFromWallet, useWalletProvider, useWalletChain, type Provider } from "./WalletInvest";
 import { TxSteps, WalletGate, orderDeadline, runPlan, useUnmountSignal, type PlanProgress, type PlanStep, type StepState, type TxStep } from "./LiquidityParts";
 import { v4PoolDeployment, formatFeePips, v4Calls, v4ErrorMessage, v4Fill, v4ValueMicros, v4WithdrawEstimate, type V4Amounts } from "@/lib/stocks/v4-liquidity";
 import { allocateShares, binTicksFor, drawingProblem, ownAboveShare, ownBins, ownSides, planRange, planStrategy, strategyById } from "@/lib/stocks/lp-strategy";
@@ -123,7 +123,7 @@ function yieldWindow(growth: PoolYield) {
 }
 
 export function PoolsScreen() {
-  const provider = useInjectedWallet();
+  const provider = useWalletProvider();
   const { address, source } = useWalletAccount();
   const connected = source === "wallet" && Boolean(address);
   const chain = useWalletChain(provider, connected ? address : "");

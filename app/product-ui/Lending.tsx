@@ -15,7 +15,7 @@ import GasNotice from "./GasNotice";
 import { useWalletAccount } from "./WalletAccount";
 import { useNavDelay } from "./NavDelay";
 import { PageGuide } from "./ProductShell";
-import { TxLink, sendFromWallet, switchToTestnet, useInjectedWallet, useWalletChain } from "./WalletInvest";
+import { TxLink, sendFromWallet, switchToTestnet, useWalletProvider, useWalletChain } from "./WalletInvest";
 
 // Borrowing against MAG7 on Base Sepolia: post MAG7 as collateral in GrabitLendingMarket and
 // borrow demo dollars (no value) up to half of its value at the NAV recorded on Base Sepolia, or lend
@@ -86,7 +86,7 @@ function TokenCell({ token }: { token: Token }) {
 
 export function LendingSection() {
   const delay = useNavDelay();
-  const provider = useInjectedWallet();
+  const provider = useWalletProvider();
   const { address, source, busy: connecting, message, connect } = useWalletAccount();
   const connected = source === "wallet" && Boolean(address);
   const chain = useWalletChain(provider, connected ? address : "");
@@ -281,9 +281,7 @@ export function LendingSection() {
 
   // What to do first without a wallet on Base Sepolia: on the page, and in the dialog.
   let gate: ReactNode = null;
-  if (!provider) {
-    gate = <p>Borrow from your own wallet on Base Sepolia. Install a browser wallet extension, or open this page in your wallet app’s browser. <a className="grb-inline-link" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={14} /><span className="grb-sr-only"> (opens in a new tab)</span></a></p>;
-  } else if (!connected) {
+  if (!connected || !provider) {
     gate = <><p>Connect wallet to deposit MAG7, borrow against it, or lend demo dollars.</p>
       <button type="button" className="grb-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
       {message && <p className="grb-caption" role="status">{message}</p>}</>;

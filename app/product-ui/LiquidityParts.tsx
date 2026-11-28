@@ -78,11 +78,7 @@ export function WalletGate({ provider, chain, purpose }: { provider: Provider | 
   const [switching, setSwitching] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const connected = source === "wallet" && Boolean(address);
-  if (!provider) return <div className="grb-wallet-gate">
-    <p>{purpose} from your own wallet on Base Sepolia. Install a browser wallet extension, or open this page in your wallet app’s browser.</p>
-    <div className="grb-wallet-gate-actions"><a className="grb-button is-secondary" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={16} /><span className="grb-sr-only"> (opens in a new tab)</span></a></div>
-  </div>;
-  if (!connected) return <div className="grb-wallet-gate">
+  if (!connected || !provider) return <div className="grb-wallet-gate">
     <p>Connect wallet to provide liquidity with MAG7 and demo dollars, which have no value, and earn the pool’s fees.</p>
     <button type="button" className="grb-button" disabled={busy} onClick={() => void connect()}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button>
     {message && <p className="grb-caption" role="status">{message}</p>}

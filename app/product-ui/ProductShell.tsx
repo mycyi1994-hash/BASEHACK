@@ -8,6 +8,7 @@ import { Icon, type IconName } from "./Icons";
 import { AskGuide, AskProvider } from "./AskGrabit";
 import { MarketProvider } from "./MarketProvider";
 import { WalletAccountProvider, useWalletAccount } from "./WalletAccount";
+import { ClientConfigProvider } from "./ClientConfig";
 import { NavDelayNotice } from "./NavDelay";
 
 export type ProductSection = "markets" | "pools" | "borrow" | "verify" | "portfolio" | "activity";
@@ -39,28 +40,10 @@ function AccountControl() {
 /** The wallet button in the header: connects the browser’s wallet; once connected, opens the portfolio. */
 function HeaderWallet() {
   const { address, busy, connect } = useWalletAccount();
-  const [help, setHelp] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!help) return;
-    const close = (event: PointerEvent) => { if (box.current && !box.current.contains(event.target as Node)) setHelp(false); };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setHelp(false); };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
-  }, [help]);
   if (address) return <Link prefetch={false} href="/portfolio" className="grb-wallet-chip"><i aria-hidden="true" />{address.slice(0, 6)}…{address.slice(-4)}</Link>;
-  return <div className="grb-wallet-connect-box" ref={box}>
-    <button type="button" className="grb-wallet-connect" disabled={busy} aria-expanded={help} onClick={() => {
-      // Without an injected wallet, say here how to get one rather than leaving the page.
-      if (!window.ethereum) { setHelp(value => !value); return; }
-      void connect();
-    }}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button>
-    {help && <div className="grb-wallet-help" role="dialog" aria-label="Connect a wallet">
-      <p>No wallet was found in this browser. On a phone, open this page in your wallet app’s browser; on a computer, add a wallet extension.</p>
-      <a className="grb-button" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={16} /><span className="grb-sr-only"> (opens in a new tab)</span></a>
-      <Link prefetch={false} className="grb-inline-link" href="/portfolio#wallet" onClick={() => setHelp(false)}>View a public address instead</Link>
-    </div>}
+  // With no wallet chosen yet, connect asks which: the browser's wallets, or Base Account.
+  return <div className="grb-wallet-connect-box">
+    <button type="button" className="grb-wallet-connect" disabled={busy} aria-haspopup="dialog" onClick={() => void connect()}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button>
   </div>;
 }
 
@@ -94,7 +77,7 @@ function ProductSidebar({ preview }: { preview?: DesignScreen }) {
 export function PageGuide() { return <><NavDelayNotice /><AskGuide /></>; }
 
 export function ProductShell({ children, section = "markets", preview }: { children: ReactNode; section?: ProductSection; preview?: DesignScreen }) {
-  return <WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "verify" || section === "portfolio"}><div className="grb-app"><AskProvider launcher={!preview}>
+  return <ClientConfigProvider><WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "verify" || section === "portfolio"}><div className="grb-app"><AskProvider launcher={!preview}>
     <a className="grb-skip" href="#product-main">Skip to content</a>
     {preview && <div className="grb-design-toolbar"><span><b>Design preview</b> Example account data. No transactions.</span><nav aria-label="Design screens">{(["markets", "product", "order", "portfolio", "transaction"] as const).map(screen => <Link prefetch={false} key={screen} href={designLink(screen)} aria-current={preview === screen ? "page" : undefined}>{({ markets: "Markets", product: "Product", order: "Order", portfolio: "Portfolio", transaction: "Transaction" })[screen]}</Link>)}</nav></div>}
     <ProductHeader section={section} preview={preview} />
@@ -102,5 +85,5 @@ export function ProductShell({ children, section = "markets", preview }: { child
     <main id="product-main" className="grb-main">{children}</main>
     <footer className="grb-footer"><div><b>Grabit</b><span>US stock baskets on Base · Market data from Coinbase Chainlink NAV feeds on Base · Not investment advice</span></div><nav aria-label="Resources"><Link prefetch={false} href="/products/mag7/transparency">Transparency</Link><Link prefetch={false} href="/methodology">Methodology</Link><Link prefetch={false} href="/limitations">Risks</Link><Link prefetch={false} href="/developers">Integrations</Link><Link prefetch={false} href="/issuers">For issuers</Link></nav></footer>
     </div></div>
-  </AskProvider></div></MarketProvider></WalletAccountProvider>;
+  </AskProvider></div></MarketProvider></WalletAccountProvider></ClientConfigProvider>;
 }
