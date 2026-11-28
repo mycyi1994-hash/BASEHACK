@@ -1,0 +1,114 @@
+# Ganymede on Base: design plan
+
+Status: **draft for review** (28 Nov 2026). Nothing below is built yet.
+Quest: Base Builder Quest, Stocks Maxxing Season. Track: **Programmable Stock Markets**.
+Deadline: **12 Dec 2026 23:59 UTC**. Internal target: **11 Dec**.
+
+## 1. What we verified on 28 Nov 2026
+
+All of this was read live. Raw responses are in `fixtures/base-tokenized-stocks/`.
+
+| Fact | Evidence |
+| --- | --- |
+| Base has **Coinbase Tokenized Stocks**: B20 tokens issued by Coinbase Onchain SPV Ltd (ADGM). Symbols end in `c` (`AAPLc`, `NVDAc`). | `GET https://api.coinbase.com/v1/tokenized-stocks?page_size=500` returned 435 tokens, 138 with non-zero supply (`list.json`). The API is public and needs no key. |
+| **14 tokens have a Chainlink NAV feed** on Base mainnet: NVDA, GOOGL, SPCX, MSTR, ANT, AMZN, META, TSLA, AAPL, CRCL, SNDK, INTC, MSFT and COIN. | `GET /v1/tokenized-stocks/nav-feeds` (`nav-feeds.json`). The COIN feed's token is not in the list. |
+| The feeds answer on Base mainnet (chain 8453), with `description` "Coinbase AAPL" and so on and 8 decimals. Last updates were Fri 27 Nov between 15:17 and 19:27 UTC. | `latestRoundData()` over `https://mainnet.base.org` (`chainlink-feeds-read.json`). |
+| **All seven US-tech names in USTX except ORCL and PLTR have a feed**: AAPL, MSFT, NVDA, AMZN, META, TSLA, GOOGL. ORCLc and PLTRc exist but have no feed. | `nav-feeds.json` and `list.json`. |
+| There is **real DEX liquidity**: NVDAc/USDC about $1.95M on Aerodrome Slipstream ($32M 24h volume); AAPLc/USDC about $476k; TSLAc/USDC about $495k. Uniswap v3 and v4 pools also exist. | DexScreener `token-pairs/v1/base/<token>` (`dex-*.json`). |
+| A `multiplier` (corporate actions and reinvested dividends) applies; for example AAPLc is 1.0005 and SNDKc is 8. The docs say the NAV feed is a total-return reference value. | `list.json`; docs.base.org tokenized-stocks overview. |
+| The feeds update on a **0.5% deviation or a 24h heartbeat, during market hours only**. Off-hours they hold the last value. The docs say "never settle or liquidate against a frozen feed". | docs.base.org integrate-defi/list-tokenized-stocks |
+| **No Base Sepolia tokens or feeds are documented.** The API lists chain 8453 only. | `chains.json` |
+| The tokens are for "persons in eligible jurisdictions outside of the U.S." The quest FAQ says "projects that enable trading for US users are not eligible". | docs and quest FAQ |
+
+⚠️VERIFY before relying on it:
+- Whether `nav_price × multiplier` would double-count. Our reading is that the feed already includes the multiplier.
+- The Uniswap v4 PoolManager address on Base Sepolia.
+- Builder Codes integration details.
+- Whether there are rate limits on the Coinbase API.
+
+## 2. Product on Base, in one paragraph
+
+**USTX becomes a Magnificent-7 basket of Coinbase tokenized stocks** (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc). Its NAV is computed from Coinbase's own Chainlink NAV feeds.
+
+On **Base mainnet** a small, owner-less contract computes the basket NAV on-chain from those feeds, and anyone can call it. No money and no securities are involved; it is read-only.
+
+On **Base Sepolia** the existing product runs with demo dollars, relayed from that mainnet NAV: invest and redeem at NAV, lending against USTX, and the Uniswap v4 pool held at the NAV.
+
+A mainnet-fork test shows the in-kind vault creating and redeeming real AAPLc/NVDAc/… bought on Aerodrome.
+
+The browser still verifies every number. It now reads the NAV and the feeds straight from Base.
+
+## 3. What is new in the quest period (for the submission form, Rules §6(2))
+
+1. **On-chain basket NAV from Coinbase Chainlink feeds** (`GanymedeFeedNav`, new contract, Base mainnet). Each constituent's units × feed answer gives the NAV, on-chain, with per-feed staleness and pause checks. It is Chainlink `AggregatorV3Interface`-compatible, so any Base protocol can read a basket price.
+2. **Market-session-aware rules.** The feeds freeze off-hours. Cash invest/redeem, lending borrows and liquidations close when any feed is frozen. **In-kind create/redeem stays open 24/7**, because it needs no price. That is the "programmable" angle: the basket is always redeemable for the stocks themselves.
+3. **Aerodrome vs NAV gauge.** The live gap between each c-token's Aerodrome/Uniswap price and its NAV feed, and the basket's DEX-implied price against its NAV. This replaces the X Layer Uniswap V3 comparison.
+4. **Coinbase Tokenized Stocks API integration.** Token list, multipliers, `paused_features` and the NAV-feed mapping are pinned and re-checked each cycle. A changed multiplier or a pause stops the record.
+5. **Base port.** Base Sepolia deployment, Basescan verification, a generic EIP-1193 wallet plus Coinbase Wallet / Base Account, a US geoblock, and Builder Codes attribution.
+6. **Mainnet-fork in-kind vault run** with real c-tokens on Base (`fork:vault` re-targeted at Base).
+
+## 4. What gets replaced
+
+| Today (X Layer) | On Base | Where |
+| --- | --- | --- |
+| OKX OnchainOS DEX price API (HMAC auth) | Coinbase Chainlink NAV feeds (primary) plus the Coinbase Tokenized Stocks API (token list, multiplier, pauses) | `lib/xstocks/prices.ts`, `basket.ts`, `cycle.ts` |
+| X Layer mainnet Uniswap V3 pools as the 2nd price | Aerodrome Slipstream / Uniswap pools on Base | `lib/xstocks/pool-prices.ts` |
+| Chainlink 24/5 feeds on OP Mainnet as the 3rd price | Dropped: the Base feeds are now the primary | `lib/xstocks/chainlink-prices.ts` |
+| X Layer Testnet 1952 settlement rail | Base Sepolia 84532 | `lib/chains.ts`, `relayer/src/chain.ts`, `onchain/hardhat.config.ts` |
+| OKX Wallet first, OKX app deep link | Generic EIP-1193 plus Coinbase Wallet / Base Account | `app/WalletConnect.tsx`, `app/product-ui/Wallet*.tsx`, `lib/okx-app.ts` (delete) |
+| OKX Explorer links | Basescan / Base Sepolia Basescan | all explorer URLs |
+| OKX DEX aggregator quotes | Dropped, or replaced by an Aerodrome quote | `lib/xstocks/dex-quotes.ts`, `/api/v1/ustx/dex-quotes` |
+| xStocks symbols (`AAPLx`) | c-token symbols (`AAPLc`) | basket config, public baskets, UI copy |
+| Test OKB faucet | Base Sepolia ETH faucet (same Worker-key pattern) | `lib/faucet.ts`, `/api/faucet` |
+
+**Kept as-is:** the NAV registry, fund, lending, v4 hooks and arbitrage contracts (EVM, redeploy only), the browser verification, the evidence file, the tamper experiment, the MCP server, the public API and the Cloudflare Workers/D1 stack.
+
+## 5. Scope
+
+**Cut**, with the user's agreement:
+- The five other funds: M7X, AIX, CRYX, CORX, RTLX.
+- The income products: SPYC, QQQC, ELS1. Their xStock constituents have no c-token feed on Base.
+- The MAG3 second basket.
+- The GIWA rail.
+- The OKX-specific docs: `BUILD_PERIOD.md`, `OKX_DEV_DAY.md`, `FINALE_KIT_KO.md`, `JUDGE_REVIEW_KO.md`, `SUBMISSION_*`, `CLAUDE_HANDOFF_*`.
+
+**Keep but do not extend:**
+- Ask USTX (the OpenAI model; optional).
+- The range-liquidity hook.
+
+**Never cut:**
+- Browser verification of the NAV against Base.
+- The mainnet NAV contract.
+- Wallet invest/redeem on Base Sepolia.
+- The in-kind fork run.
+- The US geoblock.
+- The demo video and the X post tagging @buildonbase.
+
+## 6. Schedule (14 days)
+
+| Days | Work |
+| --- | --- |
+| 28–29 Nov | This plan. Chain config to Base. A Base price module (feeds + Coinbase API) with fixtures and tests. Remove OKX price code. |
+| 30 Nov – 2 Dec | `GanymedeFeedNav` contract with tests (staleness, pause, multiplier change). Market-session rules in the fund and lending. Base mainnet fork tests, including the in-kind vault with real c-tokens. |
+| 3–4 Dec | Deploy to Base Sepolia (registry, demo dollar, fund, lending, pool, v4 hook) and verify on Basescan. Deploy `GanymedeFeedNav` to Base mainnet **with the user's approval**. |
+| 5–7 Dec | App port: wallet, copy, explorer links, the Aerodrome-vs-NAV gauge, the market-hours state, the US geoblock, Builder Codes. Workers cron re-pointed at Base. |
+| 8–9 Dec | Hardening and load test. README rewritten. Public API and `llms.txt` updated. |
+| 10 Dec | Demo video, X post, submission form draft. |
+| 11 Dec | Submit. 12 Dec is buffer only. |
+
+Build in public: post progress on X during 30 Nov – 10 Dec for the community-voted award.
+
+## 7. Decisions needed from the user
+
+1. **Mainnet footprint.** The proposal is read-only `GanymedeFeedNav` on Base mainnet (gas only, a few dollars). Everything that holds money or issues shares stays on Base Sepolia. The alternative, a mainnet fund over real c-tokens, issues a token over securities and is not recommended.
+2. **The basket.** Mag-7 USTX (seven names with feeds), or add COIN / MSTR / CRCL as a second "crypto equities" basket.
+3. **Cuts** in §5.
+4. **Wallet.** Coinbase Wallet / Base Account as the first-class option, with injected wallets still supported.
+5. **Hosting.** A new Cloudflare Worker name (for example `ganymede-base`) on the same account, and new keys for the publisher, keeper and faucet. Never reuse the X Layer keys.
+
+## 8. Risks
+
+- **Frozen feeds over weekends and holidays.** Cash orders close then; the UI must say so plainly. In-kind redemption stays open.
+- **No testnet c-tokens.** The Sepolia basket is demo-only and relays a mainnet NAV. The in-kind path with real tokens runs only on a mainnet fork.
+- **Legal and compliance (Rules §6).** No US users, no claim of shareholder rights, demo dollars only, no fund shares on mainnet.
+- **Feed coverage.** If Coinbase pauses a feed or changes a multiplier, the NAV must stop rather than guess. This needs tests.
