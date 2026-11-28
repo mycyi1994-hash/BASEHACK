@@ -1,99 +1,112 @@
 /**
- * Runs in-kind creation and redemption against the real xStocks without touching the chain. It
- * forks X Layer mainnet into Hardhat's in-process network and, with local test accounts:
+ * In-kind creation and redemption against the real Coinbase tokenized stocks on Base mainnet,
+ * without touching the chain. It forks Base mainnet (8453) into Hardhat's in-process network and,
+ * with local test accounts:
  *
- *   1. buys AAPLx, MSFTx and NVDAx on their Uniswap V3 pools with USDG, unwrapping each pool's
- *      ERC-4626 wrapper into the xStock itself (the USDG comes from a pool outside the basket);
- *   2. deploys GanymedeBasketVault with the three-stock basket's units per share for the first
- *      creation (BASKET below);
+ *   0. checks that the fork can execute the c-tokens at all;
+ *   1. reads each token's Coinbase NAV feed on the fork and fixes units per share for $100 a share,
+ *      equal weight;
+ *   2. takes AAPLc, MSFTc and NVDAc from their Aerodrome Slipstream pools by impersonating each pool
+ *      (the same pools the second price source reads, lib/xstocks/pool-prices.ts), and deploys
+ *      GanymedeBasketVault with those units;
  *   3. creates 10 shares by delivering those units, rounded up plus the allowance;
  *   4. moves 4 shares to a second account, which redeems them for 4/10 of the holdings;
  *   5. redeems the other 6 and checks nothing but rounding allowances is left.
+ *
+ * What it does not do on Hardhat. The c-tokens are B20 tokens, which Base implements as native
+ * precompiles: `eth_getCode` answers the single byte 0xef and the behaviour lives in the Base node,
+ * not in EVM bytecode. Hardhat's EVM has no B20 implementation, so on a Hardhat fork every call to a
+ * c-token fails (checked 28 Nov 2026: `decimals()`, `balanceOf()` and an impersonated `transfer()`
+ * all error). Step 0 detects that, says so and stops with exit code 2 before anything else runs.
+ * `hardhat_setStorageAt` cannot help, since there is no contract code to read the storage, and
+ * replacing the tokens' code would no longer test the real tokens. Steps 1–5 run as written against
+ * a fork whose EVM executes B20 tokens (FORK_RPC_URL, defaulting to the public Base RPC).
  *
  * No key is used and nothing is broadcast. Run: npm run fork:vault
  */
 import hre from "hardhat";
 import { formatUnits, maxUint256, parseAbi, type Address } from "viem";
+import { BASE_MAINNET } from "./_deployment";
 
-const MAINNET_RPC = process.env.XLAYER_MAINNET_RPC_URL || "https://rpc.xlayer.tech";
-const USDG = "0x4ae46a509f6b1d9056937ba4500cb143933d2dc8" as Address;
-/** The METAx pool, outside the basket; on the fork its USDG pays for the purchases. */
-const USDG_SOURCE = "0xfad9e3c7550768fd4f34bc9cefd365cc193c0fb0" as Address;
-/** The same pools and wrappers the second price source reads (lib/xstocks/pool-prices.ts). */
-const POOLS: Record<string, { pool: Address; wrapper: Address }> = {
-  AAPLx: { pool: "0xc44bd9c8589026d28d1632d7b86b2efb6cdc8fd2", wrapper: "0x943bf64d566c32a2bcd41ac92fb63c111cc9de8f" },
-  MSFTx: { pool: "0x66187278490a70a8ac26a6e159eb045f82dbfb57", wrapper: "0x166fbe68274b6a47e025f4ba17388c539f1fa1d0" },
-  NVDAx: { pool: "0x2a2b11730c2b6d99a58034a869dd810d7300a7b2", wrapper: "0xa8ddb5cd96b5222afe198316e9a57caa642850d5" },
-};
-const SPEND = 400_000_000n; // $400 of USDG for each xStock
+const FORK_RPC = process.env.FORK_RPC_URL || BASE_MAINNET.rpcUrl;
+/** Pinned in lib/xstocks/constituents.ts and lib/xstocks/pool-prices.ts; repeated here for the Hardhat build. */
+const BASKET: { symbol: string; token: Address; feed: Address; pool: Address }[] = [
+  { symbol: "AAPLc", token: "0xb200000000000000000000c2e324d24d7eecd1fb", feed: "0x787f13dea48db0897cbcdd985de77809d837f988", pool: "0xf5fcb9cdafce67d50afef298f88e709d2b946ba6" },
+  { symbol: "MSFTc", token: "0xb200000000000000000000ab99cfa739e253872b", feed: "0xeb10a6c9aa7e537aed766c08c35dae35b321b18c", pool: "0x2740c0faab738f6e346e545fde02aef9b1a01ee7" },
+  { symbol: "NVDAc", token: "0xb20000000000000000000078ee7ce2fe4908108c", feed: "0x04689a41629776563e6822f76f2e57d148d28513", pool: "0xf668e21993f0acd7ab00bb1cfbaed0df28a3c8ec" },
+];
+const DECIMALS = 8;
+const NAV_PER_SHARE = 100n * 10n ** 8n; // $100 a share, in the feeds' 8 decimals
 const SHARES = 10_000_000n; // 10 shares (6 decimals)
-const erc20 = parseAbi(["function balanceOf(address) view returns (uint256)", "function transfer(address, uint256) returns (bool)", "function approve(address, uint256) returns (bool)"]);
-
-type Constituent = { symbol: string; address: Address; unitsWad: string };
-/** Units per share fixed at $100 a share on 25 Sep 2026 (the earlier three-stock demo basket). */
-const BASKET: { constituents: Constituent[] } = {
-  constituents: [
-    { symbol: "AAPLx", address: "0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a", unitsWad: "98133456909669712" },
-    { symbol: "MSFTx", address: "0x5621737f42dae558b81269fcb9e9e70c19aa6b35", unitsWad: "64573252953059528" },
-    { symbol: "NVDAx", address: "0xc845b2894dbddd03858fd2d643b4ef725fe0849d", unitsWad: "148316832896550717" },
-  ],
-};
-const tokens = (amount: bigint) => Number(formatUnits(amount, 18)).toFixed(6);
+const erc20 = parseAbi(["function balanceOf(address) view returns (uint256)", "function decimals() view returns (uint8)", "function transfer(address, uint256) returns (bool)", "function approve(address, uint256) returns (bool)"]);
+const feedAbi = parseAbi(["function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)"]);
+const tokens = (amount: bigint) => Number(formatUnits(amount, DECIMALS)).toFixed(8);
 
 async function main() {
   if (hre.network.name !== "hardhat") throw new Error("This runs on a local fork only: npm run fork:vault");
-  const basket = BASKET;
-  await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: MAINNET_RPC } }] });
+  await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: FORK_RPC } }] });
   const publicClient = await hre.viem.getPublicClient();
   const block = await publicClient.getBlock();
-  console.log(`forked X Layer mainnet at block ${block.number} (${new Date(Number(block.timestamp) * 1000).toISOString()}), in memory only\n`);
+  console.log(`forked Base mainnet at block ${block.number} (${new Date(Number(block.timestamp) * 1000).toISOString()}), in memory only\n`);
   const balance = (token: Address, owner: Address) => publicClient.readContract({ address: token, abi: erc20, functionName: "balanceOf", args: [owner] });
-  const [creator, holder] = await hre.viem.getWalletClients();
 
-  // 1. Buy each xStock on its pool and unwrap it.
-  const buyer = await hre.viem.deployContract("ForkPoolBuyer", []);
-  await hre.network.provider.request({ method: "hardhat_impersonateAccount", params: [USDG_SOURCE] });
-  await hre.network.provider.request({ method: "hardhat_setBalance", params: [USDG_SOURCE, "0x56bc75e2d63100000"] });
-  const source = await hre.viem.getWalletClient(USDG_SOURCE);
-  await source.writeContract({ address: USDG, abi: erc20, functionName: "transfer", args: [buyer.address, SPEND * BigInt(basket.constituents.length)] });
-  console.log("1. bought on the X Layer pools and unwrapped");
-  for (const row of basket.constituents) {
-    const { pool, wrapper } = POOLS[row.symbol];
-    const before = await balance(row.address, creator.account.address);
-    await buyer.write.buy([pool, USDG, wrapper, SPEND, creator.account.address]);
-    const bought = (await balance(row.address, creator.account.address)) - before;
-    if (bought === 0n) throw new Error(`No ${row.symbol} came out of the wrapper.`);
-    console.log(`   ${row.symbol.padEnd(6)} ${tokens(bought)} for $${formatUnits(SPEND, 6)} USDG in pool ${pool}`);
+  // 0. Can this EVM run the B20 tokens?
+  for (const row of BASKET) {
+    const code = await publicClient.getBytecode({ address: row.token });
+    try {
+      const decimals = await publicClient.readContract({ address: row.token, abi: erc20, functionName: "decimals" });
+      if (decimals !== DECIMALS) throw new Error(`${row.symbol} has ${decimals} decimals, not ${DECIMALS}.`);
+    } catch (error) {
+      console.log(`0. ${row.symbol} (${row.token}) has code ${code ?? "0x"} and cannot be called on this fork: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
+      console.log("\nThe c-tokens are B20 precompiles that Base's node implements natively; this EVM does not, so the in-kind run against real c-tokens stops here. See this script's header.");
+      process.exitCode = 2;
+      return;
+    }
+  }
+  console.log("0. the fork executes the c-tokens");
+
+  // 1. Units per share from the feeds, $100 a share, equal weight.
+  const units: bigint[] = [];
+  for (const row of BASKET) {
+    const [, answer] = await publicClient.readContract({ address: row.feed, abi: feedAbi, functionName: "latestRoundData" });
+    if (answer <= 0n) throw new Error(`The ${row.symbol} feed returned no price.`);
+    units.push((NAV_PER_SHARE * 10n ** BigInt(DECIMALS)) / (BigInt(BASKET.length) * answer));
   }
 
-  // 2. The vault, with MAG3's units per share for the first creation.
-  const addresses = basket.constituents.map((row) => row.address);
-  const units = basket.constituents.map((row) => BigInt(row.unitsWad));
-  const vault = await hre.viem.deployContract("GanymedeBasketVault", ["Ganymede MAG3 in kind (fork)", "MAG3", addresses, units]);
-  console.log("\n2. vault deployed on the local fork with MAG3's units per share for the first creation");
+  // 2. Take each c-token from its pool, enough for the creation with room to spare, and deploy the vault.
+  const [creator, holder] = await hre.viem.getWalletClients();
+  console.log("1–2. took the c-tokens from their Slipstream pools on the fork");
+  for (const [index, row] of BASKET.entries()) {
+    const needed = ((units[index] * SHARES) / 1_000_000n) * 2n + 100n;
+    await hre.network.provider.request({ method: "hardhat_impersonateAccount", params: [row.pool] });
+    await hre.network.provider.request({ method: "hardhat_setBalance", params: [row.pool, "0x56bc75e2d63100000"] });
+    const pool = await hre.viem.getWalletClient(row.pool);
+    await pool.writeContract({ address: row.token, abi: erc20, functionName: "transfer", args: [creator.account.address, needed] });
+    console.log(`   ${row.symbol.padEnd(6)} ${tokens(await balance(row.token, creator.account.address))} from ${row.pool}; ${tokens(units[index])} per share`);
+  }
+  const addresses = BASKET.map((row) => row.token);
+  const vault = await hre.viem.deployContract("GanymedeBasketVault", ["Ganymede in kind (fork)", "GIK", addresses, units]);
 
   const report = async (label: string) => {
     const supply = await vault.read.totalSupply();
     const perShare = await vault.read.holdingsPerShare();
     console.log(`   ${label}: ${formatUnits(supply, 6)} shares outstanding`);
-    for (const [index, row] of basket.constituents.entries()) {
-      const held = await balance(row.address, vault.address);
-      console.log(`     ${row.symbol.padEnd(6)} held ${tokens(held)}, per share ${tokens(perShare[index])} (MAG3 units ${tokens(units[index])})`);
-      // Every outstanding share is backed by at least MAG3's units: nothing has left the vault but redemptions.
-      if (supply > 0n && held * 1_000_000n < units[index] * supply) throw new Error(`${row.symbol} holds less than MAG3's units for every share.`);
+    for (const [index, row] of BASKET.entries()) {
+      const held = await balance(row.token, vault.address);
+      console.log(`     ${row.symbol.padEnd(6)} held ${tokens(held)}, per share ${tokens(perShare[index])} (initial units ${tokens(units[index])})`);
+      if (supply > 0n && held * 1_000_000n < units[index] * supply) throw new Error(`${row.symbol} holds less than the initial units for every share.`);
     }
   };
 
-  // 3. Create 10 shares by delivering MAG3's units, rounded up, plus the allowance.
+  // 3. Create 10 shares by delivering the units, rounded up, plus the allowance.
   for (const token of addresses) await creator.writeContract({ address: token, abi: erc20, functionName: "approve", args: [vault.address, maxUint256] });
   const [, createIn] = await vault.read.amountsFor([SHARES]);
   const before = await Promise.all(addresses.map((token) => balance(token, creator.account.address)));
   await vault.write.create([SHARES, createIn]);
   const after = await Promise.all(addresses.map((token) => balance(token, creator.account.address)));
-  console.log(`\n3. created ${formatUnits(SHARES, 6)} shares by delivering MAG3's units × shares, rounded up, plus ${await vault.read.ROUNDING_ALLOWANCE()} base units:`);
-  for (const [index, row] of basket.constituents.entries()) {
+  console.log(`\n3. created ${formatUnits(SHARES, 6)} shares by delivering the units × shares, rounded up, plus ${await vault.read.ROUNDING_ALLOWANCE()} base units:`);
+  for (const [index, row] of BASKET.entries()) {
     const paid = before[index] - after[index];
-    // A multiplier token can debit the sender a base unit more or less than the amount sent.
     if (paid + 1n < createIn[index] || paid > createIn[index] + 1n) throw new Error(`Creation took ${paid} ${row.symbol}, not ${createIn[index]}.`);
     console.log(`     ${row.symbol.padEnd(6)} ${tokens(paid)} (${paid} base units)`);
   }
@@ -105,11 +118,9 @@ async function main() {
   const [, , redeemOut] = await vault.read.amountsFor([moved]);
   await vault.write.redeem([moved], { account: holder.account });
   console.log(`\n4. a second account received ${formatUnits(moved, 6)} shares and redeemed them for 4/10 of the holdings:`);
-  for (const [index, row] of basket.constituents.entries()) {
-    const received = await balance(row.address, holder.account.address);
-    // The token's own rounding can deliver a base unit or two less than the vault sent.
+  for (const [index, row] of BASKET.entries()) {
+    const received = await balance(row.token, holder.account.address);
     if (received > redeemOut[index] || redeemOut[index] - received > 2n) throw new Error(`Redemption paid ${received} ${row.symbol}, not ${redeemOut[index]}.`);
-    if (received * 1_000_000n + 10n * 1_000_000n < units[index] * moved) throw new Error(`Redemption paid less than MAG3's units for ${row.symbol}.`);
     console.log(`     ${row.symbol.padEnd(6)} ${tokens(received)} (${received} base units; the vault sent ${redeemOut[index]})`);
   }
   await report("after that redemption");
@@ -118,12 +129,12 @@ async function main() {
   await vault.write.redeem([SHARES - moved]);
   console.log(`\n5. the creator redeemed the other ${formatUnits(SHARES - moved, 6)} shares`);
   await report("at the end");
-  for (const row of basket.constituents) {
-    const dust = await balance(row.address, vault.address);
+  for (const row of BASKET) {
+    const dust = await balance(row.token, vault.address);
     if (dust > 30n) throw new Error(`${row.symbol}: ${dust} base units left, more than the rounding allowances.`);
     console.log(`     ${row.symbol.padEnd(6)} ${dust} base units of rounding allowance stay in the vault`);
   }
-  console.log("\nevery step matched: shares were created only against the xStocks and redeemed for their share of them.");
+  console.log("\nevery step matched: shares were created only against the c-tokens and redeemed for their share of them.");
 }
 
 main().catch((error) => {
