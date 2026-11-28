@@ -31,7 +31,7 @@ Browser inspection used local public-data fixtures with all mutation requests bl
 - Mobile navigation, detailed holdings, allocation review and focus at 360 pixels; proof, portfolio states and removal confirmation at 390 pixels.
 - All four detail routes and all five tabs checked, including tablet layout at 768 pixels. Core model results also checked separately after the initial click happened before hydration completed.
 - Main page overflow checks, keyboard arrow navigation for tabs, Escape and focus restoration for dialogs, missing-wallet feedback, proof JSON expansion, unavailable data and 404 routing checked.
-- Proof browser verification reached 3/3 against the existing historical record and public X Layer RPC.
+- Proof browser verification reached 3/3 against the existing historical record and the public settlement-chain RPC.
 - Production build and 42 existing tests pass. Updated render expectations reflect the new copy and sentence-case navigation. App TypeScript check passes; changed-file lint has zero errors and two intentional static-image recommendations.
 - Reduced motion is implemented in CSS. Real connected-wallet, network-switch and provider-rejection flows were not exercised against a live wallet. The error boundary is implemented and builds; server failures were exercised through API-error states, not by deliberately crashing the application.
 
