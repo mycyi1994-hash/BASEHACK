@@ -1,5 +1,7 @@
 # Grabit on Base
 
+[![CI](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml/badge.svg)](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml)
+
 Grabit turns Coinbase tokenized stocks on Base into programmable baskets: a demo MAG7 basket, indexes
 anyone can create, a covered call desk and Uniswap v4 pools, all priced by reading Coinbase's Chainlink
 NAV feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
@@ -250,13 +252,18 @@ and needs the owner's approval.
 
 | Suite | Command | Result (28 Nov 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 296 passing, 0 failing |
-| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 182 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 308 passing, 0 failing |
+| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 189 passing, 0 failing |
 | Relayer | `cd relayer && npm test` | 43 passing, 0 failing |
 
-- Static analysis: Slither 0.11 over every contract (`npm run analyze` in `onchain/`). No High
-  finding is open; the two High results on `GrabitSessionGuard` are `weak-prng` false positives on
-  calendar arithmetic. Each Medium finding is triaged in [`docs/STATIC_ANALYSIS.md`](docs/STATIC_ANALYSIS.md).
+- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the three suites above and Slither
+  on every push and pull request. The tests need no network: Base reads come from recorded fixtures.
+- Static analysis: Slither 0.11.6 over every contract (`npm run analyze` in `onchain/`). No High
+  finding is open: the ten High results are triaged false positives (`weak-prng` on the session
+  guard's calendar arithmetic, `reentrancy-balance` and `arbitrary-send-erc20` on the fork-only vault
+  and the range arbitrage), each named by detector, file and function in
+  [`onchain/slither-triage.json`](onchain/slither-triage.json); CI fails on any other High. Each
+  finding is triaged in [`docs/STATIC_ANALYSIS.md`](docs/STATIC_ANALYSIS.md).
 - The session guard is tested against the app's calendar at every hour boundary from 30 Dec 2025 to
   2 Jan 2028 and one second either side of every open and close.
 - The call desk's on-chain premium is within 1 micro of the app's function over 1,620 inputs.

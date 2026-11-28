@@ -2,7 +2,24 @@
 
 `npm run analyze` in `onchain/` runs Slither on every contract in `contracts/` (`onchain/scripts/slither.sh`).
 This page records the triage of the High and Medium findings on the contracts added since the script
-was written; a finding fixed in the code is not listed.
+was written, and of every High finding; a finding fixed in the code is not listed.
+
+## CI gate
+
+CI (`.github/workflows/ci.yml`, job `slither`) runs Slither 0.11.6 with solc 0.8.28 and then
+`onchain/scripts/slither-gate.py`, which fails on any High finding that is not in
+`onchain/slither-triage.json`. Each entry there names one detector, one file and one function, so a
+new High of the same detector elsewhere still fails; nothing is disabled by detector. Medium and lower
+findings are not gated: they are triaged below by hand.
+
+Run on 28 Nov 2026: 287 findings, 10 High, all triaged:
+
+| Detector | File | Function | Triage |
+| --- | --- | --- | --- |
+| `weak-prng` | `GrabitSessionGuard.sol` | `_stateAt`, `_newYork`, `_nextOpen`, `_nthSunday` (5 results) | False positive: calendar arithmetic (`(day + 4) % 7` is the weekday, `local % DAY` the time of day, `(7 − weekday) % 7` the days to Sunday). Nothing is drawn from `block.timestamp`; see the guard's section below. |
+| `reentrancy-balance` | `GrabitBasketVault.sol` | `create` (3 results) | False positive. The balance read before `transferFrom` and compared after it is the deliberate fee-on-transfer check (the vault must receive what it is owed). `create` and `redeem` are `nonReentrant`, the tokens are the fixed constituents set at construction, and the vault runs only on a fork (`npm run fork:vault`). |
+| `reentrancy-balance` | `GrabitRangeArbitrage.sol` | `arbitrage` | False positive. The balance read is the amount of MAG7 left over, sent to the caller in the same line; nothing reads it after the transfer, and the contract keeps no balance between calls. |
+| `arbitrary-send-erc20` | `GrabitRangeArbitrage.sol` | `_draw` | False positive. `caller` is the `msg.sender` of `arbitrage()`, encoded into `PoolManager.unlock`; the PoolManager calls back only the contract that unlocked it, and `unlockCallback` refuses any caller but the PoolManager, so no one can name another account to draw from. |
 
 ## GrabitSessionGuard
 
