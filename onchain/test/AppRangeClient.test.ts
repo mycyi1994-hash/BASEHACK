@@ -1,5 +1,5 @@
 import { TEST_DEPLOYMENT } from "./_deployment";
-import { setTestDeployment } from "../../lib/deployment";
+import { setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
@@ -207,7 +207,7 @@ describe("App range pool client", () => {
   });
 
   it("pins the range pool only once it is deployed, with its arbitrage, the app's tokens and the pool's slot", () => {
-    setTestDeployment(null);
+    setTestDeployment(UNDEPLOYED_DEPLOYMENT);
     try {
       expect(rangePoolDeployment()).to.equal(null);
       expect(rangeArbitrages()).to.deep.equal([]);

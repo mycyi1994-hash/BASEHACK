@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { decodeSessionStatus, guardText, readSessionGuard, SESSION_STATUS_SELECTOR } from "../lib/stocks/session-guard.ts";
-import { BASE_MAINNET_DEPLOYMENT, setTestMainnetDeployment } from "../lib/deployment.ts";
+import { BASE_MAINNET_DEPLOYMENT, UNDEPLOYED_MAINNET, setTestMainnetDeployment } from "../lib/deployment.ts";
+import { GENERATED_BASE_MAINNET } from "../lib/deployment-generated.ts";
 
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
 const GUARD = "0x" + "9".repeat(40);
 
-test("no session guard is pinned on Base yet, so nothing is read or shown", async () => {
-  assert.equal(BASE_MAINNET_DEPLOYMENT.sessionGuard, null);
-  assert.equal(await readSessionGuard(() => { throw new Error("no request may be sent"); }), null);
+test("with no session guard pinned on Base, nothing is read or shown", async () => {
+  // Pinned only from the generated deployment record (null until `npm run deploy:mainnet-readonly`).
+  assert.equal(BASE_MAINNET_DEPLOYMENT.sessionGuard, GENERATED_BASE_MAINNET?.sessionGuard ?? null);
+  setTestMainnetDeployment(UNDEPLOYED_MAINNET);
+  try {
+    assert.equal(await readSessionGuard(() => { throw new Error("no request may be sent"); }), null);
+  } finally { setTestMainnetDeployment(null); }
 });
 
 test("sessionStatus() is decoded into a state and New York times, and nothing else is accepted", () => {

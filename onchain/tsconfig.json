@@ -45,6 +45,10 @@
       "../lib/engine/fixed.ts": "cjs",
       "../lib/chains.ts": "cjs",
       "../lib/deployment.ts": "cjs",
+      // The pins the deploy scripts generate (onchain/scripts/_pins.ts), which lib/deployment.ts reads.
+      "../lib/deployment-generated.ts": "cjs",
+      // The relayer's settlement planner, which the rehearsal and the first-record bootstrap send NAV records through.
+      "../relayer/src/contracts.ts": "cjs",
       // The Builder Code suffix, appended to calldata in test/BuilderCodeSuffix.test.ts.
       "../lib/builder-code.ts": "cjs",
       // The covered call desk's client and Black–Scholes, compared with GrabitCallDesk in

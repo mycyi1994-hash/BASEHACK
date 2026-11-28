@@ -1,5 +1,5 @@
 import { TEST_DEPLOYMENT, V4_POOL_DEPLOYMENT } from "./fixtures/deployment.mjs";
-import { setTestDeployment } from "../lib/deployment.ts";
+import { setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../lib/deployment.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/stocks/fund.ts";
@@ -20,7 +20,7 @@ const FLIPPED = { ...D, assetIsCurrency0: false };
 const Q96 = 1n << 96n;
 
 test("the pool is pinned in lib/deployment.ts, null until it is deployed, with the app's own tokens in the pool's order", () => {
-  setTestDeployment(null);
+  setTestDeployment(UNDEPLOYED_DEPLOYMENT);
   try {
     assert.equal(v4PoolDeployment(), null, "nothing is deployed on Base Sepolia yet");
   } finally {

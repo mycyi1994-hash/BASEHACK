@@ -10,7 +10,7 @@ import { EMPTY_USAGE, addUsage, summarizeUsage, updateUsage } from "../lib/stock
 import { teamWallets } from "../lib/stocks/team-wallets.ts";
 import { PERMISSION_SELECTORS, controlSpecs, knownAddresses, readControls } from "../lib/stocks/permissions.ts";
 import { FUND_DEPLOYMENT } from "../lib/stocks/fund.ts";
-import { setTestDeployment } from "../lib/deployment.ts";
+import { setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../lib/deployment.ts";
 import { GET as openApi, OPENAPI } from "../app/api/v1/openapi.json/route.ts";
 
 const schema = readFileSync(new URL("../drizzle/0000_giant_speedball.sql", import.meta.url), "utf8");
@@ -120,7 +120,7 @@ test("usage counts each new row once, keeps the team's wallets apart and summari
 });
 
 test("before anything is deployed the team has no wallets and every row counts as an outside wallet's", () => {
-  setTestDeployment(null);
+  setTestDeployment(UNDEPLOYED_DEPLOYMENT);
   try {
     assert.deepEqual(teamWallets(), {});
     assert.deepEqual(knownAddresses(), {});

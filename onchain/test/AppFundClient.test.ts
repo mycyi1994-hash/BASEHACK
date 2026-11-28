@@ -1,5 +1,5 @@
 import { TEST_DEPLOYMENT } from "./_deployment";
-import { NOT_DEPLOYED, setTestDeployment } from "../../lib/deployment";
+import { NOT_DEPLOYED, setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
@@ -383,7 +383,7 @@ describe("App fund client", () => {
   });
 
   it("pins nothing on Base Sepolia until the contracts are deployed, and then exactly the recorded addresses", () => {
-    setTestDeployment(null);
+    setTestDeployment(UNDEPLOYED_DEPLOYMENT);
     try {
       for (const name of ["fund", "dollar", "feed", "pool", "arbitrage", "lending"] as const) expect(() => FUND_DEPLOYMENT[name]).to.throw(NOT_DEPLOYED);
     } finally {

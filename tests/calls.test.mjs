@@ -5,7 +5,7 @@ import { OPENAPI } from "../app/api/v1/openapi.json/route.ts";
 import { schemaErrors } from "./openapi-check.mjs";
 import { GET, OPTIONS } from "../app/api/v1/mag7/calls/route.ts";
 import { clearReadCache } from "../lib/read-cache.ts";
-import { NOT_DEPLOYED, NotDeployedError, notDeployedBody, setTestDeployment } from "../lib/deployment.ts";
+import { NOT_DEPLOYED, NotDeployedError, notDeployedBody, setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../lib/deployment.ts";
 import { callPrice, normalCdf, YEAR_SECONDS } from "../lib/calls/black-scholes.ts";
 import {
   CALL_DESK_SELECTORS, CALL_DESK_TERMS, PREMIUM_TOLERANCE_MICROS, callDeskCalls, callDeskErrorMessage, checkPremium, decodeEpoch, payoffCurve, payoutFor,
@@ -85,7 +85,7 @@ test("desk errors read in plain words, and the fund's own come through", () => {
 });
 
 test("while the desk is not deployed, the API answers 503 not_deployed, reads nothing, and no call can be built", async (t) => {
-  setTestDeployment(null);
+  setTestDeployment(UNDEPLOYED_DEPLOYMENT);
   try {
     clearReadCache();
     t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the desk is deployed"); });

@@ -1,5 +1,5 @@
 import { TEST_DEPLOYMENT } from "./_deployment";
-import { setTestDeployment } from "../../lib/deployment";
+import { setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
@@ -223,7 +223,7 @@ describe("App v4 pool client", () => {
   });
 
   it("pins the pool only once it is deployed and seeded, with the app's own tokens in the pool's order", () => {
-    setTestDeployment(null);
+    setTestDeployment(UNDEPLOYED_DEPLOYMENT);
     try {
       expect(v4PoolDeployment()).to.equal(null);
     } finally {

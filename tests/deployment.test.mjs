@@ -5,8 +5,9 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
 import {
-  BASE_SEPOLIA_DEPLOYMENT, NOT_DEPLOYED, NotDeployedError, deployedAddress, explorerUrlOf, isDeployed, isFundDeployed, notDeployedBody, requireDeployed, setTestDeployment,
+  BASE_SEPOLIA_DEPLOYMENT, NOT_DEPLOYED, NotDeployedError, deployedAddress, explorerUrlOf, isDeployed, isFundDeployed, notDeployedBody, requireDeployed, setTestDeployment, UNDEPLOYED_DEPLOYMENT,
 } from "../lib/deployment.ts";
+import { GENERATED_BASE_SEPOLIA } from "../lib/deployment-generated.ts";
 import { DEFAULT_SETTLEMENT_CHAIN, SETTLEMENT_CHAINS, resolveSettlementChain } from "../lib/chains.ts";
 import { FUND_DEPLOYMENT } from "../lib/stocks/fund.ts";
 import { PROOF_DEPLOYMENT } from "../lib/stocks/proof.ts";
@@ -39,9 +40,9 @@ function database() {
   return { db, sql };
 }
 
-/** Runs `check` with the deployment as it is pinned for Base Sepolia: nothing deployed yet. */
+/** Runs `check` with nothing deployed on Base Sepolia. */
 async function undeployed(check) {
-  setTestDeployment(null);
+  setTestDeployment(UNDEPLOYED_DEPLOYMENT);
   try {
     await check();
   } finally {
@@ -49,7 +50,7 @@ async function undeployed(check) {
   }
 }
 
-test("the settlement rail is Base Sepolia, and nothing is pinned on it yet", async () => {
+test("the settlement rail is Base Sepolia, and its pins come only from the generated deployment record", async () => {
   assert.deepEqual(Object.keys(SETTLEMENT_CHAINS), ["base-sepolia"]);
   assert.equal(DEFAULT_SETTLEMENT_CHAIN, resolveSettlementChain(undefined));
   assert.deepEqual(
@@ -57,10 +58,19 @@ test("the settlement rail is Base Sepolia, and nothing is pinned on it yet", asy
     [84532, "Base Sepolia", "BASE SEPOLIA", "https://sepolia.base.org", "https://sepolia.basescan.org", "ETH", 18],
   );
   assert.throws(() => resolveSettlementChain("unknown-chain"), /Unknown SETTLEMENT_CHAIN/);
-  // No address is invented: every pin is null until `npm run deploy*` records it.
-  const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
-  assert.ok(Object.values(addresses).every(value => value === null));
-  assert.deepEqual([blocks, v4Pool, rangePool, poolLaunchedAt], [{ fund: null, pool: null, v4Hook: null, callDesk: null }, null, null, null]);
+  // No address is invented: every pin is null until `npm run deploy:sepolia` records the stack and
+  // regenerates lib/deployment-generated.ts, and then every pin is exactly the generated one.
+  if (GENERATED_BASE_SEPOLIA === null) {
+    assert.deepEqual(BASE_SEPOLIA_DEPLOYMENT, UNDEPLOYED_DEPLOYMENT);
+    const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
+    assert.ok(Object.values(addresses).every(value => value === null));
+    assert.deepEqual([blocks, v4Pool, rangePool, poolLaunchedAt], [{ fund: null, pool: null, v4Hook: null, callDesk: null }, null, null, null]);
+  } else {
+    assert.equal(BASE_SEPOLIA_DEPLOYMENT, GENERATED_BASE_SEPOLIA);
+    const { blocks, v4Pool, rangePool, poolLaunchedAt, ...addresses } = BASE_SEPOLIA_DEPLOYMENT;
+    for (const [name, address] of Object.entries(addresses)) assert.ok(address === null || /^0x[0-9a-f]{40}$/.test(address), `${name} is a lowercase address`);
+    assert.ok(Object.values(blocks).every(block => Number.isInteger(block)) && v4Pool && rangePool && poolLaunchedAt);
+  }
   assert.equal(NOT_DEPLOYED, "Not deployed on Base Sepolia yet");
 });
 

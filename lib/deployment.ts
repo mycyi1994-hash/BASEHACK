@@ -1,14 +1,17 @@
 /**
  * The one place the app pins its contracts and operator wallets on the settlement rail (Base
- * Sepolia, lib/chains.ts). Every address is null until its contract is deployed and recorded by
- * `npm run deploy*` in onchain/; nothing is ever accepted from an API response. Nothing is deployed
- * on Base Sepolia yet, so every view, API, cron and MCP tool that needs one of these reports
+ * Sepolia, lib/chains.ts). Every address is null until its contract is deployed and recorded:
+ * `npm run deploy:sepolia` and `npm run deploy:mainnet-readonly` in onchain/ write the records in
+ * onchain/deployments/ and regenerate lib/deployment-generated.ts from them, which this module
+ * reads. Never edit a pin by hand, and nothing is ever accepted from an API response. Nothing is
+ * deployed on Base Sepolia yet, so every view, API, cron and MCP tool that needs one of these reports
  * NOT_DEPLOYED instead of reading a chain that has no such contract.
  *
  * The relayer and keeper Workers take the same addresses from their own configuration
- * (relayer/wrangler*.jsonc); keep them in step when a contract is deployed.
+ * (relayer/wrangler*.jsonc); `npm run deploy:check` at the root compares them with these pins.
  */
 import { DEFAULT_SETTLEMENT_CHAIN } from "./chains";
+import { GENERATED_BASE_MAINNET, GENERATED_BASE_SEPOLIA } from "./deployment-generated";
 import type { V4Deployment } from "./stocks/v4-liquidity";
 import type { RangeDeployment } from "./stocks/range-liquidity";
 
@@ -54,8 +57,8 @@ export type Deployment = Record<DeploymentName, string | null> & {
   rangePool: RangeDeployment | null;
 };
 
-/** Base Sepolia. Fill in each address (lowercase) and block once `npm run deploy*` records it. */
-export const BASE_SEPOLIA_DEPLOYMENT: Deployment = {
+/** Base Sepolia with nothing deployed: every pin null (also what tests pass to setTestDeployment for that state). */
+export const UNDEPLOYED_DEPLOYMENT: Deployment = {
   registry: null,
   dollar: null,
   fund: null,
@@ -74,6 +77,9 @@ export const BASE_SEPOLIA_DEPLOYMENT: Deployment = {
   v4Pool: null,
   rangePool: null,
 };
+
+/** Base Sepolia: the pins generated from onchain/deployments/base-sepolia.json, or none (null) yet. */
+export const BASE_SEPOLIA_DEPLOYMENT: Deployment = GENERATED_BASE_SEPOLIA ?? UNDEPLOYED_DEPLOYMENT;
 
 let active: Deployment = BASE_SEPOLIA_DEPLOYMENT;
 
@@ -142,11 +148,11 @@ export type MainnetDeployment = {
   indexFactoryBlock: number | null;
 };
 
-export const BASE_MAINNET_DEPLOYMENT: MainnetDeployment = {
-  sessionGuard: null,
-  indexFactory: null,
-  indexFactoryBlock: null,
-};
+/** Base mainnet with nothing deployed. */
+export const UNDEPLOYED_MAINNET: MainnetDeployment = { sessionGuard: null, indexFactory: null, indexFactoryBlock: null };
+
+/** Generated from onchain/deployments/base-mainnet.json once `npm run deploy:mainnet-readonly` has run; none (null) yet. */
+export const BASE_MAINNET_DEPLOYMENT: MainnetDeployment = GENERATED_BASE_MAINNET ?? UNDEPLOYED_MAINNET;
 
 let mainnetActive: MainnetDeployment = BASE_MAINNET_DEPLOYMENT;
 

@@ -9,7 +9,8 @@ import { answerToMicros } from "../lib/stocks/chainlink-prices.ts";
 import {
   FACTORY_ABI, INDEX_FEED_ABI, INDEX_LAUNCH_NAV, createIndexCall, equalSplit, labelProblem, previewIndex, readIndex, readIndexList, selectionProblem,
 } from "../lib/stocks/index-builder.ts";
-import { BASE_MAINNET_DEPLOYMENT, setTestMainnetDeployment } from "../lib/deployment.ts";
+import { BASE_MAINNET_DEPLOYMENT, UNDEPLOYED_MAINNET, setTestMainnetDeployment } from "../lib/deployment.ts";
+import { GENERATED_BASE_MAINNET } from "../lib/deployment-generated.ts";
 import { clearReadCache } from "../lib/read-cache.ts";
 import { GET as listGET, OPTIONS as listOPTIONS } from "../app/api/v1/indexes/route.ts";
 import { GET as detailGET } from "../app/api/v1/indexes/[address]/route.ts";
@@ -90,9 +91,10 @@ test("the preview fixes the app's units from the live answers and starts at 100 
 });
 
 test("the create transaction waits for the factory, and is the factory's createIndex once it is pinned", () => {
-  assert.equal(BASE_MAINNET_DEPLOYMENT.indexFactory, null);
-  assert.throws(() => createIndexCall("AI chips", "AICHIP", [{ symbol: "NVDAc", weightBps: 10_000 }]), /Not deployed on Base yet/);
+  assert.equal(BASE_MAINNET_DEPLOYMENT.indexFactory, GENERATED_BASE_MAINNET?.indexFactory ?? null);
   try {
+    setTestMainnetDeployment(UNDEPLOYED_MAINNET);
+    assert.throws(() => createIndexCall("AI chips", "AICHIP", [{ symbol: "NVDAc", weightBps: 10_000 }]), /Not deployed on Base yet/);
     setTestMainnetDeployment({ indexFactory: FACTORY });
     const call = createIndexCall(" AI chips ", "AICHIP", [{ symbol: "NVDAc", weightBps: 6_000 }, { symbol: "MSFTc", weightBps: 4_000 }]);
     assert.equal(call.to, FACTORY);
