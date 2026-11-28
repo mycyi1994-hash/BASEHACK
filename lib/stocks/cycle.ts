@@ -250,7 +250,8 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
   const previous = deserializeBasket((await repo.getState(STATE_BASKET))?.value);
   const limits = { maxQuoteAgeMinutes: maxQuoteAgeMinutes(env), maxFeedAgeMs: FEED_MAX_AGE_MS };
   const evaluation = await evaluateBasket({ constituents, quotes, previous, now: calculatedAt, ...limits });
-  // The Coinbase API gate: a constituent missing, paused, re-multiplied or re-mapped stops the record.
+  // The Coinbase API gate (a constituent missing, paused, re-multiplied or re-mapped) and the oracle
+  // registry's on-chain pause flags at the feeds' block: either stops the record.
   if (gateBlockers.length) {
     evaluation.publishable = false;
     evaluation.blockers.push(...gateBlockers);

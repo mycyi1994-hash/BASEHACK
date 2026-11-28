@@ -29,6 +29,8 @@ import { newMainnetRecord, providerFetch, runMainnetReadonly, type PreflightSumm
 import { StopAfterError } from "./_stack";
 import { estimateCost, eth, readEthUsd, usdOf } from "./_gas";
 import { REHEARSAL_DIR, writePart, type Check } from "./_rehearsal";
+import { liveMultipliers, stubB20Multipliers } from "./_b20-stub";
+import { COINBASE_STOCKS } from "../../lib/stocks/constituents";
 
 const FORK_RPC = process.env.FORK_RPC_URL || BASE_MAINNET.rpcUrl;
 const FORK_BLOCK = Number(process.env.FORK_BLOCK || "63287574");
@@ -43,6 +45,8 @@ async function main() {
   // Calls run on a local block after the fork block: the node knows no hardfork history for Base's own blocks.
   await hre.network.provider.request({ method: "evm_setNextBlockTimestamp", params: [Number(forked.timestamp + 2n)] });
   await hre.network.provider.request({ method: "evm_mine", params: [] });
+  // B20 tokens do not run on the fork; Coinbase's OracleRegistry needs their multiplier() (scripts/_b20-stub.ts).
+  await stubB20Multipliers(hre.network.provider, await liveMultipliers(FORK_RPC, BigInt(FORK_BLOCK), COINBASE_STOCKS.map(stock => stock.token)));
   const [deployer, creator] = (await hre.viem.getWalletClients()) as unknown as WalletClient[];
   const fetcher = providerFetch(hre.network.provider);
   const record = newMainnetRecord(deployer.account!.address);

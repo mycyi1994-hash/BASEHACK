@@ -51,6 +51,7 @@ export const INDEX_FEED_ABI = parseAbi([
 export const NAV_STATUS_TEXT = [
   "OK", "A feed could not be read", "A feed no longer has 8 decimals", "A feed has no positive price", "A feed has no update time",
   "A feed's update is in the future", "A feed is older than 24 h 15 min (US market closed)", "A feed's round is incomplete", "A feed's answer is too large", "The round IDs overflow",
+  "A constituent is paused in Coinbase's oracle registry", "Coinbase's oracle registry could not be read",
 ] as const;
 
 export type IndexSelection = { symbol: string; weightBps: number }[];

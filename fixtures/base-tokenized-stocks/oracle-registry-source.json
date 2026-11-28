@@ -1,0 +1,362 @@
+{
+ "source": "https://sourcify.dev/server/v2/contract/8453/0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD?fields=all",
+ "readAt": "2026-11-28T17:38:56.481899Z",
+ "chainId": "8453",
+ "address": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+ "match": "exact_match",
+ "creationMatch": "exact_match",
+ "runtimeMatch": "exact_match",
+ "verifiedAt": "2026-08-16T17:54:01Z",
+ "deployment": {
+  "transactionHash": "0x26a645f75ae40174b7edbb791ba70dd165d08c56fc255ff4077ef08e87916044",
+  "blockNumber": "48458435",
+  "transactionIndex": "56",
+  "deployer": "0xE090ecBee12d4b6aEe5E73FF60945F2545EF5C6f"
+ },
+ "compilation": {
+  "compilerVersion": "0.8.30+commit.73712a01",
+  "name": "OracleRegistry",
+  "fullyQualifiedName": "src/OracleRegistry.sol:OracleRegistry"
+ },
+ "onchainRuntimeCodeSha256": "ca2b277c7f6798b371598454a28f467575fed9f0a88daac98ff3d1c36534acc5",
+ "onchainRuntimeCodeMatchesEthGetCodeAtBlock": 63485803,
+ "abi": [
+  {
+   "type": "constructor",
+   "inputs": [
+    {
+     "name": "admin",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "stateMutability": "nonpayable"
+  },
+  {
+   "name": "AccessControlBadConfirmation",
+   "type": "error",
+   "inputs": []
+  },
+  {
+   "name": "AccessControlUnauthorizedAccount",
+   "type": "error",
+   "inputs": [
+    {
+     "name": "account",
+     "type": "address",
+     "internalType": "address"
+    },
+    {
+     "name": "neededRole",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    }
+   ]
+  },
+  {
+   "name": "ZeroAddress",
+   "type": "error",
+   "inputs": []
+  },
+  {
+   "name": "OraclePausedSet",
+   "type": "event",
+   "inputs": [
+    {
+     "name": "token",
+     "type": "address",
+     "indexed": true,
+     "internalType": "address"
+    },
+    {
+     "name": "paused",
+     "type": "bool",
+     "indexed": false,
+     "internalType": "bool"
+    }
+   ],
+   "anonymous": false
+  },
+  {
+   "name": "RoleAdminChanged",
+   "type": "event",
+   "inputs": [
+    {
+     "name": "role",
+     "type": "bytes32",
+     "indexed": true,
+     "internalType": "bytes32"
+    },
+    {
+     "name": "previousAdminRole",
+     "type": "bytes32",
+     "indexed": true,
+     "internalType": "bytes32"
+    },
+    {
+     "name": "newAdminRole",
+     "type": "bytes32",
+     "indexed": true,
+     "internalType": "bytes32"
+    }
+   ],
+   "anonymous": false
+  },
+  {
+   "name": "RoleGranted",
+   "type": "event",
+   "inputs": [
+    {
+     "name": "role",
+     "type": "bytes32",
+     "indexed": true,
+     "internalType": "bytes32"
+    },
+    {
+     "name": "account",
+     "type": "address",
+     "indexed": true,
+     "internalType": "address"
+    },
+    {
+     "name": "sender",
+     "type": "address",
+     "indexed": true,
+     "internalType": "address"
+    }
+   ],
+   "anonymous": false
+  },
+  {
+   "name": "RoleRevoked",
+   "type": "event",
+   "inputs": [
+    {
+     "name": "role",
+     "type": "bytes32",
+     "indexed": true,
+     "internalType": "bytes32"
+    },
+    {
+     "name": "account",
+     "type": "address",
+     "indexed": true,
+     "internalType": "address"
+    },
+    {
+     "name": "sender",
+     "type": "address",
+     "indexed": true,
+     "internalType": "address"
+    }
+   ],
+   "anonymous": false
+  },
+  {
+   "name": "DEFAULT_ADMIN_ROLE",
+   "type": "function",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "PAUSER_ROLE",
+   "type": "function",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getOracleParams",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "token",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "multiplier",
+     "type": "uint256",
+     "internalType": "uint256"
+    },
+    {
+     "name": "paused",
+     "type": "bool",
+     "internalType": "bool"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "getRoleAdmin",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "role",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "grantRole",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "role",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    },
+    {
+     "name": "account",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [],
+   "stateMutability": "nonpayable"
+  },
+  {
+   "name": "hasRole",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "role",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    },
+    {
+     "name": "account",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "bool",
+     "internalType": "bool"
+    }
+   ],
+   "stateMutability": "view"
+  },
+  {
+   "name": "renounceRole",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "role",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    },
+    {
+     "name": "callerConfirmation",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [],
+   "stateMutability": "nonpayable"
+  },
+  {
+   "name": "revokeRole",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "role",
+     "type": "bytes32",
+     "internalType": "bytes32"
+    },
+    {
+     "name": "account",
+     "type": "address",
+     "internalType": "address"
+    }
+   ],
+   "outputs": [],
+   "stateMutability": "nonpayable"
+  },
+  {
+   "name": "setOraclePaused",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "token",
+     "type": "address",
+     "internalType": "address"
+    },
+    {
+     "name": "paused",
+     "type": "bool",
+     "internalType": "bool"
+    }
+   ],
+   "outputs": [],
+   "stateMutability": "nonpayable"
+  },
+  {
+   "name": "supportsInterface",
+   "type": "function",
+   "inputs": [
+    {
+     "name": "interfaceId",
+     "type": "bytes4",
+     "internalType": "bytes4"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "",
+     "type": "bool",
+     "internalType": "bool"
+    }
+   ],
+   "stateMutability": "view"
+  }
+ ],
+ "sources": {
+  "src/OracleRegistry.sol": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.30;\n\nimport {AccessControl} from \"@openzeppelin/contracts/access/AccessControl.sol\";\n\nimport {IOracleRegistry} from \"src/interfaces/IOracleRegistry.sol\";\n\n/// @title  OracleRegistry\n/// @notice Registry that a price feed oracle can query to obtain per-token parameters\n///         for tokenized-equity price feeds.\n///\n/// @dev    Two values are returned by `getOracleParams`:\n///\n///         1. `multiplier` \u2014 read live from the token's `multiplier()` view\n///            function\n///\n///         2. `paused` \u2014 an operator-controlled flag signalling to suspend feed\n///            publication while a corporate action (stock split, dividend) is in\n///            flight and the on-chain multiplier may be temporarily out of sync.\n///\n///         Access control:\n///         - `DEFAULT_ADMIN_ROLE`: can grant/revoke roles.\n///         - `PAUSER_ROLE`: can call `setOraclePaused`.\n///\n/// @author Coinbase\ncontract OracleRegistry is IOracleRegistry, AccessControl {\n    bytes32 public constant PAUSER_ROLE = keccak256(\"PAUSER_ROLE\");\n\n    mapping(address token => bool) private _paused;\n\n    /// @param admin Address granted `DEFAULT_ADMIN_ROLE`.\n    constructor(address admin) {\n        if (admin == address(0)) revert ZeroAddress();\n        _grantRole(DEFAULT_ADMIN_ROLE, admin);\n    }\n\n    /// @inheritdoc IOracleRegistry\n    function getOracleParams(address token) external view returns (uint256 multiplier, bool paused) {\n        paused = _paused[token];\n        multiplier = IMultiplierSource(token).multiplier();\n    }\n\n    /// @inheritdoc IOracleRegistry\n    function setOraclePaused(address token, bool paused) external onlyRole(PAUSER_ROLE) {\n        _paused[token] = paused;\n        emit OraclePausedSet(token, paused);\n    }\n}\n\n/// @dev Minimal read-only surface of IB20Asset used by OracleRegistry.\ninterface IMultiplierSource {\n    function multiplier() external view returns (uint256);\n}\n",
+  "src/interfaces/IOracleRegistry.sol": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.30;\n\n/// @title  IOracleRegistry\n/// @notice Interface Chainlink queries to obtain per-token oracle parameters for\n///         tokenized-equity price feeds.\n/// @author Coinbase\ninterface IOracleRegistry {\n    // ============================================================\n    //                          EVENTS\n    // ============================================================\n\n    /// @notice Emitted when the oracle pause state for `token` changes.\n    /// @param token  The token whose pause flag was updated.\n    /// @param paused The new pause state.\n    event OraclePausedSet(address indexed token, bool paused);\n\n    // ============================================================\n    //                          ERRORS\n    // ============================================================\n\n    /// @notice The zero address was supplied where a non-zero address is required.\n    error ZeroAddress();\n\n    // ============================================================\n    //                        QUERY INTERFACE\n    // ============================================================\n\n    /// @notice Returns the oracle parameters Chainlink uses to validate and gate\n    ///         price feed publication for `token`.\n    ///\n    /// @dev    `multiplier` is read live from the token's own `multiplier()` view\n    ///         and returned as-is; `paused` reflects the operator-set pause flag.\n    ///\n    /// @param token   The B20 token address.\n    /// @return multiplier The token's current WAD-precision multiplier (uint256).\n    /// @return paused     True if the oracle feed for this token should be paused.\n    function getOracleParams(address token) external view returns (uint256 multiplier, bool paused);\n\n    // ============================================================\n    //                      ADMIN INTERFACE\n    // ============================================================\n\n    /// @notice Sets the oracle pause flag for `token`. Emits {OraclePausedSet}.\n    ///\n    /// @param token  The B20 token address.\n    /// @param paused True to signal Chainlink to pause the feed; false to unpause.\n    function setOraclePaused(address token, bool paused) external;\n}\n"
+ },
+ "storageLayout": [
+  {
+   "slot": "0",
+   "type": "t_mapping(t_bytes32,t_struct(RoleData)21_storage)",
+   "astId": 26,
+   "label": "_roles",
+   "offset": 0,
+   "contract": "src/OracleRegistry.sol:OracleRegistry"
+  },
+  {
+   "slot": "1",
+   "type": "t_mapping(t_address,t_bool)",
+   "astId": 464,
+   "label": "_paused",
+   "offset": 0,
+   "contract": "src/OracleRegistry.sol:OracleRegistry"
+  }
+ ]
+}

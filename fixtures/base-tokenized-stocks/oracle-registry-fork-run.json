@@ -1,0 +1,146 @@
+{
+  "ranAt": "2026-11-28T18:05:52.691Z",
+  "command": "npm run fork:oracle-registry (onchain/)",
+  "rpc": "https://mainnet.base.org",
+  "forkBlock": 63287574,
+  "forkBlockTime": "2026-11-28T06:38:10.000Z",
+  "registry": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+  "registryCodeMatchesBase": true,
+  "pauserRole": "0x65d7a28e3265b37a6474929f336521b332c1681b933f6cb9f3376673440d862a",
+  "pausedStorageSlotIndex": 1,
+  "tokenStandIns": "Each MAG7 token's code replaced on the fork by a stand-in answering multiplier() with the live token's value at the fork block (onchain/scripts/_b20-stub.ts); B20 precompiles do not run on a Hardhat fork.",
+  "liveGetOracleParams": [
+    {
+      "symbol": "AAPLc",
+      "token": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+      "multiplierWad": "1000500389301980219",
+      "paused": false
+    },
+    {
+      "symbol": "MSFTc",
+      "token": "0xB200000000000000000000Ab99cFa739E253872B",
+      "multiplierWad": "1000000000000000000",
+      "paused": false
+    },
+    {
+      "symbol": "NVDAc",
+      "token": "0xb20000000000000000000078ee7ce2fE4908108C",
+      "multiplierWad": "1000537939576369481",
+      "paused": false
+    },
+    {
+      "symbol": "AMZNc",
+      "token": "0xb200000000000000000000d9192b6B456483C2E8",
+      "multiplierWad": "1000000000000000000",
+      "paused": false
+    },
+    {
+      "symbol": "METAc",
+      "token": "0xb2000000000000000000008bC8786B856E61707C",
+      "multiplierWad": "1000313792289598084",
+      "paused": false
+    },
+    {
+      "symbol": "TSLAc",
+      "token": "0xb2000000000000000000001e800a7f5189430cD0",
+      "multiplierWad": "1000000000000000000",
+      "paused": false
+    },
+    {
+      "symbol": "GOOGLc",
+      "token": "0xb2000000000000000000002D0BA3164cc74f58B7",
+      "multiplierWad": "1000377118676784179",
+      "paused": false
+    }
+  ],
+  "forkGetOracleParams": [
+    {
+      "symbol": "AAPLc",
+      "multiplierWad": "1000500389301980219",
+      "paused": false
+    },
+    {
+      "symbol": "MSFTc",
+      "multiplierWad": "1000000000000000000",
+      "paused": false
+    },
+    {
+      "symbol": "NVDAc",
+      "multiplierWad": "1000537939576369481",
+      "paused": false
+    },
+    {
+      "symbol": "AMZNc",
+      "multiplierWad": "1000000000000000000",
+      "paused": false
+    },
+    {
+      "symbol": "METAc",
+      "multiplierWad": "1000313792289598084",
+      "paused": false
+    },
+    {
+      "symbol": "TSLAc",
+      "multiplierWad": "1000000000000000000",
+      "paused": false
+    },
+    {
+      "symbol": "GOOGLc",
+      "multiplierWad": "1000377118676784179",
+      "paused": false
+    }
+  ],
+  "appGateUnpaused": [],
+  "feedNav": {
+    "address": "0x261cfcf1831fa5873a6910c769d4976d845508e3",
+    "answer": "10000000005",
+    "appBasketNavAt8Decimals": "10000000005",
+    "identical": true,
+    "latestRoundDataGas": "262305",
+    "units": [
+      {
+        "symbol": "AAPLc",
+        "unitsWad": "39879583861649446"
+      },
+      {
+        "symbol": "MSFTc",
+        "unitsWad": "28874520105071731"
+      },
+      {
+        "symbol": "NVDAc",
+        "unitsWad": "95514087632791819"
+      },
+      {
+        "symbol": "AMZNc",
+        "unitsWad": "56159463007066110"
+      },
+      {
+        "symbol": "METAc",
+        "unitsWad": "22709300458510317"
+      },
+      {
+        "symbol": "TSLAc",
+        "unitsWad": "35809487508055880"
+      },
+      {
+        "symbol": "GOOGLc",
+        "unitsWad": "51733684152439372"
+      }
+    ]
+  },
+  "pausedNvda": {
+    "slot": "0x2da885b9d64357a58692683dabffc3f3c072bd3da8a29f080d607a43cc03aa5e",
+    "before": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "registryPaused": true,
+    "navStatus": {
+      "status": "ConstituentPaused",
+      "index": 2
+    },
+    "latestRoundData": "reverts ConstituentPaused(2, \"0xb20000000000000000000078ee7ce2fE4908108C\")",
+    "appGate": [
+      "NVDAc is paused in Coinbase's oracle registry on Base (block 63287577): the NAV feed holds its last value during a corporate action"
+    ]
+  },
+  "afterLift": "Ok",
+  "note": "Only eth_call reads of the public RPC and an in-memory fork; nothing was sent."
+}

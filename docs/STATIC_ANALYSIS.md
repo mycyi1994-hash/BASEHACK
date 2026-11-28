@@ -12,7 +12,7 @@ CI (`.github/workflows/ci.yml`, job `slither`) runs Slither 0.11.6 with solc 0.8
 new High of the same detector elsewhere still fails; nothing is disabled by detector. Medium and lower
 findings are not gated: they are triaged below by hand.
 
-Run on 28 Nov 2026: 287 findings, 10 High, all triaged:
+Run on 28 Nov 2026: 295 findings (287 before the OracleRegistry check in `GrabitFeedNav`), 10 High, all triaged:
 
 | Detector | File | Function | Triage |
 | --- | --- | --- | --- |
@@ -75,3 +75,12 @@ the session guard was added. No High finding in either hook.
 | Medium | `unused-return` | Both constructors: `isSessionOpen()`; `_navWithin`, `_slot0`, `_swapFee`, `afterSwap`: `latestRoundData()`, `getSlot0()` | Intended. The constructor calls `isSessionOpen()` only to refuse an address that is not a guard; the reads destructure the fields they need, as before (the findings moved with the code into `_navWithin` and `_slot0`). |
 
 Informational: `assembly` (the `tstore`/`tload` of the NAV price a closed-market swap toward the NAV may not pass; it is cleared in `afterSwap`, which runs in every swap, and a revert discards it) and `too-many-digits` (the transient slot constants, `keccak256("grabit.rwa-hook.toward-nav")` and `keccak256("grabit.range-hook.toward-nav")`). Low: `timestamp` (the NAV's age and the session are about the time).
+
+## GrabitFeedNav with Coinbase's OracleRegistry
+
+Slither 0.11.6 on 28 Nov 2026, same settings, after the optional registry check. No High or Medium
+finding in `GrabitFeedNav`. New Low and informational results: `calls-loop` (one `staticcall` of the
+immutable registry per constituent, at most 32, in `navStatus()` and the constructor; a registry that
+reverts is the wanted `RegistryCallFailed`, not a stuck loop) and `low-level-calls` (`_pauseStatus`
+uses `staticcall` so a failing registry becomes a status instead of reverting `navStatus()`, as
+`_readFeed` does for the feeds).
