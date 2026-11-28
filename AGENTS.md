@@ -57,7 +57,8 @@ real value.") and "Connect wallet". The sidebar groups pages as Invest, Verify a
 - **Pools** (`/pools`): the MAG7/dUSD constant-product pool, the Uniswap v4 pool held at the NAV
   (`lib/stocks/v4-liquidity.ts`) and the range pool of providers' own bins
   (`lib/stocks/range-liquidity.ts`), with strategies in `lib/stocks/lp-strategy.ts`. Not deployed
-  yet, so the page says so.
+  yet, so the page says so, and shows the two v4 pools' closed-market rule with the session by the
+  app's calendar (`app/product-ui/PoolSession.tsx`; see "Weekend-aware v4 pools" below).
 - **Borrow** (`/borrow`, `lib/stocks/lending.ts`): dUSD loans against MAG7. Not deployed yet.
 - **Portfolio** (`/portfolio`): a connected or any public address; values its Coinbase tokenized
   stocks on Base mainnet read-only, with no payment or signature, and its MAG7 once the fund is
@@ -239,10 +240,35 @@ compare it with the app's function at every hour of 2026–2027 and at every ope
 (`onchain/test/GrabitSessionGuard.test.ts`). `contracts/examples/SessionAwareConsumer.sol` shows a
 consumer that settles only through the strict read; the lending market is unchanged (its NAV from
 the fund is refused after an hour, which already stops loans and liquidations after each close).
+`isSessionOpen()` computes the state alone (about 8,600 gas with the call), for the v4 hooks below.
 The app pins it for Base mainnet in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.sessionGuard`,
 `null` now); once pinned, the "US market closed" notice adds what the contract says
 (`lib/stocks/session-guard.ts`), or that it could not be read. While `null`, nothing extra is shown.
 It is **not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval.
+
+### Weekend-aware v4 pools (`lib/stocks/closed-market.ts`)
+
+Both Uniswap v4 hooks (`GrabitRwaLiquidityHook`, `GrabitRangeLiquidityHook`) take an optional
+`GrabitSessionGuard` as their last constructor argument (immutable; address zero keeps the old rules:
+a NAV under an hour old, the fee 0.30% rising to 1.00% over its hour). With a guard, while it says
+the US session is closed, the pool keeps trading on the last record for up to four days: a swap that
+moves the price away from that NAV pays 1% at the record rising evenly to 5% after 24 hours; a swap
+toward it pays 0.30% and reverts `CrossedNav` if it would end past the NAV; liquidity stays open; the
+first record after the open re-centres the v4 pool. Chosen over refusing away-swaps (which would
+freeze a pool that sits at the NAV) and over a fee alone (which charges traders who bring the price
+back). `swapFee(bool)` gives each direction's fee and `sessionGuard()` the guard. The app mirrors
+the rule exactly (`poolSwapFee`), reads each pool's session and per-side fees (`readPoolSession`,
+`readSideFees`; `session`/`sideFees` on the pool, `feePipsBySide`/`marketSession` in
+`/api/v1/mag7/pools`), and quotes each order with its own direction's fee (`readV4Quote`:
+`swapFee`, `marketClosed`); the router's dry run already includes the fee, so the order router's
+best venue is honest. `onchain/test/ClosedMarketPools.test.ts` checks a Saturday, Christmas Day 2026,
+after 20:00 and before 04:00, toward and away, the fee values, crossing, the four-day limit,
+re-centring at the open, no guard on a Saturday and the app's mirror against the fee each hook
+charged; the guard adds about 11,500 gas to a swap in session. The hooks keep the NAV price from
+`beforeSwap` to `afterSwap` in transient storage, so `onchain/hardhat.config.ts` compiles those two
+files for Cancun. `npm run deploy:v4` / `deploy:range` deploy one guard around `GrabitNavFeed` on
+Base Sepolia (recorded as `GrabitSessionGuard`) and pass it to both hooks; the app's pin is
+`BASE_SEPOLIA_DEPLOYMENT.sessionGuard` (`null`). Nothing is deployed.
 
 ## What needs the user's approval
 

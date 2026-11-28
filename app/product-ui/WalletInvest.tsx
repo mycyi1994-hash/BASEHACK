@@ -258,7 +258,8 @@ export function WalletInvest() {
     if (at === "pool") return "0.3% fee";
     if (at === "fund") return "no fee";
     const fee = quotes[at].quote?.feePips ?? null;
-    return fee === null ? "fee set by the pool" : `${formatFeePips(fee)} fee`;
+    // While the pool's session guard says the market is closed, the fee is this direction's under the closed-market rule.
+    return fee === null ? "fee set by the pool" : `${formatFeePips(fee)} fee${quotes[at].quote?.marketClosed ? " (US market closed)" : ""}`;
   };
   const needsApproval = amountIn !== null && approved !== null && approved < amountIn;
   const claimable = account !== null && account.nextClaimAt * 1000 <= now;

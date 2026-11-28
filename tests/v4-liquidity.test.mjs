@@ -94,8 +94,14 @@ test("deposits are quoted with the hook's arithmetic: the holdings' ratio, each 
   assert.equal(v4WithdrawEstimate(1n, { ...pool, sharesMicros: 5n, dollarsMicros: 5n }), null, "too few LP tokens to pay anything out");
 });
 
-/** Base Sepolia answering for the hook, the pool manager and the tokens; the NAV can be stale, and the pool already moved to it. */
-function chain({ stale = false, repegged = false } = {}) {
+/** A GrabitSessionGuard the hook can follow, saying it is the weekend until Monday 7 December 2026 04:00 New York. */
+const GUARD = "0x00000000000000000000000000000000000005e5";
+
+/**
+ * Base Sepolia answering for the hook, the pool manager and the tokens; the NAV can be stale, the
+ * pool already moved to it, and the hook can follow a session guard that says the market is closed.
+ */
+function chain({ stale = false, repegged = false, closed = false } = {}) {
   const calls = [];
   const fetcher = async (_url, init) => {
     const body = JSON.parse(init.body);
@@ -123,7 +129,11 @@ function chain({ stale = false, repegged = false } = {}) {
           case V4_SELECTORS.pending1: return answer(`0x${word(298n * USD)}`);
           case V4_SELECTORS.peggedAt: return answer(`0x${word(1_790_000_000n)}`);
           case V4_SELECTORS.nav: return stale ? revert(`0xfad298ff${word(1_790_000_000n)}`) : answer(`0x${word(100_00000000n)}${word(1_790_000_000n)}${word(10n * Q96)}`);
-          case V4_SELECTORS.currentFee: return stale ? revert(`0xfad298ff${word(1_790_000_000n)}`) : answer(`0x${word(3_350n)}`);
+          case V4_SELECTORS.currentFee: return stale ? revert(`0xfad298ff${word(1_790_000_000n)}`) : answer(`0x${word(closed ? 33_611n : 3_350n)}`);
+          // swapFee(bool): MAG7 is currency0 here, so a purchase is oneForZero (word 0). Closed, with the
+          // price above the NAV, buying moves away from it and selling toward it.
+          case V4_SELECTORS.swapFee: return stale ? revert(`0xfad298ff${word(1_790_000_000n)}`) : answer(`0x${word(!closed ? 3_350n : first.data.endsWith(word(0)) ? 33_611n : 3_000n)}`);
+          case V4_SELECTORS.sessionGuard: return answer(`0x${word(closed ? BigInt(GUARD) : 0n)}`);
           case V4_SELECTORS.repeg: return stale ? revert(`0xfad298ff${word(1_790_000_000n)}`) : answer(`0x${word(repegged ? 0n : 1n)}`);
           case V4_SELECTORS.baseRange: return answer(`0x${word(45_850n)}${word(46_260n)}${word(123n)}`);
           case V4_SELECTORS.limitRange: return answer(`0x${word(-45_750n)}${word(-45_450n)}${word(45n)}`);
@@ -131,6 +141,7 @@ function chain({ stale = false, repegged = false } = {}) {
           case V4_SELECTORS.pendingOf: return answer(`0x${word(3n * USD)}${word(298n * USD)}${word(4n)}`);
           case V4_SELECTORS.claimableShares: return answer(`0x${word(11n)}`);
         }
+        if (first.to === GUARD && first.data === "0x8d680ecc") return answer(`0x${word(1n)}${word(1_796_634_000n)}${word(0n)}`);
         if (selector === FUND_SELECTORS.balanceOf) return answer(`0x${word(first.to === D.asset ? 2n * USD : 900n * USD)}`);
         if (selector === FUND_SELECTORS.allowance) return answer(`0x${word(first.to === D.asset ? 12n : 13n)}`);
         throw new Error(`unexpected call ${first.to} ${selector}`);
@@ -146,7 +157,8 @@ test("the pool and a wallet are read at one block, by token rather than by curre
   const { pool, account } = await readV4Pool(D, ALICE, { rpc, minBlock: 80 });
   assert.deepEqual(pool, {
     block: 80, supply: 10_000n * USD, sharesMicros: 50_100_000n, dollarsMicros: 4_980n * USD, pending: { sharesMicros: 3n * USD, dollarsMicros: 298n * USD }, epoch: 4n,
-    peggedAt: 1_790_000_000, nav: { answer: 100_00000000n, navMicros: 100n * USD, updatedAt: 1_790_000_000 }, feePips: 3_350, sqrtPriceX96: 10n * Q96, priceMicros: 100n * USD,
+    peggedAt: 1_790_000_000, nav: { answer: 100_00000000n, navMicros: 100n * USD, updatedAt: 1_790_000_000 }, feePips: 3_350,
+    sideFees: { buy: 3_350, sell: 3_350 }, session: { guard: null, open: true }, sqrtPriceX96: 10n * Q96, priceMicros: 100n * USD,
     base: { lower: 45_850, upper: 46_260, liquidity: 123n }, limit: { lower: -45_750, upper: -45_450, liquidity: 45n },
   });
   assert.deepEqual(account, {
@@ -159,7 +171,12 @@ test("the pool and a wallet are read at one block, by token rather than by curre
   const stale = await readV4Pool(D, null, { rpc: chain({ stale: true }).rpc });
   assert.equal(stale.account, null);
   assert.equal(stale.pool.feePips, null);
+  assert.deepEqual(stale.pool.sideFees, { buy: null, sell: null });
   assert.match(stale.pool.nav.reason, /over an hour old/);
+  // With a session guard that says the weekend: the guard's state and next open, and each side's own fee.
+  const closed = (await readV4Pool(D, null, { rpc: chain({ closed: true }).rpc })).pool;
+  assert.deepEqual(closed.session, { guard: GUARD, open: false, state: "weekend", nextOpenAt: "2026-12-07T09:00:00.000Z" });
+  assert.deepEqual([closed.feePips, closed.sideFees], [33_611, { buy: 33_611, sell: 3_000 }]);
 });
 
 test("Convert now asks the hook, from the wallet and at the page's block or later, whether a newer record is still to apply", async () => {

@@ -1,8 +1,13 @@
 import { ProductShell } from "../product-ui/ProductShell";
 import { PoolsScreen } from "../product-ui/Pools";
 import { NotDeployedScreen } from "../product-ui/NotDeployed";
+import { ClosedMarketRule } from "../product-ui/PoolSession";
 import { arePoolsDeployed } from "@/lib/stocks/pools-api";
 export const metadata = { title: "Pools · Grabit" };
 export default function PoolsPage() {
-  return <ProductShell section="pools">{arePoolsDeployed() ? <PoolsScreen /> : <NotDeployedScreen title="Pools" intro="Provide liquidity to MAG7 and earn a fee on every trade." what="The MAG7/dUSD pools" />}</ProductShell>;
+  // Before the pools are deployed: that state, and the rule their two Uniswap v4 pools follow while the US market is closed.
+  return <ProductShell section="pools">{arePoolsDeployed() ? <PoolsScreen /> : <>
+    <NotDeployedScreen title="Pools" intro="Provide liquidity to MAG7 and earn a fee on every trade." what="The MAG7/dUSD pools" />
+    <ClosedMarketRule />
+  </>}</ProductShell>;
 }

@@ -1,8 +1,9 @@
 /**
  * Runs the Uniswap v4 RWA liquidity hook against the recorded Base Sepolia contracts without
  * touching the chain. It forks Base Sepolia into Hardhat's in-process network and deploys
- * Uniswap's PoolManager, GrabitRwaLiquidityHook (MAG7 / dUSD, priced by the recorded
- * GrabitNavFeed) and GrabitV4Router with the routine `npm run deploy:v4` uses. Then, with local
+ * Uniswap's PoolManager, a GrabitSessionGuard around the recorded GrabitNavFeed,
+ * GrabitRwaLiquidityHook (MAG7 / dUSD, priced by that feed and following that guard) and
+ * GrabitV4Router with the routines `npm run deploy:v4` uses. Then, with local
  * test accounts: a liquidity provider deposits MAG7 bought at the live NAV with the same value in
  * dUSD; a trader buys and sells; a second provider deposits, which waits for the next record; the
  * (impersonated) publisher records a NAV 1% higher, which opens an arbitrage against the live
@@ -17,6 +18,7 @@ import { BASE_MAINNET, RAILS, loadDeployment } from "./_deployment";
 import {
   BASE_MAINNET_POOL_MANAGER,
   deployRwaLiquidity,
+  deploySessionGuard,
   isPoolManagerCode,
   poolManagerArtifact,
   readSlot0,
@@ -85,6 +87,10 @@ async function main() {
   }
 
   console.log("\ndeploying on the fork...");
+  const guardArtifact = await hre.artifacts.readArtifact("GrabitSessionGuard");
+  const { guard } = await deploySessionGuard({
+    wallet: deployer, publicClient, guardArtifact: { abi: guardArtifact.abi, bytecode: guardArtifact.bytecode as Hex }, feed: feed.address, log: line => console.log(line),
+  });
   const hookArtifact = await hre.artifacts.readArtifact("GrabitRwaLiquidityHook");
   const routerArtifact = await hre.artifacts.readArtifact("GrabitV4Router");
   const deployed = await deployRwaLiquidity({
@@ -97,11 +103,15 @@ async function main() {
     feed: feed.address,
     name: "Grabit MAG7-dUSD v4 LP",
     symbol: "MAG7-V4LP",
+    sessionGuard: guard.address,
     log: line => console.log(line),
   });
   const hook = await hre.viem.getContractAt("GrabitRwaLiquidityHook", deployed.hook.address);
   const router = await hre.viem.getContractAt("GrabitV4Router", deployed.router.address);
   const managerAddress = deployed.poolManager.address;
+  const [sessionState, nextOpen] = await (await hre.viem.getContractAt("GrabitSessionGuard", guard.address)).read.sessionStatus();
+  const STATES = ["open", "weekend", "holiday", "before 04:00 New York", "after 20:00 New York", "past the calendar"];
+  console.log(`US session at the fork's time: ${sessionState === 0 ? "open" : `closed (${STATES[sessionState]}), next open ${nextOpen ? new Date(Number(nextOpen) * 1000).toISOString() : "none"}; swaps away from the NAV pay the closed-market fee`}`);
   const key = await hook.read.poolKey();
   const poolId = await hook.read.poolId();
   const assetIsCurrency0 = await hook.read.assetIsCurrency0();

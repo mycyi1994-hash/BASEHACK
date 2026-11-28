@@ -32,3 +32,17 @@ Slither 0.11 on 28 Nov 2026, same settings. No High findings.
 | Medium | `unused-return` | `_launchNav`: `navStatus()` | Intended: the oldest update time and the round ID are not needed at creation. |
 
 Low findings: `calls-loop` (reads of at most 10 allowlisted feeds, all `staticcall` views, and of at most 32 at construction; a feed that reverts makes the creation revert, which is the wanted refusal) and `timestamp` (the staleness check, inherited from `GrabitFeedNav`).
+
+## Weekend-aware v4 hooks (GrabitRwaLiquidityHook, GrabitRangeLiquidityHook) and GrabitSessionGuard._stateAt
+
+Slither 0.11.6 on 28 Nov 2026, same settings, compared finding by finding with the contracts before
+the session guard was added. No High finding in either hook.
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| High | `weak-prng` | `GrabitSessionGuard._stateAt`: `(day + 4) % 7` | False positive, as for the rest of the guard: the weekday, moved into `_stateAt` so `isSessionOpen()` computes the state alone. |
+| Medium | `incorrect-equality` | `GrabitSessionGuard._stateAt` | Intended: the weekday and holiday day numbers are exact. |
+| Medium | `incorrect-equality` | 15 in `GrabitRwaLiquidityHook` (`_cancel`, `_claim`, `_convert`, `_deposit`, `_sharesFor`, `_receive`, `_add`, `_remove`, `claimableShares`, …) | Not new comparisons: these are the hook's existing zero checks and epoch matches (`amount == 0`, `waiting.epoch == epoch`, `supply == 0`), unchanged. Slither did not report them on the version before the guard and does now (the new code adds no equality of its own); none compares a balance an outsider can move. |
+| Medium | `unused-return` | Both constructors: `isSessionOpen()`; `_navWithin`, `_slot0`, `_swapFee`, `afterSwap`: `latestRoundData()`, `getSlot0()` | Intended. The constructor calls `isSessionOpen()` only to refuse an address that is not a guard; the reads destructure the fields they need, as before (the findings moved with the code into `_navWithin` and `_slot0`). |
+
+Informational: `assembly` (the `tstore`/`tload` of the NAV price a closed-market swap toward the NAV may not pass; it is cleared in `afterSwap`, which runs in every swap, and a revert discards it) and `too-many-digits` (the transient slot constants, `keccak256("grabit.rwa-hook.toward-nav")` and `keccak256("grabit.range-hook.toward-nav")`). Low: `timestamp` (the NAV's age and the session are about the time).

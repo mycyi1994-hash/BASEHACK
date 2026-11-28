@@ -32,14 +32,21 @@ const accounts = [ADMIN_PRIVATE_KEY, RELAYER_PRIVATE_KEY].filter(
   (key): key is string => /^0x[0-9a-fA-F]{64}$/.test(key),
 );
 
+const SOLC_SETTINGS = {
+  optimizer: { enabled: true, runs: 200 },
+  // Verification needs the exact metadata the deployed bytecode carries.
+  metadata: { bytecodeHash: "ipfs" },
+};
+
 const config: HardhatUserConfig = {
   solidity: {
-    version: "0.8.28",
-    settings: {
-      optimizer: { enabled: true, runs: 200 },
-      // Verification needs the exact metadata the deployed bytecode carries.
-      metadata: { bytecodeHash: "ipfs" },
-    },
+    compilers: [{ version: "0.8.28", settings: SOLC_SETTINGS }],
+    // The two Uniswap v4 hooks keep a value from beforeSwap to afterSwap in transient storage
+    // (EIP-1153), which needs Cancun; Base runs it, as does the PoolManager they live in.
+    overrides: Object.fromEntries(["GrabitRwaLiquidityHook", "GrabitRangeLiquidityHook"].map(name => [
+      `contracts/${name}.sol`,
+      { version: "0.8.28", settings: { ...SOLC_SETTINGS, evmVersion: "cancun" } },
+    ])),
   },
   // The project root is the repository root so the contracts stay where
   // contracts/README.md already points to them. Build output stays in onchain/.

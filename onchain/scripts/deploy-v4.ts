@@ -10,6 +10,11 @@
  *                              through the deterministic deployment proxy at a CREATE2 address
  *                              whose low bits carry its permissions
  *   GrabitV4Router           swaps on the pool for the app and a keeper
+ *   GrabitSessionGuard       the US session computed on chain around the recorded GrabitNavFeed,
+ *                              which the hook takes at construction: while the market is closed,
+ *                              swaps away from the last NAV pay the closed-market fee
+ *                              (lib/stocks/closed-market.ts). Deployed here unless deploy-range.ts
+ *                              recorded one first; the range hook uses the same guard.
  *
  * It records the three contracts as soon as they are deployed, then seeds the pool from the
  * administrator wallet: claim 10,000 demo dollars, invest SEED_DOLLARS at the fund and deposit the
@@ -27,7 +32,7 @@ import hre from "hardhat";
 import { writeFileSync } from "node:fs";
 import { parseEventLogs, type Address, type Hash, type Hex } from "viem";
 import { deploymentPath, loadDeployment, railFor } from "./_deployment";
-import { CREATE2_PROXY, deployRwaLiquidity, navSqrtPriceX96, poolStateSlot, readSlot0 } from "./_v4";
+import { CREATE2_PROXY, deployRwaLiquidity, deploySessionGuard, navSqrtPriceX96, poolStateSlot, readSlot0 } from "./_v4";
 
 const SEED_DOLLARS = 5_000_000_000n; // $5,000 of MAG7, plus the same in demo dollars
 const ONE_SHARE = 1_000_000n;
@@ -78,6 +83,23 @@ async function main() {
     nonce = await publicClient.getTransactionCount({ address: adminAddress, blockTag: "pending" });
   } else {
     console.log("deploying...");
+    // The session guard both hooks follow: the recorded one, or a new one around the feed, recorded at once.
+    let guardAddress = deployment.contracts.GrabitSessionGuard?.address as Address | undefined;
+    let firstNonce: number | undefined;
+    if (guardAddress) {
+      const recordedGuard = await hre.viem.getContractAt("GrabitSessionGuard", guardAddress);
+      if ((await recordedGuard.read.feed()).toLowerCase() !== feedAddress.toLowerCase()) throw new Error(`The recorded session guard ${guardAddress} wraps another feed; fix the record first.`);
+      console.log(`  session guard ${guardAddress} (recorded)`);
+    } else {
+      const guardArtifact = await hre.artifacts.readArtifact("GrabitSessionGuard");
+      const { guard, nextNonce } = await deploySessionGuard({
+        wallet: admin, publicClient, guardArtifact: { abi: guardArtifact.abi, bytecode: guardArtifact.bytecode as Hex }, feed: feedAddress, log: line => console.log(line),
+      });
+      guardAddress = guard.address;
+      firstNonce = nextNonce;
+      deployment.contracts.GrabitSessionGuard = { address: guard.address, deployedAt: new Date().toISOString(), deploymentTransaction: guard.hash, constructorArgs: [feedAddress] };
+      writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
+    }
     const hookArtifact = await hre.artifacts.readArtifact("GrabitRwaLiquidityHook");
     const routerArtifact = await hre.artifacts.readArtifact("GrabitV4Router");
     const deployed = await deployRwaLiquidity({
@@ -90,6 +112,8 @@ async function main() {
       feed: feedAddress,
       name: LP_NAME,
       symbol: LP_SYMBOL,
+      sessionGuard: guardAddress,
+      nonce: firstNonce,
       log: line => console.log(line),
     });
     if (!("hash" in deployed.poolManager)) throw new Error("expected a new pool manager");
@@ -110,7 +134,7 @@ async function main() {
       create2Deployer: CREATE2_PROXY,
       salt: deployed.hook.salt,
       poolId: await retry(() => hookContract.read.poolId(), value => /^0x[0-9a-f]{64}$/i.test(value)),
-      constructorArgs: [deployed.poolManager.address, fundAddress, dollarAddress, feedAddress, LP_NAME, LP_SYMBOL],
+      constructorArgs: [deployed.poolManager.address, fundAddress, dollarAddress, feedAddress, LP_NAME, LP_SYMBOL, guardAddress],
     };
     deployment.contracts.GrabitV4Router = {
       address: deployed.router.address,
@@ -182,6 +206,7 @@ async function main() {
     ["hook.asset", () => hook.read.asset(at), fundAddress],
     ["hook.dollar", () => hook.read.dollar(at), dollarAddress],
     ["hook.navFeed", () => hook.read.navFeed(at), feedAddress],
+    ["hook.sessionGuard", () => hook.read.sessionGuard(at), deployment.contracts.GrabitSessionGuard?.address ?? "none recorded"],
     ["poolKey.hooks", async () => key.hooks, hook.address],
     [
       "pool price",
@@ -210,7 +235,8 @@ async function main() {
     poolId: (hookRecord.poolId as string).toLowerCase(),
     stateSlot: poolStateSlot(hookRecord.poolId as Hex),
   };
-  console.log(`\nPin the pool in lib/stocks/v4-liquidity.ts:\n\nexport const V4_POOL_DEPLOYMENT: V4Deployment | null = ${JSON.stringify(pin, null, 2)};`);
+  console.log(`\nPin the pool in lib/deployment.ts (BASE_SEPOLIA_DEPLOYMENT):\n\nv4Pool: ${JSON.stringify(pin, null, 2)},`);
+  console.log(`sessionGuard: "${(deployment.contracts.GrabitSessionGuard?.address ?? "").toLowerCase()}",`);
   console.log("Then set V4_HOOK_ADDRESS in relayer/wrangler.keeper.jsonc so the keeper moves the pool to each NAV record.");
 }
 

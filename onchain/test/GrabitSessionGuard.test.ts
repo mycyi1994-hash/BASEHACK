@@ -204,6 +204,22 @@ describe("GrabitSessionGuard", () => {
       await expect(hre.viem.deployContract("GrabitSessionGuard", [notAFeed.address])).to.be.rejected;
     });
 
+    it("answers isSessionOpen() from the same state as sessionStatus(), hour by hour through a week and Christmas", async () => {
+      const { guard } = await deploy();
+      const moments: number[] = [];
+      for (let unix = seconds("2026-11-30T00:30:00Z"); unix <= seconds("2026-12-07T12:30:00Z"); unix += HOUR) moments.push(unix);
+      moments.push(seconds("2026-12-25T15:00:00Z"), seconds("2026-12-28T09:00:00Z"));
+      let open = 0;
+      for (const unix of moments) {
+        await time.increaseTo(unix);
+        const [state] = await guard.read.sessionStatus();
+        expect(await guard.read.isSessionOpen(), iso(unix)).to.equal(state === STATE.open);
+        expect(state, iso(unix)).to.equal(expected(unix)[0]);
+        if (state === STATE.open) open++;
+      }
+      expect(open).to.equal(5 * 16 + 4 + 1, "16 open hours each weekday, four on Monday 7 December to 07:30, and 04:00 on Monday 28 December");
+    });
+
     it("costs little gas to read, even on the slowest next-open search", async () => {
       const { guard } = await deploy();
       const publicClient = await hre.viem.getPublicClient();

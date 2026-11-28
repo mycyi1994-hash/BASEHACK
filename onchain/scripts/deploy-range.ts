@@ -7,6 +7,10 @@
  *                               deployed through the deterministic deployment proxy at a CREATE2
  *                               address carrying its permissions
  *   GrabitRangeArbitrage      brings the pool back to the NAV through the fund, for the keeper
+ *   GrabitSessionGuard        the US session computed on chain around the recorded GrabitNavFeed,
+ *                               which the hook takes at construction (the closed-market rule,
+ *                               lib/stocks/closed-market.ts): the one deploy-v4.ts recorded, or a
+ *                               new one recorded here (on a fork, a new one that is not recorded)
  *
  * Then it seeds the pool from the administrator wallet with one position of each shape, so Pools
  * has liquidity to show and trades have liquidity to meet. Demo dollars and MAG7 have no value. The
@@ -30,7 +34,7 @@ import hre from "hardhat";
 import { writeFileSync } from "node:fs";
 import { formatUnits, maxUint256, parseEventLogs, type Address, type Hash, type Hex } from "viem";
 import { RAILS, deploymentPath, loadDeployment } from "./_deployment";
-import { CREATE2_PROXY, deployRangeLiquidity, navSqrtPriceX96, poolStateSlot, readSlot0, sqrtPriceToUsd } from "./_v4";
+import { CREATE2_PROXY, deployRangeLiquidity, deploySessionGuard, navSqrtPriceX96, poolStateSlot, readSlot0, sqrtPriceToUsd } from "./_v4";
 
 const ONE_SHARE = 1_000_000n;
 const SHAPES = [
@@ -104,13 +108,31 @@ async function main() {
   let hookAddress = replace ? undefined : (recorded?.address as Address | undefined);
   let arbitrageAddress = replace ? undefined : (deployment.contracts.GrabitRangeArbitrage?.address as Address | undefined);
   if (fork || !hookAddress || !arbitrageAddress) {
+    // The session guard the hook follows: the recorded one, or a new one around the feed (recorded unless on a fork).
+    let guardAddress = deployment.contracts.GrabitSessionGuard?.address as Address | undefined;
+    if (guardAddress) {
+      const recordedGuard = await hre.viem.getContractAt("GrabitSessionGuard", guardAddress);
+      if ((await recordedGuard.read.feed()).toLowerCase() !== feedAddress.toLowerCase()) throw new Error(`The recorded session guard ${guardAddress} wraps another feed; fix the record first.`);
+      console.log(`  session guard ${guardAddress} (recorded)`);
+    } else {
+      const guardArtifact = await hre.artifacts.readArtifact("GrabitSessionGuard");
+      const { guard, nextNonce } = await deploySessionGuard({
+        wallet: admin, publicClient, nonce, guardArtifact: { abi: guardArtifact.abi, bytecode: guardArtifact.bytecode as Hex }, feed: feedAddress, log: line => console.log(line),
+      });
+      guardAddress = guard.address;
+      nonce = nextNonce;
+      if (!fork) {
+        deployment.contracts.GrabitSessionGuard = { address: guard.address, deployedAt: new Date().toISOString(), deploymentTransaction: guard.hash, constructorArgs: [feedAddress] };
+        writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
+      }
+    }
     const hookArtifact = await hre.artifacts.readArtifact("GrabitRangeLiquidityHook");
     const arbitrageArtifact = await hre.artifacts.readArtifact("GrabitRangeArbitrage");
     const deployed = await deployRangeLiquidity({
       wallet: admin, publicClient, nonce,
       hookArtifact: { abi: hookArtifact.abi, bytecode: hookArtifact.bytecode as Hex },
       arbitrageArtifact: { abi: arbitrageArtifact.abi, bytecode: arbitrageArtifact.bytecode as Hex },
-      poolManager: managerAddress, asset: fundAddress, dollar: dollarAddress, feed: feedAddress,
+      poolManager: managerAddress, asset: fundAddress, dollar: dollarAddress, feed: feedAddress, sessionGuard: guardAddress,
       log: line => console.log(line),
     });
     nonce = deployed.nextNonce;
@@ -126,7 +148,7 @@ async function main() {
       deployment.contracts.GrabitRangeLiquidityHook = {
         address: hookAddress, deployedAt, deploymentTransaction: deployed.hook.hash, create2Deployer: CREATE2_PROXY, salt: deployed.hook.salt,
         poolId: await retry(() => hook.read.poolId(), value => /^0x[0-9a-f]{64}$/i.test(value)),
-        constructorArgs: [managerAddress, fundAddress, dollarAddress, feedAddress],
+        constructorArgs: [managerAddress, fundAddress, dollarAddress, feedAddress, guardAddress],
         ...(replaced.length ? { replaced } : {}),
       };
       deployment.contracts.GrabitRangeArbitrage = { address: arbitrageAddress, deployedAt, deploymentTransaction: deployed.arbitrage.hash, constructorArgs: [hookAddress, fundAddress] };

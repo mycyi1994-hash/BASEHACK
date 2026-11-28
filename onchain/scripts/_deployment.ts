@@ -89,6 +89,9 @@ export interface Deployment {
       constructorArgs: unknown[];
     };
     GrabitV4Router?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
+    // The US session computed on chain around the recorded GrabitNavFeed (scripts/deploy-v4.ts or
+    // deploy-range.ts, whichever runs first); both hooks take it at construction.
+    GrabitSessionGuard?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
     // MAG7 liquidity in positions of one's own, Spot, Curve or Bid-Ask, on the same pool manager
     // (scripts/deploy-range.ts), and the arbitrage that brings that pool back to the NAV.
     GrabitRangeLiquidityHook?: {

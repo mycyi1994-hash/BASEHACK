@@ -28,6 +28,7 @@ import { v4PoolDeployment, formatFeePips, v4Calls, v4ErrorMessage, v4Fill, v4Val
 import { allocateShares, binTicksFor, drawingProblem, ownAboveShare, ownBins, ownSides, planRange, planStrategy, strategyById } from "@/lib/stocks/lp-strategy";
 import { rangePoolDeployment, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill } from "@/lib/stocks/range-liquidity";
 import { V4LiquidityPanel, V4PoolGuide, V4PoolOverview, useV4Pool, v4Position, type V4Reader } from "./PoolsV4";
+import { ClosedMarketRule } from "./PoolSession";
 import { PoolResults } from "./PoolResults";
 import { DEFAULT_CHOICE, SHAPE_LABELS, ShapeEditingProvider, StrategyChart, StrategyPicker, ownRangeOf, strategyPercent, useShapeEditing, type StrategyChoice } from "./PoolStrategy";
 import { RangePositions, useRangePool, type RangeReader } from "./PoolsRange";
@@ -170,6 +171,10 @@ export function PoolsScreen() {
         <PoolGuide growth={growth.value} />
       </div>}
       {V4_POOL_DEPLOYMENT && <PoolResults />}
+      {(V4_POOL_DEPLOYMENT || RANGE_POOL_DEPLOYMENT) && <ClosedMarketRule pools={[
+        ...(V4_POOL_DEPLOYMENT ? [{ name: "Uniswap v4 pool held at the NAV", session: v4.snapshot?.pool.session ?? null, sideFees: v4.snapshot?.pool.sideFees ?? null }] : []),
+        ...(RANGE_POOL_DEPLOYMENT ? [{ name: "Range pool", session: range.snapshot?.pool.session ?? null, sideFees: range.snapshot?.pool.sideFees ?? null }] : []),
+      ]} />}
     </details>
   </ShapeEditingProvider></ActivityProvider>;
 }

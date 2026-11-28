@@ -108,7 +108,8 @@ function chain({ staleV4 = false } = {}) {
         if (first.to === V4_POOL_DEPLOYMENT.router && selector === V4_SELECTORS.quoteExactInput) {
           return staleV4 ? Response.json({ jsonrpc: "2.0", id: body.id, error: { code: 3, message: "execution reverted", data: `0xfad298ff${word(1_790_000_000n)}` } }) : answer(`0x${word(4_985_000n)}`);
         }
-        if (first.to === V4_POOL_DEPLOYMENT.hook && selector === V4_SELECTORS.currentFee) return answer(`0x${word(3_300n)}`);
+        if (first.to === V4_POOL_DEPLOYMENT.hook && selector === V4_SELECTORS.swapFee) return answer(`0x${word(3_300n)}`);
+        if (first.to === V4_POOL_DEPLOYMENT.hook && selector === V4_SELECTORS.sessionGuard) return answer(`0x${word(0n)}`);
         if (selector === FUND_SELECTORS.allowance) return answer(`0x${word(0n)}`);
         throw new Error(`unexpected call ${first.to} ${selector}`);
       }
@@ -128,7 +129,7 @@ test("an order is quoted at the fund, both pools and the best of them, with how 
   assert.deepEqual(result.venues.fund, { name: "Invest at the fund at the NAV", receive: "5.000000 MAG7", pricePerShareUsd: "100.000000", fee: "none", unavailable: null });
   assert.equal(result.venues.pool.fee, "0.3%");
   assert.ok(BigInt(result.venues.pool.receive.split(".")[0]) < 5n);
-  assert.deepEqual(result.venues.v4, { name: "Uniswap v4 pool held at the NAV", receive: "4.985000 MAG7", pricePerShareUsd: "100.300902", fee: "0.33%", unavailable: null });
+  assert.deepEqual(result.venues.v4, { name: "Uniswap v4 pool held at the NAV", receive: "4.985000 MAG7", pricePerShareUsd: "100.300902", fee: "0.33%", marketClosed: false, unavailable: null });
   assert.equal(result.best, "fund");
   assert.match(result.howToExecute, /\/products\/mag7/);
   assert.match(result.environment, /no value/);
@@ -178,7 +179,8 @@ function walletChain({ staleFund = false } = {}) {
       if (first.to === FUND_DEPLOYMENT.fund && selector === FUND_SELECTORS.balanceOf) return answer(`0x${word(0n)}`);
       if (first.to === FUND_DEPLOYMENT.dollar && selector === FUND_SELECTORS.nextClaimAt) return answer(`0x${word(2_000_000_000n)}`);
       if (RANGE_POOL_DEPLOYMENT && first.to === RANGE_POOL_DEPLOYMENT.router && selector === V4_SELECTORS.quoteExactInput && first.data.includes(RANGE_POOL_DEPLOYMENT.hook.slice(2))) return answer(`0x${word(4_990_000n)}`);
-      if (RANGE_POOL_DEPLOYMENT && first.to === RANGE_POOL_DEPLOYMENT.hook && selector === V4_SELECTORS.currentFee) return answer(`0x${word(3_000n)}`);
+      if (RANGE_POOL_DEPLOYMENT && first.to === RANGE_POOL_DEPLOYMENT.hook && selector === V4_SELECTORS.swapFee) return answer(`0x${word(3_000n)}`);
+      if (RANGE_POOL_DEPLOYMENT && first.to === RANGE_POOL_DEPLOYMENT.hook && selector === V4_SELECTORS.sessionGuard) return answer(`0x${word(0n)}`);
     }
     return base(url, init);
   };
