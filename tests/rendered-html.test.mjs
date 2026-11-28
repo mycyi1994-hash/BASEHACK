@@ -180,6 +180,15 @@ test("public pages are in US dollars and say nothing of paper portfolios", async
   }
 });
 
+test("public pages and llms.txt name no earlier network, wallet or token family", async () => {
+  const earlier = /okx|onchainos|x[ -]?layer|\bokb\b|giwa|xstock|dojang/i;
+  for (const path of ["/", "/pools", "/borrow", "/products/ustx", "/products/ustx/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/ustx", "/proof"]) {
+    assert.doesNotMatch(visible(await (await render(path)).text()), earlier, path);
+  }
+  const { readFile } = await import("node:fs/promises");
+  assert.doesNotMatch(await readFile(new URL("../public/llms.txt", import.meta.url), "utf8"), earlier, "llms.txt");
+});
+
 test("unknown ETF slugs return not found", async () => {
   assert.equal((await render("/etfs/not-a-real-etf")).status, 404);
 });
