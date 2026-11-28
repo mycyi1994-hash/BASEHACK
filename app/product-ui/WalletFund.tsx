@@ -13,7 +13,7 @@ import { BasketTable, useRecordComposition } from "./Basket";
 import { LoanHealth } from "./Lending";
 
 /**
- * USTX held by an address on X Layer Testnet, read from the fund contract, with any USTX it has
+ * USTX held by an address on Base Sepolia, read from the fund contract, with any USTX it has
  * posted as collateral in the lending market and the loan against it, and its liquidity in the
  * USTX/dUSD pool. Read-only.
  */
@@ -55,9 +55,9 @@ export function WalletFundPosition({ address }: { address: string }) {
   const places = [shares > 0n && "in this wallet", collateral > 0n && "posted as collateral", pooled && "in the pool"].filter(Boolean) as string[];
 
   return <section className="gmd-wallet-holdings" aria-labelledby="wallet-ustx-title" aria-live="polite">
-    <header className="gmd-section-heading"><h2 id="wallet-ustx-title">USTX in this wallet</h2><span>{account ? `Block ${account.block.toLocaleString("en-US")} · X Layer Testnet` : error ? "Not read" : "Reading…"}</span></header>
+    <header className="gmd-section-heading"><h2 id="wallet-ustx-title">USTX in this wallet</h2><span>{account ? `Block ${account.block.toLocaleString("en-US")} · Base Sepolia` : error ? "Not read" : "Reading…"}</span></header>
     {error ? <div className="gmd-data-notice" role="status"><Icon name="info" /><span>{error}</span><button onClick={() => setAttempt(count => count + 1)}>Try again</button></div>
-      : !account ? <div className="gmd-position-table is-loading" role="status"><span className="gmd-sr-only">Reading USTX and demo dollars on X Layer Testnet…</span><div className="gmd-position-row" aria-hidden="true"><div className="gmd-position-name"><Skeleton className="is-symbol" /><div><Skeleton width={120} /><Skeleton width={90} /></div></div>{[0, 1, 2].map(item => <div key={item}><Skeleton width={80} /><Skeleton width={60} /></div>)}</div></div>
+      : !account ? <div className="gmd-position-table is-loading" role="status"><span className="gmd-sr-only">Reading USTX and demo dollars on Base Sepolia…</span><div className="gmd-position-row" aria-hidden="true"><div className="gmd-position-name"><Skeleton className="is-symbol" /><div><Skeleton width={120} /><Skeleton width={90} /></div></div>{[0, 1, 2].map(item => <div key={item}><Skeleton width={80} /><Skeleton width={60} /></div>)}</div></div>
       : <>
         <div className="gmd-position-table">
           <div className="gmd-position-row is-head"><span>Basket</span><span>Shares</span><span>Value</span><span>Demo dollars</span><span>Actions</span></div>
@@ -87,7 +87,7 @@ export function WalletFundPosition({ address }: { address: string }) {
         {owned > 0n && composition && <div className="gmd-inside-table">
           <BasketTable composition={composition} sharesMicros={owned} label={`The USTX ${places.length > 1 ? `${places.slice(0, -1).join(", ")} and ${places.at(-1)}` : places[0] ?? "in this wallet"}, looked through to each xStock`} chart />
         </div>}
-        <p className="gmd-caption">{owned === 0n ? <>Invest from your wallet on the <Link prefetch={false} href="/products/ustx#investment">USTX page</Link>. </> : null}Every order is a transaction on X Layer Testnet. <a href={fundExplorer.address(address)} target="_blank" rel="noreferrer">See this wallet’s transactions on the OKX explorer<span className="gmd-sr-only"> (opens in a new tab)</span></a>, or the <a href={fundExplorer.token(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">USTX token<span className="gmd-sr-only"> (opens in a new tab)</span></a>.</p>
+        <p className="gmd-caption">{owned === 0n ? <>Invest from your wallet on the <Link prefetch={false} href="/products/ustx#investment">USTX page</Link>. </> : null}Every order is a transaction on Base Sepolia. <a href={fundExplorer.address(address)} target="_blank" rel="noreferrer">See this wallet’s transactions on Basescan<span className="gmd-sr-only"> (opens in a new tab)</span></a>, or the <a href={fundExplorer.token(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">USTX token<span className="gmd-sr-only"> (opens in a new tab)</span></a>.</p>
       </>}
   </section>;
 }

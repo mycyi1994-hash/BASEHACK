@@ -108,7 +108,7 @@ function ConstituentDrawer({ symbol, onSelect, onClose }: { symbol: string; onSe
           <h3 id="constituent-token">Token</h3>
           <a className="gmd-drawer-token" href={tokenExplorerUrl(asset.address)} target="_blank" rel="noreferrer">
             <span><b>{symbol} on X Layer mainnet</b><code>{asset.address.slice(0, 10)}…{asset.address.slice(-8)}</code></span>
-            <span>OKX Explorer<Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span></span>
+            <span>Basescan<Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span></span>
           </a>
         </section>
       </>}

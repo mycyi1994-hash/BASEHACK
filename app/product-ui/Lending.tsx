@@ -10,7 +10,6 @@ import {
   LENDING_ALL, LENDING_TERMS, formatWadPercent, lendingCalls, lendingErrorMessage, lendingFill, lendingPosition, readLending,
   type LendingAccount, type LendingAction, type LendingMarket,
 } from "@/lib/xstocks/lending";
-import { OkxAppLink } from "./OkxApp";
 import { Icon, Skeleton } from "./Icons";
 import GasNotice from "./GasNotice";
 import { useWalletAccount } from "./WalletAccount";
@@ -18,8 +17,8 @@ import { useNavDelay } from "./NavDelay";
 import { PageGuide } from "./ProductShell";
 import { TxLink, sendFromWallet, switchToTestnet, useInjectedWallet, useWalletChain } from "./WalletInvest";
 
-// Borrowing against USTX on X Layer Testnet: post USTX as collateral in GanymedeLendingMarket and
-// borrow demo dollars (no value) up to half of its value at the NAV recorded on X Layer, or lend
+// Borrowing against USTX on Base Sepolia: post USTX as collateral in GanymedeLendingMarket and
+// borrow demo dollars (no value) up to half of its value at the NAV recorded on Base Sepolia, or lend
 // demo dollars and earn what borrowers pay.
 
 type Step = { key: "approve" | "action"; label: string; state: "idle" | "wallet" | "chain" | "done"; hash?: string };
@@ -249,7 +248,7 @@ export function LendingSection() {
         const hash = await sendFromWallet(provider, from, approval);
         mark("approve", "chain", hash);
         const receipt = await waitForFundReceipt(hash);
-        if (receipt.status !== "success") throw new Error("The approval failed on X Layer Testnet.");
+        if (receipt.status !== "success") throw new Error("The approval failed on Base Sepolia.");
         block = Math.max(block, receipt.block);
         mark("approve", "done");
       }
@@ -259,7 +258,7 @@ export function LendingSection() {
       mark("action", "chain", hash);
       const receipt = await waitForFundReceipt(hash);
       const fill = receipt.status === "success" ? lendingFill(receipt, taken) : null;
-      if (!fill) throw new Error("The transaction did not go through on X Layer Testnet. See it on the OKX explorer.");
+      if (!fill) throw new Error("The transaction did not go through on Base Sepolia. See it on Basescan.");
       mark("action", "done");
       setDone({ action: taken, micros: fill.micros, hash });
       setPhase("done");
@@ -276,23 +275,23 @@ export function LendingSection() {
 
   const usd = (micros: bigint) => formatUsdMicros(micros, 2);
   const wait = (width: number) => readFailure ? "—" : <Skeleton width={width} />;
-  const status = !market ? "Loading…" : market.paused ? "Paused" : delay ? "New loans wait for the next NAV record" : "Live on X Layer Testnet";
+  const status = !market ? "Loading…" : market.paused ? "Paused" : delay ? "New loans wait for the next NAV record" : "Live on Base Sepolia";
   const borrowRate = market ? formatWadPercent(market.borrowRateWad) : wait(48);
   const supplyRate = market ? formatWadPercent(market.supplyRateWad) : wait(48);
 
-  // What to do first without a wallet on X Layer Testnet: on the page, and in the dialog.
+  // What to do first without a wallet on Base Sepolia: on the page, and in the dialog.
   let gate: ReactNode = null;
   if (!provider) {
-    gate = <p>Borrow from your own wallet on X Layer Testnet. Install the OKX Wallet extension, or open this page in the OKX app’s browser. <a className="gmd-inline-link" href="https://www.okx.com/web3" target="_blank" rel="noreferrer">Get OKX Wallet <Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> · <OkxAppLink className="gmd-inline-link" /></p>;
+    gate = <p>Borrow from your own wallet on Base Sepolia. Install a browser wallet extension, or open this page in your wallet app’s browser. <a className="gmd-inline-link" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></p>;
   } else if (!connected) {
-    gate = <><p>Connect OKX Wallet to deposit USTX, borrow against it, or lend demo dollars.</p>
-      <button type="button" className="gmd-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect OKX Wallet"}</button>
+    gate = <><p>Connect wallet to deposit USTX, borrow against it, or lend demo dollars.</p>
+      <button type="button" className="gmd-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
       {message && <p className="gmd-caption" role="status">{message}</p>}</>;
   } else if (!onTestnet) {
-    gate = <><p>{chain ? "Your wallet is on another network. The market is on X Layer Testnet." : "Checking your wallet’s network…"}</p>
-      <button type="button" className="gmd-button" disabled={switching || !chain} onClick={() => { setSwitching(true); switchToTestnet(provider).catch(() => {}).finally(() => setSwitching(false)); }}>{switching ? "Switching…" : "Switch to X Layer Testnet"}</button></>;
+    gate = <><p>{chain ? "Your wallet is on another network. The market is on Base Sepolia." : "Checking your wallet’s network…"}</p>
+      <button type="button" className="gmd-button" disabled={switching || !chain} onClick={() => { setSwitching(true); switchToTestnet(provider).catch(() => {}).finally(() => setSwitching(false)); }}>{switching ? "Switching…" : "Switch to Base Sepolia"}</button></>;
   } else if (!account) {
-    gate = <p className="gmd-caption" role="status">{readFailure ?? "Reading your wallet on X Layer Testnet…"}</p>;
+    gate = <p className="gmd-caption" role="status">{readFailure ?? "Reading your wallet on Base Sepolia…"}</p>;
   }
 
   // The wallet's figures, as Aave's dashboard heads them: what it is worth, the limit it uses and its health.
@@ -328,14 +327,14 @@ export function LendingSection() {
   if (gate) body = <div className="gmd-lending-gate">{gate}</div>;
   else if (phase === "working") body = <><ol ref={stepsRef} tabIndex={-1} className="gmd-tx-steps" aria-live="polite">{steps.map((step, index) => <li key={step.key} className={`is-${step.state}`}>
       <span aria-hidden="true">{step.state === "done" ? <Icon name="check" size={14} /> : index + 1}</span>
-      <div><b>{step.label}</b><small>{({ idle: "Next", wallet: "Confirm in your wallet", chain: "Confirming on X Layer Testnet…", done: "Done" })[step.state]}</small>{step.hash && <TxLink hash={step.hash}>View transaction</TxLink>}</div>
-    </li>)}</ol><p className="gmd-caption">Keep this page open. Each step takes a few seconds on X Layer Testnet.</p></>;
+      <div><b>{step.label}</b><small>{({ idle: "Next", wallet: "Confirm in your wallet", chain: "Confirming on Base Sepolia…", done: "Done" })[step.state]}</small>{step.hash && <TxLink hash={step.hash}>View transaction</TxLink>}</div>
+    </li>)}</ol><p className="gmd-caption">Keep this page open. Each step takes a few seconds on Base Sepolia.</p></>;
   else if (phase === "done" && done) body = <>
     <p ref={doneRef} tabIndex={-1} className="gmd-lending-done" role="status"><Icon name="check" size={18} /><span>{DONE[done.action]} {amountOf(done.micros, inShares(done.action))}. <TxLink hash={done.hash} /></span></p>
     <button type="button" className="gmd-button gmd-lending-submit" onClick={close}>Done</button>
   </>;
   else if (account) body = <>
-    {!fresh && <p className="gmd-caption" role="status">Updating your position from X Layer Testnet…</p>}
+    {!fresh && <p className="gmd-caption" role="status">Updating your position from Base Sepolia…</p>}
     <div className="gmd-lending-amount">
       <label htmlFor="lending-amount">Amount</label>
       <div className="gmd-lending-amount-box"><input ref={inputRef} id="lending-amount" inputMode="decimal" autoComplete="off" value={amount} placeholder="0.00" onChange={event => { setAmount(event.target.value); setFailure(null); }} aria-invalid={Boolean(amount) && Boolean(problem)} aria-describedby="lending-help" /><span className="gmd-token-chip"><TokenMark token={unit} />{unit}</span></div>
@@ -401,7 +400,7 @@ export function LendingSection() {
       </section>
     </div>
     <section className="gmd-lending-market" aria-labelledby="lending-title">
-      <header className="gmd-section-heading"><div><h2 id="lending-title">USTX lending market</h2><p>Loans of demo dollars against USTX, valued at the NAV recorded on X Layer.</p></div><span className="gmd-badge">{status}</span></header>
+      <header className="gmd-section-heading"><div><h2 id="lending-title">USTX lending market</h2><p>Loans of demo dollars against USTX, valued at the NAV recorded on Base Sepolia.</p></div><span className="gmd-badge">{status}</span></header>
       {readFailure && !market && <p className="gmd-inline-error" role="status">The lending market could not be read right now. <button type="button" className="gmd-text-button" onClick={() => setReload(value => value + 1)}>Try again</button></p>}
       <div className="gmd-fund-grid" aria-busy={!market && !readFailure}>
         <article><span>Available to borrow</span><strong>{market ? usd(market.cashMicros) : wait(92)}</strong><small>Demo dollars in the market</small></article>
@@ -411,11 +410,11 @@ export function LendingSection() {
       </div>
       <dl className="gmd-fund-facts gmd-lending-terms">
         <div><dt>Borrow up to</dt><dd>50% of the USTX value</dd></div>
-        <div><dt>Collateral priced at</dt><dd>The NAV recorded on X Layer</dd></div>
+        <div><dt>Collateral priced at</dt><dd>The NAV recorded on Base Sepolia</dd></div>
         <div><dt>Liquidation</dt><dd>When the loan passes 65%</dd></div>
         <div><dt>Liquidator bonus</dt><dd>8%, paid in USTX</dd></div>
         <div><dt>Smallest loan</dt><dd>$10</dd></div>
-        <div><dt>View lending market</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.lending)} target="_blank" rel="noreferrer">X Layer Testnet<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
+        <div><dt>View lending market</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.lending)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
       </dl>
       <p className="gmd-caption">If the NAV falls far enough that a loan passes 65% of its collateral, anyone can repay up to half of it and take USTX worth 8% more, which the fund redeems at the NAV. Demo dollars and USTX have no value.</p>
     </section>

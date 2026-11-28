@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { comparePrices, formatDifference, poolPriceMicros, POOL_FACTORY, readPoolPrices, XSTOCK_POOLS } from "../lib/xstocks/pool-prices.ts";
@@ -127,10 +128,10 @@ test("the publisher records a NAV only when OnchainOS agrees with the pools, and
   assert.equal(wrong.requests.filter((request) => request.action === "publish_nav").length, 0);
   assert.match(wrong.latest.blockers.join(" "), /The NAV at the X Layer pools \(block 71588383\) is −\d+\.\d+% from the NAV at OnchainOS prices, beyond 1% \(widest: NVDAx pool −90\.00%\)/);
 
-  const unreadable = await run((symbol) => SNAPSHOT[symbol].micros, async () => { throw new Error("X Layer RPC 503"); });
+  const unreadable = await run((symbol) => SNAPSHOT[symbol].micros, async () => { throw new Error("pool RPC 503"); });
   assert.deepEqual(unreadable.latest.blockers, []);
   assert.equal(unreadable.requests.filter((request) => request.action === "publish_nav").length, 1);
-  assert.match(unreadable.result.warnings.join(" "), /not compared with the X Layer pools: X Layer RPC 503/);
+  assert.match(unreadable.result.warnings.join(" "), /not compared with the X Layer pools: pool RPC 503/);
 });
 
 test("a constituent being added joins at its first priced record, and until then the six held are recorded", async (t) => {

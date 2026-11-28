@@ -6,7 +6,7 @@ import { DEMO_ORDER_EVENT, formatSharesShort } from "@/lib/demo/format";
 import { readRangePool, rangeErrorMessage, rangeValueMicros, type RangeAccount, type RangeDeployment, type RangePool, type RangePosition } from "@/lib/xstocks/range-liquidity";
 import { SHAPE_LABELS } from "./PoolStrategy";
 
-// The range pool on Pools: positions of one's own, read from X Layer Testnet the way the two pooled
+// The range pool on Pools: positions of one's own, read from Base Sepolia the way the two pooled
 // pools are read, and the list of a wallet's open positions with what each would pay now.
 
 export type RangeSnapshot = { owner: string | null; pool: RangePool; account: RangeAccount | null };

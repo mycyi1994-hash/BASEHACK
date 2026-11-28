@@ -1,6 +1,6 @@
 /**
  * Deploys the USTX / dUSD pool where every liquidity provider holds positions of their own, on the
- * Uniswap v4 PoolManager already recorded for X Layer Testnet:
+ * Uniswap v4 PoolManager already recorded for Base Sepolia:
  *
  *   GanymedeRangeLiquidityHook  the pool, opened at the NAV of the recorded GanymedeNavFeed; positions
  *                               shaped Spot, Curve or Bid-Ask, or weighed bin by bin (openCustom);
@@ -19,7 +19,7 @@
  * holds an open position in the replaced hook, since Pools reads only the recorded one; on chain, any
  * position there can still be closed at any NAV.
  *
- * On the in-process `hardhat` network it runs the same routine on a fork of X Layer Testnet with
+ * On the in-process `hardhat` network it runs the same routine on a fork of Base Sepolia with
  * the administrator impersonated, then rehearses a trade, a NAV move with the keeper's arbitrage,
  * closing a position, and opening and closing a drawn one; nothing is broadcast and the record is
  * not written.
@@ -50,8 +50,8 @@ async function main() {
   // left running with the pool deployed, for trying the app against it.
   const fork = hre.network.name === "hardhat" || hre.network.name === "localhost";
   const rehearse = hre.network.name === "hardhat";
-  const rail = RAILS.xlayerTestnet;
-  if (!fork && hre.network.name !== "xlayerTestnet") throw new Error("Run on xlayerTestnet, on hardhat for the fork rehearsal, or on localhost for a forked node.");
+  const rail = RAILS.baseSepolia;
+  if (!fork && hre.network.name !== "baseSepolia") throw new Error("Run on baseSepolia, on hardhat for the fork rehearsal, or on localhost for a forked node.");
   const deployment = loadDeployment(rail);
   const { GanymedeDemoDollar: dollarRecord, GanymedeBasketFund: fundRecord, GanymedeNavFeed: feedRecord, UniswapV4PoolManager: managerRecord, GanymedeV4Router: routerRecord } = deployment.contracts;
   if (!dollarRecord || !fundRecord || !feedRecord || !managerRecord || !routerRecord) throw new Error("The fund, NAV feed, pool manager and router must be recorded first.");
@@ -63,7 +63,7 @@ async function main() {
   const replace = replacing && process.env.RANGE_REPLACE?.toLowerCase() === replacing.address.toLowerCase() ? replacing : undefined;
 
   if (fork) {
-    if (rehearse) await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: process.env.XLAYER_RPC_URL || rail.rpcUrl } }] });
+    if (rehearse) await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: process.env.BASE_SEPOLIA_RPC_URL || rail.rpcUrl } }] });
     await hre.network.provider.request({ method: "evm_mine", params: [] });
     await hre.network.provider.request({ method: "hardhat_impersonateAccount", params: [deployment.admin] });
     await hre.network.provider.request({ method: "hardhat_setBalance", params: [deployment.admin, "0xde0b6b3a7640000"] });
@@ -193,7 +193,7 @@ async function main() {
   }
 
   if (fork && !rehearse) {
-    console.log(`\nforked node: hook ${hookAddress}, arbitrage ${arbitrageAddress}, pool ${await hook.read.poolId()}; nothing was broadcast to X Layer.`);
+    console.log(`\nforked node: hook ${hookAddress}, arbitrage ${arbitrageAddress}, pool ${await hook.read.poolId()}; nothing was broadcast to Base Sepolia.`);
     return;
   }
   if (fork) {

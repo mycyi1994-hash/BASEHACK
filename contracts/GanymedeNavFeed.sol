@@ -10,7 +10,7 @@ interface INavSource {
 
 /// @title GanymedeNavFeed
 /// @notice One product's NAV from GanymedeNavRegistry, in the AggregatorV3Interface shape that
-///         Chainlink price feeds use, so lending markets, vaults and dashboards on X Layer can read
+///         Chainlink price feeds use, so lending markets, vaults and dashboards on Base Sepolia can read
 ///         it without custom code. It has no owner and no state of its own: every answer is the
 ///         registry's latest record for the product.
 /// @dev Answers have 8 decimals, like Chainlink's USD feeds. The round ID is the record's effective

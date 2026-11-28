@@ -20,7 +20,7 @@ import { TxLink, type Provider } from "./WalletInvest";
 import { TxSteps, WalletGate, orderDeadline, runPlan, useUnmountSignal, type PlanProgress, type PlanStep, type StepState, type TxStep } from "./LiquidityParts";
 
 // The USTX/dUSD pool on Uniswap v4, shown on Pools once lib/xstocks/v4-liquidity.ts pins its
-// deployment. Its hook keeps the pool at the NAV recorded on X Layer: liquidity moves to each new
+// deployment. Its hook keeps the pool at the NAV recorded on Base Sepolia: liquidity moves to each new
 // record, deposits become LP tokens at the next record, and the swap fee rises with the record's age.
 
 const ONE = 1_000_000n;
@@ -90,7 +90,7 @@ export function V4PoolOverview({ deployment, reader }: { deployment: V4Deploymen
   };
   const wait = (width: number | string) => reader.failure && !pool ? "—" : <Skeleton width={width} />;
   return <section id="pool-v4" className="gmd-fund gmd-pool" aria-labelledby="pool-v4-title">
-    <header className="gmd-section-heading"><div><h2 id="pool-v4-title">USTX / dUSD on Uniswap v4</h2><p>A pool held at the NAV recorded on X Layer. Its liquidity moves to each new record, and providers earn a fee that rises as the record ages.</p></div><span className="gmd-badge">Live on X Layer Testnet</span></header>
+    <header className="gmd-section-heading"><div><h2 id="pool-v4-title">USTX / dUSD on Uniswap v4</h2><p>A pool held at the NAV recorded on Base Sepolia. Its liquidity moves to each new record, and providers earn a fee that rises as the record ages.</p></div><span className="gmd-badge">Live on Base Sepolia</span></header>
     {reader.failure && !pool && <p className="gmd-inline-error" role="status">The pool could not be read right now. <button type="button" className="gmd-text-button" onClick={reader.retry}>Try again</button></p>}
     <div className="gmd-fund-grid" aria-busy={!pool && !reader.failure}>
       <article><span>Total value locked</span><strong>{tvl !== null ? formatUsdRounded(tvl) : pool ? "—" : wait(96)}</strong><small>{pool ? `${formatSharesShort(pool.sharesMicros, 4)} USTX and ${formatUsdRounded(pool.dollarsMicros)} dUSD, USTX at the NAV` : wait("80%")}</small></article>
@@ -110,7 +110,7 @@ export function V4PoolOverview({ deployment, reader }: { deployment: V4Deploymen
       <div><dt>LP tokens issued</dt><dd>{pool ? `${formatSharesShort(pool.supply, 4)} USTX-V4LP` : "—"}</dd></div>
       <div><dt>Centred on</dt><dd>{pool && pool.peggedAt > 0 ? `The record of ${shortTime(new Date(pool.peggedAt * 1000).toISOString())}` : "—"}</dd></div>
       <div><dt>Deposits</dt><dd>Become LP tokens when the pool moves to the next NAV record</dd></div>
-      <div><dt>View pool</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(deployment.hook)} target="_blank" rel="noreferrer">X Layer Testnet<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
+      <div><dt>View pool</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(deployment.hook)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
     </dl>
   </section>;
 }
@@ -220,7 +220,7 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
   if (!provider || !owner) return shell(<WalletGate provider={provider} chain={chain} purpose="Provide liquidity" />);
   if (!account || !pool) return shell(reader.failure && !account
     ? <div className="gmd-inline-error" role="alert">{reader.failure} <button type="button" className="gmd-text-button" onClick={reader.retry}>Try again</button></div>
-    : <p className="gmd-caption" role="status">Reading your wallet on X Layer Testnet…</p>);
+    : <p className="gmd-caption" role="status">Reading your wallet on Base Sepolia…</p>);
   if (phase === "working") return shell(<TxSteps steps={steps} listRef={stepsRef} />);
 
   if (phase === "done" && done) {
@@ -236,7 +236,7 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
         {fill.claimedLpMicros !== null && fill.claimedLpMicros > 0n && <div><dt>LP tokens claimed</dt><dd>{formatShares(fill.claimedLpMicros)} USTX-V4LP</dd></div>}
         {fill.withdrawn && <div><dt>Withdrawn</dt><dd>{both(fill.withdrawn)}</dd></div>}
         <div><dt>Your liquidity</dt><dd>{updated && position ? position.valueMicros !== null ? formatUsdRounded(position.valueMicros) : `${formatShares(position.lp)} USTX-V4LP` : "Updating…"}</dd></div>
-        <div><dt>{done.hashes.length === 1 ? "Transaction" : "Transactions"}</dt><dd className="gmd-liquidity-hashes">{done.hashes.map((hash, index) => <TxLink key={hash} hash={hash}>{done.hashes.length === 1 ? "OKX Explorer" : `Step ${index + 1}`}</TxLink>)}</dd></div>
+        <div><dt>{done.hashes.length === 1 ? "Transaction" : "Transactions"}</dt><dd className="gmd-liquidity-hashes">{done.hashes.map((hash, index) => <TxLink key={hash} hash={hash}>{done.hashes.length === 1 ? "Basescan" : `Step ${index + 1}`}</TxLink>)}</dd></div>
       </dl>
       {done.kind === "deposit" && <p className="gmd-caption">Your deposit becomes LP tokens when the pool moves to the next NAV record (at the next trade or deposit, or when you choose Convert now), valued with everything in the pool at that NAV. Until then you can cancel it here.</p>}
       <Link prefetch={false} className="gmd-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
@@ -249,7 +249,7 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
       <button type="button" aria-pressed={tab === "add"} onClick={() => { setTab("add"); setFailure(null); }}>Add</button>
       <button type="button" aria-pressed={tab === "remove"} onClick={() => { setTab("remove"); setFailure(null); }}>Withdraw</button>
     </div>
-    {!fresh && <p className="gmd-caption" role="status">Updating your balances from X Layer Testnet…</p>}
+    {!fresh && <p className="gmd-caption" role="status">Updating your balances from Base Sepolia…</p>}
     {position && position.lp > 0n && <div className="gmd-liquidity-position">
       <span>Your liquidity</span>
       <strong>{position.valueMicros !== null ? formatUsdRounded(position.valueMicros) : `${formatShares(position.lp)} USTX-V4LP`}</strong>
@@ -279,7 +279,7 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
     </div>}
     <div className="gmd-wallet-balances">
       <div><span>Demo dollars</span><b>{usd(account.dollarsMicros)}</b><small>dUSD, no value</small></div>
-      <div><span>USTX in wallet</span><b>{formatShares(account.sharesMicros)}</b><small>{pool.nav.answer !== null && account.sharesMicros > 0n ? formatUsdRounded(account.sharesMicros * pool.nav.navMicros / ONE) : "X Layer Testnet"}</small></div>
+      <div><span>USTX in wallet</span><b>{formatShares(account.sharesMicros)}</b><small>{pool.nav.answer !== null && account.sharesMicros > 0n ? formatUsdRounded(account.sharesMicros * pool.nav.navMicros / ONE) : "Base Sepolia"}</small></div>
     </div>
     {tab === "add" ? <>
       <div className="gmd-liquidity-inputs">
@@ -336,7 +336,7 @@ export function V4PoolGuide() {
       <div><dt>Fee</dt><dd>0.30% just after a NAV record, rising to 1.00% as the record ages over an hour. Without a record under an hour old, the pool stops trading.</dd></div>
       <div><dt>Liquidity</dt><dd>A main range about 2% either side of the NAV, and a one-sided range with what the main range cannot use.</dd></div>
       <div><dt>Withdraw</dt><dd>At any time, for your share of both tokens, whatever the record’s age.</dd></div>
-      <div><dt>Network</dt><dd>X Layer Testnet, on Uniswap v4. Demo dollars and USTX have no value, and network fees are paid in test OKB.</dd></div>
+      <div><dt>Network</dt><dd>Base Sepolia, on Uniswap v4. Demo dollars and USTX have no value, and network fees are paid in test ETH.</dd></div>
     </dl>
   </section>;
 }

@@ -1,3 +1,4 @@
+import { MARKOUT_FIRST_BLOCK, MARKOUT_REGISTRY, V4_POOL_DEPLOYMENT } from "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
@@ -8,9 +9,9 @@ import { ACTIVITY_EVENTS } from "../lib/xstocks/activity.ts";
 import { NAV_PUBLISHED_TOPIC } from "../lib/xstocks/evidence.ts";
 import { XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
 import { PROOF_DEPLOYMENT } from "../lib/xstocks/proof.ts";
-import { V4_EVENTS, V4_POOL_DEPLOYMENT } from "../lib/xstocks/v4-liquidity.ts";
+import { V4_EVENTS } from "../lib/xstocks/v4-liquidity.ts";
 import {
-  MARKOUT_FIRST_BLOCK, MARKOUT_MARGIN, MARKOUT_NAV_TOPIC, MARKOUT_PRODUCT_KEY, MARKOUT_REGISTRY, V4_SWAP_TOPIC, annualizedPer, lpMarkoutJson, parseLpMarkout, serializeLpMarkout, updateLpMarkout,
+  MARKOUT_MARGIN, MARKOUT_NAV_TOPIC, MARKOUT_PRODUCT_KEY, V4_SWAP_TOPIC, annualizedPer, lpMarkoutJson, parseLpMarkout, serializeLpMarkout, updateLpMarkout,
 } from "../lib/xstocks/lp-markout.ts";
 import { STATE_LP_MARKOUT, runLpMarkout } from "../lib/xstocks/activity-index.ts";
 
@@ -29,7 +30,7 @@ function log(address, topics, values, { block, index, hash, removed = false }) {
   return { address, topics, data: `0x${values.map(word).join("")}`, blockNumber: hex(block), logIndex: hex(index), transactionHash: hash, removed };
 }
 
-/** X Layer Testnet with `logs` on chain and the fund's NAV $100 before counting starts. */
+/** Base Sepolia with `logs` on chain and the fund's NAV $100 before counting starts. */
 function chain({ head, logs = [], failAt = null }) {
   const calls = [];
   const fetcher = async (_url, init) => {
@@ -38,7 +39,7 @@ function chain({ head, logs = [], failAt = null }) {
     const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     const [first, tag] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(head));
       case "eth_call": {
         assert.equal(first.to, FUND_DEPLOYMENT.fund);
@@ -60,7 +61,7 @@ function chain({ head, logs = [], failAt = null }) {
   return { rpc: fundRpc({ fetcher }), calls };
 }
 
-// USTX is currency0 of the v4 pool on X Layer Testnet: a swap's amount0 is USTX, amount1 demo dollars,
+// USTX is currency0 of the v4 pool on Base Sepolia: a swap's amount0 is USTX, amount1 demo dollars,
 // both the swapper's: negative is what they paid in.
 const swap = (sender, ustx, dusd, at, poolId = D.poolId) => log(D.poolManager, [V4_SWAP_TOPIC, poolId, topic(sender)], [ustx, dusd, 0, 0, 0, 3_000], at);
 const MARKET = [

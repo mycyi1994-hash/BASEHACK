@@ -1,5 +1,5 @@
 /**
- * Deploys wallet investing for USTX on X Layer Testnet, next to the NAV registry
+ * Deploys wallet investing for USTX on Base Sepolia, next to the NAV registry
  * that `npm run deploy` recorded:
  *
  *   GanymedeDemoDollar   administrator = ADMIN   (constructor)
@@ -26,7 +26,7 @@ const FUND_SYMBOL = "USTX";
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "xlayer-testnet") throw new Error("Wallet investing is deployed on X Layer Testnet only.");
+  if (rail.key !== "base-sepolia") throw new Error("Wallet investing is deployed on Base Sepolia only.");
   const deployment = loadDeployment(rail);
   if (deployment.contracts.GanymedeBasketFund) {
     throw new Error(`A fund is already recorded at ${deployment.contracts.GanymedeBasketFund.address}. Remove it from the record to redeploy.`);

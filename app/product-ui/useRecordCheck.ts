@@ -33,7 +33,7 @@ export function useRecordCheck(data: MarketSnapshot | null, error: string) {
         if (source.registry.chainId !== PROOF_DEPLOYMENT.chainId || source.registry.address?.toLowerCase() !== PROOF_DEPLOYMENT.registry) throw new Error("The registry does not match the deployment pinned in this browser.");
         record = await readLatestNav(PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { chainId: PROOF_DEPLOYMENT.chainId });
         if (record.effectiveAt) {
-          chain = { state: "pass", detail: "Read directly from the pinned registry on X Layer Testnet (1952)." };
+          chain = { state: "pass", detail: "Read directly from the pinned registry on Base Sepolia (84532)." };
           const entry = [source.latest?.publication, ...source.history].find(p => p?.holdingsHash.toLowerCase() === record!.holdingsHash.toLowerCase());
           if (entry) {
             canonical = entry.canonical;

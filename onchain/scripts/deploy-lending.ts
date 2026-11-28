@@ -1,5 +1,5 @@
 /**
- * Deploys the USTX lending market on X Layer Testnet, next to the fund that
+ * Deploys the USTX lending market on Base Sepolia, next to the fund that
  * `npm run deploy:fund` recorded:
  *
  *   GanymedeLendingMarket   administrator = ADMIN   (constructor)
@@ -21,12 +21,12 @@ import { writeFileSync } from "node:fs";
 import type { Abi, Address, Hex } from "viem";
 import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 
-// eth_estimateGas on X Layer Testnet gave 1,757,871 for this deployment; the limit leaves headroom.
+// eth_estimateGas on Base Sepolia gave 1,757,871 for this deployment; the limit leaves headroom.
 const DEPLOY_GAS = 2_300_000n;
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "xlayer-testnet") throw new Error("The lending market is deployed on X Layer Testnet only.");
+  if (rail.key !== "base-sepolia") throw new Error("The lending market is deployed on Base Sepolia only.");
   const deployment = loadDeployment(rail);
   const { GanymedeDemoDollar: dollarRecord, GanymedeBasketFund: fundRecord, GanymedeLendingMarket: existing } = deployment.contracts;
   if (!dollarRecord || !fundRecord) throw new Error("No fund is recorded. Run `npm run deploy:fund` first.");

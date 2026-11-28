@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
@@ -8,7 +9,7 @@ const ALICE = "0x00000000000000000000000000000000000a11ce";
 const word = (value) => (BigInt(value) & ((1n << 256n) - 1n)).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;
 const pad = (address) => address.slice(2).padStart(64, "0");
-// USTX (the fund) is currency0 on X Layer Testnet; FLIPPED is the same pool with the dollar first.
+// USTX (the fund) is currency0 on Base Sepolia; FLIPPED is the same pool with the dollar first.
 const D = {
   poolManager: "0x00000000000000000000000000000000000000aa", hook: "0x00000000000000000000000000000000000028c0", router: "0x00000000000000000000000000000000000000bb",
   asset: FUND_DEPLOYMENT.fund, dollar: FUND_DEPLOYMENT.dollar, assetIsCurrency0: true, poolId: `0x${"4".repeat(64)}`, stateSlot: `0x${"5".repeat(64)}`,
@@ -42,7 +43,7 @@ function chain({ stale = false, dust = false } = {}) {
     const revert = (data) => Response.json({ jsonrpc: "2.0", id: body.id, error: { code: 3, message: "execution reverted", data } });
     const [first] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(70));
       case "eth_call": {
         const selector = first.data.slice(0, 10);

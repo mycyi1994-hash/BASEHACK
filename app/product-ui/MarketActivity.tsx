@@ -6,15 +6,16 @@ import { DEMO_ORDER_EVENT, formatSharesShort } from "@/lib/demo/format";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { relativeTime } from "@/lib/product-market";
 import {
-  ACTIVITY_FIRST_BLOCK, ACTIVITY_HIGHLIGHTS, ACTIVITY_LIMIT, isArbitrage, isHighlight, mergeActivity, parseActivityDay, parseActivityIndex, parseHighlights, readActivityTail, withNewerRows,
+  ACTIVITY_HIGHLIGHTS, activityFirstBlock, ACTIVITY_LIMIT, isArbitrage, isHighlight, mergeActivity, parseActivityDay, parseActivityIndex, parseHighlights, readActivityTail, withNewerRows,
   type ActivityDay, type ActivityKind, type MarketActivity,
 } from "@/lib/xstocks/activity";
-import { FUND_DEPLOYMENT, fundExplorer, fundRpc, pricePerShare } from "@/lib/xstocks/fund";
+import { fundExplorer, fundRpc, pricePerShare } from "@/lib/xstocks/fund";
+import { deployedAddress } from "@/lib/deployment";
 import { useMarket } from "./MarketProvider";
 import { Icon, Skeleton } from "./Icons";
 import { useWalletAccount } from "./WalletAccount";
 
-// Market activity for USTX on X Layer Testnet: orders at the fund, trades in the pool, the keeper's
+// Market activity for USTX on Base Sepolia: orders at the fund, trades in the pool, the keeper's
 // arbitrage and the lending market, on the USTX page and in brief on Markets. The app's scheduled job
 // keeps the latest rows and their 24-hour figures (GET /api/v1/ustx/activity); a page reads the
 // blocks since, every minute and after an order here, and adds them to both.
@@ -45,7 +46,7 @@ function useActivityLoader(): Activity {
       seen.current = { rows, highlights, head: Math.max(seen.current.head, tail.head) };
       // The served figures count up to the served block; rows this page read since are added.
       const day = served && servedDay ? withNewerRows(servedDay, rows.filter(row => row.block > served.toBlock)) : null;
-      return { rows, highlights, day, head: seen.current.head, complete: served !== null && (served.fromBlock <= ACTIVITY_FIRST_BLOCK || served.rows.length >= ACTIVITY_LIMIT), readAt: Date.now() };
+      return { rows, highlights, day, head: seen.current.head, complete: served !== null && (served.fromBlock <= activityFirstBlock() || served.rows.length >= ACTIVITY_LIMIT), readAt: Date.now() };
     })()
       .then(loaded => { if (!controller.signal.aborted) setState({ loaded, failed: false }); })
       .catch(() => { if (!controller.signal.aborted) setState(previous => ({ ...previous, failed: true })); });
@@ -133,9 +134,9 @@ function describe(row: MarketActivity): { title: string; detail: string; amount:
   }
 }
 
-/** The rows, each linked to its transaction on the OKX explorer. */
+/** The rows, each linked to its transaction on Basescan. */
 function ActivityList({ rows, clock, mine, label = "Latest market activity" }: { rows: MarketActivity[]; clock: number; mine: string | null; label?: string }) {
-  const who = (account: string) => account === mine ? "You" : account === FUND_DEPLOYMENT.keeper ? "Automated arbitrage" : short(account);
+  const who = (account: string) => account === mine ? "You" : account === deployedAddress("keeper") ? "Automated arbitrage" : short(account);
   return <ul className="gmd-activity-list" aria-label={label}>{rows.map(row => {
     const text = describe(row);
     return <li key={`${row.hash}:${row.logIndex}`}><a href={fundExplorer.tx(row.hash)} target="_blank" rel="noreferrer">
@@ -151,7 +152,7 @@ function ActivityList({ rows, clock, mine, label = "Latest market activity" }: {
 /** Placeholder rows and figures while the first read of the activity is on its way. */
 function ActivityLoading({ rows, figures = true }: { rows: number; figures?: boolean }) {
   return <div className="gmd-activity-loading" role="status">
-    <span className="gmd-sr-only">Reading market activity from X Layer Testnet…</span>
+    <span className="gmd-sr-only">Reading market activity from Base Sepolia…</span>
     {figures && <div className="gmd-activity-day is-loading" aria-hidden="true">{[0, 1, 2, 3].map(item => <div key={item}><Skeleton width={84} /><Skeleton width={64} className="is-large" /><Skeleton width="80%" /></div>)}</div>}
     <ul className="gmd-activity-list is-loading" aria-hidden="true">{Array.from({ length: rows }, (_, item) => <li key={item}><span><Skeleton className="is-symbol" /><span><Skeleton width="56%" /><Skeleton width="78%" /></span><span><Skeleton width={58} /><Skeleton width={42} /></span></span></li>)}</ul>
   </div>;
@@ -188,13 +189,13 @@ export function MarketActivitySection() {
   const [expanded, setExpanded] = useState(false);
   const rows = loaded?.rows ?? [];
   return <section id="activity" className="gmd-fund gmd-market-activity" aria-labelledby="activity-title">
-    <header className="gmd-section-heading"><div><h2 id="activity-title">Market activity</h2><p>Orders at the fund and in the pool, arbitrage and loans, as recorded on X Layer Testnet.</p></div></header>
+    <header className="gmd-section-heading"><div><h2 id="activity-title">Market activity</h2><p>Orders at the fund and in the pool, arbitrage and loans, as recorded on Base Sepolia.</p></div></header>
     {loaded?.day && <DayFigures day={loaded.day} />}
     {!loaded ? failed ? <p className="gmd-inline-error" role="status">Market activity could not be read right now. <button type="button" className="gmd-text-button" onClick={retry}>Try again</button></p> : <ActivityLoading rows={SHOWN} />
       : rows.length === 0 ? <p className="gmd-empty-note">No trades yet. Orders, pool trades and loans appear here as they are recorded.</p>
       : <ActivityList rows={expanded ? rows : rows.slice(0, SHOWN)} clock={clock} mine={mine} />}
     {rows.length > SHOWN && <button type="button" className="gmd-text-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer" : `Show all ${rows.length}`}</button>}
-    <p className="gmd-caption">{loaded && !loaded.complete ? "Earlier activity appears as it is read from X Layer Testnet. " : ""}Each row opens its transaction on the OKX explorer. Demo dollars and USTX have no value.</p>
+    <p className="gmd-caption">{loaded && !loaded.complete ? "Earlier activity appears as it is read from Base Sepolia. " : ""}Each row opens its transaction on Basescan. Demo dollars and USTX have no value.</p>
   </section>;
 }
 
@@ -204,7 +205,7 @@ export function MarketPulse() {
   // Markets stays as it was when the chain cannot be read; the USTX page says why.
   if (failed && !loaded) return null;
   return <section className="gmd-market-pulse" aria-labelledby="pulse-title">
-    <header className="gmd-section-heading"><div><h2 id="pulse-title">Market activity</h2><p>The latest orders, arbitrage and loans in USTX on X Layer Testnet.</p></div><Link prefetch={false} href="/products/ustx#activity">View all <Icon name="arrow" size={16} /></Link></header>
+    <header className="gmd-section-heading"><div><h2 id="pulse-title">Market activity</h2><p>The latest orders, arbitrage and loans in USTX on Base Sepolia.</p></div><Link prefetch={false} href="/products/ustx#activity">View all <Icon name="arrow" size={16} /></Link></header>
     {loaded?.day && <DayFigures day={loaded.day} />}
     {!loaded ? <ActivityLoading rows={4} />
       : loaded.rows.length === 0 ? <p className="gmd-empty-note">No trades yet. Orders, pool trades and loans appear here as they are recorded.</p>
@@ -230,12 +231,12 @@ export function PoolActivitySection({ pool = "live" }: { pool?: "live" | "v4" })
   const rows = (loaded?.rows ?? []).filter(row => kinds.has(row.kind));
   return <section id="pool-activity" className="gmd-fund gmd-market-activity" aria-labelledby="pool-activity-title">
     <header className="gmd-section-heading"><div><h2 id="pool-activity-title">Pool activity</h2><p>{pool === "v4"
-      ? "Trades through the router and deposits and withdrawals in the Uniswap v4 pool, as recorded on X Layer Testnet."
-      : "Trades, arbitrage and liquidity in the USTX/dUSD pool, as recorded on X Layer Testnet."}</p></div></header>
+      ? "Trades through the router and deposits and withdrawals in the Uniswap v4 pool, as recorded on Base Sepolia."
+      : "Trades, arbitrage and liquidity in the USTX/dUSD pool, as recorded on Base Sepolia."}</p></div></header>
     {!loaded ? failed ? <p className="gmd-inline-error" role="status">Pool activity could not be read right now. <button type="button" className="gmd-text-button" onClick={retry}>Try again</button></p> : <ActivityLoading rows={5} figures={false} />
       : rows.length === 0 ? <p className="gmd-empty-note">No pool trades among the latest market activity. Trades and deposits appear here as they are recorded.</p>
       : <ActivityList rows={expanded ? rows : rows.slice(0, SHOWN)} clock={clock} mine={mine} label="Latest pool activity" />}
     {rows.length > SHOWN && <button type="button" className="gmd-text-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer" : `Show all ${rows.length}`}</button>}
-    <p className="gmd-caption">Each row opens its transaction on the OKX explorer. <Link prefetch={false} href="/products/ustx#activity">All market activity</Link></p>
+    <p className="gmd-caption">Each row opens its transaction on Basescan. <Link prefetch={false} href="/products/ustx#activity">All market activity</Link></p>
   </section>;
 }

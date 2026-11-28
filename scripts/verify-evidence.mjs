@@ -1,7 +1,7 @@
 /**
  * Re-checks an evidence file downloaded from the USTX verification page. No credentials:
  *
- *   npm run verify:evidence -- ustx-evidence.json            # document checks + X Layer receipt
+ *   npm run verify:evidence -- ustx-evidence.json            # document checks + Base Sepolia receipt
  *   npm run verify:evidence -- ustx-evidence.json --offline  # document checks only
  *   npm run verify:evidence -- ustx-evidence.json --rpc <url>
  */

@@ -1,12 +1,12 @@
 // A browser test of the production app with a team test wallet: Playwright opens the site with the
-// wallet injected as window.okxwallet, and every transaction the app asks for is signed here by a
-// test key (kept in onchain/.stress/e2e-keys.json, git-ignored) and sent to X Layer Testnet.
+// wallet injected as window.ethereum (EIP-1193), and every transaction the app asks for is signed here by a
+// test key (kept in onchain/.stress/e2e-keys.json, git-ignored) and sent to Base Sepolia.
 //
 // Flows (E2E_FLOW): default buys $60 at the fund, the constant-product pool and the v4 pool and
 // sells everything at the fund; "lending" posts collateral, borrows, repays, withdraws, lends and
 // withdraws; "pools" adds liquidity from demo dollars and withdraws it all with the one-button view (SKIP_ADD=1 only withdraws;
 // E2E_STRATEGY=Curve, "Spot + Curve" or Custom chooses a strategy first, so part or all of it goes to the v4 pool).
-// E2E_SITE points it at another deployment, such as a local `npm run dev`; E2E_RPC sends every chain request, the
+// E2E_SITE (required) names the deployment, such as a local `npm run dev`; E2E_RPC sends every chain request, the
 // page's and the wallet's, to another node, such as a local fork (`npx hardhat node --fork …`); E2E_TIMEOUT_MS
 // lengthens the waits for a slow fork.
 // READ_ONLY=1 only visits the pages. It reports page errors, console errors and HTTP errors.
@@ -23,11 +23,12 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
 
-const SITE = process.env.E2E_SITE ?? "https://ganymede-xlayer.gana003.workers.dev";
+const SITE = process.env.E2E_SITE;
+if (!SITE) throw new Error("Set E2E_SITE to the site to test, for example http://localhost:3000.");
 const SHOTS = process.env.SHOTS;
 const RPC = process.env.E2E_RPC;
 const WAIT = Number(process.env.E2E_TIMEOUT_MS ?? 240000);
-const chain = { id: 1952, name: "X Layer Testnet", nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 }, rpcUrls: { default: { http: [RPC ?? "https://testrpc.xlayer.tech/terigon"] } } };
+const chain = { id: 84532, name: "Base Sepolia", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [RPC ?? "https://sepolia.base.org"] } } };
 const transport = http(undefined, { retryCount: 4, retryDelay: 1500, timeout: WAIT });
 const reader = createPublicClient({ chain, transport });
 const file = new URL("../.stress/e2e-keys.json", import.meta.url);
@@ -58,7 +59,7 @@ page.on("pageerror", error => problems.push("pageerror: " + error.message));
 page.on("console", message => { if (message.type() === "error") problems.push("console: " + message.text().slice(0, 200)); });
 page.on("response", async response => { if (response.status() >= 400) { let body = ""; try { body = (await response.text()).slice(0, 200); } catch {} problems.push(`HTTP ${response.status()} ${response.url().slice(0, 120)} req=${(response.request().postData() ?? "").slice(0, 300)} res=${body}`); } });
 const sent = [];
-if (RPC) await page.route(/testrpc\.xlayer\.tech/, async route => route.fulfill({ response: await route.fetch({ url: RPC, timeout: WAIT }) }));
+if (RPC) await page.route(/sepolia\.base\.org/, async route => route.fulfill({ response: await route.fetch({ url: RPC, timeout: WAIT }) }));
 await page.exposeFunction("__walletRequest", async (method, params) => {
   try {
     switch (method) {
@@ -92,7 +93,7 @@ await page.exposeFunction("__walletRequest", async (method, params) => {
   }
 });
 await page.addInitScript(() => {
-  window.okxwallet = { isOkxWallet: true, on() {}, removeListener() {}, async request({ method, params }) {
+  window.ethereum = { on() {}, removeListener() {}, async request({ method, params }) {
     const reply = await window.__walletRequest(method, params ?? []);
     if (reply.error) { const error = new Error(reply.error.message); error.code = reply.error.code; throw error; }
     return reply.result;
@@ -108,7 +109,7 @@ const step = async (name, run) => {
 
 if (process.env.READ_ONLY) {
   await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
-  await page.getByRole("button", { name: "Connect OKX Wallet" }).first().click();
+  await page.getByRole("button", { name: "Connect wallet" }).first().click();
   await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
   for (const path of ["/pools", "/portfolio", "/products/ustx/transparency", "/"]) { await page.goto(SITE + path, { waitUntil: "networkidle", timeout: 90000 }).catch(() => {}); await page.waitForTimeout(4000); }
   console.log("problems", JSON.stringify([...new Set(problems)], null, 1));
@@ -152,14 +153,14 @@ if (process.env.E2E_FLOW === "lending") {
   try {
     await step("open USTX and connect", async () => {
       await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
-      await page.getByRole("button", { name: "Connect OKX Wallet" }).first().click();
+      await page.getByRole("button", { name: "Connect wallet" }).first().click();
       await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
     });
     await claimDemoDollars("#investment");
     await step("buy $80 at the fund", () => buyAtFund(80));
     await step("open Borrow", async () => {
       await page.goto(SITE + "/borrow", { waitUntil: "domcontentloaded", timeout: 90000 });
-      const connect = page.getByRole("button", { name: "Connect OKX Wallet" }).first();
+      const connect = page.getByRole("button", { name: "Connect wallet" }).first();
       if (await connect.isVisible().catch(() => false)) await connect.click();
       await page.locator("#borrow .gmd-lending-summary").getByText(/supplied ·/).waitFor({ timeout: 60000 });
     });
@@ -176,7 +177,7 @@ if (process.env.E2E_FLOW === "lending") {
       await page.goto(SITE + "/pools", { waitUntil: "domcontentloaded", timeout: 90000 });
       const provide = page.locator("#provide");
       if (!(await provide.count())) await page.getByText(/Constant product|USTX\/dUSD/).first().click();
-      const connect = page.locator("#provide").getByRole("button", { name: "Connect OKX Wallet" });
+      const connect = page.locator("#provide").getByRole("button", { name: "Connect wallet" });
       if (await connect.isVisible().catch(() => false)) await connect.click();
       await page.locator("#liquidity-simple").waitFor({ timeout: WAIT });
     });
@@ -201,7 +202,7 @@ if (process.env.E2E_FLOW === "lending") {
 } else try {
   await step("open USTX and connect", async () => {
     await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
-    await page.getByRole("button", { name: "Connect OKX Wallet" }).first().click();
+    await page.getByRole("button", { name: "Connect wallet" }).first().click();
     await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
   });
   await claimDemoDollars("#investment");

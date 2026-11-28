@@ -2,13 +2,12 @@
  * Allowlists investor wallets on the fund share ledger.
  *
  * This runs under the ADMIN key on purpose. Allowlisting is a compliance
- * decision (in production: KYC/AML, plus Upbit Korea Dojang Verified Address
- * on GIWA), so the relayer deliberately has no permission to do it. On X Layer
- * this allowlist is also what the relayer's /v1/eligibility check reads. If a mint fails with
+ * decision (in production: KYC/AML), so the relayer deliberately has no
+ * permission to do it. This allowlist is also what the relayer's
+ * /v1/eligibility check reads. If a mint fails with
  * `investor_not_allowlisted`, this script is the intended remedy.
  *
- * Run: WALLETS=0xabc...,0xdef... npm run allowlist         (X Layer testnet)
- *      WALLETS=0xabc...,0xdef... npm run allowlist:giwa    (GIWA Sepolia)
+ * Run: WALLETS=0xabc...,0xdef... npm run allowlist         (Base Sepolia)
  */
 import hre from "hardhat";
 import { getAddress, type Address } from "viem";

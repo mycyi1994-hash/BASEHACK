@@ -1,6 +1,6 @@
 /**
  * A read kept in this Worker isolate for a few seconds, so a burst of requests for the same public
- * chain state costs one read of X Layer instead of one each. Requests that arrive while a read is
+ * chain state costs one read of Base Sepolia instead of one each. Requests that arrive while a read is
  * running wait for that read. When a read fails, the last good value is served for a while longer,
  * marked as stale. Nothing is written anywhere: the value lives only in this isolate's memory and is
  * gone when the isolate is.

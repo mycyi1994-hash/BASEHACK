@@ -16,7 +16,7 @@ interface IBuyerWrapper {
 }
 
 /// @title ForkPoolBuyer
-/// @notice For tests on a fork of X Layer mainnet only; never deployed. Buys an xStock the way a
+/// @notice For tests on a mainnet fork only; never deployed. Buys an xStock the way a
 ///         market maker would: pays a stablecoin it holds into the Uniswap V3 pool where the xStock's
 ///         ERC-4626 wrapper trades, then redeems the wrapper for the xStock itself.
 contract ForkPoolBuyer {

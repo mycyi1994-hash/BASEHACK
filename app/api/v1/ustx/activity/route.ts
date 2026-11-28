@@ -3,8 +3,9 @@ import { EngineRepository } from "@/lib/engine/repository";
 import { ACTIVITY_HIGHLIGHTS, ACTIVITY_LIMIT, activityDay, activityDayJson, activityJson, isHighlight, parseActivityIndex } from "@/lib/xstocks/activity";
 import { STATE_MARKET_ACTIVITY } from "@/lib/xstocks/activity-index";
 import { FUND_DEPLOYMENT, fundExplorer } from "@/lib/xstocks/fund";
-import { RANGE_POOL_DEPLOYMENT } from "@/lib/xstocks/range-liquidity";
-import { V4_POOL_DEPLOYMENT } from "@/lib/xstocks/v4-liquidity";
+import { rangePoolDeployment } from "@/lib/xstocks/range-liquidity";
+import { v4PoolDeployment } from "@/lib/xstocks/v4-liquidity";
+import { isDeployed, isFundDeployed, notDeployedBody } from "@/lib/deployment";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +16,13 @@ function json(value: unknown, status: number, cache: string): Response {
   return new Response(JSON.stringify(value, null, 2), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": cache } });
 }
 
-const unavailable = () => json({ error: "Market activity is still being read from X Layer Testnet. Try again in a few minutes.", code: "activity_unavailable" }, 503, "no-store");
+const unavailable = () => json({ error: "Market activity is still being read from Base Sepolia. Try again in a few minutes.", code: "activity_unavailable" }, 503, "no-store");
 
-/** The latest USTX market activity on X Layer Testnet, as the scheduled job last read it. Reads only. */
+/** The latest USTX market activity on Base Sepolia, as the scheduled job last read it. Reads only. */
 export async function GET() {
+  if (!isFundDeployed() || !isDeployed("pool", "arbitrage", "lending")) return json(notDeployedBody(), 503, "no-store");
+  const V4_POOL_DEPLOYMENT = v4PoolDeployment();
+  const RANGE_POOL_DEPLOYMENT = rangePoolDeployment();
   try {
     const index = parseActivityIndex((await new EngineRepository(engineEnv().DB).getState(STATE_MARKET_ACTIVITY))?.value);
     if (!index) return unavailable();
@@ -36,7 +40,7 @@ export async function GET() {
       day: activityDayJson(activityDay(index, Date.now())),
       rows: index.rows.slice(0, ACTIVITY_LIMIT).map(row => ({ ...activityJson(row), explorerUrl: fundExplorer.tx(row.hash) })),
       highlights: index.rows.filter(isHighlight).slice(0, ACTIVITY_HIGHLIGHTS).map(row => ({ ...activityJson(row), explorerUrl: fundExplorer.tx(row.hash) })),
-      environment: "X Layer Testnet. Demo dollars and USTX have no value.",
+      environment: "Base Sepolia. Demo dollars and USTX have no value.",
     }, 200, "public, max-age=30");
   } catch (error) {
     console.error("Public market activity read failed", error instanceof Error ? error.message : String(error));

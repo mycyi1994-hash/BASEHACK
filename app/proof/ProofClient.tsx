@@ -122,12 +122,12 @@ export default function ProofClient() {
       let experimentSource: string | null = null;
       let hash: Check = { state: "pending", detail: "Waiting for a directly read on-chain record." };
       let nav: Check = { state: "pending", detail: "Waiting for the published composition." };
-      let chain: Check = { state: "pending", detail: "Reading the public X Layer RPC from this browser." };
+      let chain: Check = { state: "pending", detail: "Reading the public Base Sepolia RPC from this browser." };
       try {
         if (data.registry.chainId !== PROOF_DEPLOYMENT.chainId || data.registry.address?.toLowerCase() !== PROOF_DEPLOYMENT.registry) throw new Error("The API registry differs from the deployment pinned in this browser.");
         record = await readLatestNav(PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { chainId: PROOF_DEPLOYMENT.chainId });
         chain = record.effectiveAt
-          ? { state: "pass", detail: "This browser read latestNav directly from the pinned registry and confirmed X Layer Testnet (1952)." }
+          ? { state: "pass", detail: "This browser read latestNav directly from the pinned registry and confirmed Base Sepolia (84532)." }
           : { state: "pending", detail: "The registry has no published NAV for this basket yet." };
         if (record.effectiveAt) {
           const published = [data.latest?.publication, ...data.history].find((entry) => entry?.holdingsHash.toLowerCase() === record!.holdingsHash.toLowerCase());
@@ -165,7 +165,7 @@ export default function ProofClient() {
   const pricing = pricingStatus(data?.latest ?? null, now, Boolean(error));
   const publication = publicationStatus(record, data?.latest ?? null, now, Boolean(error || checks?.rpcError || data?.onchainError));
   const checkList = [
-    { label: "Direct chain read", check: checks?.chain, description: "Read from X Layer in your browser." },
+    { label: "Direct chain read", check: checks?.chain, description: "Read from Base Sepolia in your browser." },
     { label: "Composition hash", check: checks?.hash, description: "The document matches the hash on chain." },
     { label: "Recalculated NAV", check: checks?.nav, description: "The holding values sum to the recorded NAV." },
   ];
@@ -198,14 +198,14 @@ export default function ProofClient() {
         <div>
           <p className="proof-kicker">GMD USTX · NAV evidence</p>
           <h1 id="proof-title">The value.<br />And the evidence.</h1>
-          <p className="proof-lede">Follow one published model share from its holding values to the X Layer Testnet record. Your browser checks whether the calculation, document and record agree.</p>
+          <p className="proof-lede">Follow one published model share from its holding values to the Base Sepolia record. Your browser checks whether the calculation, document and record agree.</p>
           <div className="proof-jump-links"><a href="#proof-verify">Results</a><a href="#proof-experiment">Try a change</a><a href="#proof-holdings">Calculation</a><a href="#proof-record">Chain record</a></div>
         </div>
         <div className="proof-record" role="group" aria-label="Last on-chain NAV">
           <span>Last published NAV / USD</span>
           <strong>{record ? usd(record.navPerShareMicros, 4) : "—"}</strong>
-          <dl><div><dt>RECORD EFFECTIVE</dt><dd><RecordTime value={record?.effectiveAt} /></dd></div><div><dt>NETWORK</dt><dd>{data?.registry.chainName ?? "X Layer Testnet"}</dd></div></dl>
-          <p>{checks?.record ? "Read directly from X Layer · one model share" : record ? "Server snapshot · direct verification pending" : error ? "Record unavailable · retry below" : "Waiting for an on-chain record"}</p>
+          <dl><div><dt>RECORD EFFECTIVE</dt><dd><RecordTime value={record?.effectiveAt} /></dd></div><div><dt>NETWORK</dt><dd>{data?.registry.chainName ?? "Base Sepolia"}</dd></div></dl>
+          <p>{checks?.record ? "Read directly from Base Sepolia · one model share" : record ? "Server snapshot · direct verification pending" : error ? "Record unavailable · retry below" : "Waiting for an on-chain record"}</p>
         </div>
       </section>
 
@@ -233,17 +233,17 @@ export default function ProofClient() {
       <section className="proof-section proof-basket-section" aria-labelledby="proof-holdings">
         <header><div><span className="proof-result-eyebrow">{publishedComposition ? "PUBLISHED COMPOSITION" : "PUBLISHED COMPOSITION UNAVAILABLE"}</span><h2 id="proof-holdings">Calculate one model share.</h2></div><p>{composition ? `Priced ${time(composition.asOf)}` : error ? "Composition unavailable" : data ? "No document matched to this record" : "Waiting for composition data"}</p></header>
         {composition && !publishedComposition && <p className="proof-footnote">This composition has not been matched to the on-chain record shown above.</p>}
-        <div className="proof-basket-layout"><div className="proof-basket-method"><span>THE BASKET AT A GLANCE</span><strong>{composition ? String(composition.holdings.length).padStart(2, "0") : "—"}</strong><p>US tech xStocks</p><dl><div><dt>Allocation</dt><dd>Equal weight at fixing</dd></div><div><dt>Review</dt><dd>Quarterly</dd></div><div><dt>Pricing source</dt><dd>OKX OnchainOS · X Layer</dd></div></dl><p className="basket-method-note">Fixed token units per model share. Their value changes with market prices.</p></div>
+        <div className="proof-basket-layout"><div className="proof-basket-method"><span>THE BASKET AT A GLANCE</span><strong>{composition ? String(composition.holdings.length).padStart(2, "0") : "—"}</strong><p>US tech xStocks</p><dl><div><dt>Allocation</dt><dd>Equal weight at fixing</dd></div><div><dt>Review</dt><dd>Quarterly</dd></div><div><dt>Pricing source</dt><dd>OKX OnchainOS · Base Sepolia</dd></div></dl><p className="basket-method-note">Fixed token units per model share. Their value changes with market prices.</p></div>
         <div className="proof-table-wrap proof-simple-wrap"><table className="proof-table proof-simple-table"><thead><tr><th scope="col">Token</th><th scope="col">Weight at fixing</th><th scope="col">Value / share</th></tr></thead><tbody>
           {(composition?.holdings ?? []).map((holding) => <tr key={holding.symbol}><th scope="row"><div className="proof-stock"><StockMark symbol={holding.symbol} /><span><b>{holding.symbol}</b><small>{data?.pricing.constituents.find((item) => item.symbol === holding.symbol)?.name}</small></span></div></th><td><span>{(holding.weightBps / 100).toFixed(2)}%</span><span className="proof-weight-track" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, holding.weightBps / 100))}%` }} /></span></td><td>{usd(holding.valueMicros, 4)}</td></tr>)}
         </tbody></table>{!composition && <p className="proof-empty">{data ? "No published composition matched this chain record. Check again or inspect the source records below." : error ? "Composition unavailable." : "Loading composition…"}</p>}</div>
         </div>
         <div className="nav-calculation"><div><span>For each holding</span><strong>Token units × token price</strong><p>Each holding is rounded down to USD micros before summing. Displayed amounts are rounded for reading; checks use full precision.</p></div><div><span>Sum of the holding values</span><strong>{composition ? usd(composition.holdings.reduce((sum, item) => sum + BigInt(item.valueMicros), 0n).toString(), 4) : "—"}</strong><p>USD per model share in the published document</p></div></div>
         <p className="proof-footnote">Weights are set at fixing and can drift with prices. {composition ? `Basket fixed ${time(composition.basketFixedAt)}.` : ""}</p>
-        <details className="detail-disclosure"><summary>Token addresses & pricing details <span aria-hidden="true">+</span></summary><div className="disclosure-content"><div className="proof-table-wrap"><table className="proof-table"><thead><tr><th scope="col">Token / address</th><th scope="col">Units / share</th><th scope="col">Price</th><th scope="col">Priced at</th></tr></thead><tbody>{(composition?.holdings ?? []).map((holding) => <tr key={holding.symbol}><th scope="row">{holding.symbol}<small><a href={`${data?.pricing.explorerUrl}/address/${holding.address}`} target="_blank" rel="noreferrer">{shortHash(holding.address)} ↗</a></small></th><td>{units(holding.unitsWad)}</td><td>{usd(holding.priceMicros, 4)}</td><td>{time(holding.priceTime)}</td></tr>)}</tbody></table></div>{data?.latest?.blockers && data.latest.blockers.length > 0 && <ul className="proof-blockers" aria-label="Why the latest NAV was not published">{data.latest.blockers.map((blocker) => <li key={blocker}>Not published: {blocker}</li>)}</ul>}<p className="proof-footnote">Latest pricing: {status === "loading" ? "LOADING DATA" : status === "unavailable" ? "DATA UNAVAILABLE" : STATUS_LABEL[status]} · {time(data?.latest?.evaluatedAt)}. Prices: OKX OnchainOS DEX, X Layer (chain {data?.pricing.chainIndex ?? "196"}).</p></div></details>
+        <details className="detail-disclosure"><summary>Token addresses & pricing details <span aria-hidden="true">+</span></summary><div className="disclosure-content"><div className="proof-table-wrap"><table className="proof-table"><thead><tr><th scope="col">Token / address</th><th scope="col">Units / share</th><th scope="col">Price</th><th scope="col">Priced at</th></tr></thead><tbody>{(composition?.holdings ?? []).map((holding) => <tr key={holding.symbol}><th scope="row">{holding.symbol}<small><a href={`${data?.pricing.explorerUrl}/address/${holding.address}`} target="_blank" rel="noreferrer">{shortHash(holding.address)} ↗</a></small></th><td>{units(holding.unitsWad)}</td><td>{usd(holding.priceMicros, 4)}</td><td>{time(holding.priceTime)}</td></tr>)}</tbody></table></div>{data?.latest?.blockers && data.latest.blockers.length > 0 && <ul className="proof-blockers" aria-label="Why the latest NAV was not published">{data.latest.blockers.map((blocker) => <li key={blocker}>Not published: {blocker}</li>)}</ul>}<p className="proof-footnote">Latest pricing: {status === "loading" ? "LOADING DATA" : status === "unavailable" ? "DATA UNAVAILABLE" : STATUS_LABEL[status]} · {time(data?.latest?.evaluatedAt)}. Prices: OKX OnchainOS DEX, Base Sepolia (chain {data?.pricing.chainIndex ?? "196"}).</p></div></details>
       </section>
 
-      <section className="proof-section proof-chain-summary" aria-labelledby="proof-record"><header><h2 id="proof-record">Read the chain record.</h2><p>{checks?.record ? "Fetched directly by your browser from X Layer Testnet." : "Server snapshot only until the direct browser read succeeds."}</p></header><dl><div><dt>Recorded NAV / USD</dt><dd>{record ? usd(record.navPerShareMicros, 4) : "—"}</dd></div><div><dt>Composition fingerprint</dt><dd><code>{record?.holdingsHash ?? "Awaiting a record"}</code></dd></div><div><dt>Effective at</dt><dd><RecordTime value={record?.effectiveAt} /></dd></div></dl><p>The fingerprint identifies the exact published document. A matching fingerprint does not establish custody or backing.</p></section>
+      <section className="proof-section proof-chain-summary" aria-labelledby="proof-record"><header><h2 id="proof-record">Read the chain record.</h2><p>{checks?.record ? "Fetched directly by your browser from Base Sepolia." : "Server snapshot only until the direct browser read succeeds."}</p></header><dl><div><dt>Recorded NAV / USD</dt><dd>{record ? usd(record.navPerShareMicros, 4) : "—"}</dd></div><div><dt>Composition fingerprint</dt><dd><code>{record?.holdingsHash ?? "Awaiting a record"}</code></dd></div><div><dt>Effective at</dt><dd><RecordTime value={record?.effectiveAt} /></dd></div></dl><p>The fingerprint identifies the exact published document. A matching fingerprint does not establish custody or backing.</p></section>
 
       <div className="proof-status-pair" aria-label="Data availability">
       <section className="proof-pricing-status" aria-label="Latest pricing status"><div><span>LATEST PRICING</span><strong className={"pricing-label pricing-" + pricing.tone}>{data || error ? pricing.label : "Loading pricing status…"}</strong><p>{data || error ? pricing.detail : "Retrieving the latest pricing attempt."}</p></div><div className="pricing-last-attempt"><span>LAST PRICING ATTEMPT</span><RecordTime value={data?.latest?.evaluatedAt} /></div></section>

@@ -3,7 +3,7 @@ import {
   type FundNav, type FundReceipt, type Rpc, type TransactionCall,
 } from "./fund";
 
-// The USTX lending market on X Layer Testnet (contracts/GanymedeLendingMarket.sol): lenders supply
+// The USTX lending market on Base Sepolia (contracts/GanymedeLendingMarket.sol): lenders supply
 // demo dollars, borrowers post USTX valued at the fund's NAV and borrow up to half of it. The app
 // carries no keccak, so selectors are pinned here and tied to the compiled contract in
 // onchain/test/AppFundClient.test.ts. Demo dollars and USTX have no value.
@@ -59,7 +59,7 @@ export const LENDING_ERRORS: Record<string, string> = {
 
 export type LendingAction = "deposit" | "borrow" | "repay" | "withdrawCollateral" | "lend" | "withdraw";
 
-const approve = (token: string, micros: bigint): TransactionCall => ({ to: token, data: `${FUND_SELECTORS.approve}${addressWord(FUND_DEPLOYMENT.lending)}${word(micros)}` });
+function approve(token: string, micros: bigint): TransactionCall { return { to: token, data: `${FUND_SELECTORS.approve}${addressWord(FUND_DEPLOYMENT.lending)}${word(micros)}` }; }
 const market = (selector: string, micros: bigint): TransactionCall => ({ to: FUND_DEPLOYMENT.lending, data: `${selector}${word(micros)}` });
 
 export const lendingCalls = {

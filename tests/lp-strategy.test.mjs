@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DRAWN_LEVELS, DRAWN_MAX, DRAWN_STEP, allocateShares, binTicksFor, binsToReach, maxReachFor, constantProductRange, drawingFrom, drawingProblem, fitDrawing, LP_STRATEGIES, ownAboveShare, ownBins, ownSides, planRange, planStrategy, strategyShape, strategyYear, workingNearNav } from "../lib/xstocks/lp-strategy.ts";
@@ -237,7 +238,7 @@ test("a position opens only if the pool's price is still near the one the provid
   const deployment = { poolManager: "0x" + "1".repeat(40), hook: "0x" + "2".repeat(40), router: "0x" + "3".repeat(40), asset: "0x" + "4".repeat(40), dollar: "0x" + "5".repeat(40), assetIsCurrency0: true, poolId: "0x" + "6".repeat(64), stateSlot: "0x" + "7".repeat(64), arbitrage: "0x" + "8".repeat(40) };
   // The pool's slot0: the price in the low 160 bits, the tick as an int24 above it.
   const chainAt = (tick) => async (method, params) => {
-    if (method === "eth_chainId") return "0x7a0";
+    if (method === "eth_chainId") return "0x14a34";
     if (method === "eth_blockNumber") return "0x64";
     assert.equal(method, "eth_call");
     assert.equal(params[0].to, deployment.poolManager);

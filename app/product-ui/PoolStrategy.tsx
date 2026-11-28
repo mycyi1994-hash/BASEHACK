@@ -19,7 +19,7 @@ import { ChartHead, useWidth } from "./ChartParts";
 // as on Meteora's DLMM Pro, the shape is a grid of blocks to draw, presets included, and a setup is
 // kept by name in this browser.
 // One chart draws where the deposit's dollars would sit by price, or, switched, both pooled pools'
-// liquidity as read on X Layer; Ask USTX explains the chosen strategy, or one's own settings, with
+// liquidity as read on Base Sepolia; Ask USTX explains the chosen strategy, or one's own settings, with
 // the figures on screen.
 
 // Ask USTX takes questions of up to 1,000 characters (ASSISTANT_LIMITS.messageChars in lib/assistant/ask.ts).
@@ -387,7 +387,7 @@ export function StrategyPicker({ value, onChange, range, priceUsd = null }: { va
 }
 
 /**
- * Both pooled pools as price ranges, read from X Layer, around `center`: the NAV, or while the NAV
+ * Both pooled pools as price ranges, read from Base Sepolia, around `center`: the NAV, or while the NAV
  * record is over an hour old and the fund refuses it, the constant-product pool's own price.
  */
 export function poolRanges(pool: PoolLiquidity | null, v4: V4Pool | null, deployment: V4Deployment | null) {
@@ -571,8 +571,8 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
     <p className="gmd-caption gmd-lq-note">{mine
       ? drawing ? "Each column is one bin of your position: demo dollars below the price, USTX above. Press a block to fill its column up to it and its top block again to take it off; drag across the columns to paint, or under the grid to empty them. The panel’s grid follows."
       : own ? "Each bar is one bin of your position, as the range pool’s hook would spread it: demo dollars below the price, USTX above, skipping the 0.1% bin the price is in."
-        : "Drawn from both pooled pools’ ranges as read on X Layer, at your share of each. The v4 pool’s hook moves its range to every NAV record; the constant-product pool keeps liquidity at every price, so little of it sits near the NAV."
-      : "Everything in the two pooled pools by price, read on X Layer: the constant-product pool’s even spread (lighter) with the v4 pool’s liquidity at the NAV on top. Positions of one’s own sit in the range pool, each owner’s apart."}</p>
+        : "Drawn from both pooled pools’ ranges as read on Base Sepolia, at your share of each. The v4 pool’s hook moves its range to every NAV record; the constant-product pool keeps liquidity at every price, so little of it sits near the NAV."
+      : "Everything in the two pooled pools by price, read on Base Sepolia: the constant-product pool’s even spread (lighter) with the v4 pool’s liquidity at the NAV on top. Positions of one’s own sit in the range pool, each owner’s apart."}</p>
     {mine && <>
       <dl className="gmd-strategy-facts">
         <div><dt>Within 2% of {mark}</dt><dd>{money(nearTotal)}<small>{deposit > 0 ? `${Math.round(nearTotal / deposit * 100)}% of your deposit meets the trades there` : "—"}</small></dd></div>

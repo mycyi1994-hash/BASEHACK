@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CHAINLINK_CHAIN, CHAINLINK_FEEDS, compareChainlink, readChainlinkPrices } from "../lib/xstocks/chainlink-prices.ts";

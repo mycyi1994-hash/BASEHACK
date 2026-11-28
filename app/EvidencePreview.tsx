@@ -49,7 +49,7 @@ export default function EvidencePreview({ basketLink = { href: "/?app=select" } 
       <div className="journey-composition"><ol aria-label="Published holding values">{composition.holdings.map(holding => <li key={holding.symbol}><StockMark symbol={holding.symbol} /><b>{holding.symbol}</b><span>{formatUsdMicros(holding.valueMicros, 4)}</span></li>)}</ol><div className="journey-total"><span>Sum per model share</span><strong>{formatUsdMicros(composition.navPerShareMicros, 4)}</strong><small>From this published report, not a live quote</small></div></div>
       <div className="journey-baseline" role="status"><strong>Original report verified</strong><span>Direct chain read · Document fingerprint matched · NAV calculation matched</span></div>
       <ProofExperiment key={snapshot.record.holdingsHash} canonical={snapshot.canonical} record={snapshot.record} />
-      <footer className="journey-next"><div><h3>Inspect the evidence behind the result.</h3><p>See the calculation, exact document and X Layer record.</p></div><a className="button is-primary" href="/proof">View full evidence</a></footer>
+      <footer className="journey-next"><div><h3>Inspect the evidence behind the result.</h3><p>See the calculation, exact document and Base Sepolia record.</p></div><a className="button is-primary" href="/proof">View full evidence</a></footer>
     </> : <div className="verification-placeholder" role="status"><p>{message}</p><button className="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>{loading ? "Checking…" : "Retry verification"}</button><a className="text-link" href="/proof">View full evidence</a></div>}
   </section>;
 }

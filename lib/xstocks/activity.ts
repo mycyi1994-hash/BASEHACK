@@ -1,19 +1,19 @@
 /**
- * Market activity for USTX on X Layer Testnet, read from the contracts' own events: orders at the
- * fund, trades in the USTX/dUSD pool, the keeper's arbitrage and the lending market. X Layer makes
- * a block a second and its public RPC answers at most 100 blocks per log request, so the app's
- * scheduled job keeps the latest rows (lib/xstocks/activity-index.ts) and a page reads only the
- * blocks since. Topics are pinned here because the app bundle carries no keccak;
+ * Market activity for USTX on Base Sepolia, read from the contracts' own events: orders at the
+ * fund, trades in the USTX/dUSD pool, the keeper's arbitrage and the lending market. Logs are read
+ * at most 100 blocks per request, so the app's scheduled job keeps the latest rows
+ * (lib/xstocks/activity-index.ts) and a page reads only the blocks since. Topics are pinned here because the app bundle carries no keccak;
  * onchain/test/AppFundClient.test.ts ties them to the compiled contracts.
  */
 import { FUND_DEPLOYMENT, FUND_EVENTS, POOL_EVENTS, atBlock, hexBlock, quantity, readBlock, words, type Rpc } from "./fund";
 import { LENDING_EVENTS } from "./lending";
 import { buyFeeMicros, sellFeeMicros } from "./liquidity";
-import { RANGE_ARBITRAGES } from "./range-liquidity";
-import { V4_EVENTS, V4_POOL_DEPLOYMENT, V4_SWAPPED_TOPIC, byToken } from "./v4-liquidity";
+import { rangeArbitrages } from "./range-liquidity";
+import { V4_EVENTS, V4_SWAPPED_TOPIC, byToken, v4PoolDeployment } from "./v4-liquidity";
+import { requireBlock } from "../deployment";
 
-/** GanymedeBasketFund's deployment block on X Layer Testnet: no market event is older. */
-export const ACTIVITY_FIRST_BLOCK = 41_844_113;
+/** GanymedeBasketFund's deployment block (lib/deployment.ts): no market event is older. Throws while it is not deployed. */
+export const activityFirstBlock = (): number => requireBlock("fund");
 /** Rows served and shown, newest first. */
 export const ACTIVITY_LIMIT = 40;
 /** Rows the scheduled job keeps: more than a day of activity, which the 24-hour figures count. */
@@ -30,21 +30,22 @@ export const ACTIVITY_EVENTS = {
 } as const;
 
 /** The events each contract contributes, by lowercase address. The v4 pool's trades are its router's
- *  swaps (a swap sent to the pool manager by another contract is not listed), and its liquidity the hook's. */
-const V4 = V4_POOL_DEPLOYMENT;
-const SOURCES: Record<string, readonly string[]> = {
-  [FUND_DEPLOYMENT.fund]: [FUND_EVENTS.invested, FUND_EVENTS.redeemed],
-  [FUND_DEPLOYMENT.pool]: [POOL_EVENTS.bought, POOL_EVENTS.sold, ACTIVITY_EVENTS.liquidityAdded, ACTIVITY_EVENTS.liquidityRemoved],
-  [FUND_DEPLOYMENT.arbitrage]: [ACTIVITY_EVENTS.arbitraged],
-  [FUND_DEPLOYMENT.lending]: [...Object.values(LENDING_EVENTS), ACTIVITY_EVENTS.liquidated],
-  ...(V4 ? { [V4.router]: [V4_SWAPPED_TOPIC], [V4.hook]: [V4_EVENTS.deposited, V4_EVENTS.withdrawn] } : {}),
-  // The range pool's arbitrage reports each run with an event of the same signature as the
-  // constant-product pool's, which it is told apart from by its address.
-  ...Object.fromEntries(RANGE_ARBITRAGES.map(address => [address, [ACTIVITY_EVENTS.arbitraged]])),
-};
-const RANGE_ARBITRAGE = new Set(RANGE_ARBITRAGES);
-const ADDRESSES = Object.keys(SOURCES);
-const TOPICS = [...new Set(Object.values(SOURCES).flat())];
+ *  swaps (a swap sent to the pool manager by another contract is not listed), and its liquidity the hook's.
+ *  Read from the deployment on each call; throws NotDeployedError while the fund's contracts are not deployed. */
+function sources(): Record<string, readonly string[]> {
+  const v4 = v4PoolDeployment();
+  return {
+    [FUND_DEPLOYMENT.fund]: [FUND_EVENTS.invested, FUND_EVENTS.redeemed],
+    [FUND_DEPLOYMENT.pool]: [POOL_EVENTS.bought, POOL_EVENTS.sold, ACTIVITY_EVENTS.liquidityAdded, ACTIVITY_EVENTS.liquidityRemoved],
+    [FUND_DEPLOYMENT.arbitrage]: [ACTIVITY_EVENTS.arbitraged],
+    [FUND_DEPLOYMENT.lending]: [...Object.values(LENDING_EVENTS), ACTIVITY_EVENTS.liquidated],
+    ...(v4 ? { [v4.router]: [V4_SWAPPED_TOPIC], [v4.hook]: [V4_EVENTS.deposited, V4_EVENTS.withdrawn] } : {}),
+    // The range pool's arbitrage reports each run with an event of the same signature as the
+    // constant-product pool's, which it is told apart from by its address.
+    ...Object.fromEntries(rangeArbitrages().map(address => [address, [ACTIVITY_EVENTS.arbitraged]])),
+  };
+}
+const isRangeArbitrage = (address: string) => rangeArbitrages().includes(address);
 
 export type ActivityKind =
   // At the fund, at the NAV.
@@ -86,7 +87,7 @@ export type MarketActivity = {
   borrower: string | null;
 };
 
-const invalid = () => new Error("X Layer Testnet returned an invalid market event.");
+const invalid = () => new Error("Base Sepolia returned an invalid market event.");
 const HASH = /^0x[0-9a-f]{64}$/;
 
 type ChainLog = { address: string; topics: string[]; data: string; block: number; logIndex: number; hash: string };
@@ -101,15 +102,17 @@ type ChainEvent = { row: EventRow; time: number | null };
  */
 function chainEvents(value: unknown, from: number, to: number): ChainEvent[] {
   if (!Array.isArray(value)) throw invalid();
+  const watched = sources();
+  const v4 = v4PoolDeployment();
   return value.flatMap((entry): ChainEvent[] => {
     if (!entry || typeof entry !== "object") throw invalid();
     const log = entry as Record<string, unknown>;
     if (log.removed === true) return [];
     const address = typeof log.address === "string" ? log.address.toLowerCase() : "";
     const topics = Array.isArray(log.topics) ? log.topics.map(topic => typeof topic === "string" ? topic.toLowerCase() : "") : [];
-    if (!SOURCES[address]?.includes(topics[0])) return [];
+    if (!watched[address]?.includes(topics[0])) return [];
     // The router serves any pool key: only this pool's swaps are its trades.
-    if (V4 && address === V4.router && topics[2] !== V4.poolId) return [];
+    if (v4 && address === v4.router && topics[2] !== v4.poolId) return [];
     if (!topics.every(topic => HASH.test(topic)) || typeof log.data !== "string" || !/^0x[0-9a-f]*$/i.test(log.data)
       || typeof log.transactionHash !== "string" || !HASH.test(log.transactionHash.toLowerCase())) throw invalid();
     const block = Number(quantity(log.blockNumber));
@@ -128,6 +131,7 @@ const indexed = (topic: string | undefined) => {
 function eventRow(log: ChainLog): EventRow {
   const row = { hash: log.hash, block: log.block, logIndex: log.logIndex, at: "", account: indexed(log.topics[1]), dollarsMicros: null, sharesMicros: null, navMicros: null, dollarsOutMicros: null, boughtInPool: null, borrower: null };
   const [topic] = log.topics;
+  const V4 = v4PoolDeployment();
   switch (topic) {
     case FUND_EVENTS.invested: { const [dollars, shares, nav] = words(log.data, 4); return { ...row, kind: "invest", dollarsMicros: dollars, sharesMicros: shares, navMicros: nav }; }
     case FUND_EVENTS.redeemed: { const [shares, dollars, nav] = words(log.data, 4); return { ...row, kind: "redeem", dollarsMicros: dollars, sharesMicros: shares, navMicros: nav }; }
@@ -136,7 +140,7 @@ function eventRow(log: ChainLog): EventRow {
     case ACTIVITY_EVENTS.liquidityAdded: { const [shares, dollars] = words(log.data, 3); return { ...row, kind: "addLiquidity", dollarsMicros: dollars, sharesMicros: shares }; }
     case ACTIVITY_EVENTS.liquidityRemoved: { const [shares, dollars] = words(log.data, 3); return { ...row, kind: "removeLiquidity", dollarsMicros: dollars, sharesMicros: shares }; }
     case ACTIVITY_EVENTS.arbitraged: {
-      if (RANGE_ARBITRAGE.has(log.address)) {
+      if (isRangeArbitrage(log.address)) {
         // The USTX it moved through the range pool and what it earned; the dollars come from its fund order.
         const [bought, shares, earned, nav] = words(log.data, 4);
         if (bought > 1n) throw invalid();
@@ -184,7 +188,7 @@ const newestFirst = (a: MarketActivity, b: MarketActivity) => b.block - a.block 
  * The range pool's arbitrage leaves only its fund order, as its swap is the pool manager's event.
  */
 const half = (row: MarketActivity) => (row.account === FUND_DEPLOYMENT.arbitrage && ["buy", "sell", "invest", "redeem"].includes(row.kind))
-  || (RANGE_ARBITRAGE.has(row.account) && (row.kind === "invest" || row.kind === "redeem"));
+  || (isRangeArbitrage(row.account) && (row.kind === "invest" || row.kind === "redeem"));
 
 /**
  * A range arbitrage as one row: it bought USTX in the range pool and redeemed it at the fund, or
@@ -223,7 +227,7 @@ function rowsFromEvents(events: ChainEvent[], times: Map<number, number>): Marke
         rows.push({ ...row, sharesMicros: pool?.sharesMicros ?? null });
         halves = [];
       } else if (row.kind === "rangeArbitrage") {
-        rows.push(...rangeArbitrageRow(row, halves.find(item => RANGE_ARBITRAGE.has(item.account))));
+        rows.push(...rangeArbitrageRow(row, halves.find(item => isRangeArbitrage(item.account))));
         halves = [];
       } else rows.push(row);
     }
@@ -251,6 +255,9 @@ async function blockTimes(rpc: Rpc, events: ChainEvent[], attempts?: number): Pr
  */
 export async function scanActivity(rpc: Rpc, from: number, to: number, options: { concurrency?: number; attempts?: number } = {}): Promise<MarketActivity[]> {
   if (to < from) return [];
+  const watched = sources();
+  const addresses = Object.keys(watched);
+  const topics = [...new Set(Object.values(watched).flat())];
   const ranges: Array<[number, number]> = [];
   for (let start = from; start <= to; start += CHUNK_BLOCKS) ranges.push([start, Math.min(to, start + CHUNK_BLOCKS - 1)]);
   const events: ChainEvent[] = [];
@@ -261,7 +268,7 @@ export async function scanActivity(rpc: Rpc, from: number, to: number, options: 
       const [start, end] = ranges[next++];
       try {
         // A node that has not reached `end` answers with an error, so a retry never skips blocks.
-        events.push(...await atBlock(async () => chainEvents(await rpc("eth_getLogs", [{ address: ADDRESSES, fromBlock: hexBlock(start), toBlock: hexBlock(end), topics: [TOPICS] }]), start, end), options.attempts));
+        events.push(...await atBlock(async () => chainEvents(await rpc("eth_getLogs", [{ address: addresses, fromBlock: hexBlock(start), toBlock: hexBlock(end), topics: [topics] }]), start, end), options.attempts));
       } catch (error) {
         failed = true;
         throw error;
@@ -306,15 +313,7 @@ export async function updateActivityIndex(index: ActivityIndex | null, rpc: Rpc,
     if (merged.length > ACTIVITY_KEEP) fromBlock = Math.max(fromBlock, rows[rows.length - 1].block + 1);
   };
   let chunks = options.chunks ?? ACTIVITY_CHUNKS_PER_RUN;
-  // Rows kept from before the range pool's arbitrage was folded in are its fund orders, under the
-  // contract's address. Their blocks are read again, so each becomes the arbitrage it was part of.
-  const stale = [...new Set(rows.filter(row => RANGE_ARBITRAGE.has(row.account)).map(row => row.block))].slice(0, chunks);
-  for (const block of stale) {
-    const again = await scanActivity(rpc, block, block, { attempts: INDEX_ATTEMPTS });
-    const replaced = new Set(rows.filter(row => row.block === block && RANGE_ARBITRAGE.has(row.account)).map(row => row.hash));
-    rows = mergeActivity(rows.filter(row => !replaced.has(row.hash)), again.filter(row => replaced.has(row.hash)), Infinity);
-    chunks -= 1;
-  }
+  const firstBlock = activityFirstBlock();
   if (toBlock < head) {
     const end = Math.min(head, toBlock + chunks * CHUNK_BLOCKS);
     const more = await scanActivity(rpc, toBlock + 1, end, { attempts: INDEX_ATTEMPTS });
@@ -322,8 +321,8 @@ export async function updateActivityIndex(index: ActivityIndex | null, rpc: Rpc,
     toBlock = end;
     add(more);
   }
-  if (chunks > 0 && fromBlock > ACTIVITY_FIRST_BLOCK && rows.length < ACTIVITY_KEEP) {
-    const start = Math.max(ACTIVITY_FIRST_BLOCK, fromBlock - chunks * CHUNK_BLOCKS);
+  if (chunks > 0 && fromBlock > firstBlock && rows.length < ACTIVITY_KEEP) {
+    const start = Math.max(firstBlock, fromBlock - chunks * CHUNK_BLOCKS);
     const more = await scanActivity(rpc, start, fromBlock - 1, { attempts: INDEX_ATTEMPTS });
     fromBlock = start;
     add(more);
@@ -390,7 +389,7 @@ export function activityCounts(rows: MarketActivity[], sinceMs: number): Omit<Ac
 export function activityDay(index: ActivityIndex, nowMs: number): ActivityDay {
   const dayStart = nowMs - 86_400_000;
   const oldest = index.rows.at(-1);
-  const complete = (index.fromBlock <= ACTIVITY_FIRST_BLOCK && index.rows.length < index.keep) || (oldest !== undefined && Date.parse(oldest.at) <= dayStart);
+  const complete = (index.fromBlock <= activityFirstBlock() && index.rows.length < index.keep) || (oldest !== undefined && Date.parse(oldest.at) <= dayStart);
   const sinceMs = complete || !oldest ? dayStart : Date.parse(oldest.at);
   return { complete, since: new Date(sinceMs).toISOString(), ...activityCounts(index.rows, sinceMs) };
 }

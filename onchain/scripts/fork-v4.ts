@@ -1,6 +1,6 @@
 /**
- * Runs the Uniswap v4 RWA liquidity hook against the live X Layer Testnet contracts without
- * touching the chain. It forks X Layer Testnet into Hardhat's in-process network and deploys
+ * Runs the Uniswap v4 RWA liquidity hook against the recorded Base Sepolia contracts without
+ * touching the chain. It forks Base Sepolia into Hardhat's in-process network and deploys
  * Uniswap's PoolManager, GanymedeRwaLiquidityHook (USTX / dUSD, priced by the recorded
  * GanymedeNavFeed) and GanymedeV4Router with the routine `npm run deploy:v4` uses. Then, with local
  * test accounts: a liquidity provider deposits USTX bought at the live NAV with the same value in
@@ -13,9 +13,9 @@
  */
 import hre from "hardhat";
 import { createPublicClient, formatUnits, http, maxUint256, parseEventLogs, type Address, type Hash, type Hex } from "viem";
-import { RAILS, loadDeployment } from "./_deployment";
+import { BASE_MAINNET, RAILS, loadDeployment } from "./_deployment";
 import {
-  XLAYER_MAINNET_POOL_MANAGER,
+  BASE_MAINNET_POOL_MANAGER,
   deployRwaLiquidity,
   isPoolManagerCode,
   poolManagerArtifact,
@@ -24,7 +24,7 @@ import {
   tickToUsd,
 } from "./_v4";
 
-const MAINNET_RPC = process.env.XLAYER_MAINNET_RPC_URL || "https://rpc.xlayer.tech";
+const MAINNET_RPC = BASE_MAINNET.rpcUrl;
 
 const USD = 1_000_000n;
 const SHARE = 1_000_000n;
@@ -34,28 +34,28 @@ const price = (value: number) => `$${value.toFixed(4)}`;
 
 async function main() {
   if (hre.network.name !== "hardhat") throw new Error("This runs on a local fork only: npm run fork:v4");
-  // Uniswap has not deployed v4 on X Layer Testnet; the pool manager deployed here is v4-core
-  // 1.0.2 as Uniswap built it. Check that it is the code Uniswap runs on X Layer mainnet.
+  // The pool manager deployed here is v4-core 1.0.2 as Uniswap built it. Check that it is the
+  // code Uniswap runs on Base mainnet.
   try {
     const mainnet = createPublicClient({ transport: http(MAINNET_RPC) });
-    const code = (await mainnet.getCode({ address: XLAYER_MAINNET_POOL_MANAGER })) ?? "0x";
+    const code = (await mainnet.getCode({ address: BASE_MAINNET_POOL_MANAGER })) ?? "0x";
     console.log(
       isPoolManagerCode(code)
-        ? `Uniswap's PoolManager on X Layer mainnet (${XLAYER_MAINNET_POOL_MANAGER}) runs the same code as the one deployed below, apart from its own address`
-        : `WARNING: the code at ${XLAYER_MAINNET_POOL_MANAGER} on X Layer mainnet differs from v4-core 1.0.2's PoolManager`,
+        ? `Uniswap's PoolManager on Base mainnet (${BASE_MAINNET_POOL_MANAGER}) runs the same code as the one deployed below, apart from its own address`
+        : `WARNING: the code at ${BASE_MAINNET_POOL_MANAGER} on Base mainnet differs from v4-core 1.0.2's PoolManager`,
     );
   } catch (error) {
-    console.log(`(could not read X Layer mainnet to compare the PoolManager: ${String(error).split("\n")[0]})`);
+    console.log(`(could not read Base mainnet to compare the PoolManager: ${String(error).split("\n")[0]})`);
   }
-  const rail = RAILS.xlayerTestnet;
+  const rail = RAILS.baseSepolia;
   const { contracts } = loadDeployment(rail);
   const { GanymedeDemoDollar: dollarRecord, GanymedeBasketFund: fundRecord, GanymedeNavFeed: feedRecord } = contracts;
-  if (!dollarRecord || !fundRecord || !feedRecord) throw new Error("No fund and NAV feed are recorded for X Layer Testnet.");
-  const rpcUrl = process.env.XLAYER_RPC_URL || rail.rpcUrl;
+  if (!dollarRecord || !fundRecord || !feedRecord) throw new Error("No fund and NAV feed are recorded for Base Sepolia.");
+  const rpcUrl = process.env.BASE_SEPOLIA_RPC_URL || rail.rpcUrl;
   await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: rpcUrl } }] });
   const publicClient = await hre.viem.getPublicClient();
   console.log(`forked ${rail.name} at block ${await publicClient.getBlockNumber()} (in memory only)\n`);
-  // Calls run on a local block: the node knows no hardfork history for X Layer's own blocks.
+  // Calls run on a local block: the node may know no hardfork history for the forked chain's blocks.
   await hre.network.provider.request({ method: "evm_mine", params: [] });
 
   const [deployer, provider, trader, second] = await hre.viem.getWalletClients();

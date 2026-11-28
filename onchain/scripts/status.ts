@@ -4,8 +4,7 @@
  * Use this to confirm the deployment is wired correctly and to collect the
  * explorer links for a grant or diligence submission.
  *
- * Run: npm run status          (X Layer testnet)
- *      npm run status:giwa     (GIWA Sepolia)
+ * Run: npm run status          (Base Sepolia)
  */
 import hre from "hardhat";
 import type { Address } from "viem";

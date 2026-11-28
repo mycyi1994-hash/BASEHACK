@@ -5,7 +5,7 @@
  * position lay between the price and the NAV, which could leave the pool stuck away from the NAV;
  * this one moves the price across that stretch for nothing.
  *
- * On the in-process `hardhat` network it forks X Layer Testnet, deploys there and checks the call
+ * On the in-process `hardhat` network it forks Base Sepolia, deploys there and checks the call
  * the keeper makes; nothing is broadcast or recorded.
  *
  * Run: npm run fork:range-arbitrage, then npm run deploy:range-arbitrage
@@ -17,13 +17,13 @@ import { RAILS, deploymentPath, loadDeployment } from "./_deployment";
 
 async function main() {
   const fork = hre.network.name === "hardhat";
-  const rail = RAILS.xlayerTestnet;
-  if (!fork && hre.network.name !== "xlayerTestnet") throw new Error("Run on xlayerTestnet, or on hardhat for the fork rehearsal.");
+  const rail = RAILS.baseSepolia;
+  if (!fork && hre.network.name !== "baseSepolia") throw new Error("Run on baseSepolia, or on hardhat for the fork rehearsal.");
   const deployment = loadDeployment(rail);
   const { GanymedeRangeLiquidityHook: hookRecord, GanymedeRangeArbitrage: previous, GanymedeBasketFund: fundRecord } = deployment.contracts;
   if (!hookRecord?.seedTransaction || !fundRecord) throw new Error("No seeded range hook is recorded.");
   if (fork) {
-    await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: process.env.XLAYER_RPC_URL || rail.rpcUrl } }] });
+    await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: process.env.BASE_SEPOLIA_RPC_URL || rail.rpcUrl } }] });
     await hre.network.provider.request({ method: "evm_mine", params: [] });
     await hre.network.provider.request({ method: "hardhat_impersonateAccount", params: [deployment.admin] });
     await hre.network.provider.request({ method: "hardhat_setBalance", params: [deployment.admin, "0xde0b6b3a7640000"] });

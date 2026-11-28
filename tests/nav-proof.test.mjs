@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import { changedPriceCopy, compensatedEditCopy, consistentEditCopy, layeredChecks, priceEditCopy } from "../lib/xstocks/proof-experiment.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -79,7 +80,7 @@ test("direct reads reject a wrong chain, malformed response or failed RPC", asyn
     async () => Response.json({ result: "0x1" }),
     async () => Response.json({ error: { message: "RPC down" } }),
     async () => { throw new TypeError("Failed to fetch"); },
-  ]) await assert.rejects(readLatestNav(PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { chainId: 1952, fetcher }));
+  ]) await assert.rejects(readLatestNav(PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { chainId: 84532, fetcher }));
   await assert.rejects(readLatestNav(PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { fetcher: async () => Response.json({ result: "0xdead" }) }));
 });
 
@@ -91,11 +92,11 @@ test("direct read pins the network and registry with bounded requests", async ()
     assert.ok(init.signal instanceof AbortSignal);
     const request = JSON.parse(init.body);
     methods.push(request.method);
-    if (request.method === "eth_chainId") return Response.json({ result: "0x7a0" });
+    if (request.method === "eth_chainId") return Response.json({ result: "0x14a34" });
     assert.equal(request.params[0].to, PROOF_DEPLOYMENT.registry);
     return Response.json({ result: "0x" + [99_000_000, 0, 1, 1_790_165_171, 1_790_165_177].map(word).join("") });
   };
-  const record = await readLatestNav(PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { chainId: 1952, fetcher });
+  const record = await readLatestNav(PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { chainId: 84532, fetcher });
   assert.equal(record.navPerShareMicros, "99000000");
   assert.deepEqual(methods, ["eth_chainId", "eth_call"]);
 });
@@ -136,7 +137,7 @@ test("the three experiment edits isolate what each layer of the check catches", 
   // A careless edit breaks the row arithmetic; the document still claims the recorded NAV.
   const price = priceEditCopy(canonical);
   assert.deepEqual(states(await layeredChecks(price.canonical, record)), ["fail", "fail", "pass"]);
-  // Fixing the arithmetic moves the document NAV away from the X Layer record.
+  // Fixing the arithmetic moves the document NAV away from the Base Sepolia record.
   const consistent = consistentEditCopy(canonical);
   assert.deepEqual(states(await layeredChecks(consistent.canonical, record)), ["fail", "pass", "fail"]);
   // Offsetting two prices keeps every number and the NAV; only the recorded fingerprint differs.

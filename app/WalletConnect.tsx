@@ -12,13 +12,12 @@ type EthereumProvider = {
 declare global {
   interface Window {
     ethereum?: EthereumProvider;
-    okxwallet?: EthereumProvider;
   }
 }
 
-/** OKX Wallet first — it is the native wallet for X Layer — then any injected EIP-1193 wallet. */
+/** The injected EIP-1193 wallet, if the browser has one. */
 function injectedProvider(): EthereumProvider | undefined {
-  return window.okxwallet ?? window.ethereum;
+  return window.ethereum;
 }
 
 /** The account the header button shows as connected, read without prompting; null without one. */
@@ -155,7 +154,7 @@ export default function WalletConnect({ compact = false }: { compact?: boolean }
       </button>
       {!compact && <span id={statusId} className="wallet-chain-label" aria-live="polite">OPTIONAL TEST WALLET · {DEFAULT_SETTLEMENT_CHAIN.label} {DEFAULT_SETTLEMENT_CHAIN.chainId}</span>}
       {compact && <span id={statusId} className="sr-only" aria-live="polite">Optional {DEFAULT_SETTLEMENT_CHAIN.name} test wallet</span>}
-      {error && <small id={errorId} role="alert">{error}<button type="button" className="wallet-dismiss" aria-label="Dismiss wallet message" onClick={(event) => { setError(""); event.currentTarget.closest(".wallet-connect")?.querySelector<HTMLButtonElement>("button")?.focus(); }}>×</button>{missingWallet && <> <a href="https://web3.okx.com/download" target="_blank" rel="noreferrer">Install OKX Wallet ↗</a></>}</small>}
+      {error && <small id={errorId} role="alert">{error}<button type="button" className="wallet-dismiss" aria-label="Dismiss wallet message" onClick={(event) => { setError(""); event.currentTarget.closest(".wallet-connect")?.querySelector<HTMLButtonElement>("button")?.focus(); }}>×</button>{missingWallet && <> <a href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet ↗</a></>}</small>}
     </div>
   );
 }

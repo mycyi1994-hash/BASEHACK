@@ -1,5 +1,5 @@
 /**
- * Demo trades on the Uniswap v4 USTX/dUSD pool on X Layer Testnet, from the administrator wallet:
+ * Demo trades on the Uniswap v4 USTX/dUSD pool on Base Sepolia, from the administrator wallet:
  * a purchase of USTX with demo dollars and a sale of part of it back through GanymedeV4Router, and a
  * small deposit that becomes LP tokens at the next NAV record (a later run claims them). It gives the
  * pool's Pools panel, its results for providers (lib/xstocks/lp-markout.ts) and its activity real
@@ -18,7 +18,7 @@ const ONE = 1_000_000n;
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "xlayer-testnet") throw new Error("The v4 pool runs on X Layer Testnet only.");
+  if (rail.key !== "base-sepolia") throw new Error("The v4 pool runs on Base Sepolia only.");
   const { contracts, admin: recorded } = loadDeployment(rail);
   const { GanymedeRwaLiquidityHook: hookRecord, GanymedeV4Router: routerRecord, GanymedeBasketFund: fundRecord, GanymedeDemoDollar: dollarRecord } = contracts;
   if (!hookRecord?.seedTransaction || !routerRecord || !fundRecord || !dollarRecord) throw new Error("No seeded v4 pool is recorded. Run `npm run deploy:v4` first.");

@@ -1,3 +1,4 @@
+import { ACTIVITY_FIRST_BLOCK, RANGE_ARBITRAGES, RANGE_POOL_DEPLOYMENT, V4_POOL_DEPLOYMENT } from "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
@@ -5,14 +6,12 @@ import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
 import { FUND_DEPLOYMENT, FUND_EVENTS, POOL_EVENTS, fundRpc } from "../lib/xstocks/fund.ts";
 import { LENDING_EVENTS } from "../lib/xstocks/lending.ts";
-import { V4_EVENTS, V4_POOL_DEPLOYMENT, V4_SWAPPED_TOPIC } from "../lib/xstocks/v4-liquidity.ts";
-import { RANGE_ARBITRAGES, RANGE_POOL_DEPLOYMENT } from "../lib/xstocks/range-liquidity.ts";
+import { V4_EVENTS, V4_SWAPPED_TOPIC } from "../lib/xstocks/v4-liquidity.ts";
 import {
-  ACTIVITY_EVENTS, ACTIVITY_FIRST_BLOCK, ACTIVITY_HIGHLIGHTS, ACTIVITY_INDEX_MARGIN, ACTIVITY_KEEP, ACTIVITY_LIMIT, LARGE_ORDER_MICROS, activityDay, activityDayJson, activityFromJson, activityJson, isHighlight, mergeActivity,
-  parseActivityDay, parseActivityIndex, parseHighlights, readActivityTail, scanActivity, serializeActivityIndex, updateActivityIndex, withNewerRows,
+  ACTIVITY_EVENTS, ACTIVITY_HIGHLIGHTS, ACTIVITY_INDEX_MARGIN, ACTIVITY_KEEP, ACTIVITY_LIMIT, LARGE_ORDER_MICROS, activityDay, activityDayJson, activityFromJson, activityJson, isHighlight, mergeActivity, parseActivityDay, parseActivityIndex, parseHighlights, readActivityTail, scanActivity, serializeActivityIndex, updateActivityIndex, withNewerRows,
 } from "../lib/xstocks/activity.ts";
 import { ACTIVITY_CRON, STATE_MARKET_ACTIVITY, runActivityIndex } from "../lib/xstocks/activity-index.ts";
-import { LISTED_LATE, RANGE_ORDERS_MOVED, STATE_USAGE } from "../lib/xstocks/usage.ts";
+import { STATE_USAGE } from "../lib/xstocks/usage.ts";
 import { GET, OPTIONS } from "../app/api/v1/ustx/activity/route.ts";
 
 const F = ACTIVITY_FIRST_BLOCK;
@@ -34,7 +33,7 @@ function log(address, topics, values, { block, index, hash, stamped = true, remo
   };
 }
 
-/** X Layer Testnet with `logs` on chain. Like a node that ignores the filter, it answers every log in range. */
+/** Base Sepolia with `logs` on chain. Like a node that ignores the filter, it answers every log in range. */
 function chain({ head, logs = [] }) {
   const calls = [];
   const state = { head };
@@ -44,7 +43,7 @@ function chain({ head, logs = [] }) {
     const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     const [first] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(state.head));
       case "eth_getLogs": {
         const from = Number(first.fromBlock);
@@ -101,7 +100,7 @@ test("market events read as rows, newest first, with an arbitrage as one row", a
 
 test("the v4 pool's trades through its router and its liquidity are rows of their own, apart from the constant-product pool's figures", async () => {
   const V4 = V4_POOL_DEPLOYMENT;
-  // USTX is currency0 of the pool on X Layer Testnet: buying it is not zero for one.
+  // USTX is currency0 of the pool on Base Sepolia: buying it is not zero for one.
   const swapped = (trader, poolId, zeroForOne, amountIn, amountOut, at) => log(V4.router, [V4_SWAPPED_TOPIC, topic(trader), poolId], [zeroForOne ? 1n : 0n, amountIn, amountOut], at);
   const logs = [
     swapped(ALICE, V4.poolId, false, 25n * USD, 249_877n, { block: F + 20, index: 0, hash: tx(21) }),
@@ -322,7 +321,7 @@ test("the scheduled run keeps the index, and the public API serves it to any ori
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
   assert.equal(response.headers.get("cache-control"), "public, max-age=30");
   const served = await response.json();
-  assert.deepEqual([served.chainId, served.fromBlock, served.toBlock], [1952, F, F + 400]);
+  assert.deepEqual([served.chainId, served.fromBlock, served.toBlock], [84532, F, F + 400]);
   assert.deepEqual(served.contracts, { fund, pool, arbitrage, lending, v4Router: V4_POOL_DEPLOYMENT.router, v4Hook: V4_POOL_DEPLOYMENT.hook, rangeArbitrage: RANGE_POOL_DEPLOYMENT.arbitrage });
   assert.equal(served.rows.length, 5);
   assert.deepEqual(served.rows[2], { ...activityJson((await scanActivity(chain({ head: F + 400, logs: MARKET }).rpc, F, F + 400))[2]), explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/tx/${tx(3)}` });
@@ -340,28 +339,25 @@ test("the scheduled run keeps the index, and the public API serves it to any ori
   assert.equal((await OPTIONS()).status, 204);
 });
 
-test("the Worker runs market activity on its own cron, apart from the NAV cycle", async (t) => {
+test("the Worker runs market activity on its own cron, apart from the NAV cycle, and does nothing before the contracts are deployed", async (t) => {
   const config = JSON.parse(readFileSync(new URL("../dist/server/wrangler.json", import.meta.url), "utf8"));
   assert.deepEqual(config.triggers.crons, ["*/5 * * * *", ACTIVITY_CRON, "* * * * *"]);
   const { db, sql } = database();
-  const network = chain({ head: F + 400 + ACTIVITY_INDEX_MARGIN, logs: MARKET });
-  t.mock.method(globalThis, "fetch", network.fetcher);
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the contracts are deployed"); });
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-activity`);
   const { default: worker } = await import(workerUrl.href);
   const pending = [];
+  const logs = t.mock.method(console, "log", () => {});
   const errors = t.mock.method(console, "error", () => {});
   await worker.scheduled({ cron: ACTIVITY_CRON, scheduledTime: Date.now(), noRetry() {} }, { DB: db }, { waitUntil: promise => pending.push(promise), passThroughOnException() {} });
-  // Three jobs: the activity index, the pools' results and the hourly OKX DEX quotes. This chain
-  // cannot answer the fund's NAV, so the second fails, alone, and says so; without OnchainOS
-  // credentials the third does nothing.
-  const [activity, results, quotes] = await Promise.allSettled(pending);
-  assert.equal(activity.status, "fulfilled");
-  assert.equal(results.status, "rejected");
-  assert.equal(quotes.status, "fulfilled");
-  assert.match(String(errors.mock.calls[0].arguments[0]), /pool results run failed/);
-  assert.deepEqual(sql.prepare("SELECT key FROM engine_state ORDER BY key").all().map(row => row.key), [STATE_MARKET_ACTIVITY, STATE_USAGE], "only the activity index and usage; no engine cycle ran");
-  assert.equal(parseActivityIndex(sql.prepare("SELECT value FROM engine_state WHERE key = ?").get(STATE_MARKET_ACTIVITY).value)?.rows.length, 5);
+  // Two jobs, the activity index and the pools' results. The Worker's build pins no contract on Base
+  // Sepolia yet, so each says so in a log line and neither throws, reads the chain or writes.
+  const results = await Promise.allSettled(pending);
+  assert.deepEqual(results.map(result => result.status), ["fulfilled", "fulfilled"]);
+  assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Ganymede market activity skipped: Not deployed on Base Sepolia yet", "Ganymede pool results skipped: Not deployed on Base Sepolia yet"]);
+  assert.equal(errors.mock.callCount(), 0);
+  assert.deepEqual(sql.prepare("SELECT key FROM engine_state ORDER BY key").all(), [], "nothing is written");
 });
 
 test("the NAV chart marks every arbitrage and orders of $1,000 or more, and nothing from a malformed list", () => {
@@ -406,39 +402,3 @@ test("the range pool's arbitrage is one row, the keeper's, from its fund order a
   assert.deepEqual(parseActivityIndex(serializeActivityIndex({ fromBlock: F, toBlock: F + 60, keep: ACTIVITY_KEEP, rows })).rows, rows, "the new kind is stored and read back");
 });
 
-test("rows kept from before the range arbitrage was folded are read again, and its orders move to the team's usage once", async () => {
-  const { db, sql } = database();
-  const keep = (key, value) => sql.prepare("INSERT INTO engine_state (key, value, updated_at) VALUES (?, ?, ?)").run(key, value, "2026-10-06T00:00:00.000Z");
-  const stored = (key) => sql.prepare("SELECT value FROM engine_state WHERE key = ?").get(key).value;
-  // What the earlier index kept: the contract's fund orders as an investor's, beside Alice's own order.
-  const alice = { ...none, kind: "invest", hash: tx(30), block: F + 20, logIndex: 1, at: at(F + 20), account: ALICE, dollarsMicros: 1_000n * USD, sharesMicros: 10n * USD, navMicros: 100n * USD };
-  const old = [
-    { ...none, kind: "invest", hash: tx(32), block: F + 40, logIndex: 2, at: at(F + 40), account: RANGE, dollarsMicros: 10n * USD, sharesMicros: 99_000n, navMicros: 101_000_000n },
-    { ...none, kind: "redeem", hash: tx(31), block: F + 30, logIndex: 4, at: at(F + 30), account: RANGE, dollarsMicros: 178_730_444n, sharesMicros: 1_771_892n, navMicros: 100_870_000n },
-    alice,
-  ];
-  keep(STATE_MARKET_ACTIVITY, serializeActivityIndex({ fromBlock: F, toBlock: F + 100, keep: ACTIVITY_KEEP, rows: old }));
-  // And the usage it counted: the contract as a wallet outside the team's.
-  const wallet = (actions, volumeMicros) => ({ firstAt: at(F + 20), lastAt: at(F + 40), actions, volumeMicros });
-  keep(STATE_USAGE, JSON.stringify({
-    fromBlock: F, toBlock: F + 100, wallets: { [ALICE]: wallet(1, "1000000000"), [RANGE]: wallet(2, "188730444") },
-    kinds: { invest: { all: 2, outside: 2 }, redeem: { all: 1, outside: 1 } }, team: { actions: 5, volumeMicros: "7" }, migrations: [LISTED_LATE.id],
-  }));
-
-  const network = chain({ head: F + 100 + ACTIVITY_INDEX_MARGIN, logs: [log(fund, [FUND_EVENTS.invested, topic(ALICE)], [1_000n * USD, 10n * USD, 100n * USD, TIME], { block: F + 20, index: 1, hash: tx(30) }), ...RANGE_RUNS] });
-  await runActivityIndex({ DB: db }, { rpc: network.rpc });
-  assert.deepEqual(network.ranges(), [[F + 30, F + 30], [F + 40, F + 40]], "only the blocks of the kept orders");
-  assert.deepEqual(parseActivityIndex(stored(STATE_MARKET_ACTIVITY)).rows, [...RANGE_ROWS, alice]);
-  const usage = JSON.parse(stored(STATE_USAGE));
-  assert.deepEqual(Object.keys(usage.wallets), [ALICE]);
-  // Counted as the keeper's arbitrages, with what each put in: $10 invested, and $178.704444 that
-  // bought the USTX it redeemed for $178.730444.
-  assert.deepEqual(usage.team, { actions: 7, volumeMicros: (7n + 10n * USD + 178_704_444n).toString() });
-  assert.deepEqual(usage.kinds, { invest: { all: 1, outside: 1 }, redeem: { all: 0, outside: 0 }, rangeArbitrage: { all: 2, outside: 0 } });
-  assert.deepEqual(usage.migrations, [LISTED_LATE.id, RANGE_ORDERS_MOVED]);
-
-  // The next run finds nothing to read again or move.
-  await runActivityIndex({ DB: db }, { rpc: network.rpc });
-  assert.equal(network.ranges().length, 2);
-  assert.deepEqual(JSON.parse(stored(STATE_USAGE)), usage);
-});

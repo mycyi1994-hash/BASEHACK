@@ -15,7 +15,7 @@ import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "xlayer-testnet") throw new Error("The lending market runs on X Layer Testnet only.");
+  if (rail.key !== "base-sepolia") throw new Error("The lending market runs on Base Sepolia only.");
   const deployment = loadDeployment(rail);
   const record = deployment.contracts.GanymedeLendingMarket;
   if (!record) throw new Error("No lending market is recorded. Run `npm run deploy:lending` first.");

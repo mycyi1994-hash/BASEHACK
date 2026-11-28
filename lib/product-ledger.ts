@@ -1,10 +1,11 @@
 import { DEFAULT_SETTLEMENT_CHAIN } from "./chains";
+import { requireDeployed } from "./deployment";
 
-// Pinned to onchain/deployments/xlayer-testnet.json. This is CORE's test ledger,
-// not a USTX investment, a custody contract, or a token to which funds are sent.
+// Pinned in lib/deployment.ts (fundShare); throws NotDeployedError while it is not deployed. This is
+// CORE's test ledger, not a USTX investment, a custody contract, or a token to which funds are sent.
 export const LEDGER = {
   ...DEFAULT_SETTLEMENT_CHAIN,
-  address: "0x68c4e8c904b3eddb1146ef52a76a0a2755a55b59",
+  get address() { return requireDeployed("fundShare"); },
   name: "Ganymede Core 20",
   symbol: "GMDCORE",
   decimals: 6,
@@ -51,7 +52,7 @@ function rpc(options: RpcOptions) {
 }
 type Rpc = ReturnType<typeof rpc>;
 async function pinChain(call: Rpc): Promise<number> {
-  if (quantity(await call("eth_chainId", [])) !== LEDGER.chainId) throw new Error("The network does not match X Layer Testnet.");
+  if (quantity(await call("eth_chainId", [])) !== LEDGER.chainId) throw new Error("The network does not match Base Sepolia.");
   const block = quantity(await call("eth_blockNumber", []));
   const code = await call("eth_getCode", [LEDGER.address, `0x${block.toString(16)}`]);
   if (typeof code !== "string" || !/^0x[0-9a-f]+$/i.test(code) || /^0x0*$/i.test(code)) throw new Error("The configured share ledger is unavailable.");
@@ -85,7 +86,7 @@ export function transferLabel(transfer: LedgerTransfer, account?: string): strin
   return !account ? "Share transfer" : transfer.to === account.toLowerCase() ? "Shares received" : "Shares sent";
 }
 async function recentTransfers(call: Rpc, first: number, last: number, signal?: AbortSignal): Promise<LedgerTransfer[]> {
-  // X Layer's public RPC accepts at most 100 blocks per log request. Bound
+  // Base Sepolia's public RPC accepts at most 100 blocks per log request. Bound
   // concurrency and filter the public contract's events locally by account.
   const rows: LedgerTransfer[] = [];
   let next = first;
@@ -128,7 +129,7 @@ export async function readLedgerReceipt(hash: string, options: RpcOptions = {}):
   const call = rpc(options);
   const head = await pinChain(call);
   const receipt = await call("eth_getTransactionReceipt", [hash]) as { transactionHash?: unknown; status?: unknown; blockNumber?: unknown; logs?: unknown } | null;
-  if (!receipt) throw new Error("This transaction is not yet available on X Layer Testnet. Try refreshing later.");
+  if (!receipt) throw new Error("This transaction is not yet available on Base Sepolia. Try refreshing later.");
   if (String(receipt.transactionHash).toLowerCase() !== hash.toLowerCase() || quantity(receipt.status) !== 1) throw new Error("This transaction has no successful share-ledger result.");
   const block = quantity(receipt.blockNumber);
   if (block > head) throw new Error("The transaction block has not been confirmed by this read.");

@@ -10,11 +10,11 @@ export type EngineEnv = {
   OPERATOR_TOKEN?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
-  /** Sends first-time wallets a little X Layer Testnet OKB (lib/faucet.ts); holds test OKB only. */
+  /** Sends first-time wallets a little Base Sepolia ETH (lib/faucet.ts); holds test ETH only. */
   FAUCET_PRIVATE_KEY?: string;
   OPERATIONS_ALLOW_EMAILS?: string;
   IDENTITY_HEADER_TRUSTED?: string;
-  /** `xlayer-testnet` (default) or `giwa-sepolia`. See lib/chains.ts. */
+  /** `base-sepolia` (the default and only rail). See lib/chains.ts. */
   SETTLEMENT_CHAIN?: string;
   SETTLEMENT_RPC_URL?: string;
   SETTLEMENT_RELAYER_URL?: string;

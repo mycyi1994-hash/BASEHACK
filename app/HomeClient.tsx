@@ -534,9 +534,9 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
       <div className="launch-layout">
       <section className="launch-copy etf-launch-copy">
         <h1 id="hero-title">An index you<br />can inspect.</h1>
-        <p className="launch-description">A reported NAV should come with the numbers behind it. Recalculate a nine-stock basket and compare its report with the record on X Layer.</p>
+        <p className="launch-description">A reported NAV should come with the numbers behind it. Recalculate a nine-stock basket and compare its report with the record on Base Sepolia.</p>
         <div className="launch-actions"><a className="button is-primary" href="#try-verification">Try verification <Arrow /></a><Link className="button" {...viewLink("select")} prefetch={false}>View basket details</Link></div>
-        <div className="launch-status-line"><span className="badge badge-blue">X Layer Testnet</span><span className="badge badge-sand">Model basket</span></div>
+        <div className="launch-status-line"><span className="badge badge-blue">Base Sepolia</span><span className="badge badge-sand">Model basket</span></div>
       </section>
       <div className="launch-observatory"><div className="hero-sculpture"><img src="/images/clearform-stack.webp" width="1024" height="1024" fetchPriority="high" alt="Six translucent layers representing the Apple, Microsoft, NVIDIA, Amazon, Meta and Tesla xStocks in the basket" /></div><NavPreview /></div>
       </div>

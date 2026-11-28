@@ -1,6 +1,6 @@
 /**
- * Snapshots of public chain state kept in the engine state table. A scheduled job reads X Layer and
- * stores what a public API serves; the API reads the snapshot while it is fresh and reads X Layer
+ * Snapshots of public chain state kept in the engine state table. A scheduled job reads Base Sepolia and
+ * stores what a public API serves; the API reads the snapshot while it is fresh and reads Base Sepolia
  * itself only when it is not. A public GET only ever reads a snapshot: the scheduled job writes it.
  */
 import { EngineRepository } from "../engine/repository";
@@ -9,7 +9,7 @@ import type { EngineEnv } from "../engine/types";
 type Db = EngineEnv["DB"];
 export type Snapshot<T> = { body: T; readAt: number };
 
-/** The scheduled job's write: the body and when X Layer was read. */
+/** The scheduled job's write: the body and when Base Sepolia was read. */
 export async function storeSnapshot<T>(db: Db, key: string, body: T, readAt: number): Promise<Snapshot<T>> {
   const snapshot = { body, readAt };
   await new EngineRepository(db).setState(key, JSON.stringify(snapshot));
@@ -30,7 +30,7 @@ export async function readSnapshot<T>(db: Db, key: string): Promise<Snapshot<T> 
 
 /**
  * What a public request serves: the snapshot while it is under freshMs old, otherwise a read of X
- * Layer now, otherwise (X Layer down) a snapshot up to staleMs old, marked stale. Reads only.
+ * Layer now, otherwise (Base Sepolia down) a snapshot up to staleMs old, marked stale. Reads only.
  */
 export async function snapshotOrRead<T>(db: Db, key: string, read: () => Promise<T>, options: { freshMs: number; staleMs: number; now?: () => number }): Promise<Snapshot<T> & { stale: boolean }> {
   const now = options.now ?? Date.now;

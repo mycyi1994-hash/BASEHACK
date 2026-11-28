@@ -25,7 +25,8 @@
       "../lib/xstocks/lp-markout.ts": "cjs",
       "../lib/xstocks/range-liquidity.ts": "cjs",
       "../lib/xstocks/lp-strategy.ts": "cjs",
-      "../lib/chains.ts": "cjs"
+      "../lib/chains.ts": "cjs",
+      "../lib/deployment.ts": "cjs"
     }
   },
   "include": [

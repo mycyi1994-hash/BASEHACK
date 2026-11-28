@@ -23,7 +23,7 @@ import {
 } from "viem";
 
 /**
- * Arachnid's deterministic deployment proxy. It is on X Layer Testnet (and most EVM chains);
+ * Arachnid's deterministic deployment proxy. It is on Base Sepolia (and most EVM chains);
  * calldata is the salt followed by the init code, and it deploys with CREATE2.
  */
 export const CREATE2_PROXY: Address = "0x4e59b44847b379578588920ca78fbf26c0b4956c";
@@ -49,8 +49,8 @@ export interface PoolKey {
 
 type Artifact = { abi: Abi; bytecode: Hex };
 
-/** Uniswap's v4 deployment on X Layer mainnet (developers.uniswap.org, v4 deployments). */
-export const XLAYER_MAINNET_POOL_MANAGER: Address = "0x360e68faccca8ca495c1b759fd9eee466db9fb32";
+/** Uniswap's v4 PoolManager on Base mainnet (developers.uniswap.org, v4 deployments; its code read over mainnet.base.org on 28 Nov 2026). */
+export const BASE_MAINNET_POOL_MANAGER: Address = "0x498581ff718922c3f8e6a244956af099b2652b2b";
 
 type FoundryArtifact = {
   abi: Abi;
@@ -197,8 +197,8 @@ export interface Deployed {
  * Deploys the RWA liquidity stack: Uniswap's PoolManager (unless `poolManager` names one), the
  * hook at a mined CREATE2 address through CREATE2_PROXY (which opens its pool at the NAV) and the
  * router. Every transaction carries its own nonce and gas limit, for load-balanced RPCs whose
- * nodes can lag the last receipt. The limits cover the gas each step used on a fork of X Layer
- * Testnet with room to spare.
+ * nodes can lag the last receipt. The limits cover the gas each step used on a fork of the
+ * earlier testnet with room to spare.
  */
 export async function deployRwaLiquidity(options: {
   wallet: WalletClient;

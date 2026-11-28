@@ -1,10 +1,10 @@
+import { TEST_DEPLOYMENT, V4_POOL_DEPLOYMENT } from "./fixtures/deployment.mjs";
+import { setTestDeployment } from "../lib/deployment.ts";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
 import {
-  V4_ERRORS, V4_EVENTS, V4_POOL_DEPLOYMENT, V4_SELECTORS, byCurrency, byToken, formatFeePips, isPinnedToFund, readV4Pool, tickToUsd, v4Calls, v4DepositQuote, v4ErrorMessage,
-  v4Fill, v4PairedDollars, v4PairedShares, v4PriceMicros, v4RepegDue, v4ValueMicros, v4WithdrawEstimate,
+  V4_ERRORS, V4_EVENTS, V4_SELECTORS, v4PoolDeployment, byCurrency, byToken, formatFeePips, isPinnedToFund, readV4Pool, tickToUsd, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4PairedShares, v4PriceMicros, v4RepegDue, v4ValueMicros, v4WithdrawEstimate,
 } from "../lib/xstocks/v4-liquidity.ts";
 
 const word = (value) => (BigInt(value) & ((1n << 256n) - 1n)).toString(16).padStart(64, "0");
@@ -19,13 +19,14 @@ const D = {
 const FLIPPED = { ...D, assetIsCurrency0: false };
 const Q96 = 1n << 96n;
 
-test("the pool is pinned to the seeded deployment recorded on X Layer Testnet", () => {
-  const { contracts } = JSON.parse(readFileSync(new URL("../onchain/deployments/xlayer-testnet.json", import.meta.url), "utf8"));
-  assert.ok(contracts.GanymedeRwaLiquidityHook.seedTransaction, "the recorded pool is seeded");
-  assert.equal(V4_POOL_DEPLOYMENT.hook, contracts.GanymedeRwaLiquidityHook.address.toLowerCase());
-  assert.equal(V4_POOL_DEPLOYMENT.poolManager, contracts.UniswapV4PoolManager.address.toLowerCase());
-  assert.equal(V4_POOL_DEPLOYMENT.router, contracts.GanymedeV4Router.address.toLowerCase());
-  assert.equal(V4_POOL_DEPLOYMENT.poolId, contracts.GanymedeRwaLiquidityHook.poolId.toLowerCase());
+test("the pool is pinned in lib/deployment.ts, null until it is deployed, with the app's own tokens in the pool's order", () => {
+  setTestDeployment(null);
+  try {
+    assert.equal(v4PoolDeployment(), null, "nothing is deployed on Base Sepolia yet");
+  } finally {
+    setTestDeployment(TEST_DEPLOYMENT);
+  }
+  assert.deepEqual(v4PoolDeployment(), V4_POOL_DEPLOYMENT);
   assert.equal(V4_POOL_DEPLOYMENT.assetIsCurrency0, BigInt(V4_POOL_DEPLOYMENT.asset) < BigInt(V4_POOL_DEPLOYMENT.dollar));
   assert.equal(isPinnedToFund(V4_POOL_DEPLOYMENT), true);
   assert.equal(isPinnedToFund(D), true);
@@ -93,7 +94,7 @@ test("deposits are quoted with the hook's arithmetic: the holdings' ratio, each 
   assert.equal(v4WithdrawEstimate(1n, { ...pool, sharesMicros: 5n, dollarsMicros: 5n }), null, "too few LP tokens to pay anything out");
 });
 
-/** X Layer Testnet answering for the hook, the pool manager and the tokens; the NAV can be stale, and the pool already moved to it. */
+/** Base Sepolia answering for the hook, the pool manager and the tokens; the NAV can be stale, and the pool already moved to it. */
 function chain({ stale = false, repegged = false } = {}) {
   const calls = [];
   const fetcher = async (_url, init) => {
@@ -103,7 +104,7 @@ function chain({ stale = false, repegged = false } = {}) {
     const revert = (data) => Response.json({ jsonrpc: "2.0", id: body.id, error: { code: 3, message: "execution reverted", data } });
     const [first] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(70));
       case "eth_getBalance": return answer(hex(5n));
       case "eth_call": {

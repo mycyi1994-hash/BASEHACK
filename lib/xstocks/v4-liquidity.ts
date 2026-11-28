@@ -2,14 +2,15 @@ import {
   FUND_DEPLOYMENT, FUND_SELECTORS, addressWord, atBlock, call, fundErrorMessage, fundRpc, hexBlock, isRevert, quantity, readBlock, revertData, simulateFundCall, word, words,
   type FundReceipt, type Rpc, type TransactionCall,
 } from "./fund";
+import { deployment } from "../deployment";
 
 // The USTX/dUSD pool on Uniswap v4 (contracts/GanymedeRwaLiquidityHook.sol). Its hook holds all of
 // the pool's liquidity for depositors, in ranges it moves to each NAV record, charges a swap fee
 // that rises from 0.30% to 1.00% as the record ages, and issues its own LP token. A deposit waits
 // for the next NAV record, which turns it into LP tokens at that NAV; until then it can be
-// cancelled. Withdrawals pay out at once, with any NAV. It runs on X Layer Testnet, deployed and
-// seeded by `npm run deploy:v4` with the user's approval; V4_POOL_DEPLOYMENT pins that recorded
-// deployment, and onchain/test/AppV4Client.test.ts checks the pin against the record. Selectors are
+// cancelled. Withdrawals pay out at once, with any NAV. It runs on Base Sepolia once deployed and
+// seeded by `npm run deploy:v4` with the user's approval; v4PoolDeployment() reads that pin from
+// lib/deployment.ts, and onchain/test/AppV4Client.test.ts checks a seeded pin. Selectors are
 // pinned and tied to the compiled hook in onchain/test/AppFundClient.test.ts. Demo dollars and USTX
 // have no value.
 
@@ -27,17 +28,8 @@ export type V4Deployment = {
   stateSlot: string;
 };
 
-/** The pool on X Layer Testnet, as recorded in onchain/deployments/xlayer-testnet.json. */
-export const V4_POOL_DEPLOYMENT: V4Deployment | null = {
-  poolManager: "0xe83eee508ce92832488dd9f574ad329a1203641c",
-  hook: "0x96a78af00ef351f294f2ccc05adf09b119f968c0",
-  router: "0xbd899115e3c6926d109a5bd39bf12646fae3862b",
-  asset: "0x77eaeba1366bde7818da12d3cbdbea0a2ee97596",
-  dollar: "0xf07535080f74e8b0f571e58dfa600f47e72ea9bf",
-  assetIsCurrency0: true,
-  poolId: "0x3da5321a25b931eab270ee3b86490e10648ea54f25b2f4011679b4ddc74c498a",
-  stateSlot: "0x7549bdeca0ad849329463831768b1ef35511842b1c9ad3f6594c62fe94dce016",
-};
+/** The pool on Base Sepolia as lib/deployment.ts pins it: null until `npm run deploy:v4` has deployed and seeded it. */
+export const v4PoolDeployment = (): V4Deployment | null => deployment().v4Pool;
 
 export const V4_SELECTORS = {
   deposit: "0x00aeef8a",

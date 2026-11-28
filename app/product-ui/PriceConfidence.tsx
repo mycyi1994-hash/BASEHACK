@@ -6,6 +6,7 @@ import { formatUsdMicros } from "@/lib/nav-display";
 import { formatRecordTime } from "@/lib/nav-status";
 import { formatDifference } from "@/lib/xstocks/pool-prices";
 import { PROOF_DEPLOYMENT } from "@/lib/xstocks/proof";
+import { explorerUrlOf } from "@/lib/deployment";
 import { useMarket } from "./MarketProvider";
 import { useRecordCheck, type RecordCheck, type RecordCheckState } from "./useRecordCheck";
 import { usePoolCheck, type PoolCheckResult } from "./PoolCheck";
@@ -53,7 +54,7 @@ export function PriceConfidenceView({ checks, state, pools, now, onRefresh, comp
   const explanation = state === "failed" ? "The published price and its supporting holdings do not match. Treat this price as unverified."
     : pools.state === "failed" ? "The pool-based basket value is outside the 1% comparison range. Review the difference below."
     : delayed || oldPool ? "A price in this comparison is over 15 minutes old. A matching record does not mean the price is current."
-    : complete ? "The basket calculation matches its X Layer record, and pool prices are within 1%."
+    : complete ? "The basket calculation matches its Base Sepolia record, and pool prices are within 1%."
     : unavailable ? "A price source could not be reached. Full confirmation is not available yet."
     : "Comparing market prices and checking the calculation on your device.";
   const proofTone: Tone = state === "matched" ? "matched" : state === "failed" ? "failed" : "waiting";
@@ -103,9 +104,9 @@ export function PriceConfidenceView({ checks, state, pools, now, onRefresh, comp
           <p className="gmd-caption">Each holding’s value is rounded down to six decimal places before adding. A correct calculation does not guarantee that the market prices are accurate.</p>
         </>}
         {view === "record" && <>
-          <div className="gmd-price-detail-heading"><div><h3>A published record you can check.</h3><p>The NAV and its holdings are checked against the record on X Layer Testnet.</p></div><CheckLabel tone={proofTone}>{proofLabel}</CheckLabel></div>
+          <div className="gmd-price-detail-heading"><div><h3>A published record you can check.</h3><p>The NAV and its holdings are checked against the record on Base Sepolia.</p></div><CheckLabel tone={proofTone}>{proofLabel}</CheckLabel></div>
           <dl className="gmd-price-record"><div><dt>Published NAV</dt><dd>{record?.effectiveAt ? money(record.navPerShareMicros) : "—"}</dd></div><div><dt>Price time</dt><dd>{formatRecordTime(record?.effectiveAt)}</dd></div><div><dt>Holdings unchanged</dt><dd>{checks?.hash.state === "pass" ? "Confirmed" : checks?.hash.state === "fail" ? "Does not match" : "Not confirmed"}</dd></div><div><dt>Calculation and times</dt><dd>{checks?.nav.state === "pass" ? "Match the record" : checks?.nav.state === "fail" ? "Need attention" : "Not confirmed"}</dd></div></dl>
-          <a className="gmd-small-button" href={`${PROOF_DEPLOYMENT.explorerUrl}/address/${PROOF_DEPLOYMENT.registry}`} target="_blank" rel="noreferrer">View on X Layer<Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span></a>
+          <a className="gmd-small-button" href={explorerUrlOf("registry") ?? PROOF_DEPLOYMENT.explorerUrl} target="_blank" rel="noreferrer">View on Basescan<Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span></a>
         </>}
       </div>
     </>}

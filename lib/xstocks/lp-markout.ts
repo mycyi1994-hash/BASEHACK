@@ -16,19 +16,20 @@
  */
 import { ACTIVITY_EVENTS } from "./activity";
 import { FUND_DEPLOYMENT, POOL_EVENTS, atBlock, hexBlock, quantity, readBlock, readNav, words, type Rpc } from "./fund";
-import { V4_EVENTS, V4_POOL_DEPLOYMENT, byToken, type V4Deployment } from "./v4-liquidity";
+import { V4_EVENTS, byToken, v4PoolDeployment, type V4Deployment } from "./v4-liquidity";
+import { requireBlock, requireDeployed } from "../deployment";
 
-// The registry and USTX's key in it, as lib/xstocks/proof.ts and onchain.ts pin them, and its
+// The registry (lib/deployment.ts) and USTX's key in it, as lib/xstocks/onchain.ts pins it, and its
 // NavPublished topic (lib/xstocks/evidence.ts); repeated so the contract tests can load this module
 // alone. tests/lp-markout.test.mjs checks they agree.
-export const MARKOUT_REGISTRY = "0xf320d2a7f280b7ab61e24374986869d7be34289c";
+export const markoutRegistry = (): string => requireDeployed("registry");
 export const MARKOUT_PRODUCT_KEY = "0x7fd4bda948705c478ec63926a4cdececd33422c85c3e35f414251992b48c2a20";
 export const MARKOUT_NAV_TOPIC = "0x7473313be7106e5141b2da10837d77c93ad5b7e1fa646edaaafcb7493432298b";
 
 /** keccak256("Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)"): the pool manager's swaps. */
 export const V4_SWAP_TOPIC = "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f";
-/** The block that deployed the v4 pool's hook on X Layer Testnet: both pools are counted from here. */
-export const MARKOUT_FIRST_BLOCK = 42_411_426;
+/** The block that deployed the v4 pool's hook (lib/deployment.ts): both pools are counted from here. */
+export const markoutFirstBlock = (): number => requireBlock("v4Hook");
 /** Requests of 100 blocks one scheduled run may make; the backlog is read over several runs. */
 export const MARKOUT_CHUNKS_PER_RUN = 100;
 /** Blocks the job stays behind the RPC's latest, as the activity index does. */
@@ -66,7 +67,7 @@ export type LpMarkout = {
 };
 
 const empty = (): PoolResult => ({ trades: 0, volumeMicros: 0n, resultMicros: 0n, arbitrages: 0, arbitrageResultMicros: 0n });
-const invalid = () => new Error("X Layer Testnet returned an invalid pool event.");
+const invalid = () => new Error("Base Sepolia returned an invalid pool event.");
 const HASH = /^0x[0-9a-f]{64}$/;
 const signed = (value: bigint) => (value >= TWO_255 ? value - TWO_256 : value);
 /** USTX at the NAV, rounded toward zero. */
@@ -97,7 +98,7 @@ function sources(deployment: V4Deployment | null): Record<string, readonly strin
   return {
     [FUND_DEPLOYMENT.pool]: [POOL_EVENTS.bought, POOL_EVENTS.sold],
     [FUND_DEPLOYMENT.arbitrage]: [ACTIVITY_EVENTS.arbitraged],
-    [MARKOUT_REGISTRY]: [MARKOUT_NAV_TOPIC],
+    [markoutRegistry()]: [MARKOUT_NAV_TOPIC],
     ...(deployment ? { [deployment.poolManager]: [V4_SWAP_TOPIC], [deployment.hook]: [V4_EVENTS.repegged] } : {}),
   };
 }
@@ -106,6 +107,7 @@ function sources(deployment: V4Deployment | null): Record<string, readonly strin
 export function applyEvents(markout: LpMarkout, events: Log[], deployment: V4Deployment | null): LpMarkout {
   const next: LpMarkout = { ...markout, constantProduct: { ...markout.constantProduct }, v4: { ...markout.v4 } };
   const arbitraged = new Set(events.filter(log => log.address === FUND_DEPLOYMENT.arbitrage).map(log => log.hash));
+  const registry = markoutRegistry();
   const count = (pool: PoolResult, hash: string, dollarsMicros: bigint, resultMicros: bigint) => {
     pool.trades += 1;
     pool.volumeMicros += dollarsMicros < 0n ? -dollarsMicros : dollarsMicros;
@@ -114,7 +116,7 @@ export function applyEvents(markout: LpMarkout, events: Log[], deployment: V4Dep
   };
   for (const log of [...events].sort((a, b) => a.block - b.block || a.logIndex - b.logIndex)) {
     const [topic] = log.topics;
-    if (log.address === MARKOUT_REGISTRY) {
+    if (log.address === registry) {
       // The registry also records other products; only USTX's NAV prices these pools.
       if (log.topics[1] !== MARKOUT_PRODUCT_KEY) continue;
       const [nav] = words(log.data, 3);
@@ -154,15 +156,16 @@ async function blockTime(rpc: Rpc, block: number): Promise<number> {
  * requests of them, applied only once every request has answered, so a failed run changes nothing.
  */
 export async function updateLpMarkout(markout: LpMarkout | null, rpc: Rpc, options: { chunks?: number; deployment?: V4Deployment | null; concurrency?: number } = {}): Promise<LpMarkout> {
-  const deployment = options.deployment === undefined ? V4_POOL_DEPLOYMENT : options.deployment;
+  const deployment = options.deployment === undefined ? v4PoolDeployment() : options.deployment;
+  const firstBlock = markoutFirstBlock();
   const head = (await readBlock(rpc)) - MARKOUT_MARGIN;
   let current = markout;
   if (!current) {
     // The NAV in effect when counting starts: the fund's, read at the block before.
-    const nav = await atBlock(() => readNav(rpc, hexBlock(MARKOUT_FIRST_BLOCK - 1)), ATTEMPTS);
+    const nav = await atBlock(() => readNav(rpc, hexBlock(firstBlock - 1)), ATTEMPTS);
     if (nav.navMicros === null) throw new Error("No USTX NAV was in effect where the pool results start.");
-    const fromTime = await blockTime(rpc, MARKOUT_FIRST_BLOCK);
-    current = { fromBlock: MARKOUT_FIRST_BLOCK, fromTime, toBlock: MARKOUT_FIRST_BLOCK - 1, toTime: fromTime, navMicros: nav.navMicros, navRecords: 0, repegs: 0, constantProduct: empty(), v4: empty() };
+    const fromTime = await blockTime(rpc, firstBlock);
+    current = { fromBlock: firstBlock, fromTime, toBlock: firstBlock - 1, toTime: fromTime, navMicros: nav.navMicros, navRecords: 0, repegs: 0, constantProduct: empty(), v4: empty() };
   }
   if (current.toBlock >= head) return current;
   const end = Math.min(head, current.toBlock + (options.chunks ?? MARKOUT_CHUNKS_PER_RUN) * CHUNK_BLOCKS);

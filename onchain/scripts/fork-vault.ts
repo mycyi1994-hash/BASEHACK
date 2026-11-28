@@ -4,8 +4,8 @@
  *
  *   1. buys AAPLx, MSFTx and NVDAx on their Uniswap V3 pools with USDG, unwrapping each pool's
  *      ERC-4626 wrapper into the xStock itself (the USDG comes from a pool outside the basket);
- *   2. deploys GanymedeBasketVault with MAG3's units per share for the first creation
- *      (public/baskets/mag3/basket.json);
+ *   2. deploys GanymedeBasketVault with the three-stock basket's units per share for the first
+ *      creation (BASKET below);
  *   3. creates 10 shares by delivering those units, rounded up plus the allowance;
  *   4. moves 4 shares to a second account, which redeems them for 4/10 of the holdings;
  *   5. redeems the other 6 and checks nothing but rounding allowances is left.
@@ -13,13 +13,11 @@
  * No key is used and nothing is broadcast. Run: npm run fork:vault
  */
 import hre from "hardhat";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { formatUnits, maxUint256, parseAbi, type Address } from "viem";
 
 const MAINNET_RPC = process.env.XLAYER_MAINNET_RPC_URL || "https://rpc.xlayer.tech";
 const USDG = "0x4ae46a509f6b1d9056937ba4500cb143933d2dc8" as Address;
-/** The METAx pool, outside MAG3; on the fork its USDG pays for the purchases. */
+/** The METAx pool, outside the basket; on the fork its USDG pays for the purchases. */
 const USDG_SOURCE = "0xfad9e3c7550768fd4f34bc9cefd365cc193c0fb0" as Address;
 /** The same pools and wrappers the second price source reads (lib/xstocks/pool-prices.ts). */
 const POOLS: Record<string, { pool: Address; wrapper: Address }> = {
@@ -32,11 +30,19 @@ const SHARES = 10_000_000n; // 10 shares (6 decimals)
 const erc20 = parseAbi(["function balanceOf(address) view returns (uint256)", "function transfer(address, uint256) returns (bool)", "function approve(address, uint256) returns (bool)"]);
 
 type Constituent = { symbol: string; address: Address; unitsWad: string };
+/** Units per share fixed at $100 a share on 25 Sep 2026 (the earlier three-stock demo basket). */
+const BASKET: { constituents: Constituent[] } = {
+  constituents: [
+    { symbol: "AAPLx", address: "0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a", unitsWad: "98133456909669712" },
+    { symbol: "MSFTx", address: "0x5621737f42dae558b81269fcb9e9e70c19aa6b35", unitsWad: "64573252953059528" },
+    { symbol: "NVDAx", address: "0xc845b2894dbddd03858fd2d643b4ef725fe0849d", unitsWad: "148316832896550717" },
+  ],
+};
 const tokens = (amount: bigint) => Number(formatUnits(amount, 18)).toFixed(6);
 
 async function main() {
   if (hre.network.name !== "hardhat") throw new Error("This runs on a local fork only: npm run fork:vault");
-  const basket = JSON.parse(readFileSync(path.join(__dirname, "../../public/baskets/mag3/basket.json"), "utf8")) as { constituents: Constituent[] };
+  const basket = BASKET;
   await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: MAINNET_RPC } }] });
   const publicClient = await hre.viem.getPublicClient();
   const block = await publicClient.getBlock();

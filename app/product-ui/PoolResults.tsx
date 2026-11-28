@@ -72,7 +72,7 @@ export function PoolResults() {
   return <section id="lp-results" className="gmd-fund gmd-lp-results" aria-labelledby="lp-results-title">
     <header className="gmd-section-heading">
       <div><h2 id="lp-results-title">Compare liquidity returns</h2><p>See how trading has affected providers in each USTX/dUSD pool over the same period.</p></div>
-      <span className="gmd-badge">Measured on X Layer Testnet</span>
+      <span className="gmd-badge">Measured on Base Sepolia</span>
     </header>
     {value ? <>
       <div className="gmd-lp-compare">

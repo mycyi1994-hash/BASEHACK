@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { publicationStatus } from "../lib/nav-status.ts";

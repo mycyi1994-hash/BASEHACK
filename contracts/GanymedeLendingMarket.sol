@@ -15,7 +15,7 @@ interface IMarketFund {
 }
 
 /// @title GanymedeLendingMarket
-/// @notice Demo-dollar loans against USTX on X Layer Testnet. Lenders supply dUSD and earn the
+/// @notice Demo-dollar loans against USTX on Base Sepolia. Lenders supply dUSD and earn the
 ///         interest borrowers pay. Borrowers post USTX, valued at the NAV the fund trades at, and
 ///         borrow dUSD against it. When a loan grows past LIQUIDATION_THRESHOLD of its collateral
 ///         value, anyone can repay part of it and take USTX at a discount, which the fund redeems

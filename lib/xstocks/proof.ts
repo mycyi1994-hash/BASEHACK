@@ -1,13 +1,14 @@
 import { DEFAULT_SETTLEMENT_CHAIN } from "../chains";
 import { sha256Hex } from "../engine/fixed";
 import { XSTOCKS_PRODUCT, XSTOCKS_CONSTITUENTS, type Composition } from "./basket";
-import { otherFund, universeToken } from "../funds/catalog";
+import { requireDeployed } from "../deployment";
 import type { OnchainNav } from "./onchain";
 
-// Public deployment pinned in the browser bundle; never accepted from an API response.
+// Public deployment pinned in the browser bundle (lib/deployment.ts); never accepted from an API
+// response. The registry throws NotDeployedError while it is not deployed.
 export const PROOF_DEPLOYMENT = {
   ...DEFAULT_SETTLEMENT_CHAIN,
-  registry: "0xf320d2a7f280b7ab61e24374986869d7be34289c",
+  get registry() { return requireDeployed("registry"); },
 };
 export type Check = { state: "pass" | "fail" | "pending"; detail: string };
 export type CompositionVerification = {
@@ -67,19 +68,6 @@ export function parseReport(canonical: string, profile: ReportProfile): Composit
 
 export async function verifyComposition(canonical: string, record: OnchainNav): Promise<CompositionVerification> {
   return verifyReport(canonical, record, ustxProfile(canonical), "chain");
-}
-
-/** The pinned profile of one of the other Ganymede funds: its id, its constituents and their tokens. */
-export function fundProfile(fundId: string): ReportProfile {
-  const fund = otherFund(fundId);
-  if (!fund) throw new Error(`Unknown fund ${fundId}`);
-  return { productId: fund.id, pricingChainIndex: "196", symbols: fund.constituents, addresses: Object.fromEntries(fund.constituents.map((symbol) => [symbol, universeToken(symbol)!.address])) };
-}
-
-export const parseFundComposition = (canonical: string, fundId: string): Composition => parseReport(canonical, fundProfile(fundId));
-
-export function verifyFundComposition(canonical: string, record: OnchainNav, fundId: string): Promise<CompositionVerification> {
-  return verifyReport(canonical, record, fundProfile(fundId), "chain");
 }
 
 /** Shared arithmetic and byte checks. Offline records are explicitly not chain evidence. */

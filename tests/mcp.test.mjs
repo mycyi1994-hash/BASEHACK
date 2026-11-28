@@ -1,3 +1,4 @@
+import { RANGE_POOL_DEPLOYMENT, V4_POOL_DEPLOYMENT } from "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MCP_PROTOCOL_VERSIONS, MCP_SERVER_INFO, MCP_TOOL_CALLS_PER_MINUTE, ToolInputError, handleMcp, takeToolCall } from "../lib/mcp/server.ts";
@@ -5,8 +6,8 @@ import { ustxTools } from "../app/mcp/tools.ts";
 import { POST, GET, OPTIONS } from "../app/mcp/route.ts";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS } from "../lib/xstocks/fund.ts";
 import { LIQUIDITY_SELECTORS } from "../lib/xstocks/liquidity.ts";
-import { V4_POOL_DEPLOYMENT, V4_SELECTORS } from "../lib/xstocks/v4-liquidity.ts";
-import { RANGE_POOL_DEPLOYMENT } from "../lib/xstocks/range-liquidity.ts";
+import { V4_SELECTORS } from "../lib/xstocks/v4-liquidity.ts";
+
 
 const USD = 1_000_000n;
 const word = (value) => (BigInt(value) & ((1n << 256n) - 1n)).toString(16).padStart(64, "0");
@@ -83,20 +84,20 @@ test("malformed requests are refused, GET offers no stream, and any origin may c
   assert.match(preflight.headers.get("access-control-allow-headers"), /Mcp-Protocol-Version/);
 });
 
-test("the server offers its nine tools, all reads: seven for USTX and two for every product", async () => {
+test("the server offers its seven tools, all reads, all for USTX", async () => {
   const listed = await (await POST(post(rpc("tools/list")))).json();
-  assert.deepEqual(listed.result.tools.map(tool => tool.name), ["get_ustx_nav", "verify_ustx_nav", "get_ustx_holdings", "quote_ustx_order", "prepare_ustx_order", "get_ustx_pools", "get_ustx_market_activity", "list_funds", "get_fund"]);
+  assert.deepEqual(listed.result.tools.map(tool => tool.name), ["get_ustx_nav", "verify_ustx_nav", "get_ustx_holdings", "quote_ustx_order", "prepare_ustx_order", "get_ustx_pools", "get_ustx_market_activity"]);
   assert.ok(listed.result.tools.every(tool => tool.annotations.readOnlyHint && tool.inputSchema.type === "object" && tool.description.length > 40));
 });
 
-/** X Layer Testnet: the fund at $100, the constant-product pool holding 50 USTX and $5,000, and the v4 router's quote. */
+/** Base Sepolia: the fund at $100, the constant-product pool holding 50 USTX and $5,000, and the v4 router's quote. */
 function chain({ staleV4 = false } = {}) {
   return async (_url, init) => {
     const body = JSON.parse(init.body);
     const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     const [first] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(100));
       case "eth_call": {
         const selector = first.data.slice(0, 10);
@@ -160,7 +161,7 @@ test("a batch holds at most four messages, and each address makes a limited numb
   assert.equal((await refused.json()).error.code, -32000);
 });
 
-/** A wallet on X Layer Testnet with $1,000 of demo dollars and nothing approved, beside the chain() pools. */
+/** A wallet on Base Sepolia with $1,000 of demo dollars and nothing approved, beside the chain() pools. */
 function walletChain({ staleFund = false } = {}) {
   const base = chain();
   return async (url, init) => {
@@ -190,7 +191,7 @@ test("an order is prepared as unsigned transactions for the wallet: the approval
   const result = await prepare.run({ side: "buy", amount: 500, wallet: WALLET });
   // $500 at $100 a share: the fund gives 5 USTX, more than the pools; nothing is approved yet.
   assert.equal(result.venue, "fund");
-  assert.deepEqual(result.chain.chainId, "0x7a0");
+  assert.deepEqual(result.chain.chainId, "0x14a34");
   assert.equal(result.from, WALLET);
   assert.deepEqual(result.transactions.map(({ to, value }) => [to, value]), [[FUND_DEPLOYMENT.dollar, "0x0"], [FUND_DEPLOYMENT.fund, "0x0"]]);
   assert.equal(result.transactions[0].data, `${FUND_SELECTORS.approve}${word(BigInt(FUND_DEPLOYMENT.fund))}${word(500n * USD)}`);

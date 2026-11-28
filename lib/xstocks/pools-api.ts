@@ -1,25 +1,27 @@
 /**
  * The state of USTX's pools as GET /api/v1/ustx/pools serves it: the constant-product pool, the
- * Uniswap v4 pool and the range pool, read from X Layer Testnet, with the last day of trades and the pools' results for their providers from the engine
+ * Uniswap v4 pool and the range pool, read from Base Sepolia, with the last day of trades and the pools' results for their providers from the engine
  * state. A once-a-minute cron (POOLS_CRON) stores a snapshot in the engine state, so the public API
- * serves a recent read from the database instead of reading X Layer for each request; a public GET
- * only reads that snapshot, never writes it.
+ * serves a recent read from the database instead of reading the chain for each request; a public GET
+ * only reads that snapshot, never writes it. While the pool is not deployed the cron does nothing
+ * and the API reports NOT_DEPLOYED.
  */
 import { EngineRepository } from "../engine/repository";
 import type { EngineEnv } from "../engine/types";
 import { activityDay, parseActivityIndex } from "./activity";
 import { STATE_LP_MARKOUT, STATE_MARKET_ACTIVITY } from "./activity-index";
 import { FUND_DEPLOYMENT, POOL_FEE_BPS, fundExplorer } from "./fund";
-import { POOL_LAUNCHED_AT, lpTokenValueMicros, poolValueMicros, readLiquidity, readPoolYield } from "./liquidity";
+import { lpTokenValueMicros, poolLaunchedAt, poolValueMicros, readLiquidity, readPoolYield } from "./liquidity";
 import { annualizedPer, parseLpMarkout, type LpMarkout, type PoolResult } from "./lp-markout";
-import { V4_POOL_DEPLOYMENT, readV4Pool, v4ValueMicros } from "./v4-liquidity";
-import { RANGE_POOL_DEPLOYMENT, readRangePool } from "./range-liquidity";
+import { readV4Pool, v4PoolDeployment, v4ValueMicros } from "./v4-liquidity";
+import { rangePoolDeployment, readRangePool } from "./range-liquidity";
+import { NOT_DEPLOYED, NotDeployedError, isDeployed, isFundDeployed } from "../deployment";
 import { snapshotOrRead, storeSnapshot, type Snapshot } from "./snapshot";
 
 /** Every minute: a snapshot of the pools for the public API. */
 export const POOLS_CRON = "* * * * *";
 export const STATE_POOLS_SNAPSHOT = "xstocks:pools-snapshot";
-/** A snapshot this recent is served as it is; an older one is used only when X Layer cannot be read. */
+/** A snapshot this recent is served as it is; an older one is used only when the chain cannot be read. */
 export const POOLS_SNAPSHOT_FRESH_MS = 90_000;
 
 type Db = EngineEnv["DB"];
@@ -52,8 +54,14 @@ function lpResult(pool: PoolResult, markout: LpMarkout, valueMicros: bigint | nu
   };
 }
 
-/** The pools, their last day and their results for providers, read from X Layer and the engine state. */
+/** Whether the pools can be read: the fund and the constant-product pool are deployed. */
+export const arePoolsDeployed = () => isFundDeployed() && isDeployed("pool");
+
+/** The pools, their last day and their results for providers, read from the chain and the engine state. */
 export async function readPools(db: Db): Promise<PoolsBody> {
+  if (!arePoolsDeployed()) throw new NotDeployedError(["pool"]);
+  const V4_POOL_DEPLOYMENT = v4PoolDeployment();
+  const RANGE_POOL_DEPLOYMENT = rangePoolDeployment();
   const [{ pool }, growth, day, v4, markout, range] = await Promise.all([
     readLiquidity(null),
     readPoolYield().catch(() => null),
@@ -86,7 +94,7 @@ export async function readPools(db: Db): Promise<PoolsBody> {
     },
     last24h: day,
     lpResult: markout && lpResult(markout.constantProduct, markout, value),
-    openedAt: POOL_LAUNCHED_AT,
+    openedAt: poolLaunchedAt(),
     explorerUrl: fundExplorer.address(FUND_DEPLOYMENT.pool),
   }];
   if (V4_POOL_DEPLOYMENT && v4) {
@@ -134,13 +142,17 @@ export async function readPools(db: Db): Promise<PoolsBody> {
       fromBlock: markout.fromBlock, from: new Date(markout.fromTime * 1000).toISOString(),
       toBlock: markout.toBlock, to: new Date(markout.toTime * 1000).toISOString(), navRecords: markout.navRecords,
     },
-    rule: "readAt is when X Layer Testnet was read: a scheduled job reads the pools every minute and this API serves that read while it is under 90 seconds old (each server instance keeps what it served for up to 30 seconds), reading X Layer itself only when it is older; when X Layer cannot be read, a read up to 10 minutes old is served with stale set to true. Amounts are micros (6 decimals). valueMicros counts USTX at the fund's current NAV and dUSD at face value. feeApr is the growth of √(USTX × dUSD) per LP token between fromBlock and toBlock (the last seven days, or since the pool opened), which only the 0.3% fee raises, annualised without compounding; null when it cannot be read. Over the same blocks, lpTokenValueFromMicros and lpTokenValueToMicros value one LP token's part of the reserves at the NAV of each block, and heldValueToMicros values the same USTX and dUSD held outside the pool at the later NAV. last24h counts the pool's trades in the market activity index, an arbitrage's included, with the fee they paid in demo dollars; null before the index is built. A v4 pool appears once it is deployed: feePips is its swap fee now in hundredths of a basis point, and waiting holds deposits that become LP tokens at the next NAV record. lpResult compares the pools over the same blocks (lpResults: from the v4 pool's deployment to toBlock, with the USTX NAV records published between): each trade's result for the liquidity providers is what the pool took in less what it paid out, USTX at the NAV in effect at that trade and dUSD at face value, so it holds the fee less what the trader gained by trading away from the NAV; arbitrageResultMicros is the part from GanymedeNavArbitrage's trades, repegs counts the times the v4 hook moved its pool to a new record, and per10kYearMicros scales resultMicros to $10,000 of liquidity at the pool's value now and to a year. null before the scheduled job's first run. The range pool appears once it is deployed: its providers hold bins of their own, so it has no LP token or pooled holdings here; priceMicros and tick are its own, feePips its swap fee now, and navMicros the NAV its hook guards it with, null with navUnavailable saying why when the record is over an hour old and its swaps stop.",
-    environment: "X Layer Testnet. Demo dollars and USTX have no value; not an offer.",
+    rule: "readAt is when Base Sepolia was read: a scheduled job reads the pools every minute and this API serves that read while it is under 90 seconds old (each server instance keeps what it served for up to 30 seconds), reading Base Sepolia itself only when it is older; when Base Sepolia cannot be read, a read up to 10 minutes old is served with stale set to true. Amounts are micros (6 decimals). valueMicros counts USTX at the fund's current NAV and dUSD at face value. feeApr is the growth of √(USTX × dUSD) per LP token between fromBlock and toBlock (the last seven days, or since the pool opened), which only the 0.3% fee raises, annualised without compounding; null when it cannot be read. Over the same blocks, lpTokenValueFromMicros and lpTokenValueToMicros value one LP token's part of the reserves at the NAV of each block, and heldValueToMicros values the same USTX and dUSD held outside the pool at the later NAV. last24h counts the pool's trades in the market activity index, an arbitrage's included, with the fee they paid in demo dollars; null before the index is built. A v4 pool appears once it is deployed: feePips is its swap fee now in hundredths of a basis point, and waiting holds deposits that become LP tokens at the next NAV record. lpResult compares the pools over the same blocks (lpResults: from the v4 pool's deployment to toBlock, with the USTX NAV records published between): each trade's result for the liquidity providers is what the pool took in less what it paid out, USTX at the NAV in effect at that trade and dUSD at face value, so it holds the fee less what the trader gained by trading away from the NAV; arbitrageResultMicros is the part from GanymedeNavArbitrage's trades, repegs counts the times the v4 hook moved its pool to a new record, and per10kYearMicros scales resultMicros to $10,000 of liquidity at the pool's value now and to a year. null before the scheduled job's first run. The range pool appears once it is deployed: its providers hold bins of their own, so it has no LP token or pooled holdings here; priceMicros and tick are its own, feePips its swap fee now, and navMicros the NAV its hook guards it with, null with navUnavailable saying why when the record is over an hour old and its swaps stop.",
+    environment: "Base Sepolia. Demo dollars and USTX have no value; not an offer.",
   };
 }
 
-/** The cron's job: read both pools and store them for the public API. */
-export async function runPoolsSnapshot(env: Pick<EngineEnv, "DB">, now: () => number = Date.now): Promise<PoolsRead> {
+/** The cron's job: read both pools and store them for the public API; nothing while they are not deployed. */
+export async function runPoolsSnapshot(env: Pick<EngineEnv, "DB">, now: () => number = Date.now): Promise<PoolsRead | null> {
+  if (!arePoolsDeployed()) {
+    console.log(`Ganymede pools snapshot skipped: ${NOT_DEPLOYED}`);
+    return null;
+  }
   return storeSnapshot(env.DB, STATE_POOLS_SNAPSHOT, await readPools(env.DB), now());
 }
 

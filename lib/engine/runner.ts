@@ -1,4 +1,3 @@
-import { runFundsCycle } from "../funds/cycle";
 import { ASSET_UNIVERSE, PRODUCT_DEFINITIONS } from "./seed";
 import { asBigInt, krwForShares, newId, notionalToUnitsAtomic, sharesForSubscription, unitsToMarketValueKrw } from "./fixed";
 import { SettlementClient, type SettlementRequest, type SettlementResult } from "./settlement";
@@ -341,7 +340,7 @@ export async function runEngineCycle(
     await repo.seed();
     const execution = new UpbitExecutionClient(env);
     const settlementClient = new SettlementClient(env);
-    // Run the X Layer basket before the independent legacy venue feed. A venue
+    // Run the USTX basket before the independent legacy venue feed. A venue
     // failure must not prevent a tokenized-stock pricing attempt.
     const xstocks = await runXStocksCycle(env, repo, settlementClient).catch((error) => ({
       navsPublished: 0, settlementsQueued: 0,
@@ -434,18 +433,7 @@ export async function runUstxNavCycle(env: EngineEnv): Promise<XStocksCycleResul
   if (!(await repo.acquireLease("portfolio-engine", owner, LEASE_TTL_SECONDS))) return null;
   try {
     const settlement = new SettlementClient(env);
-    const result = await runXStocksCycle(env, repo, settlement, undefined, { renewLease: () => repo.acquireLease("portfolio-engine", owner, LEASE_TTL_SECONDS) });
-    // The other funds follow the USTX record, which has already been sent; a failure here only
-    // leaves them unrecorded this cycle.
-    if (await repo.acquireLease("portfolio-engine", owner, LEASE_TTL_SECONDS)) {
-      try {
-        const funds = await runFundsCycle(env, repo, settlement);
-        console.log("Ganymede funds cycle", JSON.stringify({ navsPublished: funds.navsPublished, warnings: funds.warnings.slice(0, 8) }));
-      } catch (error) {
-        console.error("Ganymede funds cycle failed", error instanceof Error ? error.message : "error");
-      }
-    }
-    return result;
+    return await runXStocksCycle(env, repo, settlement, undefined, { renewLease: () => repo.acquireLease("portfolio-engine", owner, LEASE_TTL_SECONDS) });
   } finally {
     await repo.releaseLease("portfolio-engine", owner).catch(() => undefined);
   }

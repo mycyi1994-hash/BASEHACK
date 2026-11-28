@@ -1,6 +1,6 @@
 /**
- * Deploys the Ganymede settlement contracts to a settlement rail (X Layer
- * testnet by default) and hands the hot-key roles to the relayer.
+ * Deploys the Ganymede settlement contracts to a settlement rail (Base
+ * Sepolia) and hands the hot-key roles to the relayer.
  *
  * Role wiring performed here:
  *
@@ -15,8 +15,7 @@
  * compliance decision, not something an internet-facing relayer should be able
  * to do. The relayer can mint, burn and publish. Nothing else.
  *
- * Run: npm run deploy          (X Layer testnet)
- *      npm run deploy:giwa     (GIWA Sepolia)
+ * Run: npm run deploy          (Base Sepolia)
  */
 import hre from "hardhat";
 import { writeFileSync, mkdirSync } from "node:fs";

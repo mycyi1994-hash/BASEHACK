@@ -6,6 +6,7 @@ import { CHAINLINK_CHAIN, CHAINLINK_FEEDS } from "@/lib/xstocks/chainlink-prices
 import { XSTOCKS_CHAIN, XSTOCKS_CONSTITUENTS, XSTOCKS_PRODUCT } from "@/lib/xstocks/basket";
 import { FUND_DEPLOYMENT } from "@/lib/xstocks/fund";
 import { navForRequest } from "@/lib/xstocks/nav-api";
+import { isDeployed, isFundDeployed, notDeployedBody } from "@/lib/deployment";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +23,15 @@ const usd = (micros: string) => `${BigInt(micros) / 1_000_000n}.${(BigInt(micros
 
 /**
  * Each Worker isolate keeps what it served for 30 seconds. Behind that, the once-a-minute cron's
- * snapshot is served while under 90 seconds old, and X Layer is read only when it is older; when
- * X Layer cannot be read, a snapshot up to 10 minutes old is served, marked stale.
+ * snapshot is served while under 90 seconds old, and Base Sepolia is read only when it is older; when
+ * Base Sepolia cannot be read, a snapshot up to 10 minutes old is served, marked stale.
  */
 export const NAV_FRESH_MS = 30_000;
 export const NAV_STALE_MS = 10 * 60_000;
 
-/** The latest USTX NAV record, read from the registry on X Layer at readAt. Reads only. */
+/** The latest USTX NAV record, read from the registry on Base Sepolia at readAt. Reads only. */
 export async function GET(request: Request) {
+  if (!isFundDeployed() || !isDeployed("feed", "pool", "arbitrage", "keeper", "lending")) return json(notDeployedBody(), 503, "no-store");
   const env = engineEnv();
   const origin = new URL(request.url).origin;
   const registry = env.NAV_REGISTRY_ADDRESS ?? "";
@@ -70,7 +72,7 @@ export async function GET(request: Request) {
         },
         stockReference: {
           source: "Chainlink US equity feeds (24/5)", network: CHAINLINK_CHAIN.name, chainId: CHAINLINK_CHAIN.chainId, toleranceBps: { nav: POOL_TOLERANCE.navBps },
-          rule: "The browser values the holdings that have a feed at these share prices and compares them with the recorded prices. It informs and does not stop a record. Chainlink has no US equity feed on X Layer and none for ORCL or PLTR.",
+          rule: "The browser values the holdings that have a feed at these share prices and compares them with the recorded prices. It informs and does not stop a record. Chainlink has no US equity feed on Base Sepolia and none for ORCL or PLTR.",
           feeds: CHAINLINK_FEEDS.map((entry) => ({ symbol: entry.symbol, feed: entry.feed, description: entry.description })),
         },
       },
@@ -120,14 +122,14 @@ export async function GET(request: Request) {
         documents: `${origin}/api/xstocks`,
         rule: "sha256 of the composition document equals holdingsHash, and the sum of token units × price equals perShareMicros.",
       },
-      environment: "X Layer Testnet record of a model basket. Shares are bought with demo dollars that have no value; not an offer.",
+      environment: "Base Sepolia record of a model basket. Shares are bought with demo dollars that have no value; not an offer.",
       readAt: new Date(read.readAt).toISOString(),
       stale,
-      readRule: "readAt is when X Layer Testnet was read: a scheduled job reads the registry every minute and this API serves that read while it is under 90 seconds old (each server instance keeps what it served for up to 30 seconds), reading X Layer itself only when it is older; when X Layer cannot be read, a read up to 10 minutes old is served with stale set to true.",
+      readRule: "readAt is when Base Sepolia was read: a scheduled job reads the registry every minute and this API serves that read while it is under 90 seconds old (each server instance keeps what it served for up to 30 seconds), reading Base Sepolia itself only when it is older; when Base Sepolia cannot be read, a read up to 10 minutes old is served with stale set to true.",
     }, 200, stale ? "public, max-age=15" : "public, max-age=30");
   } catch (error) {
     console.error("Public NAV read failed", (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[rpc]"));
-    return json({ error: "The NAV record on X Layer could not be read. Try again shortly.", code: "nav_unavailable" }, 503, "no-store");
+    return json({ error: "The NAV record on Base Sepolia could not be read. Try again shortly.", code: "nav_unavailable" }, 503, "no-store");
   }
 }
 

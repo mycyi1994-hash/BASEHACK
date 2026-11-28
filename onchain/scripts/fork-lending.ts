@@ -1,6 +1,6 @@
 /**
- * Runs the lending market against the live X Layer Testnet contracts without
- * touching the chain. It forks X Layer Testnet into Hardhat's in-process
+ * Runs the lending market against the recorded Base Sepolia contracts without
+ * touching the chain. It forks Base Sepolia into Hardhat's in-process
  * network, deploys GanymedeLendingMarket there next to the recorded dUSD, USTX
  * fund and NAV registry, and walks one full cycle with local test accounts:
  * supply, collateral bought at the live NAV, a loan, a 30% lower NAV recorded by
@@ -19,10 +19,10 @@ const percent = (wad: bigint) => `${Number(formatUnits(wad, 16)).toFixed(2)}%`;
 
 async function main() {
   if (hre.network.name !== "hardhat") throw new Error("This runs on a local fork only: npm run fork:lending");
-  const rail = RAILS.xlayerTestnet;
+  const rail = RAILS.baseSepolia;
   const { contracts } = loadDeployment(rail);
-  if (!contracts.GanymedeDemoDollar || !contracts.GanymedeBasketFund) throw new Error("No fund is recorded for X Layer Testnet.");
-  const rpcUrl = process.env.XLAYER_RPC_URL || rail.rpcUrl;
+  if (!contracts.GanymedeDemoDollar || !contracts.GanymedeBasketFund) throw new Error("No fund is recorded for Base Sepolia.");
+  const rpcUrl = process.env.BASE_SEPOLIA_RPC_URL || rail.rpcUrl;
   await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: rpcUrl } }] });
   const publicClient = await hre.viem.getPublicClient();
   console.log(`forked ${rail.name} at block ${await publicClient.getBlockNumber()} (in memory only)\n`);

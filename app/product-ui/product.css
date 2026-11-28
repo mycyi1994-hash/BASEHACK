@@ -672,7 +672,7 @@
 .gmd-app .gmd-order-panel .gmd-segmented button { flex: 1; font-size: 16px; min-height: 36px; }
 .gmd-app .gmd-detail-aside .gmd-order-panel + .gmd-order-panel { margin-top: 16px; }
 .gmd-app .gmd-inline-error { margin-top: 14px; padding: 10px 12px; border-radius: 6px; background: #fbeeee; color: #8a2f2f; font-size: 16px; }
-/* Wallet investing on X Layer Testnet: pay-with tabs, wallet balances and transaction steps */
+/* Wallet investing on Base Sepolia: pay-with tabs, wallet balances and transaction steps */
 .gmd-app .gmd-order-panel .gmd-pay-with { background: transparent; padding: 0; border-radius: 0; border-bottom: 1px solid var(--gmd-line); margin: -8px 0 20px; }
 .gmd-app .gmd-order-panel .gmd-pay-with button { border-radius: 0; min-height: 40px; font-weight: 600; color: var(--gmd-copy); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .gmd-app .gmd-order-panel .gmd-pay-with button[aria-pressed=true] { background: transparent; box-shadow: none; color: var(--gmd-ink); border-bottom-color: var(--gmd-accent); }
@@ -845,7 +845,7 @@
 @media (max-width: 600px) { .gmd-ecosystem-grid,.gmd-ecosystem-links { grid-template-columns: 1fr; } }
 .gmd-fund-facts a { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 
-/* OKX data attribution */
+/* Price source attribution */
 .gmd-app .gmd-okx-source { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--gmd-ink); background: #eef2f3; border: 1px solid #dde5e7; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 .gmd-okx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gmd-ink); flex-shrink: 0; }
 .gmd-fund-source { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; font-size: 15px; }
@@ -883,7 +883,7 @@
 }
 @media (max-width: 400px) { .gmd-network { display: none; } }
 
-/* Market activity on the USTX page and Markets: orders, pool trades, arbitrage and loans from X Layer Testnet */
+/* Market activity on the USTX page and Markets: orders, pool trades, arbitrage and loans from Base Sepolia */
 .gmd-activity-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--gmd-line); }
 .gmd-activity-list li > a { display: grid; grid-template-columns: 38px minmax(0,1fr) auto 14px; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--gmd-line); color: inherit; text-decoration: none; }
 .gmd-activity-list li > a > span:nth-child(3) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1332,8 +1332,6 @@ a.gmd-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 .gmd-roadmap li { margin-bottom: 12px; }
 .gmd-roadmap b { display: block; }
 @media (max-width: 760px) { .gmd-usage { grid-template-columns: 1fr 1fr; } }
-.gmd-dex-compare { margin-top: 18px; }
-.gmd-dex-compare h3 { font-size: 18px; margin: 0 0 4px; }
 
 /* Funds: the list on Markets, each fund's page and its holdings on Portfolio. */
 .gmd-fund-list { margin-top: 30px; background: #fff; border: 1px solid var(--gmd-line); border-radius: 10px; padding: 24px; }

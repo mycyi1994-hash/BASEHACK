@@ -1,5 +1,5 @@
 /**
- * Deploys the USTX NAV feed on X Layer Testnet, next to the NAV registry that
+ * Deploys the USTX NAV feed on Base Sepolia, next to the NAV registry that
  * `npm run deploy` recorded:
  *
  *   GanymedeNavFeed   reads    = GanymedeNavRegistry, product "us-tech-x"
@@ -20,7 +20,7 @@ const FEED_DESCRIPTION = "USTX / USD";
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "xlayer-testnet") throw new Error("The NAV feed is deployed on X Layer Testnet only.");
+  if (rail.key !== "base-sepolia") throw new Error("The NAV feed is deployed on Base Sepolia only.");
   const deployment = loadDeployment(rail);
   if (deployment.contracts.GanymedeNavFeed) {
     throw new Error(`A feed is already recorded at ${deployment.contracts.GanymedeNavFeed.address}. Remove it from the record to redeploy.`);

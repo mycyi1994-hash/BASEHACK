@@ -1,12 +1,12 @@
+import { TEST_DEPLOYMENT } from "./_deployment";
+import { setTestDeployment } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, keccak256, maxUint256, toBytes, toEventSelector, toFunctionSelector, type AbiItem, type Address, type Hex } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 import { type FundReceipt } from "../../lib/xstocks/fund";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { RANGE_ARBITRAGES, RANGE_ERRORS, RANGE_EVENTS, RANGE_POOL_DEPLOYMENT, RANGE_SELECTORS, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill, readRangePool, readRangeTick, type RangeDeployment } from "../../lib/xstocks/range-liquidity";
+import { RANGE_ERRORS, RANGE_EVENTS, RANGE_SELECTORS, rangeArbitrages, rangePoolDeployment, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill, readRangePool, readRangeTick, type RangeDeployment } from "../../lib/xstocks/range-liquidity";
 import { ACTIVITY_EVENTS } from "../../lib/xstocks/activity";
 import { binTicksFor, ownAboveShare, ownBins, planRange, type OwnRange } from "../../lib/xstocks/lp-strategy";
 import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRangeLiquidity, deployRwaLiquidity, poolIdOf, poolStateSlot } from "../scripts/_v4";
@@ -18,7 +18,7 @@ import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRangeLiquidi
 const USD = 1_000_000n;
 const USTX = productKey("us-tech-x");
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;
-const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x7a0") : hre.network.provider.request({ method, params });
+const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x14a34") : hre.network.provider.request({ method, params });
 
 /** A local fund, NAV feed, PoolManager and range hook as `npm run deploy:range` sets them up, and the app's pin for them. */
 async function setup() {
@@ -81,7 +81,7 @@ describe("App range pool client", () => {
     const event = arbitrage.find(item => item.type === "event" && item.name === "Arbitraged") as { name: string; inputs: readonly { name: string; type: string; indexed?: boolean }[] };
     expect(toEventSelector(signature(event))).to.equal(ACTIVITY_EVENTS.arbitraged);
     expect(event.inputs.map(input => `${input.indexed ? "indexed " : ""}${input.name}`)).to.deep.equal(["indexed trader", "boughtInPool", "sharesMoved", "profit", "navPerShareMicros"]);
-    expect(RANGE_ARBITRAGES[0]).to.equal(RANGE_POOL_DEPLOYMENT!.arbitrage);
+    expect(rangeArbitrages()[0]).to.equal(rangePoolDeployment()!.arbitrage);
   });
 
   it("opens, reads and closes a Bid-Ask position with the app's own calls", async () => {
@@ -144,7 +144,7 @@ describe("App range pool client", () => {
     const calls = rangeCalls(deployment);
     await send(calls.approveDollars(maxUint256));
     // 22 positions of $20 each in one bin of demo dollars: more than the 20 the app used to read. The
-    // dollars' bin is below the tick when USTX is currency0, as on X Layer Testnet, and above it otherwise.
+    // dollars' bin is below the tick when USTX is currency0, as on Base Sepolia, and above it otherwise.
     const { pool } = await readRangePool(deployment, null, { rpc: appRpc });
     const [below, above] = deployment.assetIsCurrency0 ? [1, 0] : [0, 1];
     for (let index = 0; index < 22; index++) {
@@ -206,19 +206,17 @@ describe("App range pool client", () => {
     expect(closed.closed!.amounts.dollarsMicros + 2n >= position.amounts.dollarsMicros).to.equal(true);
   });
 
-  it("points at the recorded deployment", () => {
-    const record = JSON.parse(readFileSync(join(__dirname, "..", "deployments", "xlayer-testnet.json"), "utf8"));
-    const { GanymedeRangeLiquidityHook: hook, GanymedeRangeArbitrage: arbitrage, UniswapV4PoolManager: manager, GanymedeV4Router: router, GanymedeBasketFund: fund, GanymedeDemoDollar: dollar } = record.contracts;
-    const pin = RANGE_POOL_DEPLOYMENT!;
-    expect(pin.hook).to.equal(hook.address.toLowerCase());
-    expect(pin.arbitrage).to.equal(arbitrage.address.toLowerCase());
-    expect(pin.poolManager).to.equal(manager.address.toLowerCase());
-    expect(pin.router).to.equal(router.address.toLowerCase());
-    expect(pin.asset).to.equal(fund.address.toLowerCase());
-    expect(pin.dollar).to.equal(dollar.address.toLowerCase());
-    expect(pin.poolId).to.equal(hook.poolId.toLowerCase());
-    expect(pin.stateSlot).to.equal(poolStateSlot(hook.poolId));
-    expect(pin.assetIsCurrency0).to.equal(BigInt(fund.address) < BigInt(dollar.address));
-    expect(hook.seedTransaction).to.match(/^0x[0-9a-f]{64}$/);
+  it("pins the range pool only once it is deployed, with its arbitrage, the app's tokens and the pool's slot", () => {
+    setTestDeployment(null);
+    try {
+      expect(rangePoolDeployment()).to.equal(null);
+      expect(rangeArbitrages()).to.deep.equal([]);
+    } finally {
+      setTestDeployment(TEST_DEPLOYMENT);
+    }
+    const pin = rangePoolDeployment()!;
+    expect(pin).to.deep.equal(TEST_DEPLOYMENT.rangePool);
+    expect(pin.stateSlot).to.equal(poolStateSlot(pin.poolId as Hex));
+    expect(pin.assetIsCurrency0).to.equal(BigInt(pin.asset) < BigInt(pin.dollar));
   });
 });

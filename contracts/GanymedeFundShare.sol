@@ -2,7 +2,7 @@
 pragma solidity ^0.8.28;
 
 /// @title GanymedeFundShare
-/// @notice Restricted-transfer fund share ledger for GIWA settlement.
+/// @notice Restricted-transfer fund share ledger for testnet settlement.
 /// @dev Administration and issuance roles should be controlled by independent multisigs.
 contract GanymedeFundShare {
     string public name;

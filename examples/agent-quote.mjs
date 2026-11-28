@@ -1,13 +1,14 @@
 // A minimal AI-agent client for Ganymede's MCP server: no dependencies, Node 18 or later.
 //
-//   node examples/agent-quote.mjs                      # quotes a $500 purchase of USTX
+//   GANYMEDE_MCP=https://<site>/mcp node examples/agent-quote.mjs   # quotes a $500 purchase of USTX
 //   node examples/agent-quote.mjs sell 2.5             # quotes selling 2.5 USTX
 //   node examples/agent-quote.mjs buy 500 0xYourWallet # also prepares the transactions that wallet would sign
 //
 // It does what an agent does: initialize, list the tools, check that orders are open, quote, and
 // with a wallet address prepare the unsigned transactions, printing what a model would read. Nothing
-// is signed or sent, and demo dollars and USTX on X Layer Testnet have no value.
-const MCP = process.env.GANYMEDE_MCP ?? "https://ganymede-xlayer.gana003.workers.dev/mcp";
+// is signed or sent, and demo dollars and USTX on Base Sepolia have no value.
+const MCP = process.env.GANYMEDE_MCP;
+if (!MCP) throw new Error("Set GANYMEDE_MCP to the MCP server, for example http://localhost:3000/mcp.");
 const [side = "buy", amount = "500", wallet] = process.argv.slice(2);
 
 let id = 0;

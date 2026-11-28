@@ -2,8 +2,9 @@ import {
   FUND_DEPLOYMENT, FUND_MIN_INVESTMENT_MICROS, FUND_SELECTORS, POOL_FEE_BPS, POOL_SELECTORS, addressWord, atBlock, call, fundErrorMessage, fundRpc, hexBlock, quantity,
   readBlock, readNav, revertData, word, words, type FundNav, type FundReceipt, type PoolReserves, type Rpc, type TransactionCall,
 } from "./fund";
+import { deployment, requireBlock } from "../deployment";
 
-// Liquidity in the USTX/dUSD pool on X Layer Testnet (contracts/GanymedeUstxPool.sol): a provider
+// Liquidity in the USTX/dUSD pool on Base Sepolia (contracts/GanymedeUstxPool.sol): a provider
 // deposits USTX and demo dollars at the pool's ratio, receives its LP token (USTX-LP, six decimals)
 // and earns the 0.3% fee on every trade, which stays in the reserves. Withdrawing burns LP tokens
 // for their part of both reserves. The app carries no keccak, so selectors are pinned here and tied
@@ -27,9 +28,10 @@ export const LIQUIDITY_EVENTS = {
 
 /** The pool's first deposit locks this much of its LP token, so the pool can never be emptied. */
 export const POOL_MINIMUM_LIQUIDITY = 1_000n;
-/** The block of the pool's first deposit on X Layer Testnet, and its time. */
-export const POOL_LAUNCH_BLOCK = 41_854_080;
-export const POOL_LAUNCHED_AT = "2026-09-25T05:08:37.000Z";
+/** The block of the pool's first deposit (lib/deployment.ts); throws NotDeployedError while it is not recorded. */
+export const poolLaunchBlock = (): number => requireBlock("pool");
+/** The time of the pool's first deposit; null while it is not recorded. */
+export const poolLaunchedAt = (): string | null => deployment().poolLaunchedAt;
 /** Fee growth is measured over the last seven days, or since the first deposit when that is later. */
 export const POOL_YIELD_WINDOW_SECONDS = 7 * 86_400;
 
@@ -59,10 +61,10 @@ export type LiquidityAccount = {
   nextClaimAt: number;
 };
 
-const pool = FUND_DEPLOYMENT.pool;
 
 /** The pool, and one wallet's place in it when `account` is given, read at one block. */
 export async function readLiquidity(account: string | null, options: { rpc?: Rpc; minBlock?: number } = {}): Promise<{ pool: PoolLiquidity; account: LiquidityAccount | null }> {
+  const pool = FUND_DEPLOYMENT.pool;
   const rpc = options.rpc ?? fundRpc();
   const block = await readBlock(rpc, options.minBlock);
   const tag = hexBlock(block);
@@ -98,10 +100,10 @@ export async function readLiquidity(account: string | null, options: { rpc?: Rpc
 
 export const liquidityCalls = {
   add: (sharesMicros: bigint, dollarsMicros: bigint, minSharesMicros: bigint, minDollarsMicros: bigint, deadline: number): TransactionCall => ({
-    to: pool, data: `${LIQUIDITY_SELECTORS.addLiquidity}${word(sharesMicros)}${word(dollarsMicros)}${word(minSharesMicros)}${word(minDollarsMicros)}${word(BigInt(deadline))}`,
+    to: FUND_DEPLOYMENT.pool, data: `${LIQUIDITY_SELECTORS.addLiquidity}${word(sharesMicros)}${word(dollarsMicros)}${word(minSharesMicros)}${word(minDollarsMicros)}${word(BigInt(deadline))}`,
   }),
   remove: (lpMicros: bigint, minSharesMicros: bigint, minDollarsMicros: bigint, deadline: number): TransactionCall => ({
-    to: pool, data: `${LIQUIDITY_SELECTORS.removeLiquidity}${word(lpMicros)}${word(minSharesMicros)}${word(minDollarsMicros)}${word(BigInt(deadline))}`,
+    to: FUND_DEPLOYMENT.pool, data: `${LIQUIDITY_SELECTORS.removeLiquidity}${word(lpMicros)}${word(minSharesMicros)}${word(minDollarsMicros)}${word(BigInt(deadline))}`,
   }),
 };
 
@@ -244,24 +246,25 @@ export function poolYield(from: PoolState, to: PoolState, seconds: number): Pick
 
 async function readPoolAt(rpc: Rpc, block: number): Promise<{ state: PoolState; time: number; navMicros: bigint | null }> {
   const tag = hexBlock(block);
+  const pool = FUND_DEPLOYMENT.pool;
   const [[shares, dollars], supply, header, nav] = await Promise.all([
     call(rpc, pool, POOL_SELECTORS.getReserves, tag).then(value => words(value, 2)),
     call(rpc, pool, LIQUIDITY_SELECTORS.totalSupply, tag).then(value => words(value, 1)[0]),
     rpc("eth_getBlockByNumber", [tag, false]) as Promise<{ number?: unknown; timestamp?: unknown } | null>,
     readNav(rpc, tag),
   ]);
-  if (!header || Number(quantity(header.number)) !== block) throw new Error("X Layer Testnet returned an invalid block.");
+  if (!header || Number(quantity(header.number)) !== block) throw new Error("Base Sepolia returned an invalid block.");
   return { state: { sharesMicros: shares, dollarsMicros: dollars, supply }, time: Number(quantity(header.timestamp)), navMicros: nav.navMicros };
 }
 
 /**
  * The fees liquidity providers earned over the last seven days (or since the first deposit), read
- * from the pool's state at both ends. X Layer Testnet makes a block a second.
+ * from the pool's state at both ends, the window turned into blocks at the chain's block time.
  */
 export async function readPoolYield(options: { rpc?: Rpc; windowSeconds?: number } = {}): Promise<PoolYield | null> {
   const rpc = options.rpc ?? fundRpc();
   const toBlock = await readBlock(rpc);
-  const fromBlock = Math.max(POOL_LAUNCH_BLOCK, toBlock - (options.windowSeconds ?? POOL_YIELD_WINDOW_SECONDS));
+  const fromBlock = Math.max(poolLaunchBlock(), toBlock - Math.ceil((options.windowSeconds ?? POOL_YIELD_WINDOW_SECONDS) / FUND_DEPLOYMENT.blockSeconds));
   if (fromBlock >= toBlock) return null;
   const [from, to] = await atBlock(() => Promise.all([readPoolAt(rpc, fromBlock), readPoolAt(rpc, toBlock)]));
   const growth = poolYield(from.state, to.state, to.time - from.time);
@@ -284,6 +287,7 @@ export type LiquidityFill = { side: "add" | "remove"; provider: string; sharesMi
 
 /** The LiquidityAdded or LiquidityRemoved event the pool emitted in a receipt. */
 export function liquidityFill(receipt: FundReceipt): LiquidityFill | null {
+  const pool = FUND_DEPLOYMENT.pool;
   for (const log of receipt.logs) {
     if (typeof log.address !== "string" || log.address.toLowerCase() !== pool) continue;
     const topic = log.topics?.[0]?.toLowerCase();

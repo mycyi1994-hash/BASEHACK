@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { keccak256 } from "viem";
@@ -6,7 +7,7 @@ import { TRANSACTION_NEVER_ARRIVED, waitForFundReceipt } from "../lib/xstocks/fu
 import { sendWalletTransaction, walletFee } from "../lib/xstocks/wallet-send.ts";
 
 const FROM = "0x00000000000000000000000000000000000a11ce";
-const CALL = { to: "0xf07535080f74e8b0f571e58dfa600f47e72ea9bf", data: "0x4e71d92d" };
+const CALL = { to: "0x000000000000000000000000000000000000f0d2", data: "0x4e71d92d" };
 
 /** The public RPC: gas price 0.02 gwei, two confirmed transactions, an estimate of 50,000 gas. */
 function publicRpc(change = {}) {
@@ -49,7 +50,7 @@ test("a wallet that signs has its transaction sent by the app to the public RPC"
   const { provider, requests } = wallet({ eth_signTransaction: sign });
   const hash = await sendWalletTransaction(provider, FROM, CALL, rpc);
   assert.deepEqual(requests.map(request => request.method), ["eth_signTransaction"]);
-  assert.deepEqual(requests[0].params[0], { from: FROM, to: CALL.to, data: CALL.data, chainId: "0x7a0", gas: "0x11170", gasPrice: "0x2625a00", nonce: "0x2", value: "0x0" });
+  assert.deepEqual(requests[0].params[0], { from: FROM, to: CALL.to, data: CALL.data, chainId: "0x14a34", gas: "0x11170", gasPrice: "0x2625a00", nonce: "0x2", value: "0x0" });
   const sent = calls.find(call => call.method === "eth_sendRawTransaction").params[0];
   assert.equal(hash, keccak256(sent));
   // One the wallet also sent is already known to the node: the same hash.
@@ -78,7 +79,7 @@ test("a wallet that cannot only sign is asked to send, with the app's fee", asyn
   assert.deepEqual(unestimated.requests.map(request => [request.method, request.params[0].gas]), [["eth_sendTransaction", undefined]]);
   // The public RPC unreachable: the wallet sends as before.
   const offline = wallet({ eth_sendTransaction: `0x${"cd".repeat(32)}` });
-  await sendWalletTransaction(offline.provider, FROM, CALL, async () => { throw new Error("X Layer Testnet is temporarily unavailable."); });
+  await sendWalletTransaction(offline.provider, FROM, CALL, async () => { throw new Error("Base Sepolia is temporarily unavailable."); });
   assert.deepEqual(offline.requests[0].params[0], { from: FROM, to: CALL.to, data: CALL.data });
   await assert.rejects(sendWalletTransaction(wallet({ eth_sendTransaction: null }).provider, FROM, CALL, publicRpc().rpc), /did not return a transaction/);
 });
@@ -113,7 +114,7 @@ test("after a step is mined, the next is numbered and estimated at its block, pa
     let refused = 0;
     const rpc = async (method, params) => {
       calls.push({ method, params });
-      if (method === "eth_chainId") return "0x7a0";
+      if (method === "eth_chainId") return "0x14a34";
       if (method === "eth_blockNumber") return "0x63";
       if (method === "eth_gasPrice") return "0x1312d00";
       if (method === "eth_getTransactionCount") {

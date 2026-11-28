@@ -52,7 +52,7 @@ export default function NavPreview({ compact = false }: { compact?: boolean }) {
         <span className={`preview-state${record && !unavailable && !snapshot?.onchainError ? " is-published" : ""}`}><i />{status}</span>
       </div>
       <dl className="preview-facts"><div><dt>Effective</dt><dd><RecordTime value={record?.effectiveAt} /></dd></div><div><dt>Pricing cycle</dt><dd className={`pricing-label pricing-${pricing.tone}`}>{snapshot || unavailable ? pricing.label : "Loading…"}</dd></div><div><dt>Publication</dt><dd className={`pricing-label pricing-${publication.tone}`}>{snapshot || unavailable ? publication.label : "Loading…"}</dd></div></dl>
-      <div className="preview-footer"><span>One model share · {snapshot?.registry.chainName ?? "X Layer Testnet"}</span><a href="/proof">Verify record <Arrow diagonal /></a></div>
+      <div className="preview-footer"><span>One model share · {snapshot?.registry.chainName ?? "Base Sepolia"}</span><a href="/proof">Verify record <Arrow diagonal /></a></div>
     </section>
   );
 }

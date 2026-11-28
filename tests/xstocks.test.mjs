@@ -1,15 +1,9 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { maxQuoteAgeMinutes } from "../lib/xstocks/cycle.ts";
 import {
-  basketNavMicros,
-  constituentsWithAddresses,
-  equalWeightsBps,
-  evaluateBasket,
-  fixBasket,
-  parseDecimalMicros,
-  XSTOCKS_CONSTITUENTS,
-  XSTOCKS_PRODUCT,
+  basketNavMicros, constituentsWithAddresses, equalWeightsBps, evaluateBasket, fixBasket, parseDecimalMicros, XSTOCKS_CONSTITUENTS, XSTOCKS_PRODUCT,
 } from "../lib/xstocks/basket.ts";
 import { sha256Hex } from "../lib/engine/fixed.ts";
 import { decodeLatestNav, XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";

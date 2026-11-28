@@ -7,8 +7,7 @@
  *   <Contract>.txt                   address, compiler version, contract name,
  *                                    ABI-encoded constructor arguments
  *
- * Run: npm run verify:export          (X Layer testnet)
- *      npm run verify:export:giwa     (GIWA Sepolia)
+ * Run: npm run verify:export          (Base Sepolia)
  */
 import hre from "hardhat";
 import { mkdirSync, writeFileSync } from "node:fs";

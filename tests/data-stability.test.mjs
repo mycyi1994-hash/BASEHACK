@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
@@ -51,7 +52,7 @@ test("public market, portfolio and health GETs work with database writes disable
     db.readOnly = true;
     env.DB = db;
     env.TRADING_MODE = "paper";
-    t.mock.method(globalThis, "fetch", async (_url, init) => Response.json({ result: JSON.parse(init.body).method === "eth_chainId" ? "0x7a0" : "0x123" }));
+    t.mock.method(globalThis, "fetch", async (_url, init) => Response.json({ result: JSON.parse(init.body).method === "eth_chainId" ? "0x14a34" : "0x123" }));
     const market = await marketGET();
     assert.equal(market.status, 200, await market.text());
     const portfolio = await portfolioGET(new Request("https://test/api/portfolio"));

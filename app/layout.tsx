@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { siteOrigin } from "@/lib/site";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "ganymede-xlayer.gana003.workers.dev";
-  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
-  const imageUrl = `${protocol}://${host}/images/clearform-stack.webp`;
+  const imageUrl = `${siteOrigin(requestHeaders)}/images/clearform-stack.webp`;
   const title = "Ganymede — US Tech Basket";
-  const description = "Invest in nine US tech leaders in one share. The US Tech Basket tracks Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla, Alphabet, Oracle and Palantir xStocks on X Layer, priced by OKX OnchainOS and recorded on X Layer so you can verify every NAV. Demo dollars on X Layer Testnet.";
+  const description = "Invest in nine US tech leaders in one share. The US Tech Basket tracks Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla, Alphabet, Oracle and Palantir, priced from Coinbase Chainlink NAV feeds on Base and recorded on Base Sepolia so you can verify every NAV. Demo dollars on Base Sepolia.";
 
   return {
     title,

@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
@@ -28,7 +29,7 @@ function evidence(canonical, record, transactionHash = "0x" + "ab".repeat(32)) {
 }
 
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
-function receiptFetcher(logs, chainId = "0x7a0", blockTime = "2026-09-23T12:26:20.000Z") {
+function receiptFetcher(logs, chainId = "0x14a34", blockTime = "2026-09-23T12:26:20.000Z") {
   return async (_url, init) => {
     const { method } = JSON.parse(init.body);
     const block = { timestamp: "0x" + Math.floor(Date.parse(blockTime) / 1000).toString(16) };
@@ -46,7 +47,7 @@ test("an evidence file re-verifies offline and a one-price edit fails", async ()
   const bundle = parseEvidence(JSON.parse(JSON.stringify(evidence(canonical, record))));
   assert.equal(bundle.document, canonical);
   const results = await verifyEvidence(bundle, { offline: true });
-  assert.deepEqual(results.map((result) => [result.label, result.state]), [["Deployment", "pass"], ["Fingerprint", "pass"], ["Row arithmetic", "pass"], ["Record NAV and time", "pass"], ["X Layer record", "skip"]]);
+  assert.deepEqual(results.map((result) => [result.label, result.state]), [["Deployment", "pass"], ["Fingerprint", "pass"], ["Row arithmetic", "pass"], ["Record NAV and time", "pass"], ["Base Sepolia record", "skip"]]);
   const edited = JSON.parse(canonical);
   edited.holdings[0].priceMicros = (BigInt(edited.holdings[0].priceMicros) + 1_000_000n).toString();
   const failed = await verifyEvidence({ ...bundle, document: JSON.stringify(edited) }, { offline: true });
@@ -63,7 +64,7 @@ test("a file naming another registry or product is rejected even if its document
   assert.throws(() => parseEvidence({ ...bundle, record: { ...bundle.record, transactionHash: "0x1234" } }));
 });
 
-test("the X Layer check needs the matching NavPublished event in the transaction receipt", async () => {
+test("the Base Sepolia check needs the matching NavPublished event in the transaction receipt", async () => {
   const { canonical, record } = await fixture();
   const bundle = evidence(canonical, record);
   const last = async (logs, chainId) => (await verifyEvidence(bundle, { fetcher: receiptFetcher(logs, chainId) })).at(-1);
@@ -74,13 +75,13 @@ test("the X Layer check needs the matching NavPublished event in the transaction
   assert.equal((await last([{ ...navLog(record), address: "0x" + "2".repeat(40) }])).state, "fail");
   assert.equal((await last([navLog(record)], "0x1")).state, "fail");
   // A record written in a block five minutes before the time it claims is refused.
-  const early = (await verifyEvidence(bundle, { fetcher: receiptFetcher([navLog(record)], "0x7a0", "2026-09-23T12:21:11.000Z") })).at(-1);
+  const early = (await verifyEvidence(bundle, { fetcher: receiptFetcher([navLog(record)], "0x14a34", "2026-09-23T12:21:11.000Z") })).at(-1);
   assert.equal(early.state, "fail");
   assert.match(early.detail, /later than the block/);
 });
 
-test("a real NavPublished log from the X Layer Testnet registry decodes to its fields", () => {
-  // Logged by the registry on X Layer Testnet for a legacy paper product that shares it.
+test("a real NavPublished log from the Base Sepolia registry decodes to its fields", () => {
+  // Logged by the registry on Base Sepolia for a legacy paper product that shares it.
   const event = decodeNavPublished({
     topics: [NAV_PUBLISHED_TOPIC, "0x7fcc76152f4a361bc8c8d76a01419fa01766d2cc39611b405fd17f374ac6ef17", "0x8587dc185b356f50b6faa41d50c84b4fb5258c5f2fced16f01e2d90369a5cae7"],
     data: "0x000000000000000000000000000000000000000000000000000000003937a75700000000000000000000000000000000000000000000000000005af3107a4000000000000000000000000000000000000000000000000000000000006ab5229a",
@@ -98,7 +99,7 @@ test("the command-line check passes a fresh file and fails an edited one", async
   const run = (bundle) => {
     const file = path.join(directory, `evidence-${Math.random().toString(36).slice(2)}.json`);
     writeFileSync(file, JSON.stringify(bundle, null, 2));
-    return spawnSync(process.execPath, ["--experimental-loader", "./tests/cloudflare-loader.mjs", "scripts/verify-evidence.mjs", file, "--offline"], { cwd: root, encoding: "utf8" });
+    return spawnSync(process.execPath, ["--experimental-loader", "./tests/cloudflare-loader.mjs", "--import", "./tests/fixtures/deployment.mjs", "scripts/verify-evidence.mjs", file, "--offline"], { cwd: root, encoding: "utf8" });
   };
   const bundle = evidence(canonical, record);
   const ok = run(bundle);

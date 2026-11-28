@@ -25,7 +25,7 @@ export function WalletAccountProvider({ children }: { children: ReactNode }) {
     alive.current = true;
     let watchAddress = "";
     try { watchAddress = sessionStorage.getItem(WATCH_KEY) ?? ""; } catch { /* Storage can be disabled. */ }
-    const provider = window.okxwallet ?? window.ethereum;
+    const provider = window.ethereum;
     const expected = revision.current;
     // Queue initial state; do not show one account while reading another.
     if (isAddress(watchAddress)) {
@@ -41,7 +41,7 @@ export function WalletAccountProvider({ children }: { children: ReactNode }) {
   }, [apply]);
   async function connect() {
     if (busy) return;
-    const provider = window.okxwallet ?? window.ethereum;
+    const provider = window.ethereum;
     setMessage("");
     if (!provider) { setMessage("Open this site in your wallet browser, or view a public address below."); return; }
     const expected = ++revision.current;

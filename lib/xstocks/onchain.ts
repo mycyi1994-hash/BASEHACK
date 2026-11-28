@@ -37,7 +37,7 @@ export function decodeLatestNav(result: string): OnchainNav {
   };
 }
 
-/** keccak256("NavPublished(bytes32,uint256,uint256,bytes32,uint64)"); equals topic0 of the registry's logs on X Layer Testnet. */
+/** keccak256("NavPublished(bytes32,uint256,uint256,bytes32,uint64)"); equals topic0 of the registry's logs on Base Sepolia. */
 export const NAV_PUBLISHED_TOPIC = "0x7473313be7106e5141b2da10837d77c93ad5b7e1fa646edaaafcb7493432298b";
 
 export type NavPublishedEvent = { productKey: string; holdingsHash: string; navPerShareMicros: string; sharesOutstandingMicros: string; effectiveAt: string };

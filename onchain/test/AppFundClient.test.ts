@@ -1,8 +1,8 @@
+import { TEST_DEPLOYMENT } from "./_deployment";
+import { NOT_DEPLOYED, setTestDeployment } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { encodeAbiParameters, keccak256, maxUint256, toBytes, toEventSelector, toFunctionSelector, zeroAddress, type AbiItem, type Address } from "viem";
 import {
   FUND_DEPLOYMENT, FUND_ERRORS, FUND_EVENTS, FUND_SELECTORS, POOL_EVENTS, POOL_SELECTORS, dollarsFor, fundCalls, poolAmountOut, poolCalls, poolFill, routeOrder, withSlippage,
@@ -17,7 +17,7 @@ import { ACTIVITY_EVENTS, activityCounts, scanActivity } from "../../lib/xstocks
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 
 // The app carries no keccak, so lib/xstocks/fund.ts hard-codes selectors and addresses.
-// These checks tie them to the compiled contracts and to the deployment record.
+// These checks tie them to the compiled contracts and to the pins in lib/deployment.ts.
 
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;
 /** The app's RPC shape, answered by the Hardhat network. */
@@ -382,14 +382,15 @@ describe("App fund client", () => {
     expect(counted.poolFeesMicros).to.equal(150n * USD * 30n / 10_000n + sold.dollarsMicros! * 30n / 9_970n);
   });
 
-  it("points at the recorded deployment", () => {
-    const record = JSON.parse(readFileSync(join(__dirname, "..", "deployments", "xlayer-testnet.json"), "utf8"));
-    expect(FUND_DEPLOYMENT.fund).to.equal(record.contracts.GanymedeBasketFund.address);
-    expect(FUND_DEPLOYMENT.dollar).to.equal(record.contracts.GanymedeDemoDollar.address);
-    expect(FUND_DEPLOYMENT.feed).to.equal(record.contracts.GanymedeNavFeed.address);
-    expect(FUND_DEPLOYMENT.pool).to.equal(record.contracts.GanymedeUstxPool.address);
-    expect(FUND_DEPLOYMENT.arbitrage).to.equal(record.contracts.GanymedeNavArbitrage.address);
-    expect(FUND_DEPLOYMENT.lending).to.equal(record.contracts.GanymedeLendingMarket.address);
-    expect(FUND_DEPLOYMENT.chainId).to.equal(record.chainId);
+  it("pins nothing on Base Sepolia until the contracts are deployed, and then exactly the recorded addresses", () => {
+    setTestDeployment(null);
+    try {
+      for (const name of ["fund", "dollar", "feed", "pool", "arbitrage", "lending"] as const) expect(() => FUND_DEPLOYMENT[name]).to.throw(NOT_DEPLOYED);
+    } finally {
+      setTestDeployment(TEST_DEPLOYMENT);
+    }
+    expect([FUND_DEPLOYMENT.fund, FUND_DEPLOYMENT.dollar, FUND_DEPLOYMENT.feed, FUND_DEPLOYMENT.pool, FUND_DEPLOYMENT.arbitrage, FUND_DEPLOYMENT.lending])
+      .to.deep.equal([TEST_DEPLOYMENT.fund, TEST_DEPLOYMENT.dollar, TEST_DEPLOYMENT.feed, TEST_DEPLOYMENT.pool, TEST_DEPLOYMENT.arbitrage, TEST_DEPLOYMENT.lending]);
+    expect(FUND_DEPLOYMENT.chainId).to.equal(84532);
   });
 });

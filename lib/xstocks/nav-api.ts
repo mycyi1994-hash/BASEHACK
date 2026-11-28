@@ -1,9 +1,11 @@
 /**
- * What GET /api/v1/ustx serves, read from X Layer and the engine state: the latest USTX record in the
+ * What GET /api/v1/ustx serves, read from Base Sepolia and the engine state: the latest USTX record in the
  * registry, the transaction and calculation time this server logged for it, and the shares now in
  * wallets. The once-a-minute cron stores it as a snapshot (see ./snapshot), so
- * the public API reads the database instead of X Layer for each request.
+ * the public API reads the database instead of the chain for each request. While the registry is
+ * not deployed the cron does nothing and the API reports NOT_DEPLOYED.
  */
+import { NOT_DEPLOYED, isDeployed } from "../deployment";
 import { walletTotals, type WalletTotals } from "./wallet-totals";
 import { EngineRepository } from "../engine/repository";
 import { SettlementClient } from "../engine/settlement";
@@ -26,6 +28,7 @@ export type NavRead = {
 export class NavUnavailable extends Error {}
 
 export async function readNav(env: EngineEnv): Promise<NavRead> {
+  if (!isDeployed("registry")) throw new NavUnavailable(NOT_DEPLOYED);
   const registry = env.NAV_REGISTRY_ADDRESS ?? "";
   if (!/^0x[a-fA-F0-9]{40}$/.test(registry)) throw new NavUnavailable("The NAV registry is not configured.");
   const settlement = new SettlementClient(env);
@@ -48,8 +51,12 @@ export async function readNav(env: EngineEnv): Promise<NavRead> {
   return { record: record as NavRead["record"], transactionHash, calculatedAt, wallets };
 }
 
-/** The cron's job: read the latest record and store it for the public API. */
-export async function runNavSnapshot(env: EngineEnv, now: () => number = Date.now): Promise<Snapshot<NavRead>> {
+/** The cron's job: read the latest record and store it for the public API; nothing while the registry is not deployed. */
+export async function runNavSnapshot(env: EngineEnv, now: () => number = Date.now): Promise<Snapshot<NavRead> | null> {
+  if (!isDeployed("registry")) {
+    console.log(`Ganymede NAV snapshot skipped: ${NOT_DEPLOYED}`);
+    return null;
+  }
   return storeSnapshot(env.DB, STATE_NAV_SNAPSHOT, await readNav(env), now());
 }
 

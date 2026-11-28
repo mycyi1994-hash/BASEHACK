@@ -54,45 +54,19 @@ const config: HardhatUserConfig = {
     artifacts: "onchain/artifacts",
   },
   networks: {
-    // A forked node can report X Layer Testnet's chain id, so the app and wallets accept it (HARDHAT_CHAIN_ID=1952).
+    // A forked node can report Base Sepolia's chain id, so the app and wallets accept it (HARDHAT_CHAIN_ID=84532).
     ...(process.env.HARDHAT_CHAIN_ID ? { hardhat: { chainId: Number(process.env.HARDHAT_CHAIN_ID) } } : {}),
-    xlayerTestnet: {
-      url: process.env.XLAYER_RPC_URL || RAILS.xlayerTestnet.rpcUrl,
-      chainId: RAILS.xlayerTestnet.chainId,
-      accounts,
-    },
-    giwaSepolia: {
-      url: process.env.GIWA_RPC_URL || RAILS.giwaSepolia.rpcUrl,
-      chainId: RAILS.giwaSepolia.chainId,
+    baseSepolia: {
+      url: process.env.BASE_SEPOLIA_RPC_URL || RAILS.baseSepolia.rpcUrl,
+      chainId: RAILS.baseSepolia.chainId,
       accounts,
     },
   },
+  // Basescan verifies sources through the Etherscan v2 API, one key for every chain
+  // (hardhat-verify knows baseSepolia and base). Without a key use `npm run verify:export`
+  // and Basescan's manual Standard JSON upload.
   etherscan: {
-    apiKey: {
-      // OKLink verifies X Layer sources. Free key: oklink.com → API management.
-      xlayerTestnet: process.env.OKLINK_API_KEY ?? "",
-      // GIWA's explorer is Blockscout; it ignores the key but hardhat-verify
-      // requires the field to be present.
-      giwaSepolia: process.env.EXPLORER_API_KEY ?? "blockscout",
-    },
-    customChains: [
-      {
-        network: "xlayerTestnet",
-        chainId: RAILS.xlayerTestnet.chainId,
-        urls: {
-          apiURL: "https://www.oklink.com/api/v5/explorer/contract/verify-source-code-plugin/XLAYER_TESTNET",
-          browserURL: "https://www.oklink.com/xlayer-test",
-        },
-      },
-      {
-        network: "giwaSepolia",
-        chainId: RAILS.giwaSepolia.chainId,
-        urls: {
-          apiURL: "https://sepolia-explorer.giwa.io/api",
-          browserURL: "https://sepolia-explorer.giwa.io",
-        },
-      },
-    ],
+    apiKey: process.env.ETHERSCAN_API_KEY ?? "",
   },
   sourcify: { enabled: false },
 };

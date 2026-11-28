@@ -1,7 +1,7 @@
 /**
- * Sends one call from the visitor's wallet so that it reaches X Layer Testnet. Since the network's
+ * Sends one call from the visitor's wallet so that it reaches Base Sepolia. Since the network's
  * stall on 6 October, a transaction a wallet broadcast through its own node could be dropped with no
- * error: on 7 October two OKX Wallet transactions returned a hash that neither the public RPC nor the
+ * error: on 7 October two wallet transactions returned a hash that neither the public RPC nor the
  * explorer ever saw. So the app names the fee itself, twice the network's gas price, with the gas
  * limit and the nonce the chain has confirmed, counted no earlier than the block in which the page
  * last saw one of the wallet's transactions mined. It first asks the wallet only to sign, and sends the
@@ -71,7 +71,7 @@ export async function sendWalletTransaction(provider: WalletProvider, from: stri
     }
   }
   // The confirmed nonce too: a wallet that still counts a transaction its node dropped would otherwise
-  // number this one after it, and no node takes a transaction behind a gap (7 October, OKX Wallet).
+  // number this one after it, and no node takes a transaction behind a gap (seen with a browser wallet).
   const hash = await provider.request({ method: "eth_sendTransaction", params: [{ from, to: request.to, data: request.data, ...(fee ? { gasPrice: fee.gasPrice, nonce: fee.nonce } : {}), ...(fee?.gas ? { gas: fee.gas } : {}) }] });
   if (typeof hash !== "string") throw new Error("The wallet did not return a transaction.");
   return hash;

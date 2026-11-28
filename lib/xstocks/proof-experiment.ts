@@ -68,8 +68,8 @@ export type LayeredChecks = { fingerprint: Check; arithmetic: Check; record: Che
  */
 export async function layeredChecks(canonical: string, record: OnchainNav): Promise<LayeredChecks> {
   const fingerprint: Check = (await sha256Hex(canonical)).toLowerCase() === record.holdingsHash.toLowerCase()
-    ? { state: "pass", detail: "The SHA-256 of these bytes equals the fingerprint recorded on X Layer." }
-    : { state: "fail", detail: "These bytes give a different fingerprint from the one recorded on X Layer." };
+    ? { state: "pass", detail: "The SHA-256 of these bytes equals the fingerprint recorded on Base Sepolia." }
+    : { state: "fail", detail: "These bytes give a different fingerprint from the one recorded on Base Sepolia." };
   let document;
   try { document = parseComposition(canonical); } catch (error) {
     const detail = error instanceof Error ? error.message : "The document could not be read.";
@@ -87,10 +87,10 @@ export async function layeredChecks(canonical: string, record: OnchainNav): Prom
   // time later than the block that wrote it, each beyond a minute of clock difference.
   const oldPrice = document.holdings.some((row) => Date.parse(row.priceTime) < Date.parse(document.asOf) - PRICE_CLOCK_TOLERANCE_MS);
   const future = Boolean(record.publishedAt && record.effectiveAt) && Date.parse(record.effectiveAt!) > Date.parse(record.publishedAt!) + PRICE_CLOCK_TOLERANCE_MS;
-  const recordCheck: Check = !sameTime ? { state: "fail", detail: "The document time differs from the X Layer record." }
-    : BigInt(document.navPerShareMicros) !== BigInt(record.navPerShareMicros) ? { state: "fail", detail: "The document NAV differs from the NAV recorded on X Layer." }
+  const recordCheck: Check = !sameTime ? { state: "fail", detail: "The document time differs from the Base Sepolia record." }
+    : BigInt(document.navPerShareMicros) !== BigInt(record.navPerShareMicros) ? { state: "fail", detail: "The document NAV differs from the NAV recorded on Base Sepolia." }
     : oldPrice ? { state: "fail", detail: "A price in the document is older than the record's time." }
     : future ? { state: "fail", detail: "The record claims a time later than the block it was written in." }
-    : { state: "pass", detail: "The document NAV and time equal the X Layer record." };
+    : { state: "pass", detail: "The document NAV and time equal the Base Sepolia record." };
   return { fingerprint, arithmetic, record: recordCheck };
 }

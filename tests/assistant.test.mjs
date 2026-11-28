@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
@@ -74,7 +75,7 @@ test("each question counts against the visitor's and the site's daily allowance,
 });
 
 const NAV_TOOL = {
-  name: "get_ustx_nav", title: "NAV", description: "The latest USTX NAV recorded on X Layer Testnet.", inputSchema: { type: "object", properties: {} },
+  name: "get_ustx_nav", title: "NAV", description: "The latest USTX NAV recorded on Base Sepolia.", inputSchema: { type: "object", properties: {} },
   run: async () => ({ navUsd: "99.774330", effectiveAt: "2026-10-02T16:10:59.000Z" }),
 };
 const QUOTE_TOOL = {

@@ -62,7 +62,7 @@ async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promis
 /**
  * Talks to the external settlement relayer (relayer/). The relayer holds the
  * signing key; this client never does. SETTLEMENT_CHAIN picks the rail —
- * X Layer testnet by default.
+ * Base Sepolia by default.
  */
 export class SettlementClient {
   private readonly env: EngineEnv;

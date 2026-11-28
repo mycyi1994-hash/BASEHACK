@@ -1,28 +1,30 @@
 /**
- * Wallet investing in USTX on X Layer Testnet. GanymedeBasketFund issues USTX when a wallet
+ * Wallet investing in USTX on Base Sepolia. GanymedeBasketFund issues USTX when a wallet
  * invests demo dollars at the NAV recorded in the registry, and redeems at that NAV;
- * GanymedeDemoDollar (dUSD) has no value. Addresses are pinned to
- * onchain/deployments/xlayer-testnet.json and never accepted from an API response.
+ * GanymedeDemoDollar (dUSD) has no value. Addresses come from lib/deployment.ts and are never
+ * accepted from an API response; each one throws NotDeployedError ("Not deployed on Base
+ * Sepolia yet") while it is not deployed, so check isFundDeployed() first.
  * Selectors are precomputed because the app bundle carries no keccak; tests/fund.test.mjs
  * pins them against the compiled contracts.
  */
 import { DEFAULT_SETTLEMENT_CHAIN } from "../chains";
+import { requireDeployed } from "../deployment";
 
 export const FUND_DEPLOYMENT = {
   ...DEFAULT_SETTLEMENT_CHAIN,
-  fund: "0x77eaeba1366bde7818da12d3cbdbea0a2ee97596",
-  dollar: "0xf07535080f74e8b0f571e58dfa600f47e72ea9bf",
+  get fund() { return requireDeployed("fund"); },
+  get dollar() { return requireDeployed("dollar"); },
   // GanymedeNavFeed: the same registry record in the Chainlink AggregatorV3Interface, for other contracts.
-  feed: "0x292c56c5290cc7b73e3ee33c2c2688eb3e04c3c8",
+  get feed() { return requireDeployed("feed"); },
   // GanymedeUstxPool (the USTX/dUSD market) and GanymedeNavArbitrage, which closes its gap to the NAV.
-  pool: "0x286f5e7ffdbc30db12665d7a3854217d7cd05cc1",
-  arbitrage: "0xaeba15aa92d6f3109e2b992f18933e1abe2fa3d9",
+  get pool() { return requireDeployed("pool"); },
+  get arbitrage() { return requireDeployed("arbitrage"); },
   // GanymedeLendingMarket: dUSD loans against USTX valued at the fund's NAV.
-  lending: "0xae2f54ae3d0370295de18510d56de92afb8843c7",
-  // The arbitrage keeper's wallet (relayer/src/keeper.ts): no role on any contract, testnet OKB and demo dollars only.
-  keeper: "0xccf372068496d9bef0f7cf83d697183d358dec1b",
-  faucetUrl: "https://web3.okx.com/xlayer/faucet",
-} as const;
+  get lending() { return requireDeployed("lending"); },
+  // The arbitrage keeper's wallet (relayer/src/keeper.ts): no role on any contract, test ETH and demo dollars only.
+  get keeper() { return requireDeployed("keeper"); },
+  faucetUrl: "https://docs.base.org/base-chain/tools/network-faucets",
+};
 
 export const FUND_MIN_INVESTMENT_MICROS = 10_000_000n;
 export const FUND_CLAIM_MICROS = 10_000_000_000n;
@@ -122,7 +124,7 @@ export type Venue = "fund" | "pool";
 export type OrderRoute = { fund: bigint | null; pool: bigint | null; best: Venue | null };
 
 /**
- * Routes an order to the better of the fund, at the NAV recorded on X Layer, and the USTX/dUSD
+ * Routes an order to the better of the fund, at the NAV recorded on Base Sepolia, and the USTX/dUSD
  * pool, at its price after the fee and the order's own price impact. Buying, `amount` is demo
  * dollars and the quotes are USTX; selling, the reverse. The fund takes no buy under $10 and
  * nothing without a usable NAV. A tie goes to the fund.
@@ -152,21 +154,21 @@ export function fundRpc(options: RpcOptions = {}): Rpc {
       signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
       body: JSON.stringify({ jsonrpc: "2.0", id: requestId, method, params }),
     });
-    if (!response.ok) throw new Error("X Layer Testnet is temporarily unavailable.");
+    if (!response.ok) throw new Error("Base Sepolia is temporarily unavailable.");
     const body = await response.json() as { id?: unknown; result?: unknown; error?: { message?: unknown; data?: unknown } };
-    if (body.error) throw Object.assign(new Error(typeof body.error.message === "string" ? body.error.message : "X Layer Testnet rejected the request."), { data: body.error.data });
-    if (body.id !== requestId || body.result === undefined) throw new Error("X Layer Testnet returned an invalid response.");
+    if (body.error) throw Object.assign(new Error(typeof body.error.message === "string" ? body.error.message : "Base Sepolia rejected the request."), { data: body.error.data });
+    if (body.id !== requestId || body.result === undefined) throw new Error("Base Sepolia returned an invalid response.");
     return body.result;
   };
 }
 
 export const hexBlock = (block: number) => `0x${block.toString(16)}`;
 export function quantity(value: unknown): bigint {
-  if (typeof value !== "string" || !/^0x[0-9a-f]{1,64}$/i.test(value)) throw new Error("X Layer Testnet returned an invalid value.");
+  if (typeof value !== "string" || !/^0x[0-9a-f]{1,64}$/i.test(value)) throw new Error("Base Sepolia returned an invalid value.");
   return BigInt(value);
 }
 export function words(value: unknown, count: number): bigint[] {
-  if (typeof value !== "string" || !/^0x[0-9a-f]*$/i.test(value) || value.length < 2 + 64 * count) throw new Error("X Layer Testnet returned an invalid value.");
+  if (typeof value !== "string" || !/^0x[0-9a-f]*$/i.test(value) || value.length < 2 + 64 * count) throw new Error("Base Sepolia returned an invalid value.");
   return Array.from({ length: count }, (_, index) => BigInt(`0x${value.slice(2 + index * 64, 2 + (index + 1) * 64)}`));
 }
 export const call = (rpc: Rpc, to: string, data: string, block: string) => rpc("eth_call", [{ to, data }, block]);
@@ -216,7 +218,7 @@ export async function readNav(rpc: Rpc, block: string): Promise<FundNav> {
  * this page has seen (a receipt's), so a lagging node cannot show balances from before it.
  */
 export async function readBlock(rpc: Rpc, minBlock = 0): Promise<number> {
-  if (quantity(await rpc("eth_chainId", [])) !== BigInt(FUND_DEPLOYMENT.chainId)) throw new Error("The network does not match X Layer Testnet.");
+  if (quantity(await rpc("eth_chainId", [])) !== BigInt(FUND_DEPLOYMENT.chainId)) throw new Error("The network does not match Base Sepolia.");
   return Math.max(Number(quantity(await rpc("eth_blockNumber", []))), minBlock);
 }
 
@@ -305,7 +307,7 @@ export async function readFundTotals(options: { rpc?: Rpc } = {}): Promise<FundT
       call(rpc, FUND_DEPLOYMENT.fund, FUND_SELECTORS.totalSupply, tag).then(value => words(value, 1)[0]),
       call(rpc, FUND_DEPLOYMENT.fund, FUND_SELECTORS.investorCount, tag).then(value => words(value, 1)[0]),
     ]);
-    if (investors > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("X Layer Testnet returned an invalid value.");
+    if (investors > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("Base Sepolia returned an invalid value.");
     return { block, sharesMicros: supply, investors: Number(investors) };
   });
 }
@@ -341,7 +343,7 @@ function noteMined(wallet: unknown, block: number) {
   if (block > walletMinedBlock(wallet)) minedBlocks.set(wallet.toLowerCase(), block);
 }
 
-export const TRANSACTION_NEVER_ARRIVED = "Your wallet’s transaction never reached X Layer Testnet. If your wallet shows it as pending, cancel it, then try again.";
+export const TRANSACTION_NEVER_ARRIVED = "Your wallet’s transaction never reached Base Sepolia. If your wallet shows it as pending, cancel it, then try again.";
 
 /**
  * Polls the public RPC until the transaction is mined. A transaction no node has heard of
@@ -371,7 +373,7 @@ export async function waitForFundReceipt(hash: string, options: { rpc?: Rpc; tim
       if (known) seen = true;
       else if (known === null && Date.now() > unseenUntil) throw new Error(TRANSACTION_NEVER_ARRIVED);
     }
-    if (Date.now() > deadline) throw new Error("X Layer Testnet has not confirmed the transaction yet. Check it on the OKX explorer.");
+    if (Date.now() > deadline) throw new Error("Base Sepolia has not confirmed the transaction yet. Check it on Basescan.");
     await new Promise(resolve => setTimeout(resolve, options.intervalMs ?? 1_500));
   }
 }
@@ -436,7 +438,7 @@ export function fundErrorMessage(error: unknown): string {
   const record = (error ?? {}) as { code?: unknown; message?: unknown };
   const message = typeof record.message === "string" ? record.message : "";
   if (record.code === 4001 || /user (rejected|denied|cancel)/i.test(message)) return "You cancelled the request in your wallet.";
-  if (/insufficient funds|gas required exceeds|not enough (okb|gas)/i.test(message)) return "You need test OKB on X Layer Testnet to pay the network fee.";
+  if (/insufficient funds|gas required exceeds|not enough (okb|gas)/i.test(message)) return "You need test ETH on Base Sepolia to pay the network fee.";
   const data = revertData(error);
   if (data) return FUND_ERRORS[data.slice(0, 10).toLowerCase()] ?? "The contract rejected this order.";
   if (/revert/i.test(message)) return "The contract rejected this order.";

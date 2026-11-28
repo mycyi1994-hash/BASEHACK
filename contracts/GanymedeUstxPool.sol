@@ -14,7 +14,7 @@ interface IPoolFund {
 }
 
 /// @title GanymedeUstxPool
-/// @notice The secondary market for USTX on X Layer Testnet: a constant-product pool of USTX and
+/// @notice The secondary market for USTX on Base Sepolia: a constant-product pool of USTX and
 ///         demo dollars (dUSD), next to the fund, which issues and redeems at NAV. Liquidity
 ///         providers earn a 0.3% fee on every trade. The pool's price moves only with trades, so it
 ///         drifts from the NAV as the NAV moves; GanymedeNavArbitrage closes the gap through the

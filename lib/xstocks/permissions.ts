@@ -1,13 +1,14 @@
 /**
- * Who controls each USTX contract on X Layer Testnet, read from the contracts themselves: the
+ * Who controls each USTX contract on Base Sepolia, read from the contracts themselves: the
  * administrator, the record publisher, the dUSD minter and whether the contract is paused, with what
  * each role can and cannot do by the contracts' verified source. A reader can check every line on
- * the OKX explorer; nothing here is taken from this server.
+ * Basescan; nothing here is taken from this server. Only deployed contracts are listed.
  */
 import { PROOF_DEPLOYMENT } from "./proof";
 import { FUND_DEPLOYMENT, call, type Rpc } from "./fund";
-import { V4_POOL_DEPLOYMENT } from "./v4-liquidity";
-import { RANGE_POOL_DEPLOYMENT } from "./range-liquidity";
+import { v4PoolDeployment } from "./v4-liquidity";
+import { rangePoolDeployment } from "./range-liquidity";
+import { deployment, isDeployed, type DeploymentName } from "../deployment";
 
 export const PERMISSION_SELECTORS = { administrator: "0xf53d0a8e", pendingAdministrator: "0x6a75f3a0", paused: "0x5c975abb", publisher: "0x8c72c54e", minter: "0x07546172", owner: "0x8da5cb5b" } as const;
 
@@ -23,37 +24,45 @@ export type ContractControl = {
   cannot: string;
 };
 
-/** Addresses the app knows by name. */
-export const KNOWN_ADDRESSES: Record<string, string> = {
-  "0x107633a3aa88c81d4c47d01992e089573e2e87c9": "Ganymede administrator",
-  "0x1d779c2337036b4e9ecb8a5533e456b14b799108": "Settlement relayer",
-  [FUND_DEPLOYMENT.fund]: "USTX fund contract",
-  [FUND_DEPLOYMENT.keeper]: "Arbitrage keeper",
-};
+/** Addresses the app knows by name: the deployed ones of lib/deployment.ts. */
+export function knownAddresses(): Record<string, string> {
+  const pins = deployment();
+  const named: Array<[string | null, string]> = [
+    [pins.administrator, "Ganymede administrator"],
+    [pins.relayer, "Settlement relayer"],
+    [pins.fund, "USTX fund contract"],
+    [pins.keeper, "Arbitrage keeper"],
+  ];
+  return Object.fromEntries(named.filter((entry): entry is [string, string] => entry[0] !== null));
+}
 
 type Spec = { name: string; address: string; roles: [string, Role][]; pausable: boolean; can: string; cannot: string };
 
+/** The deployed contracts' specs; none while nothing is deployed. */
 export function controlSpecs(): Spec[] {
+  // A spec only for a deployed contract: its address getter throws while it is not deployed.
+  const at = (name: DeploymentName, spec: () => Spec): Spec[] => isDeployed(name) ? [spec()] : [];
   const specs: Spec[] = [
-    { name: "NAV registry", address: PROOF_DEPLOYMENT.registry, roles: [["Administrator", "administrator"], ["Publisher", "publisher"]], pausable: true,
+    ...at("registry", () => ({ name: "NAV registry", address: PROOF_DEPLOYMENT.registry, roles: [["Administrator", "administrator"], ["Publisher", "publisher"]], pausable: true,
       can: "The publisher adds NAV records. The administrator can pause new records, name the publisher, and hand over administration in two steps.",
-      cannot: "No function edits or deletes a record once published." },
-    { name: "USTX fund", address: FUND_DEPLOYMENT.fund, roles: [["Administrator", "administrator"]], pausable: true,
+      cannot: "No function edits or deletes a record once published." })),
+    ...at("fund", () => ({ name: "USTX fund", address: FUND_DEPLOYMENT.fund, roles: [["Administrator", "administrator"]], pausable: true,
       can: "The administrator can pause investing and redeeming, and hand over administration in two steps.",
-      cannot: "Nobody can issue USTX except by investing at the latest recorded NAV, change that NAV, or move a holder's USTX." },
-    { name: "dUSD demo dollar", address: FUND_DEPLOYMENT.dollar, roles: [["Administrator", "administrator"], ["Minter", "minter"]], pausable: false,
+      cannot: "Nobody can issue USTX except by investing at the latest recorded NAV, change that NAV, or move a holder's USTX." })),
+    ...at("dollar", () => ({ name: "dUSD demo dollar", address: FUND_DEPLOYMENT.dollar, roles: [["Administrator", "administrator"], ["Minter", "minter"]], pausable: false,
       can: "Anyone can claim demo dollars once a day. The minter (the USTX fund) issues them for redemptions; the administrator names the minter.",
-      cannot: "dUSD has no value and cannot be exchanged for money." },
-    { name: "Lending market", address: FUND_DEPLOYMENT.lending, roles: [["Administrator", "administrator"]], pausable: true,
+      cannot: "dUSD has no value and cannot be exchanged for money." })),
+    ...at("lending", () => ({ name: "Lending market", address: FUND_DEPLOYMENT.lending, roles: [["Administrator", "administrator"]], pausable: true,
       can: "The administrator can pause new lending and borrowing, and hand over administration in two steps.",
-      cannot: "A pause never blocks repaying, withdrawing or liquidating, and nobody can move a depositor's USTX or demo dollars." },
-    { name: "USTX/dUSD pool", address: FUND_DEPLOYMENT.pool, roles: [], pausable: false,
-      can: "Trades and liquidity at the pool's own rules.", cannot: "It has no administrator: nobody can pause it, change its fee or move its liquidity." },
-    { name: "NAV arbitrage", address: FUND_DEPLOYMENT.arbitrage, roles: [], pausable: false,
-      can: "Anyone can close the pool's gap to the NAV through the fund in one transaction.", cannot: "It has no administrator and holds nothing between trades." },
-    { name: "NAV feed", address: FUND_DEPLOYMENT.feed, roles: [], pausable: false,
-      can: "Serves the registry's latest USTX NAV in the Chainlink interface.", cannot: "It has no owner and nothing to configure." },
+      cannot: "A pause never blocks repaying, withdrawing or liquidating, and nobody can move a depositor's USTX or demo dollars." })),
+    ...at("pool", () => ({ name: "USTX/dUSD pool", address: FUND_DEPLOYMENT.pool, roles: [], pausable: false,
+      can: "Trades and liquidity at the pool's own rules.", cannot: "It has no administrator: nobody can pause it, change its fee or move its liquidity." })),
+    ...at("arbitrage", () => ({ name: "NAV arbitrage", address: FUND_DEPLOYMENT.arbitrage, roles: [], pausable: false,
+      can: "Anyone can close the pool's gap to the NAV through the fund in one transaction.", cannot: "It has no administrator and holds nothing between trades." })),
+    ...at("feed", () => ({ name: "NAV feed", address: FUND_DEPLOYMENT.feed, roles: [], pausable: false,
+      can: "Serves the registry's latest USTX NAV in the Chainlink interface.", cannot: "It has no owner and nothing to configure." })),
   ];
+  const V4_POOL_DEPLOYMENT = v4PoolDeployment();
   if (V4_POOL_DEPLOYMENT) {
     specs.push(
       { name: "Uniswap v4 hook", address: V4_POOL_DEPLOYMENT.hook, roles: [], pausable: false,
@@ -64,6 +73,7 @@ export function controlSpecs(): Spec[] {
         can: "Uniswap v4-core as published. Its owner can set Uniswap's protocol fee, which this deployment leaves at zero.", cannot: "The owner cannot move pool liquidity or change the hook." },
     );
   }
+  const RANGE_POOL_DEPLOYMENT = rangePoolDeployment();
   if (RANGE_POOL_DEPLOYMENT) {
     specs.push(
       { name: "Range pool hook", address: RANGE_POOL_DEPLOYMENT.hook, roles: [], pausable: false,

@@ -5,6 +5,7 @@
  */
 import type { Composition } from "./basket";
 import { XSTOCK_TOKENS, type WalletBalances } from "./mainnet";
+import { deployedAddress } from "../deployment";
 
 const WAD = 10n ** 18n;
 const BPS = 10_000n;
@@ -67,7 +68,7 @@ export function buildStatement(balances: WalletBalances, valuation: WalletValuat
     generatedAt: now.toISOString(),
     owner: balances.owner,
     balances: { network: "X Layer mainnet", chainId: 196, blockNumber: balances.blockNumber, blockTime: balances.blockTime },
-    prices: { source: "Published USTX composition document, verified in the browser against X Layer Testnet", registry: "0xf320d2a7f280b7ab61e24374986869d7be34289c", ...record },
+    prices: { source: "Published USTX composition document, verified in the browser against Base Sepolia", registry: deployedAddress("registry"), ...record },
     holdings: valuation.rows.map(row => ({ symbol: row.symbol, token: row.address, unitsWei: row.units, priceMicros: row.priceMicros, valueMicros: row.valueMicros })),
     totalValueMicros: valuation.totalMicros,
     method: "valueMicros = floor(unitsWei × priceMicros / 10^18) per token; the total is their sum. Re-read each balanceOf at blockNumber on X Layer mainnet and each price from the document with this holdingsHash.",

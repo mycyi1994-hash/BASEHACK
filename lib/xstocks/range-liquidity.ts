@@ -3,6 +3,7 @@ import {
   FUND_SELECTORS, addressWord, atBlock, call, fundErrorMessage, fundRpc, hexBlock, isRevert, readBlock, word, words,
   type FundReceipt, type Rpc, type TransactionCall,
 } from "./fund";
+import { deployment } from "../deployment";
 import { hookRevert, tickToUsd, v4PriceMicros, type V4Amounts, type V4Deployment } from "./v4-liquidity";
 
 // The USTX/dUSD pool where every liquidity provider holds positions of their own
@@ -12,41 +13,24 @@ import { hookRevert, tickToUsd, v4PriceMicros, type V4Amounts, type V4Deployment
 // (Bid-Ask), or bin by bin as the provider draws it (Custom, openCustom). Swaps need a NAV under an
 // hour old, and none may leave the price more than 5% from it; GanymedeRangeArbitrage, which the
 // keeper runs, brings the price back to the NAV. Closing a position pays its tokens and fees at any
-// NAV, and opens only within the caller's tick limits. RANGE_POOL_DEPLOYMENT pins the deployment
-// `npm run deploy:range` recorded on 6 October 2026 with the user's approval, when it replaced the
-// hook of that morning (the first to take those limits) with one that takes drawn shapes;
-// onchain/test/AppRangeClient.test.ts checks the pin against the record. Demo dollars and USTX have no value.
+// NAV, and opens only within the caller's tick limits. rangePoolDeployment() reads the pin of the
+// deployment `npm run deploy:range` records from lib/deployment.ts; onchain/test/AppRangeClient.test.ts
+// checks a seeded pin. Demo dollars and USTX have no value.
 
 export type RangeDeployment = V4Deployment & { arbitrage: string };
 
-/** The pool on X Layer Testnet, as `npm run deploy:range` recorded it in onchain/deployments/xlayer-testnet.json. */
-export const RANGE_POOL_DEPLOYMENT: RangeDeployment | null = {
-  poolManager: "0xe83eee508ce92832488dd9f574ad329a1203641c",
-  hook: "0x8e489d68cf8cbb9199105e3f0c32fc08936e28c0",
-  router: "0xbd899115e3c6926d109a5bd39bf12646fae3862b",
-  asset: "0x77eaeba1366bde7818da12d3cbdbea0a2ee97596",
-  dollar: "0xf07535080f74e8b0f571e58dfa600f47e72ea9bf",
-  assetIsCurrency0: true,
-  poolId: "0xcdf2037d5744c2bc575bc595e109ac0cb942bcdec8d229c3cf0517edb9bb2942",
-  stateSlot: "0x82e0159c7e66a997561511741bdb0118e92b14965af4fd7e84f15ce23d8a0791",
-  arbitrage: "0xaee2ffbb9b3c3dbb5bda350d5df7314978b045dc",
-};
+/** The pool on Base Sepolia as lib/deployment.ts pins it: null until `npm run deploy:range` has deployed and seeded it. */
+export const rangePoolDeployment = (): RangeDeployment | null => deployment().rangePool;
 
 /**
- * Every GanymedeRangeArbitrage: the one pinned above, for the hook of the afternoon of 6 October; the
- * one for the hook it replaced, of that morning; the third, for the first hook, which the caller
- * topped up to the fund's minimum (6 October); the second, replaced that day; and the first, replaced
- * on 4 October (docs/PRODUCT_RELEASE.md). The fund's events name
- * the contract as the investor in its orders, so the market activity folds each into the arbitrage it
- * was part of (lib/xstocks/activity.ts).
+ * Every GanymedeRangeArbitrage the market activity knows: the one pinned with the range pool. The
+ * fund's events name the contract as the investor in its orders, so the market activity folds each
+ * into the arbitrage it was part of (lib/xstocks/activity.ts).
  */
-export const RANGE_ARBITRAGES: readonly string[] = [
-  ...(RANGE_POOL_DEPLOYMENT ? [RANGE_POOL_DEPLOYMENT.arbitrage] : []),
-  "0xf76fa2ff202613556e6f30e3dda130a2fa10c593",
-  "0x58571aa0519a82f1d3839cae5392dfb060c5d572",
-  "0xa4cc0d50eb9fa78b8615ec264b034006e051cbb4",
-  "0xbe0624ee3d949352498a767f1edbe235de38ca4d",
-];
+export const rangeArbitrages = (): readonly string[] => {
+  const pool = rangePoolDeployment();
+  return pool ? [pool.arbitrage] : [];
+};
 
 export const RANGE_SELECTORS = {
   open: "0x0dd51d63",
@@ -144,7 +128,7 @@ const byToken = (deployment: V4Deployment, amount0: bigint, amount1: bigint): V4
 /** Position ids known to be closed, per hook: a closed position never opens again, so later reads skip it. */
 const CLOSED_POSITIONS = new Map<string, Set<bigint>>();
 
-/** Multicall3, at its usual address on X Layer Testnet: many reads in one eth_call. */
+/** Multicall3, at its usual address on Base Sepolia (its code read over sepolia.base.org on 28 Nov 2026): many reads in one eth_call. */
 export const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 const MULTICALL_ABI = parseAbi(["function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)"]);
 /** Reads per multicall, and per round of single reads where there is no multicall. */

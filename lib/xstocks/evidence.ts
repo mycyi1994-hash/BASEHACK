@@ -1,11 +1,12 @@
 /**
  * A portable evidence file for one published USTX record: the exact document bytes, the
- * record the browser read from X Layer and the transaction that published it. Anyone can
+ * record the browser read from Base Sepolia and the transaction that published it. Anyone can
  * re-run the checks with `npm run verify:evidence -- <file>`, including after the record
  * is no longer the latest, because the transaction receipt carries the NavPublished event.
  */
 import { PRICE_CLOCK_TOLERANCE_MS, PROOF_DEPLOYMENT, type Check } from "./proof";
 import { layeredChecks } from "./proof-experiment";
+import { NOT_DEPLOYED, deployedAddress } from "../deployment";
 import { XSTOCKS_PRODUCT } from "./basket";
 import { decodeNavPublished, readLatestNav, XSTOCKS_PRODUCT_KEY, type NavPublishedEvent, type OnchainNav } from "./onchain";
 
@@ -34,7 +35,7 @@ export function buildEvidence(input: { record: OnchainNav; document: string; tra
     version: 1,
     generatedAt: input.now.toISOString(),
     product: { id: XSTOCKS_PRODUCT.id, ticker: XSTOCKS_PRODUCT.ticker, key: XSTOCKS_PRODUCT_KEY },
-    network: { name: "X Layer Testnet", chainId: PROOF_DEPLOYMENT.chainId, registry: PROOF_DEPLOYMENT.registry, rpcUrl: PROOF_DEPLOYMENT.rpcUrl, explorerUrl: PROOF_DEPLOYMENT.explorerUrl },
+    network: { name: "Base Sepolia", chainId: PROOF_DEPLOYMENT.chainId, registry: PROOF_DEPLOYMENT.registry, rpcUrl: PROOF_DEPLOYMENT.rpcUrl, explorerUrl: PROOF_DEPLOYMENT.explorerUrl },
     record: { navPerShareMicros: input.record.navPerShareMicros, holdingsHash: input.record.holdingsHash, effectiveAt: input.record.effectiveAt, transactionHash: input.transactionHash && /^0x[0-9a-f]{64}$/i.test(input.transactionHash) ? input.transactionHash : null },
     document: input.document,
     browserChecks: { chainRead: input.checks.chain.state, fingerprint: input.checks.hash.state, recalculatedNav: input.checks.nav.state },
@@ -42,9 +43,9 @@ export function buildEvidence(input: { record: OnchainNav; document: string; tra
       "npm run verify:evidence -- <this file>   (from a checkout of the repository)",
       "SHA-256 of the UTF-8 bytes of `document` must equal record.holdingsHash.",
       "For each holding, floor(unitsWad × priceMicros / 10^18) must equal valueMicros, and the values must sum to navPerShareMicros.",
-      "The transaction receipt on X Layer Testnet must contain a NavPublished event from the registry with this product key, fingerprint, NAV and time.",
+      "The transaction receipt on Base Sepolia must contain a NavPublished event from the registry with this product key, fingerprint, NAV and time.",
     ],
-    scope: "Consistency of one published document, its arithmetic and its X Layer record. It does not show that the prices match the stock market, that any asset is held, or that the NAV could be realised in real money.",
+    scope: "Consistency of one published document, its arithmetic and its Base Sepolia record. It does not show that the prices match the stock market, that any asset is held, or that the NAV could be realised in real money.",
   };
 }
 
@@ -79,32 +80,37 @@ const sameSecond = (a: string, b: string) => Math.floor(Date.parse(a) / 1000) ==
 /** Checks an evidence file against the verifier's own pinned deployment, never against values the file supplies. */
 export async function verifyEvidence(bundle: EvidenceBundle, options: { offline?: boolean; rpcUrl?: string; fetcher?: typeof fetch } = {}): Promise<EvidenceResult[]> {
   const results: EvidenceResult[] = [];
-  const pinned = bundle.network.chainId === PROOF_DEPLOYMENT.chainId && bundle.network.registry.toLowerCase() === PROOF_DEPLOYMENT.registry && bundle.product.key.toLowerCase() === XSTOCKS_PRODUCT_KEY;
+  const registry = deployedAddress("registry");
+  const pinned = registry !== null && bundle.network.chainId === PROOF_DEPLOYMENT.chainId && bundle.network.registry.toLowerCase() === registry && bundle.product.key.toLowerCase() === XSTOCKS_PRODUCT_KEY;
   results.push(pinned
-    ? { label: "Deployment", state: "pass", detail: `The file names the pinned USTX registry ${PROOF_DEPLOYMENT.registry} on chain ${PROOF_DEPLOYMENT.chainId}.` }
-    : { label: "Deployment", state: "fail", detail: "The file names a different network, registry or product than this verifier pins." });
+    ? { label: "Deployment", state: "pass", detail: `The file names the pinned USTX registry ${registry} on chain ${PROOF_DEPLOYMENT.chainId}.` }
+    : { label: "Deployment", state: "fail", detail: registry === null ? `This verifier pins no registry: ${NOT_DEPLOYED}.` : "The file names a different network, registry or product than this verifier pins." });
   const record: OnchainNav = { navPerShareMicros: bundle.record.navPerShareMicros, sharesOutstandingMicros: "0", holdingsHash: bundle.record.holdingsHash, effectiveAt: bundle.record.effectiveAt, publishedAt: null };
   const layers = await layeredChecks(bundle.document, record);
   const asResult = (label: string, check: Check): EvidenceResult => ({ label, state: check.state === "pass" ? "pass" : "fail", detail: check.detail });
   results.push(asResult("Fingerprint", layers.fingerprint), asResult("Row arithmetic", layers.arithmetic), asResult("Record NAV and time", layers.record));
   if (options.offline) {
-    results.push({ label: "X Layer record", state: "skip", detail: "Skipped (--offline). The file's record was not compared with the chain." });
+    results.push({ label: "Base Sepolia record", state: "skip", detail: "Skipped (--offline). The file's record was not compared with the chain." });
+    return results;
+  }
+  if (registry === null) {
+    results.push({ label: "Base Sepolia record", state: "fail", detail: `${NOT_DEPLOYED}: there is no registry to compare the file's record with.` });
     return results;
   }
   const rpc = rpcClient(options.rpcUrl ?? PROOF_DEPLOYMENT.rpcUrl, options.fetcher ?? fetch);
   try {
     const chainId = await rpc("eth_chainId", []);
     if (typeof chainId !== "string" || BigInt(chainId) !== BigInt(PROOF_DEPLOYMENT.chainId)) {
-      results.push({ label: "X Layer record", state: "fail", detail: "The RPC is not X Layer Testnet (1952)." });
+      results.push({ label: "Base Sepolia record", state: "fail", detail: "The RPC is not Base Sepolia (84532)." });
       return results;
     }
     if (bundle.record.transactionHash) {
       const receipt = await rpc("eth_getTransactionReceipt", [bundle.record.transactionHash]) as { status?: string; blockNumber?: string; logs?: { address: string; topics: string[]; data: string }[] } | null;
       if (!receipt || receipt.status !== "0x1") {
-        results.push({ label: "X Layer record", state: "fail", detail: "The transaction was not found or did not succeed." });
+        results.push({ label: "Base Sepolia record", state: "fail", detail: "The transaction was not found or did not succeed." });
         return results;
       }
-      const events = (receipt.logs ?? []).filter(log => log.address.toLowerCase() === PROOF_DEPLOYMENT.registry).map(decodeNavPublished).filter((event): event is NavPublishedEvent => event !== null && event.productKey === XSTOCKS_PRODUCT_KEY);
+      const events = (receipt.logs ?? []).filter(log => log.address.toLowerCase() === registry).map(decodeNavPublished).filter((event): event is NavPublishedEvent => event !== null && event.productKey === XSTOCKS_PRODUCT_KEY);
       const match = events.find(event => event.holdingsHash === bundle.record.holdingsHash.toLowerCase());
       // The registry only requires times to increase, so the block that wrote the record bounds the time it claims.
       let blockTimeMs: number | null = null;
@@ -116,22 +122,22 @@ export async function verifyEvidence(bundle: EvidenceBundle, options: { offline?
       }
       const inTime = blockTimeMs === null || Date.parse(bundle.record.effectiveAt) <= blockTimeMs + PRICE_CLOCK_TOLERANCE_MS;
       results.push(match && match.navPerShareMicros === bundle.record.navPerShareMicros && sameSecond(match.effectiveAt, bundle.record.effectiveAt) && inTime
-        ? { label: "X Layer record", state: "pass", detail: `Transaction ${bundle.record.transactionHash.slice(0, 10)}… emitted NavPublished from the pinned registry with this fingerprint, NAV and time${blockTimeMs === null ? "" : ", no later than its block"}.` }
-        : { label: "X Layer record", state: "fail", detail: match && !inTime ? "The record claims a time later than the block that wrote it." : "The transaction has no NavPublished event from the pinned registry that matches this fingerprint, NAV and time." });
+        ? { label: "Base Sepolia record", state: "pass", detail: `Transaction ${bundle.record.transactionHash.slice(0, 10)}… emitted NavPublished from the pinned registry with this fingerprint, NAV and time${blockTimeMs === null ? "" : ", no later than its block"}.` }
+        : { label: "Base Sepolia record", state: "fail", detail: match && !inTime ? "The record claims a time later than the block that wrote it." : "The transaction has no NavPublished event from the pinned registry that matches this fingerprint, NAV and time." });
       return results;
     }
-    const latest = await readLatestNav(options.rpcUrl ?? PROOF_DEPLOYMENT.rpcUrl, PROOF_DEPLOYMENT.registry, { chainId: PROOF_DEPLOYMENT.chainId, fetcher: options.fetcher });
+    const latest = await readLatestNav(options.rpcUrl ?? PROOF_DEPLOYMENT.rpcUrl, registry, { chainId: PROOF_DEPLOYMENT.chainId, fetcher: options.fetcher });
     const lateClaim = Boolean(latest.publishedAt) && Date.parse(bundle.record.effectiveAt) > Date.parse(latest.publishedAt!) + PRICE_CLOCK_TOLERANCE_MS;
     if (lateClaim && latest.holdingsHash.toLowerCase() === bundle.record.holdingsHash.toLowerCase()) {
-      results.push({ label: "X Layer record", state: "fail", detail: "The record claims a time later than the block that wrote it." });
+      results.push({ label: "Base Sepolia record", state: "fail", detail: "The record claims a time later than the block that wrote it." });
       return results;
     }
     const same = latest.holdingsHash.toLowerCase() === bundle.record.holdingsHash.toLowerCase() && latest.navPerShareMicros === bundle.record.navPerShareMicros && Boolean(latest.effectiveAt) && sameSecond(latest.effectiveAt!, bundle.record.effectiveAt);
     results.push(same
-      ? { label: "X Layer record", state: "pass", detail: "The registry's latest record equals the file's record." }
-      : { label: "X Layer record", state: "skip", detail: "The file has no transaction hash and its record is no longer the latest, so it could not be compared with the chain." });
+      ? { label: "Base Sepolia record", state: "pass", detail: "The registry's latest record equals the file's record." }
+      : { label: "Base Sepolia record", state: "skip", detail: "The file has no transaction hash and its record is no longer the latest, so it could not be compared with the chain." });
   } catch (error) {
-    results.push({ label: "X Layer record", state: "fail", detail: error instanceof Error ? `The chain could not be read: ${error.message}` : "The chain could not be read." });
+    results.push({ label: "Base Sepolia record", state: "fail", detail: error instanceof Error ? `The chain could not be read: ${error.message}` : "The chain could not be read." });
   }
   return results;
 }

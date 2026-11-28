@@ -12,11 +12,11 @@ import { AssetMark, assetColors, assetNames, assetStyle, Icon } from "./Icons";
 import { useConstituentDrawer } from "./ConstituentDrawer";
 
 // A USTX share is a slice of the basket: fixed token units of nine xStocks. These views show
-// what a number of shares holds of each one, at the prices in the record on X Layer.
+// what a number of shares holds of each one, at the prices in the record on Base Sepolia.
 
 const percent = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 
-/** The published composition behind the displayed X Layer record, and that record's fingerprint. */
+/** The published composition behind the displayed Base Sepolia record, and that record's fingerprint. */
 export function useRecordComposition(): { composition: Composition | null; holdingsHash: string | null } {
   const { data } = useMarket();
   const composition = data ? compositionForRecord(data) : null;
@@ -49,10 +49,10 @@ export function BasketTable({ composition, sharesMicros, label, chart = false }:
   const { open, drawer } = useConstituentDrawer();
   return <div className="gmd-basket-table">
     {chart ? <AllocationDonut rows={view.rows} totalMicros={BigInt(view.totalMicros)} label={label} /> : <WeightBar rows={view.rows} large />}
-    <div className="gmd-data-table-scroll"><table className="gmd-table" aria-label={label}><thead><tr><th>Asset</th><th>Tokens</th><th>OKX price</th><th>Value</th><th>Weight</th></tr></thead><tbody>{view.rows.map(row => {
+    <div className="gmd-data-table-scroll"><table className="gmd-table" aria-label={label}><thead><tr><th>Asset</th><th>Tokens</th><th>Price</th><th>Value</th><th>Weight</th></tr></thead><tbody>{view.rows.map(row => {
       const holding = composition.holdings.find(item => item.symbol === row.symbol);
       return <tr key={row.symbol} style={assetStyle(row.symbol)}>
-        <th scope="row"><span className="gmd-basket-asset"><AssetMark symbol={row.symbol} /><span><button type="button" className="gmd-asset-open" aria-haspopup="dialog" onClick={() => open(row.symbol)}>{assetNames[row.symbol] ?? row.symbol}<Icon name="chevron" size={14} /></button><a href={tokenExplorerUrl(row.address)} target="_blank" rel="noreferrer">{row.symbol}<Icon name="external" size={12} /><span className="gmd-sr-only"> on the OKX X Layer explorer (opens in a new tab)</span></a></span></span></th>
+        <th scope="row"><span className="gmd-basket-asset"><AssetMark symbol={row.symbol} /><span><button type="button" className="gmd-asset-open" aria-haspopup="dialog" onClick={() => open(row.symbol)}>{assetNames[row.symbol] ?? row.symbol}<Icon name="chevron" size={14} /></button><a href={tokenExplorerUrl(row.address)} target="_blank" rel="noreferrer">{row.symbol}<Icon name="external" size={12} /><span className="gmd-sr-only"> on the OKX Base Sepolia explorer (opens in a new tab)</span></a></span></span></th>
         <td>{formatUnits(row.units, 4)}</td>
         <td>{holding ? formatUsdMicros(holding.priceMicros, 2) : "—"}</td>
         <td>{formatUsdRounded(row.valueMicros)}</td>

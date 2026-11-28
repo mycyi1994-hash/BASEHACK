@@ -6,7 +6,6 @@ import type { EngineEnv } from "../lib/engine/types";
 import { ACTIVITY_CRON, runActivityIndex, runLpMarkout } from "../lib/xstocks/activity-index";
 import { POOLS_CRON, runPoolsSnapshot } from "../lib/xstocks/pools-api";
 import { runNavSnapshot } from "../lib/xstocks/nav-api";
-import { runDexQuotes } from "../lib/xstocks/dex-quotes";
 
 interface Env extends EngineEnv {
   ASSETS: Fetcher;
@@ -39,7 +38,7 @@ interface ScheduledController {
 // A fresh nonce for every request, on every script the pages write. The script policy built on it
 // (this site's own files, or inline with the nonce) is reported, not yet enforced: enforced, it also
 // refuses eval in a wallet's injected provider (measured with a test extension), so it waits for a
-// test with OKX Wallet itself, in the extension and in the OKX app. ('strict-dynamic' would also
+// test with the wallets people use, in their extensions and mobile apps. ('strict-dynamic' would also
 // refuse the module preloads React writes without the nonce.)
 function scriptNonce(): string {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
@@ -120,13 +119,6 @@ const worker = {
       // The pools' results for their providers: apart, so a failure in either leaves the other.
       ctx.waitUntil(runLpMarkout(env).catch((error) => {
         console.error("Ganymede pool results run failed", error);
-        throw error;
-      }));
-      // OKX DEX quotes for building the basket by hand, once an hour (lib/xstocks/dex-quotes.ts).
-      ctx.waitUntil(runDexQuotes(env).then((quotes) => {
-        if (quotes) console.log("Ganymede DEX quotes", quotes.error ?? `${quotes.legs.length} legs`);
-      }).catch((error) => {
-        console.error("Ganymede DEX quotes failed", error);
         throw error;
       }));
       return;

@@ -21,11 +21,11 @@ test("Markets renders the actual product path without fabricated values or the v
   const html = visible(await response.text());
   assert.match(html, /US Tech Basket/);
   assert.match(html, />Invest </);
-  assert.match(html, /You are on X Layer Testnet\. Balances are demo funds with no real value\./);
-  assert.match(html, /Connect OKX Wallet/);
+  assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
+  assert.match(html, /Connect wallet/);
   assert.match(html, /<abbr title="Net asset value: what the xStocks behind one share are worth">NAV<\/abbr> per share/);
-  assert.match(html, /Priced by OKX OnchainOS/);
-  assert.doesNotMatch(html, /Try to break it|Recent investor activity|Built on X Layer and OKX|What you can do/, "no pitch or developer material on the customer page");
+  assert.match(html, /Priced by Coinbase Chainlink NAV feeds on Base/);
+  assert.doesNotMatch(html, /Try to break it|Recent investor activity|Built on Base|What you can do/, "no pitch or developer material on the customer page");
   assert.match(html, /href="\/products\/ustx#investment"/);
   assert.doesNotMatch(html, /Try verification|Try changing one price|<img\b[^>]*clearform-stack/);
   assert.doesNotMatch(html, /\$12,454|Example account/);
@@ -51,7 +51,7 @@ test("public product routes share navigation and select the right destination be
     ["/borrow", "/borrow", "USTX lending market"],
     ["/products/ustx", "/", "Fund overview"],
     ["/products/ustx/transparency", "/products/ustx/transparency", "Transparency"],
-    ["/portfolio", "/portfolio", "Your wallet on X Layer"],
+    ["/portfolio", "/portfolio", "Your wallet"],
   ]) {
     const response = await render(path);
     assert.equal(response.status, 200, path);
@@ -67,67 +67,45 @@ test("public product routes share navigation and select the right destination be
   }
 });
 
-test("product pages offer investing from a wallet on X Layer Testnet next to the verification", async () => {
+test("product pages offer investing from a wallet on Base Sepolia next to the verification", async () => {
   for (const path of ["/", "/products/ustx", "/products/ustx/transparency"]) {
     const html = visible(await (await render(path)).text());
-    assert.doesNotMatch(html, /Subscriptions not open|Investment access|Know what you own|before investing|Connect wallet|USDC/, path);
+    assert.doesNotMatch(html, /Subscriptions not open|Investment access|Know what you own|before investing|USDC/, path);
     assert.match(html, /href="\/products\/ustx\/transparency"/, path);
-    assert.match(html, /X Layer Testnet/, path);
+    assert.match(html, /Base Sepolia/, path);
   }
+  // Nothing is deployed on Base Sepolia yet: the order panel and the Borrow page say so, with no figures.
   const product = visible(await (await render("/products/ustx")).text());
-  assert.match(product, /Invest in USTX/);
+  assert.match(product, /<h2 id="invest-title">Invest<\/h2>/);
+  assert.match(product, /The USTX fund: Not deployed on Base Sepolia yet\./);
   assert.match(product, /href="\/borrow"/, "the USTX page's Borrow tab opens the Borrow page");
   assert.doesNotMatch(product, /USTX lending market/, "the lending market has its own page");
   const borrow = visible(await (await render("/borrow")).text());
   assert.match(borrow, /<h1[^>]*>Borrow<\/h1>/);
-  assert.match(borrow, /USTX lending market/);
-  assert.match(borrow, /Borrow up to/);
-  assert.match(borrow, /id="borrow"/);
-  assert.match(borrow, /Your position/);
+  assert.match(borrow, /The USTX lending market: Not deployed on Base Sepolia yet\./);
+  assert.doesNotMatch(borrow, /Borrow up to|Your position|id="borrow"/, "no lending panel without the market");
   assert.match(product, /href="\/pools"/, "the USTX page links to its liquidity pools");
-  assert.match(product, /You are on X Layer Testnet/);
+  assert.match(product, /You are on Base Sepolia/);
   assert.match(product, /No real stocks or money/);
-  assert.match(product, /Invest from your own wallet on X Layer Testnet/);
   assert.doesNotMatch(product, /Demo balance|demo balance|Use demo balance/, "no balance held for a visitor off chain");
-  assert.match(product, /USTX on X Layer Testnet/, "the share token in the fund facts");
+  assert.match(product, /<dt>Share token<\/dt><dd>Not deployed on Base Sepolia yet<\/dd>/, "the share token in the fund facts");
   assert.match(product, /Price source/);
-  assert.match(product, /OKX OnchainOS/);
+  assert.match(product, /Coinbase Chainlink NAV feeds on Base/);
   assert.doesNotMatch(product, /Testnet demo · demo dollars|Proof of NAV|model share/, "one testnet notice, customer wording");
   assert.match(product, /id="investment"/);
 });
 
-test("Pools offers the live pool's liquidity from a wallet, with its figures read in the browser", async () => {
+test("Pools says the pools are not deployed on Base Sepolia yet, and shows no figures", async () => {
   const response = await render("/pools");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<h1>Pools<\/h1>/);
-  assert.match(html, /USTX \/ dUSD/);
-  assert.match(html, /Constant product/);
-  assert.match(html, /Provide liquidity/);
-  assert.match(html, /<div class="gmd-detail-aside" id="provide">/);
-  assert.match(html, /href="#provide"/);
-  assert.match(html, /Install the OKX Wallet extension/, "the panel asks for a wallet before the browser has one");
-  assert.match(html, /How providing liquidity works/);
-  assert.match(html, /If the NAV moves/);
-  assert.match(html, /Pool activity/);
-  assert.match(html, /Reading market activity from X Layer Testnet/);
-  assert.match(html, /You are on X Layer Testnet\. Balances are demo funds with no real value\./);
-  assert.match(html, /Demo dollars and USTX have no value/);
-  // Figures come from the chain in the browser: nothing is invented on the server.
-  assert.doesNotMatch(html, /Example account|\$12,454|Try to break it|npm run|viem|parseAbi|addLiquidity\(|Built on X Layer and OKX/);
-  const grid = html.match(/<div class="gmd-fund-grid" aria-busy="true">([\s\S]*?)<\/div>/)?.[1];
-  assert.ok(grid, "the pool's figures wait for the chain");
-  assert.doesNotMatch(grid, /\$\d/, "no amount before the chain is read");
-  // The NAV calculator is plain arithmetic and starts at +10%.
-  assert.match(html, /\$1,050\.00/);
-  assert.match(html, /\$1,048\.81/);
-  // The pinned Uniswap v4 pool is listed beside the live pool; its figures also wait for the chain.
-  assert.match(html, /Uniswap v4 · held at the NAV/);
-  // The two pools side by side for their providers, from the served totals once the page has them.
-  assert.match(html, /Compare liquidity returns/);
-  assert.match(html, /0\.30–1\.00%/);
+  assert.match(html, /Provide liquidity to USTX and earn a fee on every trade\./);
+  assert.match(html, /The USTX\/dUSD pools: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
+  assert.doesNotMatch(html, /\$\d|Example account|\$12,454|Try to break it|npm run|viem|parseAbi|addLiquidity\(|coming soon/i, "no figure or promise without the pools");
   assert.match(html, /<title>Pools · Ganymede<\/title>/);
-  assert.equal(html.match(/You are on X Layer Testnet/g).length, 1, "one testnet notice");
+  assert.equal(html.match(/You are on Base Sepolia/g).length, 1, "one testnet notice");
 });
 
 test("legacy URLs, the retired paper Lab's among them, route to the dollar product", async () => {
@@ -207,15 +185,15 @@ test("unknown ETF slugs return not found", async () => {
 
 test("Portfolio reads real xStocks read-only and offers the basket calculator", async () => {
   const html = visible(await (await render("/portfolio")).text());
-  assert.match(html, /Connect OKX Wallet/);
+  assert.match(html, /Connect wallet/);
   assert.match(html, /Or view any public address/);
   assert.match(html, /does not request a payment or signature/);
-  assert.match(html, /Your wallet on X Layer/);
+  assert.match(html, /<h2>Your wallet<\/h2>/);
   assert.doesNotMatch(html, /Size a USTX-weighted basket/);
   assert.doesNotMatch(html, /GMDCORE|testnet share records|Invest in USTX/);
 });
 
-test("the product page shows fund figures and Markets shows the OKX and X Layer integration", async () => {
+test("the product page shows fund figures and Markets shows the price source and Base Sepolia", async () => {
   const product = visible(await (await render("/products/ustx")).text());
   assert.match(product, /Fund overview/);
   assert.match(product, /href="#overview"/);
@@ -226,9 +204,9 @@ test("the product page shows fund figures and Markets shows the OKX and X Layer 
   assert.match(product, /<section id="activity"[^>]*aria-labelledby="activity-title"/);
   assert.match(product, /Market activity/);
   assert.match(product, /href="#activity"/);
-  assert.match(product, /Reading market activity from X Layer Testnet/);
+  assert.match(product, /Reading market activity from Base Sepolia/);
   const markets = visible(await (await render("/")).text());
-  assert.match(markets, /OKX OnchainOS/);
+  assert.match(markets, /Coinbase Chainlink NAV feeds on Base/);
   // The cross-check sits on Markets; the USTX page links to Transparency instead of repeating it.
   assert.doesNotMatch(product, /gmd-price-confidence/);
   for (const html of [markets]) {
@@ -258,23 +236,22 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /\/embed\/ustx/);
   assert.match(developers, /verify:evidence/);
   assert.match(developers, /Invest from a wallet or a contract/);
-  assert.match(developers, /0x77eaeba1366bde7818da12d3cbdbea0a2ee97596/);
+  // No contract is deployed on Base Sepolia yet: the samples and links say so instead of naming an address.
+  assert.match(developers, /const fund = &quot;&lt;not deployed on base sepolia yet&gt;&quot;;/);
+  assert.match(developers, /USTX token on Basescan: Not deployed on Base Sepolia yet/);
+  assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* not deployed on base sepolia yet \*\/\)/);
+  assert.doesNotMatch(developers, /0x[0-9a-f]{40}(?![0-9a-f])/i, "no contract address is named before it is deployed");
   assert.match(developers, /Read the NAV from a contract/);
-  assert.match(developers, /Trade USTX on X Layer/);
+  assert.match(developers, /Trade USTX on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);
   assert.match(developers, /quotes the fund and the three pools for each order and routes it to the best price/);
-  assert.match(developers, /Its nine tools read and never sign/);
+  assert.match(developers, /Its seven tools read and never sign/);
   assert.match(developers, /Use USTX as collateral/);
   assert.match(developers, /Provide liquidity/);
   assert.match(developers, /\/api\/v1\/ustx\/pools/);
   assert.match(developers, /npm run fork:v4/);
-  assert.match(developers, /address\/0x96a78af00ef351f294f2ccc05adf09b119f968c0/);
-  assert.match(developers, /0xae2f54ae3d0370295de18510d56de92afb8843c7/);
-  assert.match(developers, /0x286f5e7ffdbc30db12665d7a3854217d7cd05cc1/);
-  assert.match(developers, /address\/0xccf372068496d9bef0f7cf83d697183d358dec1b/);
-  assert.match(developers, /tx\/0xbec5c89a1546e65c1f03a4131c85c1ef50e1ac9e3f4e6e09f929b33f7c33d26f/);
-  assert.match(developers, /AggregatorV3Interface\(0x292c56c5290Cc7B73e3eE33c2C2688eB3e04c3c8\)/);
-  assert.doesNotMatch(developers, /never signs/, "OKX Wallet now signs orders on X Layer Testnet");
+  assert.match(developers, /http:\/\/localhost(?::3000)?\/mcp/, "examples name the site that served the page");
+  assert.doesNotMatch(developers, /never signs/, "a wallet signs orders on Base Sepolia");
   const embed = await render("/embed/ustx");
   assert.equal(embed.status, 200);
   const badge = visible(await embed.text());
@@ -282,44 +259,17 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(badge, /Checking the record/);
   assert.doesNotMatch(badge, /Primary navigation/);
   assert.equal(embed.headers.get("x-frame-options"), null, "partners can frame the badge");
-  // A second basket, defined by a configuration file, is checked on the developer page and has its own badge.
-  assert.match(developers, /Publish your own basket/);
-  assert.match(developers, /\/embed\/basket\?config=\/baskets\/mag3\/basket\.json/);
-  assert.match(developers, /npm run basket:publish/);
-  const basket = await render("/embed/basket?config=/baskets/mag3/basket.json");
-  assert.equal(basket.status, 200);
-  assert.match(visible(await basket.text()), /Loading the basket/);
-  // Without a configuration on this site, the badge says how to name one, not that a check failed.
-  const unconfigured = visible(await (await render("/embed/basket?config=https://other.example/basket.json")).text());
-  assert.match(unconfigured, /No basket configured/);
-  assert.match(unconfigured, /Add \?config=\/baskets\/(?:&lt;|<)id(?:&gt;|>)\/basket\.json to this address/);
-  assert.doesNotMatch(unconfigured, /Not verified|could not be checked/);
+  // The second, configuration-file basket and its badge are gone with MAG3.
+  assert.doesNotMatch(developers, /Publish your own basket|basket:publish|\/embed\/basket/);
+  assert.equal((await render("/embed/basket?config=/baskets/mag3/basket.json")).status, 404);
 });
 
-test("Markets lists every fund, and each fund other than USTX has its own page", async () => {
+test("Markets shows USTX alone, and the other funds' pages are gone", async () => {
   const markets = visible(await (await render("/")).text());
-  assert.match(markets, /All products/);
-  for (const label of ["RWA baskets", "Income", "Structured"]) assert.match(markets, new RegExp(label), "the category tabs");
-  for (const [id, name, ticker] of [["spy-covered-call", "S&amp;P 500 Covered Call", "SPYC"], ["qqq-covered-call", "Nasdaq-100 Covered Call", "QQQC"], ["spy-qqq-autocall-1", "Step-Down Note", "ELS1"]]) {
-    const html = visible(await (await render(`/funds/${id}`)).text());
-    assert.match(html, new RegExp(name), id);
-    assert.match(html, new RegExp(ticker), id);
-    assert.match(html, /Demo product · model pricing/, id);
-    assert.match(html, /no options market for xStocks on X Layer|nothing hedges it/, id);
+  assert.doesNotMatch(markets, /All products|RWA baskets|Covered-call|Structured notes|M7X|SPYC|ELS1/);
+  for (const id of ["spy-covered-call", "qqq-covered-call", "spy-qqq-autocall-1", "magnificent-7", "ai-chips", "crypto-economy", "us-core", "retail-favorites", "us-tech-x"]) {
+    assert.equal((await render(`/funds/${id}`)).status, 404, id);
   }
-  for (const [id, name, ticker] of [["magnificent-7", "Magnificent 7", "M7X"], ["ai-chips", "AI &amp; Semiconductors", "AIX"], ["crypto-economy", "Crypto Economy", "CRYX"], ["us-core", "US Core Index", "CORX"], ["retail-favorites", "Retail Favorites", "RTLX"]]) {
-    const response = await render(`/funds/${id}`);
-    assert.equal(response.status, 200, id);
-    const html = visible(await response.text());
-    assert.match(html, new RegExp(name), id);
-    assert.match(html, new RegExp(ticker), id);
-    assert.match(html, /Demo fund/);
-    assert.doesNotMatch(html, /\bKRW\b|paper portfolio/i);
-  }
-  assert.equal((await render("/funds/nope")).status, 404);
-  const ustx = await render("/funds/us-tech-x");
-  assert.equal(ustx.status, 307);
-  assert.match(ustx.headers.get("location"), /\/products\/ustx$/);
 });
 
 test("pages refuse to be framed while the badges may be, and every response carries the security headers", async () => {

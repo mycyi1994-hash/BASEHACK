@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gapsOf, newestReads, poolGaps, poolRead, poolReads, signedGap, withPoolRead } from "../lib/xstocks/pool-gaps.ts";

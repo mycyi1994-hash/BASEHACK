@@ -76,7 +76,7 @@ async function deploy() {
 
   await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });
   const read = async (name: string) => { const artifact = await hre.artifacts.readArtifact(name); return { abi: artifact.abi, bytecode: artifact.bytecode as Hex }; };
-  // The pool manager and router, as on X Layer Testnet; the range hook joins the same pool manager.
+  // The pool manager and router, as on Base Sepolia; the range hook joins the same pool manager.
   const base = await deployRwaLiquidity({
     wallet: admin, publicClient, hookArtifact: await read("GanymedeRwaLiquidityHook"), routerArtifact: await read("GanymedeV4Router"),
     asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede USTX-dUSD v4 LP", symbol: "USTX-V4LP",

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.28;
 
 /// @title GanymedeDemoDollar
-/// @notice Demo dollars for the Ganymede app on X Layer Testnet. They have no value.
+/// @notice Demo dollars for the Ganymede app on Base Sepolia. They have no value.
 ///         Anyone can claim a fixed amount once a day; beyond that, only the fund
 ///         contract (the minter) issues them, when it pays out a redemption.
 contract GanymedeDemoDollar {

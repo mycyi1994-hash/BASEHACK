@@ -6,7 +6,8 @@ import { DEMO_ORDER_EVENT, formatSharesShort } from "@/lib/demo/format";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { compositionForRecord, publicationHistory, shortTime, signedPercent, sinceFirstRecord } from "@/lib/product-market";
 import { PROOF_DEPLOYMENT } from "@/lib/xstocks/proof";
-import { FUND_DEPLOYMENT, POOL_FEE_BPS, describePremium, readPoolMarket, type PoolMarket } from "@/lib/xstocks/fund";
+import { NOT_DEPLOYED, explorerUrlOf } from "@/lib/deployment";
+import { POOL_FEE_BPS, describePremium, readPoolMarket, type PoolMarket } from "@/lib/xstocks/fund";
 import { gapsOf, poolRead, withPoolRead, type PoolGapId } from "@/lib/xstocks/pool-gaps";
 import { useMarket } from "./MarketProvider";
 import { BasketTable, useRecordComposition } from "./Basket";
@@ -14,7 +15,7 @@ import { Icon, Skeleton } from "./Icons";
 import Holdings from "./Holdings";
 import { useNotePoolRead, usePools } from "./PoolGaps";
 
-// Fund figures for USTX, all from X Layer Testnet: size and shares outstanding from the NAV record,
+// Fund figures for USTX, all from Base Sepolia: size and shares outstanding from the NAV record,
 // the wallets holding USTX from the fund contract, and the last 24 hours of orders at the fund from
 // its events. Demo dollars (dUSD) only; totals, never single orders.
 
@@ -54,7 +55,7 @@ function useFundTotals() {
   return state;
 }
 
-/** The USTX/dUSD pool's price read from X Layer Testnet, refreshing every minute and after an order. */
+/** The USTX/dUSD pool's price read from Base Sepolia, refreshing every minute and after an order. */
 function usePoolMarket() {
   const [state, setState] = useState<{ market: PoolMarket | null; failed: boolean }>({ market: null, failed: false });
   useEffect(() => {
@@ -77,7 +78,7 @@ function useFundFigures() {
   const nav = record ? BigInt(record.navPerShareMicros) : null;
   const recorded = record && digits(record.sharesOutstandingMicros) ? BigInt(record.sharesOutstandingMicros) : 0n;
   const live = totals.fund ? BigInt(totals.fund.sharesOutstandingMicros) : null;
-  // The count recorded on X Layer with this NAV; before the first such record, the fund contract's own total.
+  // The count recorded on Base Sepolia with this NAV; before the first such record, the fund contract's own total.
   const shares = recorded > 0n ? recorded : live;
   const size = nav !== null && shares !== null ? fundValueMicros(shares, nav) : null;
   const since = data ? sinceFirstRecord(publicationHistory(data)) : null;
@@ -113,7 +114,7 @@ const MARKS: Record<PoolGapId, string> = { "ustx-dusd": "is-cp", "ustx-dusd-v4":
  * The pools' prices against the NAV on one scale, with the band of the constant-product pool's 0.3%
  * fee around the NAV: inside it a trade through that pool costs more than the gap, beyond it the
  * keeper can close it. The pools come from the page's shared read of the public pools API, with the
- * constant-product pool as `market` read it from X Layer when that read is later and against the same NAV.
+ * constant-product pool as `market` read it from Base Sepolia when that read is later and against the same NAV.
  */
 export function PremiumGauge({ market }: { market: PoolMarket | null }) {
   useNotePoolRead("ustx-dusd", market?.block ?? null, market?.priceMicros ?? null, market?.navMicros ?? null);
@@ -161,8 +162,8 @@ export function FundOverview() {
     <header className="gmd-section-heading"><div><h2 id="fund-title">Fund overview</h2></div></header>
     {unavailable && <p className="gmd-inline-error" role="status">Fund figures are unavailable right now. The NAV and verification are not affected.</p>}
     <div className="gmd-fund-grid" aria-busy={figures.pending}>
-      <article><span>Fund size</span><strong>{figures.size === null ? figures.pending ? <Skeleton width={96} /> : "—" : formatUsdRounded(figures.size)}</strong><small>{figures.shares === null ? figures.pending ? <Skeleton width="80%" /> : "Unavailable" : `${formatSharesShort(figures.shares)} shares, recorded on X Layer`}</small></article>
-      <article><span>Investors</span><strong>{fund ? fund.investors.toLocaleString("en-US") : figures.pending ? <Skeleton width={40} /> : "—"}</strong><small>{!fund ? figures.pending ? <Skeleton width="70%" /> : "Unavailable" : "Wallets holding USTX on X Layer"}</small></article>
+      <article><span>Fund size</span><strong>{figures.size === null ? figures.pending ? <Skeleton width={96} /> : "—" : formatUsdRounded(figures.size)}</strong><small>{figures.shares === null ? figures.pending ? <Skeleton width="80%" /> : "Unavailable" : `${formatSharesShort(figures.shares)} shares, recorded on Base Sepolia`}</small></article>
+      <article><span>Investors</span><strong>{fund ? fund.investors.toLocaleString("en-US") : figures.pending ? <Skeleton width={40} /> : "—"}</strong><small>{!fund ? figures.pending ? <Skeleton width="70%" /> : "Unavailable" : "Wallets holding USTX on Base Sepolia"}</small></article>
       <article><span>Net flows, 24h</span><strong className={net === null || net === 0n ? "" : net > 0n ? "gmd-positive" : "gmd-negative"}>{net === null ? figures.pending ? <Skeleton width={80} /> : "—" : `${net > 0n ? "+" : ""}${formatUsdRounded(net)}`}</strong><small>{flows ? `${formatUsdRounded(flows.investedMicros)} in · ${formatUsdRounded(flows.redeemedMicros)} out${flows.complete ? "" : ` since ${shortTime(flows.since)}`}` : figures.pending ? <Skeleton width="85%" /> : "Unavailable"}</small></article>
       <article><span>Since launch</span><strong className={tone(since?.percent)}>{since ? signedPercent(since.percent) : figures.marketPending ? <Skeleton width={72} /> : "—"}</strong><small>{since ? `From ${formatUsdRounded(since.first.micros)} on ${day(since.first.at)}` : figures.marketPending ? <Skeleton width="60%" /> : "Unavailable"}</small></article>
     </div>
@@ -172,10 +173,10 @@ export function FundOverview() {
       <div><dt>Minimum investment</dt><dd>$10</dd></div>
       <div><dt>Management fee</dt><dd>0.00%</dd></div>
       <div><dt>Rebalancing</dt><dd>Quarterly, back to equal weight</dd></div>
-      <div><dt>Price source</dt><dd>OKX OnchainOS, every 5 minutes</dd></div>
-      <div><dt>Share token</dt><dd><a className="gmd-inline-tx" href={`${FUND_DEPLOYMENT.explorerUrl}/token/${FUND_DEPLOYMENT.fund}`} target="_blank" rel="noreferrer">USTX on X Layer Testnet<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
+      <div><dt>Price source</dt><dd>Coinbase Chainlink NAV feeds on Base, every 5 minutes</dd></div>
+      <div><dt>Share token</dt><dd>{explorerUrlOf("fund", "token") ? <a className="gmd-inline-tx" href={explorerUrlOf("fund", "token")!} target="_blank" rel="noreferrer">USTX on Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> : NOT_DEPLOYED}</dd></div>
       <div><dt>Holds</dt><dd>No real stocks or money: a demo basket priced from xStocks</dd></div>
-      <div><dt>Last NAV record</dt><dd>{record ? <a className="gmd-inline-tx" href={tx ? `${PROOF_DEPLOYMENT.explorerUrl}/tx/${tx}` : `${PROOF_DEPLOYMENT.explorerUrl}/address/${PROOF_DEPLOYMENT.registry}`} target="_blank" rel="noreferrer">{shortTime(record.effectiveAt)} · OKX Explorer<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> : "—"}</dd></div>
+      <div><dt>Last NAV record</dt><dd>{record ? <a className="gmd-inline-tx" href={tx ? `${PROOF_DEPLOYMENT.explorerUrl}/tx/${tx}` : explorerUrlOf("registry") ?? PROOF_DEPLOYMENT.explorerUrl} target="_blank" rel="noreferrer">{shortTime(record.effectiveAt)} · Basescan<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a> : "—"}</dd></div>
     </dl>
   </section>;
 }
@@ -187,7 +188,7 @@ export function FundHoldings() {
   const { composition } = useRecordComposition();
   if (!composition || figures.shares === null || figures.shares <= 0n) return <Holdings composition={data ? compositionForRecord(data) : null} loading={loading} />;
   return <section className="gmd-fund-holdings" aria-labelledby="holdings-title">
-    <header className="gmd-section-heading"><div><h2 id="holdings-title">Holdings</h2><p>All {formatSharesShort(figures.shares)} USTX shares, looked through to each xStock at OKX OnchainOS prices as of {shortTime(composition.asOf)}.</p></div><span className="gmd-count">{composition.holdings.length} assets</span></header>
+    <header className="gmd-section-heading"><div><h2 id="holdings-title">Holdings</h2><p>All {formatSharesShort(figures.shares)} USTX shares, looked through to each stock at the recorded prices as of {shortTime(composition.asOf)}.</p></div><span className="gmd-count">{composition.holdings.length} assets</span></header>
     <BasketTable composition={composition} sharesMicros={figures.shares} label="Fund holdings" />
     <p className="gmd-caption">Equal weight at each quarterly rebalance; weights move with prices. On testnet no xStocks are bought.</p>
   </section>;

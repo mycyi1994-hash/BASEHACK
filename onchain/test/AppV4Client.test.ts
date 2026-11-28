@@ -1,14 +1,14 @@
+import { TEST_DEPLOYMENT } from "./_deployment";
+import { setTestDeployment } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { getAddress, keccak256, maxUint256, toBytes, toEventSelector, toFunctionSelector, type AbiItem, type Address, type Hex } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 import { type FundReceipt } from "../../lib/xstocks/fund";
 import { V4_SWAP_TOPIC, applyEvents, type LpMarkout } from "../../lib/xstocks/lp-markout";
 import {
-  V4_ERRORS, V4_EVENTS, V4_POOL_DEPLOYMENT, V4_SELECTORS, V4_SWAPPED_TOPIC, readV4Quote, v4SwapCalls, v4SwapFill, isPinnedToFund, readV4Pool, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4ValueMicros,
+  V4_ERRORS, V4_EVENTS, V4_SELECTORS, v4PoolDeployment, V4_SWAPPED_TOPIC, readV4Quote, v4SwapCalls, v4SwapFill, isPinnedToFund, readV4Pool, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4ValueMicros,
   v4WithdrawEstimate,
   type V4Deployment,
 } from "../../lib/xstocks/v4-liquidity";
@@ -21,8 +21,8 @@ import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRwaLiquidity
 const USD = 1_000_000n;
 const USTX = productKey("us-tech-x");
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;
-/** The app's RPC shape, answered by the Hardhat network, which reports X Layer Testnet's chain id. */
-const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x7a0") : hre.network.provider.request({ method, params });
+/** The app's RPC shape, answered by the Hardhat network, which reports Base Sepolia's chain id. */
+const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x14a34") : hre.network.provider.request({ method, params });
 const withSlippage = (amount: bigint) => amount * 99n / 100n;
 
 describe("App v4 pool client", () => {
@@ -222,22 +222,18 @@ describe("App v4 pool client", () => {
     expect(v4ErrorMessage(swap)).to.match(/over an hour old/);
   });
 
-  it("pins the pool only once it is recorded and seeded, with the app's own tokens in the pool's order", () => {
-    const record = JSON.parse(readFileSync(join(__dirname, "..", "deployments", "xlayer-testnet.json"), "utf8"));
-    const hook = record.contracts.GanymedeRwaLiquidityHook;
-    // deploy:v4 records the contracts before it seeds the pool, and prints the pin once it has.
-    if (!hook?.seedTransaction) {
-      expect(V4_POOL_DEPLOYMENT).to.equal(null);
-      return;
+  it("pins the pool only once it is deployed and seeded, with the app's own tokens in the pool's order", () => {
+    setTestDeployment(null);
+    try {
+      expect(v4PoolDeployment()).to.equal(null);
+    } finally {
+      setTestDeployment(TEST_DEPLOYMENT);
     }
-    expect(V4_POOL_DEPLOYMENT).to.not.equal(null);
-    expect(V4_POOL_DEPLOYMENT!.hook).to.equal(hook.address.toLowerCase());
-    expect(V4_POOL_DEPLOYMENT!.poolManager).to.equal(record.contracts.UniswapV4PoolManager.address.toLowerCase());
-    expect(V4_POOL_DEPLOYMENT!.router).to.equal(record.contracts.GanymedeV4Router.address.toLowerCase());
-    expect(V4_POOL_DEPLOYMENT!.poolId).to.equal(hook.poolId.toLowerCase());
-    expect(V4_POOL_DEPLOYMENT!.stateSlot).to.equal(poolStateSlot(hook.poolId));
-    expect(isPinnedToFund(V4_POOL_DEPLOYMENT!)).to.equal(true);
+    const pin = v4PoolDeployment()!;
+    expect(pin).to.deep.equal(TEST_DEPLOYMENT.v4Pool);
+    expect(pin.stateSlot).to.equal(poolStateSlot(pin.poolId as Hex));
+    expect(isPinnedToFund(pin)).to.equal(true);
     // The lower address is currency0; a wrong flag would swap every USTX and dUSD amount the app reads and sends.
-    expect(V4_POOL_DEPLOYMENT!.assetIsCurrency0).to.equal(BigInt(V4_POOL_DEPLOYMENT!.asset) < BigInt(V4_POOL_DEPLOYMENT!.dollar));
+    expect(pin.assetIsCurrency0).to.equal(BigInt(pin.asset) < BigInt(pin.dollar));
   });
 });

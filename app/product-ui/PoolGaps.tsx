@@ -9,7 +9,7 @@ import { Icon } from "./Icons";
 /**
  * One read of GET /api/v1/ustx/pools for the whole page, so the USTX card on Markets, the gauge on
  * the product and pool pages and Ask USTX show the same gaps. It is read every minute while the page
- * is visible and something shows it, and after an order; a pool this page has itself read from X Layer
+ * is visible and something shows it, and after an order; a pool this page has itself read from Base Sepolia
  * at a later block, as it does after an order, stands in for the API's read of it until the API catches up.
  */
 type Pools = { body: unknown; reads: PoolRead[] };
@@ -56,7 +56,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** A pool this page read from X Layer itself, kept while it is newer than the API's read of it (see withPoolRead). */
+/** A pool this page read from Base Sepolia itself, kept while it is newer than the API's read of it (see withPoolRead). */
 function notePoolRead(read: PoolRead) {
   const held = pools?.reads ?? [];
   const reads = withPoolRead(held, read);
@@ -74,7 +74,7 @@ export function usePoolGaps(): PoolGap[] | null {
   return state ? gapsOf(state.reads) : null;
 }
 
-/** Shares a pool this page read from X Layer at `block` with the parts that only read the API. */
+/** Shares a pool this page read from Base Sepolia at `block` with the parts that only read the API. */
 export function useNotePoolRead(id: PoolGapId, block: number | null, priceMicros: bigint | null, navMicros: bigint | null) {
   useEffect(() => { if (block !== null) notePoolRead(poolRead(id, block, priceMicros, navMicros)); }, [id, block, priceMicros, navMicros]);
 }

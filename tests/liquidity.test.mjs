@@ -1,10 +1,9 @@
+import { POOL_LAUNCH_BLOCK } from "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
 import {
-  LIQUIDITY_EVENTS, LIQUIDITY_SELECTORS, POOL_LAUNCH_BLOCK, POOL_MINIMUM_LIQUIDITY, buyFeeMicros, changeWad, formatSharePpm, formatYield, invariantPerLp, liquidityCalls, liquidityErrorMessage,
-  liquidityFill, liquidityPosition, lpTokenValueMicros, minimumDollarsOnly, pairedDollars, pairedShares, poolValueMicros, poolYield, quoteAddLiquidity, quoteRemoveLiquidity,
-  readLiquidity, readPoolYield, sellFeeMicros, splitDollarsOnly, sqrt,
+  LIQUIDITY_EVENTS, LIQUIDITY_SELECTORS, POOL_MINIMUM_LIQUIDITY, buyFeeMicros, changeWad, formatSharePpm, formatYield, invariantPerLp, liquidityCalls, liquidityErrorMessage, liquidityFill, liquidityPosition, lpTokenValueMicros, minimumDollarsOnly, pairedDollars, pairedShares, poolValueMicros, poolYield, quoteAddLiquidity, quoteRemoveLiquidity, readLiquidity, readPoolYield, sellFeeMicros, splitDollarsOnly, sqrt,
 } from "../lib/xstocks/liquidity.ts";
 
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
@@ -13,10 +12,10 @@ const ALICE = "0x00000000000000000000000000000000000a11ce";
 const USD = 1_000_000n;
 const WAD = 10n ** 18n;
 const POOL = FUND_DEPLOYMENT.pool;
-/** The pool on X Layer Testnet when this was written: 50.524455 USTX, $4,970.520110, 500.586653 LP. */
+/** A recorded pool state: 50.524455 USTX, $4,970.520110, 500.586653 LP. */
 const LIVE = { sharesMicros: 50_524_455n, dollarsMicros: 4_970_520_110n, supply: 500_586_653n };
 
-/** X Layer Testnet answering from `states`, keyed by block: the pool's reserves and supply, the NAV and the wallet. */
+/** Base Sepolia answering from `states`, keyed by block: the pool's reserves and supply, the NAV and the wallet. */
 function chain({ head, states, times = {} }) {
   const calls = [];
   const fetcher = async (_url, init) => {
@@ -26,7 +25,7 @@ function chain({ head, states, times = {} }) {
     const [first, tag] = body.params ?? [];
     const at = (block) => states[Number(block)] ?? states.latest;
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(head));
       case "eth_getBalance": return answer(hex(10n ** 15n));
       case "eth_getBlockByNumber": return answer({ number: first, timestamp: hex(times[Number(first)] ?? 1_790_000_000 + Number(first)) });
@@ -146,8 +145,8 @@ test("the pool and a wallet are read at one block", async () => {
 
 test("the fee APR compares the pool a week ago, or at its first deposit, with now", async () => {
   const launch = { sharesMicros: 50_117_400n, dollarsMicros: 4_999_999_948n, supply: 500_586_653n };
-  // Six days after the first deposit the window starts at the first deposit's block.
-  const head = POOL_LAUNCH_BLOCK + 6 * 86_400;
+  // Six days after the first deposit (a block every two seconds) the window starts at the first deposit's block.
+  const head = POOL_LAUNCH_BLOCK + 6 * 86_400 / 2;
   const young = chain({ head, states: { [POOL_LAUNCH_BLOCK]: launch, latest: LIVE }, times: { [POOL_LAUNCH_BLOCK]: 1_790_000_000, [head]: 1_790_000_000 + 6 * 86_400 } });
   const growth = await readPoolYield({ rpc: young.rpc });
   assert.deepEqual([growth.fromBlock, growth.toBlock, growth.toTime - growth.fromTime], [POOL_LAUNCH_BLOCK, head, 6 * 86_400]);
@@ -161,9 +160,9 @@ test("the fee APR compares the pool a week ago, or at its first deposit, with no
   const tags = young.calls.filter((call) => call.method === "eth_call").map((call) => call.params[1]);
   assert.deepEqual([...new Set(tags)].sort(), [hex(POOL_LAUNCH_BLOCK), hex(head)].sort());
   // Later, the last seven days.
-  const older = POOL_LAUNCH_BLOCK + 30 * 86_400;
+  const older = POOL_LAUNCH_BLOCK + 30 * 86_400 / 2;
   const week = await readPoolYield({ rpc: chain({ head: older, states: { latest: LIVE } }).rpc });
-  assert.equal(week.fromBlock, older - 7 * 86_400);
+  assert.equal(week.fromBlock, older - 7 * 86_400 / 2);
   assert.equal(week.growthWad, 0n, "no trades, no fees");
 });
 

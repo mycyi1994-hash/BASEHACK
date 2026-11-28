@@ -42,13 +42,13 @@ const DEFAULT_MAX_QUOTE_AGE_MINUTES = 10;
 const COOLDOWN_TOLERANCE_MS = 60_000;
 
 export type Publication = {
-  /** The record's time on X Layer: its oldest price, never later than the calculation. */
+  /** The record's time on Base Sepolia: its oldest price, never later than the calculation. */
   asOf: string;
   /** When the NAV was calculated; absent on records from before this field existed. */
   calculatedAt?: string;
   navPerShareMicros: string;
   /** USTX outstanding when the NAV was taken: the shares the fund contract has issued to wallets on
-   *  X Layer Testnet. Recorded beside the NAV on X Layer. (Records before 6 October 2026 also counted
+   *  Base Sepolia. Recorded beside the NAV on Base Sepolia. (Records before 6 October 2026 also counted
    *  shares held with the retired demo balances.) */
   sharesOutstandingMicros?: string;
   holdingsHash: string;
@@ -155,7 +155,7 @@ async function reconcileUnresolved(repo: EngineRepository, settlementClient: Set
 }
 
 /**
- * USTX held in wallets, as issued by the fund contract on X Layer Testnet. When the chain cannot be
+ * USTX held in wallets, as issued by the fund contract on Base Sepolia. When the chain cannot be
  * read, the last value read stands in, with a warning; before any successful read, none.
  */
 async function readWalletShares(repo: EngineRepository, now: string, warnings: string[]): Promise<string | null> {
@@ -166,7 +166,7 @@ async function readWalletShares(repo: EngineRepository, now: string, warnings: s
     return totals.sharesMicros.toString();
   } catch {
     const last = parseStoredWalletTotals((await repo.getState(STATE_WALLET_SHARES))?.value);
-    if (last) warnings.push(`${XSTOCKS_PRODUCT.ticker} wallet shares could not be read on X Layer Testnet; this record uses the value read at ${last.readAt}.`);
+    if (last) warnings.push(`${XSTOCKS_PRODUCT.ticker} wallet shares could not be read on Base Sepolia; this record uses the value read at ${last.readAt}.`);
     return last?.sharesMicros ?? null;
   }
 }

@@ -7,22 +7,22 @@ import { join } from "node:path";
  * relayer/src/chain.ts) and names the deployment record.
  */
 export const RAILS = {
-  xlayerTestnet: {
-    key: "xlayer-testnet",
-    name: "X Layer Testnet",
-    chainId: 1952,
-    rpcUrl: "https://testrpc.xlayer.tech/terigon",
-    explorer: "https://www.okx.com/web3/explorer/xlayer-test",
-    gasToken: "OKB",
-  },
-  giwaSepolia: {
-    key: "giwa-sepolia",
-    name: "GIWA Sepolia",
-    chainId: 91342,
-    rpcUrl: "https://sepolia-rpc.giwa.io",
-    explorer: "https://sepolia-explorer.giwa.io",
+  baseSepolia: {
+    key: "base-sepolia",
+    name: "Base Sepolia",
+    chainId: 84532,
+    rpcUrl: "https://sepolia.base.org",
+    explorer: "https://sepolia.basescan.org",
     gasToken: "ETH",
   },
+} as const;
+
+/** Base mainnet, which the fork scripts fork into Hardhat's in-process network. Nothing is sent to it. */
+export const BASE_MAINNET = {
+  name: "Base",
+  chainId: 8453,
+  rpcUrl: process.env.BASE_MAINNET_RPC_URL || "https://mainnet.base.org",
+  explorer: "https://basescan.org",
 } as const;
 
 export type Rail = (typeof RAILS)[keyof typeof RAILS];
@@ -51,7 +51,7 @@ export interface Deployment {
       constructorArgs: unknown[];
     };
     GanymedeNavRegistry: { address: string; constructorArgs: unknown[] };
-    // Wallet investing on X Layer Testnet (scripts/deploy-fund.ts), deployed later.
+    // Wallet investing on Base Sepolia (scripts/deploy-fund.ts), deployed later.
     GanymedeDemoDollar?: { address: string; deployedAt: string; constructorArgs: unknown[] };
     GanymedeBasketFund?: {
       address: string;

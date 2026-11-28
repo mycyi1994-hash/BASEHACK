@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { LEDGER, readLedger, readLedgerReceipt, ledgerTransfers, formatShares, sharedWalletAccount, transferLabel } from "../lib/product-ledger.ts";
@@ -21,7 +22,7 @@ function fixture(overrides = {}) {
     calls.push({ method, params });
     let result;
     if (Object.hasOwn(overrides, method)) result = typeof overrides[method] === "function" ? await overrides[method](params) : overrides[method];
-    else if (method === "eth_chainId") result = "0x7a0";
+    else if (method === "eth_chainId") result = "0x14a34";
     else if (method === "eth_blockNumber") result = "0x9c4";
     else if (method === "eth_getCode") result = "0x6001";
     else if (method === "eth_getBlockByNumber") result = { number: params[0], timestamp: "0x6a9b6000" };

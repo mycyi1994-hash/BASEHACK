@@ -29,5 +29,5 @@ export default function UsageFigures() {
     ["Questions to Ask USTX", (usage.askUstx?.questions ?? 0).toLocaleString("en-US"), `since ${day(usage.askUstx ? `${usage.askUstx.since}T00:00:00Z` : null)}`],
   ];
   return <><dl className="gmd-usage">{figures.map(([label, value, note]) => <div key={label}><dt>{label}</dt><dd><strong>{value}</strong><small>{note}</small></dd></div>)}</dl>
-    <p className="gmd-caption">Every USTX fund, pool and lending event on X Layer Testnet since {day(usage.since)}, read to block {usage.toBlock.toLocaleString("en-US")}. Wallets not on our list may still be our own earlier manual tests. The list and the rule are in <a href="/api/v1/ustx/usage">/api/v1/ustx/usage</a>.</p></>;
+    <p className="gmd-caption">Every USTX fund, pool and lending event on Base Sepolia since {day(usage.since)}, read to block {usage.toBlock.toLocaleString("en-US")}. Wallets not on our list may still be our own earlier manual tests. The list and the rule are in <a href="/api/v1/ustx/usage">/api/v1/ustx/usage</a>.</p></>;
 }

@@ -33,6 +33,6 @@ export default function BasketOverview() {
     })}</tbody></table></div>
     <p className="basket-snapshot-note" role="status">{error ? "Price snapshot unavailable. " : composition ? `Price snapshot: ${formatRecordTime(composition.asOf)}. ` : data ? "Awaiting a priced composition. " : "Loading the price snapshot. "}This is a pricing snapshot; Proof of NAV checks the separately published testnet record.{error && <button type="button" onClick={() => setAttempt(value => value + 1)}>Retry</button>}</p>
     <div className="basket-contribution" role="status"><div><span>{selected} contribution per model share</span><strong key={selected}>{active ? formatUsdMicros(active.valueMicros, 4) : "—"}</strong></div><div><span>Sum of all holdings</span><strong>{total !== undefined ? formatUsdMicros(total.toString(), 4) : "—"}</strong></div><p>These values belong to the pricing snapshot above. The published report may use an earlier snapshot.</p></div>
-    <footer><div><h3>Does the published report match?</h3><p>Compare the published calculation and document with the X Layer record.</p></div><a className="button is-primary" href="/proof">Verify this basket</a></footer>
+    <footer><div><h3>Does the published report match?</h3><p>Compare the published calculation and document with the Base Sepolia record.</p></div><a className="button is-primary" href="/proof">Verify this basket</a></footer>
   </section>;
 }

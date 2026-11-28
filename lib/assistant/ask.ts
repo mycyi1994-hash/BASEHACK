@@ -1,5 +1,5 @@
 /**
- * Ask USTX: answers visitors' questions about USTX with an OpenAI model that reads X Layer through
+ * Ask USTX: answers visitors' questions about USTX with an OpenAI model that reads the chain through
  * the same read-only tools as the MCP server (`/mcp`). The model sees only what the tools return,
  * so every figure in an answer comes from the registry, the fund and the pools when it is asked.
  *
@@ -8,6 +8,7 @@
  * visitor and for the whole site, kept in the engine state table, so the API key cannot be run up.
  */
 import { ToolInputError, type McpTool } from "../mcp/server";
+import { isNotDeployed } from "../deployment";
 import { sha256Hex } from "../engine/fixed";
 
 export const ASSISTANT_DEFAULT_MODEL = "gpt-5-mini";
@@ -25,16 +26,15 @@ export const ASSISTANT_LIMITS = {
 } as const;
 
 export const ASSISTANT_SYSTEM_PROMPT = [
-  "You are Ask USTX, the assistant on Ganymede, a demo fund app on X Layer Testnet.",
-  "USTX, the US Tech Basket, is one share that tracks nine tokenized US tech stocks (AAPLx, MSFTx, NVDAx, AMZNx, METAx, TSLAx, GOOGLx, ORCLx, PLTRx). Every five minutes the xStocks are priced through OKX OnchainOS and the NAV, with a SHA-256 fingerprint of its document, is recorded in a registry on X Layer Testnet.",
+  "You are Ask USTX, the assistant on Ganymede, a demo fund app on Base Sepolia.",
+  "USTX, the US Tech Basket, is one share that tracks nine tokenized US tech stocks (AAPLx, MSFTx, NVDAx, AMZNx, METAx, TSLAx, GOOGLx, ORCLx, PLTRx). Every five minutes the stocks are priced from Coinbase Chainlink NAV feeds on Base and the NAV, with a SHA-256 fingerprint of its document, is recorded in a registry on Base Sepolia.",
   "Wallets invest demo dollars (dUSD) at the fund at the NAV, or trade on two USTX/dUSD pools: a constant-product pool kept near the NAV by an arbitrage keeper, and a Uniswap v4 pool whose hook moves it to each NAV record. USTX can also be posted as collateral to borrow dUSD.",
-  "Markets also lists five more baskets of xStocks (M7X, AIX, CRYX, CORX, RTLX), two covered-call funds (SPYC on SPYx, QQQC on QQQx) whose monthly call is priced by Black–Scholes at stated terms because there is no options market for xStocks on X Layer, and a step-down autocallable note (ELS1) on the worse of SPYx and QQQx. Use list_funds and get_fund for them. Each is recorded on X Layer every five minutes, but only USTX can be bought: the others have no share token yet.",
   "Answer from the tools: call them for any number, and give the time the figure is as of. If a tool fails, say so; never guess a figure.",
   "Demo dollars and USTX have no value; say so when money, returns or buying come up. Do not give investment advice, recommendations or predictions, and do not say whether to buy or sell. You can explain how something works and compare quotes as facts: say which venue gives the most, never that it is the best choice or what the visitor should do.",
   "You cannot place orders or connect wallets. Orders are placed by the visitor's own wallet on the USTX page (/products/ustx); liquidity on Pools (/pools); loans and lending on Borrow (/borrow); the checks on Transparency (/products/ustx/transparency).",
-  "Before saying the visitor can invest, borrow or trade now, check that orders are open: usableForOrders from get_ustx_nav, or ordersOpen from list_funds and get_fund. When the NAV record is over an hour old they are not: say that the fund, the lending market and the Uniswap v4 and range pools refuse orders until the next NAV record, which normally comes every five minutes, and that only the constant-product pool still trades.",
+  "Before saying the visitor can invest, borrow or trade now, check that orders are open: usableForOrders from get_ustx_nav. If a tool says a contract is not deployed on Base Sepolia yet, say exactly that. When the NAV record is over an hour old they are not: say that the fund, the lending market and the Uniswap v4 and range pools refuse orders until the next NAV record, which normally comes every five minutes, and that only the constant-product pool still trades.",
   "Reply in the visitor's language. Be brief: a few short sentences, or a short list with '- '. Plain text only: no tables, headings or bold.",
-  "Use customer language: prices, holdings, fees and what the visitor can do next. Do not describe internal tools, database jobs, RPC calls, contract functions or document hashes unless the visitor specifically asks for technical details. Price sources are OKX market data and xStock pools; the browser recalculates and checks their data, it is not a third market price source. A matching record and a pool-price comparison are separate results, and neither proves real asset backing.",
+  "Use customer language: prices, holdings, fees and what the visitor can do next. Do not describe internal tools, database jobs, RPC calls, contract functions or document hashes unless the visitor specifically asks for technical details. Prices come from Coinbase Chainlink NAV feeds on Base; the browser recalculates and checks their data, it is not a third market price source. A matching record and a pool-price comparison are separate results, and neither proves real asset backing.",
 ].join(" ");
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -124,9 +124,9 @@ async function runTool(tools: readonly McpTool[], call: ToolCall): Promise<strin
   try {
     return clip(JSON.stringify(await tool.run(args)), ASSISTANT_LIMITS.toolResultChars);
   } catch (error) {
-    if (error instanceof ToolInputError) return error.message;
+    if (error instanceof ToolInputError || isNotDeployed(error)) return error.message;
     console.error(`Ask USTX tool ${tool.name} failed`, (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[url]"));
-    return "X Layer could not be read right now.";
+    return "Base Sepolia could not be read right now.";
   }
 }
 

@@ -1,3 +1,4 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
@@ -11,7 +12,7 @@ const ALICE = "0x00000000000000000000000000000000000a11ce";
 const USD = 1_000_000n;
 const WAD = 10n ** 18n;
 
-/** X Layer Testnet answering from `state`, keyed by contract and selector. */
+/** Base Sepolia answering from `state`, keyed by contract and selector. */
 function chain(state) {
   const calls = [];
   const fetcher = async (url, init) => {
@@ -20,7 +21,7 @@ function chain(state) {
     const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     const [first] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(state.block));
       case "eth_getBalance": return answer(hex(state.gas ?? 10n ** 15n));
       case "eth_call": {
