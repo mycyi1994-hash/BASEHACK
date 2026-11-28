@@ -17,7 +17,7 @@ import { useNavDelay } from "./NavDelay";
 import { PageGuide } from "./ProductShell";
 import { TxLink, sendFromWallet, switchToTestnet, useInjectedWallet, useWalletChain } from "./WalletInvest";
 
-// Borrowing against USTX on Base Sepolia: post USTX as collateral in GanymedeLendingMarket and
+// Borrowing against USTX on Base Sepolia: post USTX as collateral in GrabitLendingMarket and
 // borrow demo dollars (no value) up to half of its value at the NAV recorded on Base Sepolia, or lend
 // demo dollars and earn what borrowers pay.
 

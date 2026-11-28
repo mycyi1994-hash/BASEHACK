@@ -13,14 +13,14 @@ const HOLDINGS_2 = toBytes32("00112233445566778899aabbccddeeff001122334455667788
 async function deploy() {
   const [admin, relayer, outsider] = await hre.viem.getWalletClients();
   const registry = await hre.viem.deployContract(
-    "GanymedeNavRegistry",
+    "GrabitNavRegistry",
     [admin.account.address, relayer.account.address],
     { client: { wallet: admin } },
   );
   return { registry, admin, relayer, outsider };
 }
 
-describe("GanymedeNavRegistry", () => {
+describe("GrabitNavRegistry", () => {
   it("publishes NAV under the relayer's publisher role", async () => {
     const { registry, admin, relayer } = await deploy();
     expect(getAddress(await registry.read.publisher())).to.equal(getAddress(relayer.account.address));

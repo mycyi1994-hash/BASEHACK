@@ -31,10 +31,10 @@ interface IRwaPoolToken {
     function decimals() external view returns (uint8);
 }
 
-/// @title GanymedeRwaLiquidityHook
+/// @title GrabitRwaLiquidityHook
 /// @notice A Uniswap v4 pool for a real-world-asset token against a dollar token, run around the
 ///         asset's NAV, and the vault of the liquidity providers who fund it: on Base Sepolia,
-///         USTX against dUSD, priced by GanymedeNavFeed. The hook owns all of the pool's liquidity
+///         USTX against dUSD, priced by GrabitNavFeed. The hook owns all of the pool's liquidity
 ///         and issues ERC-20 shares for it. Liquidity providers deposit both tokens at the ratio the
 ///         hook holds them and withdraw their share of everything it holds, fees included. Deposits
 ///         are priced forward, like a fund's subscriptions: each one waits for the first NAV record
@@ -61,7 +61,7 @@ interface IRwaPoolToken {
 ///      hook outside a deposit are ignored. Standard ERC-20 tokens only: a token that delivers less
 ///      than it is asked to send leaves the pool manager unsettled and the call reverts. No owner,
 ///      no pause, nothing to configure.
-contract GanymedeRwaLiquidityHook is IHooks, IUnlockCallback {
+contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     using StateLibrary for IPoolManager;
 
     struct Range {
@@ -103,7 +103,7 @@ contract GanymedeRwaLiquidityHook is IHooks, IUnlockCallback {
     uint24 public constant MIN_FEE = 3_000;
     uint24 public constant MAX_FEE = 10_000;
     uint256 public constant MAX_NAV_AGE = 1 hours;
-    /// @notice How far past its block a record's time may run, as Ganymede's evidence checks allow
+    /// @notice How far past its block a record's time may run, as Grabit's evidence checks allow
     ///         for clocks; such a record counts as fresh.
     uint256 public constant CLOCK_TOLERANCE = 60;
     /// @notice Shares locked for good by the first deposit.

@@ -80,10 +80,10 @@ async function expectRevert(promise: Promise<unknown>, error: string) {
 async function deploy(options: { assetFirst?: boolean; nav?: bigint } = {}) {
   const [admin, relayer, lp, lp2, trader, keeper, other] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
-  const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
+  const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
   // The pool sorts its tokens by address; redeploy until USTX lands on the side a test asks for.
-  let dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-  let fund = await hre.viem.deployContract("GanymedeBasketFund", [
+  let dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+  let fund = await hre.viem.deployContract("GrabitBasketFund", [
     "Ganymede US Tech Basket",
     "USTX",
     dollar.address,
@@ -92,8 +92,8 @@ async function deploy(options: { assetFirst?: boolean; nav?: bigint } = {}) {
     admin.account.address,
   ]);
   while (options.assetFirst !== undefined && (BigInt(fund.address) < BigInt(dollar.address)) !== options.assetFirst) {
-    dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-    fund = await hre.viem.deployContract("GanymedeBasketFund", [
+    dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+    fund = await hre.viem.deployContract("GrabitBasketFund", [
       "Ganymede US Tech Basket",
       "USTX",
       dollar.address,
@@ -103,7 +103,7 @@ async function deploy(options: { assetFirst?: boolean; nav?: bigint } = {}) {
     ]);
   }
   await dollar.write.setMinter([fund.address], { account: admin.account });
-  const feed = await hre.viem.deployContract("GanymedeNavFeed", [registry.address, USTX, "USTX / USD"]);
+  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"]);
 
   async function publish(nav: bigint, effectiveAt?: bigint) {
     await time.increase(60);
@@ -114,8 +114,8 @@ async function deploy(options: { assetFirst?: boolean; nav?: bigint } = {}) {
   // The same routine `npm run deploy:v4` runs: Uniswap's PoolManager, the hook at a mined CREATE2
   // address (opening its pool at the NAV) and the router.
   await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });
-  const hookArtifact = await hre.artifacts.readArtifact("GanymedeRwaLiquidityHook");
-  const routerArtifact = await hre.artifacts.readArtifact("GanymedeV4Router");
+  const hookArtifact = await hre.artifacts.readArtifact("GrabitRwaLiquidityHook");
+  const routerArtifact = await hre.artifacts.readArtifact("GrabitV4Router");
   const deployed = await deployRwaLiquidity({
     wallet: admin,
     publicClient,
@@ -129,8 +129,8 @@ async function deploy(options: { assetFirst?: boolean; nav?: bigint } = {}) {
   });
   const pm = poolManagerArtifact();
   const managerAddress = deployed.poolManager.address;
-  const hook = await hre.viem.getContractAt("GanymedeRwaLiquidityHook", deployed.hook.address);
-  const router = await hre.viem.getContractAt("GanymedeV4Router", deployed.router.address);
+  const hook = await hre.viem.getContractAt("GrabitRwaLiquidityHook", deployed.hook.address);
+  const router = await hre.viem.getContractAt("GrabitV4Router", deployed.router.address);
 
   const assetIsCurrency0 = BigInt(fund.address) < BigInt(dollar.address);
   const key: PoolKey = {
@@ -225,7 +225,7 @@ async function deadline() {
   return BigInt(await time.latest()) + 3n * HOUR;
 }
 
-describe("GanymedeRwaLiquidityHook", () => {
+describe("GrabitRwaLiquidityHook", () => {
   it("opens its own pool at the NAV and carries its permissions in its address", async () => {
     const { hook, key, poolId, fund, dollar, feed, managerAddress, assetIsCurrency0, slot0, expectedSqrt } = await deploy();
     expect(BigInt(hook.address) & ALL_HOOK_MASK).to.equal(RWA_HOOK_FLAGS);
@@ -589,13 +589,13 @@ describe("GanymedeRwaLiquidityHook", () => {
   it("follows a new NAV record without arbitrage against liquidity providers, unlike a constant-product pool", async () => {
     const ctx = await deploy();
     const { hook, router, lp, lp2, trader, keeper, fund, dollar, key, buyUstx, prepare, seed, publish, slot0, expectedSqrt, valueAt, events } = ctx;
-    // The same $10,000 at a $100 NAV in the hooked pool and in GanymedeUstxPool.
+    // The same $10,000 at a $100 NAV in the hooked pool and in GrabitMag7Pool.
     await prepare(lp, 5_000n * USD);
     await prepare(lp2, 5_000n * USD);
     await prepare(trader);
     await seed(lp);
-    const v2 = await hre.viem.deployContract("GanymedeUstxPool", [fund.address]);
-    const arbitrage = await hre.viem.deployContract("GanymedeNavArbitrage", [v2.address]);
+    const v2 = await hre.viem.deployContract("GrabitMag7Pool", [fund.address]);
+    const arbitrage = await hre.viem.deployContract("GrabitNavArbitrage", [v2.address]);
     await dollar.write.approve([v2.address, maxUint256], { account: lp2.account });
     await fund.write.approve([v2.address, maxUint256], { account: lp2.account });
     await v2.write.addLiquidity([50n * SHARE, 5_000n * USD, 0n, 0n, maxUint256], { account: lp2.account });

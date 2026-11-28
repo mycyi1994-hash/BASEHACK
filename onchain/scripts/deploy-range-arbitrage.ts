@@ -1,5 +1,5 @@
 /**
- * Replaces GanymedeRangeArbitrage next to the recorded GanymedeRangeLiquidityHook, which stays as
+ * Replaces GrabitRangeArbitrage next to the recorded GrabitRangeLiquidityHook, which stays as
  * it is: the arbitrage holds nothing and has no owner, so a new one only needs recording and the
  * keeper's RANGE_ARBITRAGE_ADDRESS. The 4 October audit found that the first one reverted where no
  * position lay between the price and the NAV, which could leave the pool stuck away from the NAV;
@@ -20,7 +20,7 @@ async function main() {
   const rail = RAILS.baseSepolia;
   if (!fork && hre.network.name !== "baseSepolia") throw new Error("Run on baseSepolia, or on hardhat for the fork rehearsal.");
   const deployment = loadDeployment(rail);
-  const { GanymedeRangeLiquidityHook: hookRecord, GanymedeRangeArbitrage: previous, GanymedeBasketFund: fundRecord } = deployment.contracts;
+  const { GrabitRangeLiquidityHook: hookRecord, GrabitRangeArbitrage: previous, GrabitBasketFund: fundRecord } = deployment.contracts;
   if (!hookRecord?.seedTransaction || !fundRecord) throw new Error("No seeded range hook is recorded.");
   if (fork) {
     await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: process.env.BASE_SEPOLIA_RPC_URL || rail.rpcUrl } }] });
@@ -31,7 +31,7 @@ async function main() {
   const publicClient = await hre.viem.getPublicClient();
   const admin = fork ? await hre.viem.getWalletClient(deployment.admin as Address) : (await hre.viem.getWalletClients())[0];
   if (admin.account.address.toLowerCase() !== deployment.admin.toLowerCase()) throw new Error(`ADMIN_PRIVATE_KEY is ${admin.account.address}, but the recorded administrator is ${deployment.admin}.`);
-  const artifact = await hre.artifacts.readArtifact("GanymedeRangeArbitrage");
+  const artifact = await hre.artifacts.readArtifact("GrabitRangeArbitrage");
   const hash = await admin.deployContract({
     account: admin.account, chain: admin.chain, abi: artifact.abi, bytecode: artifact.bytecode as Hex,
     args: [hookRecord.address as Address, fundRecord.address as Address], gas: 2_500_000n,
@@ -39,8 +39,8 @@ async function main() {
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success" || !receipt.contractAddress) throw new Error(`deployment reverted: ${hash}`);
   const address = receipt.contractAddress;
-  console.log(`GanymedeRangeArbitrage ${address}  (${hash}, gas ${receipt.gasUsed}); previous ${previous?.address ?? "none"}`);
-  const arbitrage = await hre.viem.getContractAt("GanymedeRangeArbitrage", address);
+  console.log(`GrabitRangeArbitrage ${address}  (${hash}, gas ${receipt.gasUsed}); previous ${previous?.address ?? "none"}`);
+  const arbitrage = await hre.viem.getContractAt("GrabitRangeArbitrage", address);
   // What the keeper runs every five minutes: a call first.
   try {
     const { result } = await arbitrage.simulate.arbitrage([0n], { account: admin.account.address });
@@ -52,7 +52,7 @@ async function main() {
     console.log("fork rehearsal passed; nothing was broadcast.");
     return;
   }
-  deployment.contracts.GanymedeRangeArbitrage = { address: address.toLowerCase(), deployedAt: new Date().toISOString(), deploymentTransaction: hash, constructorArgs: [hookRecord.address, fundRecord.address] };
+  deployment.contracts.GrabitRangeArbitrage = { address: address.toLowerCase(), deployedAt: new Date().toISOString(), deploymentTransaction: hash, constructorArgs: [hookRecord.address, fundRecord.address] };
   writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
   console.log(`wrote ${deploymentPath(rail)}; pin arbitrage ${address.toLowerCase()} in lib/stocks/range-liquidity.ts and RANGE_ARBITRAGE_ADDRESS in relayer/wrangler.keeper.jsonc`);
 }

@@ -1,12 +1,12 @@
 /**
- * GanymedeFeedNav against the real Coinbase NAV feeds on Base mainnet, without touching the chain.
+ * GrabitFeedNav against the real Coinbase NAV feeds on Base mainnet, without touching the chain.
  * It forks Base mainnet (8453) at a pinned block into Hardhat's in-process network and:
  *
  *   1. reads the seven feeds with the app's own reader (`readChainlinkPrices` in
  *      lib/stocks/chainlink-prices.ts, through a fetch that answers from the fork), and prices the
  *      basket with the app's own evaluation (`evaluateBasket` in lib/stocks/basket.ts): a first
  *      fixing at the inception NAV of $100, equal weight, from those feed prices;
- *   2. deploys GanymedeFeedNav on the fork with the seven pinned feeds, those units, each feed's
+ *   2. deploys GrabitFeedNav on the fork with the seven pinned feeds, those units, each feed's
  *      pinned description and the app's maximum feed age (24 h 15 min);
  *   3. compares its `latestRoundData()` with the app's arithmetic over the same feed reads at the
  *      same block, to the last unit, and measures its gas;
@@ -76,10 +76,10 @@ async function main() {
 
   // 2. Deploy on the fork, in the basket's order.
   const stocks = basket.holdings.map(holding => COINBASE_STOCKS.find(stock => stock.symbol === holding.symbol)!);
-  const nav = await hre.viem.deployContract("GanymedeFeedNav", [
+  const nav = await hre.viem.deployContract("GrabitFeedNav", [
     stocks.map(stock => stock.feed as Address), basket.holdings.map(holding => holding.unitsWad), stocks.map(stock => stock.description), DESCRIPTION, MAX_FEED_AGE,
   ]);
-  console.log(`2. deployed GanymedeFeedNav on the fork at ${nav.address} ("${await nav.read.description()}", ${await nav.read.constituentCount()} feeds, max age ${await nav.read.maxFeedAge()} s)`);
+  console.log(`2. deployed GrabitFeedNav on the fork at ${nav.address} ("${await nav.read.description()}", ${await nav.read.constituentCount()} feeds, max age ${await nav.read.maxFeedAge()} s)`);
 
   // 3. Compare.
   const head = await publicClient.getBlock();

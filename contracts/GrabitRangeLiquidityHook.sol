@@ -31,26 +31,26 @@ interface IRangePoolToken {
     function decimals() external view returns (uint8);
 }
 
-/// @title GanymedeRangeLiquidityHook
+/// @title GrabitRangeLiquidityHook
 /// @notice A Uniswap v4 pool for a real-world-asset token against a dollar token in which every
 ///         liquidity provider holds positions of their own, shaped as Meteora shapes them: a run of
 ///         equal-width bins either side of the pool's price, the dollar token in the bins below it
 ///         and the asset in the bins above, spread evenly (Spot), heaviest next to the price (Curve)
 ///         or heaviest at the far ends (Bid-Ask). On Base Sepolia: USTX against dUSD, priced by
-///         GanymedeNavFeed.
+///         GrabitNavFeed.
 ///
 ///         The NAV guards the pool rather than moving it. Positions open only while the pool's price
 ///         is within OPEN_TICKS of the NAV, so a moved price cannot place someone's bins; swaps need
 ///         a NAV at most MAX_NAV_AGE old and pay a fee that rises from MIN_FEE at a fresh NAV to
 ///         MAX_FEE at that age; and no swap may leave the price more than BAND_TICKS from the NAV.
-///         Arbitrage through the fund (GanymedeRangeArbitrage) brings the price back to the NAV.
+///         Arbitrage through the fund (GrabitRangeArbitrage) brings the price back to the NAV.
 /// @dev Pool: the two tokens sorted by address, a dynamic fee and TICK_SPACING, with this hook, opened
 ///      at the NAV in the constructor. The pool manager does not call a hook back for its own calls;
 ///      the hook refuses every other pool and all liquidity it does not add itself. Each position's
 ///      liquidity sits in the pool manager under this hook with the position's id as its salt, so
 ///      positions never share fees. Closing pays the position's tokens and fees to its owner at any
 ///      NAV, stale or missing. No owner, no pause, nothing to configure.
-contract GanymedeRangeLiquidityHook is IHooks, IUnlockCallback {
+contract GrabitRangeLiquidityHook is IHooks, IUnlockCallback {
     using StateLibrary for IPoolManager;
 
     enum Shape {

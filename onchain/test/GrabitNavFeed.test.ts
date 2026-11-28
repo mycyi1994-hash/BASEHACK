@@ -21,8 +21,8 @@ const AGGREGATOR_V3 = parseAbi([
 async function deploy() {
   const [admin, relayer] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
-  const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
-  const feed = await hre.viem.deployContract("GanymedeNavFeed", [registry.address, USTX, "USTX / USD"], { client: { wallet: admin } });
+  const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
+  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"], { client: { wallet: admin } });
 
   // Each record needs a later effective time than the last, as the registry requires.
   async function publish(nav: bigint, product = USTX) {
@@ -34,7 +34,7 @@ async function deploy() {
   return { registry, feed, admin, publicClient, publish };
 }
 
-describe("GanymedeNavFeed", () => {
+describe("GrabitNavFeed", () => {
   it("describes itself as an 8-decimal USD feed for one product", async () => {
     const { feed, registry } = await deploy();
     expect(await feed.read.decimals()).to.equal(8);
@@ -97,9 +97,9 @@ describe("GanymedeNavFeed", () => {
 
   it("prices USTX exactly as the fund trades it", async () => {
     const { feed, registry, admin, publish } = await deploy();
-    const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address], { client: { wallet: admin } });
+    const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
     const fund = await hre.viem.deployContract(
-      "GanymedeBasketFund",
+      "GrabitBasketFund",
       ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address],
       { client: { wallet: admin } },
     );
@@ -114,9 +114,9 @@ describe("GanymedeNavFeed", () => {
   it("needs a registry and a product", async () => {
     const { registry, admin } = await deploy();
     const options = { client: { wallet: admin } };
-    await expect(hre.viem.deployContract("GanymedeNavFeed", [zeroAddress, USTX, "USTX / USD"], options)).to.be.rejectedWith("InvalidAddress");
+    await expect(hre.viem.deployContract("GrabitNavFeed", [zeroAddress, USTX, "USTX / USD"], options)).to.be.rejectedWith("InvalidAddress");
     await expect(
-      hre.viem.deployContract("GanymedeNavFeed", [registry.address, `0x${"0".repeat(64)}`, "USTX / USD"], options),
+      hre.viem.deployContract("GrabitNavFeed", [registry.address, `0x${"0".repeat(64)}`, "USTX / USD"], options),
     ).to.be.rejectedWith("InvalidProduct");
   });
 });

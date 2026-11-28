@@ -24,21 +24,21 @@ const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ?
 async function setup() {
   const [admin, relayer, provider] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
-  const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
-  const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-  const fund = await hre.viem.deployContract("GanymedeBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+  const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
+  const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+  const fund = await hre.viem.deployContract("GrabitBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
   await dollar.write.setMinter([fund.address]);
-  const feed = await hre.viem.deployContract("GanymedeNavFeed", [registry.address, USTX, "USTX / USD"]);
+  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"]);
   await time.increase(60);
   await registry.write.publishNav([USTX, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
   await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });
   const read = async (name: string) => { const artifact = await hre.artifacts.readArtifact(name); return { abi: artifact.abi, bytecode: artifact.bytecode as Hex }; };
   const base = await deployRwaLiquidity({
-    wallet: admin, publicClient, hookArtifact: await read("GanymedeRwaLiquidityHook"), routerArtifact: await read("GanymedeV4Router"),
+    wallet: admin, publicClient, hookArtifact: await read("GrabitRwaLiquidityHook"), routerArtifact: await read("GrabitV4Router"),
     asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede USTX-dUSD v4 LP", symbol: "USTX-V4LP",
   });
   const range = await deployRangeLiquidity({
-    wallet: admin, publicClient, hookArtifact: await read("GanymedeRangeLiquidityHook"), arbitrageArtifact: await read("GanymedeRangeArbitrage"),
+    wallet: admin, publicClient, hookArtifact: await read("GrabitRangeLiquidityHook"), arbitrageArtifact: await read("GrabitRangeArbitrage"),
     poolManager: base.poolManager.address, asset: fund.address, dollar: dollar.address, feed: feed.address,
   });
   const assetIsCurrency0 = BigInt(fund.address) < BigInt(dollar.address);
@@ -64,7 +64,7 @@ async function setup() {
 
 describe("App range pool client", () => {
   it("uses the selectors, events and errors of the compiled range hook", async () => {
-    const hook = (await hre.artifacts.readArtifact("GanymedeRangeLiquidityHook")).abi as readonly AbiItem[];
+    const hook = (await hre.artifacts.readArtifact("GrabitRangeLiquidityHook")).abi as readonly AbiItem[];
     const manager = ["function extsload(bytes32)"];
     const functions = new Set([...hook.filter(item => item.type === "function").map(item => toFunctionSelector(item as never)), toFunctionSelector(manager[0])]);
     for (const [name, selector] of Object.entries(RANGE_SELECTORS)) expect(functions.has(selector), name).to.equal(true);
@@ -77,7 +77,7 @@ describe("App range pool client", () => {
   it("reads the range arbitrage's report as the market activity decodes it", async () => {
     // lib/stocks/activity.ts tells it from the constant-product pool's arbitrage by its address and
     // reads its words in this order; the topic is the same signature's.
-    const arbitrage = (await hre.artifacts.readArtifact("GanymedeRangeArbitrage")).abi as readonly AbiItem[];
+    const arbitrage = (await hre.artifacts.readArtifact("GrabitRangeArbitrage")).abi as readonly AbiItem[];
     const event = arbitrage.find(item => item.type === "event" && item.name === "Arbitraged") as { name: string; inputs: readonly { name: string; type: string; indexed?: boolean }[] };
     expect(toEventSelector(signature(event))).to.equal(ACTIVITY_EVENTS.arbitraged);
     expect(event.inputs.map(input => `${input.indexed ? "indexed " : ""}${input.name}`)).to.deep.equal(["indexed trader", "boughtInPool", "sharesMoved", "profit", "navPerShareMicros"]);

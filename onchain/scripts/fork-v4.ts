@@ -1,8 +1,8 @@
 /**
  * Runs the Uniswap v4 RWA liquidity hook against the recorded Base Sepolia contracts without
  * touching the chain. It forks Base Sepolia into Hardhat's in-process network and deploys
- * Uniswap's PoolManager, GanymedeRwaLiquidityHook (USTX / dUSD, priced by the recorded
- * GanymedeNavFeed) and GanymedeV4Router with the routine `npm run deploy:v4` uses. Then, with local
+ * Uniswap's PoolManager, GrabitRwaLiquidityHook (USTX / dUSD, priced by the recorded
+ * GrabitNavFeed) and GrabitV4Router with the routine `npm run deploy:v4` uses. Then, with local
  * test accounts: a liquidity provider deposits USTX bought at the live NAV with the same value in
  * dUSD; a trader buys and sells; a second provider deposits, which waits for the next record; the
  * (impersonated) publisher records a NAV 1% higher, which opens an arbitrage against the live
@@ -49,7 +49,7 @@ async function main() {
   }
   const rail = RAILS.baseSepolia;
   const { contracts } = loadDeployment(rail);
-  const { GanymedeDemoDollar: dollarRecord, GanymedeBasketFund: fundRecord, GanymedeNavFeed: feedRecord } = contracts;
+  const { GrabitDemoDollar: dollarRecord, GrabitBasketFund: fundRecord, GrabitNavFeed: feedRecord } = contracts;
   if (!dollarRecord || !fundRecord || !feedRecord) throw new Error("No fund and NAV feed are recorded for Base Sepolia.");
   const rpcUrl = process.env.BASE_SEPOLIA_RPC_URL || rail.rpcUrl;
   await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: rpcUrl } }] });
@@ -59,10 +59,10 @@ async function main() {
   await hre.network.provider.request({ method: "evm_mine", params: [] });
 
   const [deployer, provider, trader, second] = await hre.viem.getWalletClients();
-  const dollar = await hre.viem.getContractAt("GanymedeDemoDollar", dollarRecord.address as Address);
-  const fund = await hre.viem.getContractAt("GanymedeBasketFund", fundRecord.address as Address);
-  const registry = await hre.viem.getContractAt("GanymedeNavRegistry", contracts.GanymedeNavRegistry.address as Address);
-  const feed = await hre.viem.getContractAt("GanymedeNavFeed", feedRecord.address as Address);
+  const dollar = await hre.viem.getContractAt("GrabitDemoDollar", dollarRecord.address as Address);
+  const fund = await hre.viem.getContractAt("GrabitBasketFund", fundRecord.address as Address);
+  const registry = await hre.viem.getContractAt("GrabitNavRegistry", contracts.GrabitNavRegistry.address as Address);
+  const feed = await hre.viem.getContractAt("GrabitNavFeed", feedRecord.address as Address);
   const productId = await fund.read.productId();
   const publisher = await registry.read.publisher();
   await hre.network.provider.request({ method: "hardhat_impersonateAccount", params: [publisher] });
@@ -85,8 +85,8 @@ async function main() {
   }
 
   console.log("\ndeploying on the fork...");
-  const hookArtifact = await hre.artifacts.readArtifact("GanymedeRwaLiquidityHook");
-  const routerArtifact = await hre.artifacts.readArtifact("GanymedeV4Router");
+  const hookArtifact = await hre.artifacts.readArtifact("GrabitRwaLiquidityHook");
+  const routerArtifact = await hre.artifacts.readArtifact("GrabitV4Router");
   const deployed = await deployRwaLiquidity({
     wallet: deployer,
     publicClient,
@@ -99,8 +99,8 @@ async function main() {
     symbol: "USTX-V4LP",
     log: line => console.log(line),
   });
-  const hook = await hre.viem.getContractAt("GanymedeRwaLiquidityHook", deployed.hook.address);
-  const router = await hre.viem.getContractAt("GanymedeV4Router", deployed.router.address);
+  const hook = await hre.viem.getContractAt("GrabitRwaLiquidityHook", deployed.hook.address);
+  const router = await hre.viem.getContractAt("GrabitV4Router", deployed.router.address);
   const managerAddress = deployed.poolManager.address;
   const key = await hook.read.poolKey();
   const poolId = await hook.read.poolId();
@@ -160,11 +160,11 @@ async function main() {
   const newNav = (liveNav * 101n) / 100n;
   await record(newNav);
   console.log(`\npublisher (impersonated) records a NAV 1% higher: ${usd(newNav)}`);
-  const v2Record = contracts.GanymedeUstxPool;
-  const arbitrageRecord = contracts.GanymedeNavArbitrage;
+  const v2Record = contracts.GrabitMag7Pool;
+  const arbitrageRecord = contracts.GrabitNavArbitrage;
   if (v2Record && arbitrageRecord) {
-    const v2 = await hre.viem.getContractAt("GanymedeUstxPool", v2Record.address as Address);
-    const arbitrage = await hre.viem.getContractAt("GanymedeNavArbitrage", arbitrageRecord.address as Address);
+    const v2 = await hre.viem.getContractAt("GrabitMag7Pool", v2Record.address as Address);
+    const arbitrage = await hre.viem.getContractAt("GrabitNavArbitrage", arbitrageRecord.address as Address);
     console.log(`  live constant-product pool price ${usd(await v2.read.price())}, ${Number(await v2.read.premiumBps()) / 100}% from the new NAV`);
     const [reserveShares, reserveDollars] = await v2.read.getReserves();
     const before = (reserveShares * newNav) / SHARE + reserveDollars;

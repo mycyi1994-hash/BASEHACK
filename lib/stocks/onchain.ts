@@ -1,5 +1,5 @@
 /**
- * Reads GanymedeNavRegistry.latestNav straight from the settlement chain, so
+ * Reads GrabitNavRegistry.latestNav straight from the settlement chain, so
  * the proof page compares against the chain rather than against our database.
  */
 import { STOCKS_PRODUCT } from "./basket";

@@ -33,15 +33,15 @@ function errorNames(error: unknown): string {
 async function deploy() {
   const [admin, relayer, lender, borrower, liquidator, other] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
-  const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
-  const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address], { client: { wallet: admin } });
+  const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
+  const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
   const fund = await hre.viem.deployContract(
-    "GanymedeBasketFund",
+    "GrabitBasketFund",
     ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address],
     { client: { wallet: admin } },
   );
   await dollar.write.setMinter([fund.address], { account: admin.account });
-  const market = await hre.viem.deployContract("GanymedeLendingMarket", [dollar.address, fund.address, admin.account.address], { client: { wallet: admin } });
+  const market = await hre.viem.deployContract("GrabitLendingMarket", [dollar.address, fund.address, admin.account.address], { client: { wallet: admin } });
 
   async function publish(nav: bigint) {
     await time.increase(60);
@@ -73,7 +73,7 @@ async function deploy() {
   return { registry, dollar, fund, market, admin, lender, borrower, liquidator, other, publish, prepare, post, activate, liquidation };
 }
 
-describe("GanymedeLendingMarket", () => {
+describe("GrabitLendingMarket", () => {
   it("starts paused, so nothing is lent or borrowed until the administrator activates it", async () => {
     const { market, dollar, fund, admin, lender, borrower, publish, prepare, activate } = await deploy();
     expect(await market.read.paused()).to.equal(true);
@@ -98,10 +98,10 @@ describe("GanymedeLendingMarket", () => {
 
   it("only lends the dollar the fund redeems into", async () => {
     const { fund, dollar, admin } = await deploy();
-    const otherDollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address], { client: { wallet: admin } });
+    const otherDollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
     const options = { client: { wallet: admin } };
-    await expect(hre.viem.deployContract("GanymedeLendingMarket", [otherDollar.address, fund.address, admin.account.address], options)).to.be.rejectedWith("InvalidAddress");
-    await expect(hre.viem.deployContract("GanymedeLendingMarket", [dollar.address, fund.address, zeroAddress], options)).to.be.rejectedWith("InvalidAddress");
+    await expect(hre.viem.deployContract("GrabitLendingMarket", [otherDollar.address, fund.address, admin.account.address], options)).to.be.rejectedWith("InvalidAddress");
+    await expect(hre.viem.deployContract("GrabitLendingMarket", [dollar.address, fund.address, zeroAddress], options)).to.be.rejectedWith("InvalidAddress");
   });
 
   it("lends demo dollars and gives them back", async () => {

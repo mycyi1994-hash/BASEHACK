@@ -8,8 +8,8 @@ interface INavSource {
         returns (uint256 navPerShareMicros, uint256 sharesOutstandingMicros, bytes32 holdingsHash, uint64 effectiveAt, uint64 publishedAt);
 }
 
-/// @title GanymedeNavFeed
-/// @notice One product's NAV from GanymedeNavRegistry, in the AggregatorV3Interface shape that
+/// @title GrabitNavFeed
+/// @notice One product's NAV from GrabitNavRegistry, in the AggregatorV3Interface shape that
 ///         Chainlink price feeds use, so lending markets, vaults and dashboards on Base Sepolia can read
 ///         it without custom code. It has no owner and no state of its own: every answer is the
 ///         registry's latest record for the product.
@@ -18,7 +18,7 @@ interface INavSource {
 ///      time, so a staleness check on `updatedAt` measures the age of the prices themselves, not of
 ///      the transaction that published them. Only the latest round is on chain; earlier records
 ///      are in the registry's NavPublished events.
-contract GanymedeNavFeed {
+contract GrabitNavFeed {
     uint8 public constant decimals = 8;
     uint256 public constant version = 1;
     // Registry NAVs have 6 decimals.

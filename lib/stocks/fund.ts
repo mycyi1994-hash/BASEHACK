@@ -1,7 +1,7 @@
 /**
- * Wallet investing in USTX on Base Sepolia. GanymedeBasketFund issues USTX when a wallet
+ * Wallet investing in USTX on Base Sepolia. GrabitBasketFund issues USTX when a wallet
  * invests demo dollars at the NAV recorded in the registry, and redeems at that NAV;
- * GanymedeDemoDollar (dUSD) has no value. Addresses come from lib/deployment.ts and are never
+ * GrabitDemoDollar (dUSD) has no value. Addresses come from lib/deployment.ts and are never
  * accepted from an API response; each one throws NotDeployedError ("Not deployed on Base
  * Sepolia yet") while it is not deployed, so check isFundDeployed() first.
  * Selectors are precomputed because the app bundle carries no keccak; tests/fund.test.mjs
@@ -14,12 +14,12 @@ export const FUND_DEPLOYMENT = {
   ...DEFAULT_SETTLEMENT_CHAIN,
   get fund() { return requireDeployed("fund"); },
   get dollar() { return requireDeployed("dollar"); },
-  // GanymedeNavFeed: the same registry record in the Chainlink AggregatorV3Interface, for other contracts.
+  // GrabitNavFeed: the same registry record in the Chainlink AggregatorV3Interface, for other contracts.
   get feed() { return requireDeployed("feed"); },
-  // GanymedeUstxPool (the USTX/dUSD market) and GanymedeNavArbitrage, which closes its gap to the NAV.
+  // GrabitMag7Pool (the USTX/dUSD market) and GrabitNavArbitrage, which closes its gap to the NAV.
   get pool() { return requireDeployed("pool"); },
   get arbitrage() { return requireDeployed("arbitrage"); },
-  // GanymedeLendingMarket: dUSD loans against USTX valued at the fund's NAV.
+  // GrabitLendingMarket: dUSD loans against USTX valued at the fund's NAV.
   get lending() { return requireDeployed("lending"); },
   // The arbitrage keeper's wallet (relayer/src/keeper.ts): no role on any contract, test ETH and demo dollars only.
   get keeper() { return requireDeployed("keeper"); },
@@ -50,7 +50,7 @@ export const POOL_SELECTORS = {
   sell: "0xd3c9727c",
 } as const;
 
-/** GanymedeUstxPool's fee to liquidity providers, in basis points. */
+/** GrabitMag7Pool's fee to liquidity providers, in basis points. */
 export const POOL_FEE_BPS = 30n;
 /** Pool orders expire this long after the wallet signs them. */
 export const POOL_ORDER_SECONDS = 600;
@@ -112,7 +112,7 @@ export const withSlippage = (quote: bigint) => quote * (10_000n - FUND_SLIPPAGE_
 
 export type PoolReserves = { sharesMicros: bigint; dollarsMicros: bigint };
 
-/** The pool's own arithmetic (GanymedeUstxPool._amountOut): constant product after the 0.3% fee, rounded down; 0 when it cannot trade. */
+/** The pool's own arithmetic (GrabitMag7Pool._amountOut): constant product after the 0.3% fee, rounded down; 0 when it cannot trade. */
 export function poolAmountOut(amountIn: bigint, reserveIn: bigint, reserveOut: bigint): bigint {
   if (amountIn <= 0n || reserveIn <= 0n || reserveOut <= 0n) return 0n;
   const inAfterFee = amountIn * (10_000n - POOL_FEE_BPS);

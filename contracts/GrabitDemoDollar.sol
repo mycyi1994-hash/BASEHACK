@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-/// @title GanymedeDemoDollar
-/// @notice Demo dollars for the Ganymede app on Base Sepolia. They have no value.
+/// @title GrabitDemoDollar
+/// @notice Demo dollars for the Grabit app on Base Sepolia. They have no value.
 ///         Anyone can claim a fixed amount once a day; beyond that, only the fund
 ///         contract (the minter) issues them, when it pays out a redemption.
-contract GanymedeDemoDollar {
-    string public constant name = "Ganymede Demo Dollar";
+contract GrabitDemoDollar {
+    string public constant name = "Grabit Demo Dollar";
     string public constant symbol = "dUSD";
     uint8 public constant decimals = 6;
 

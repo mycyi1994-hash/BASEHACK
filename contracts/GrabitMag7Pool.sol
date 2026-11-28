@@ -13,17 +13,17 @@ interface IPoolFund {
     function transferFrom(address from, address to, uint256 value) external returns (bool);
 }
 
-/// @title GanymedeUstxPool
+/// @title GrabitMag7Pool
 /// @notice The secondary market for USTX on Base Sepolia: a constant-product pool of USTX and
 ///         demo dollars (dUSD), next to the fund, which issues and redeems at NAV. Liquidity
 ///         providers earn a 0.3% fee on every trade. The pool's price moves only with trades, so it
-///         drifts from the NAV as the NAV moves; GanymedeNavArbitrage closes the gap through the
+///         drifts from the NAV as the NAV moves; GrabitNavArbitrage closes the gap through the
 ///         fund in one transaction, the way ETF creation and redemption keep a fund near its NAV.
 /// @dev Uniswap V2 arithmetic with the router's slippage and deadline checks built in. Reserves
 ///      are tracked, not read from balances, so tokens sent to the pool directly are ignored. The
 ///      first MINIMUM_LIQUIDITY of liquidity is locked. Amounts are in micros (6 decimals).
-contract GanymedeUstxPool {
-    string public constant name = "Ganymede USTX-dUSD LP";
+contract GrabitMag7Pool {
+    string public constant name = "Grabit USTX-dUSD LP";
     string public constant symbol = "USTX-LP";
     uint8 public constant decimals = 6;
 

@@ -1,6 +1,6 @@
 /**
  * Demo trades on the Uniswap v4 USTX/dUSD pool on Base Sepolia, from the administrator wallet:
- * a purchase of USTX with demo dollars and a sale of part of it back through GanymedeV4Router, and a
+ * a purchase of USTX with demo dollars and a sale of part of it back through GrabitV4Router, and a
  * small deposit that becomes LP tokens at the next NAV record (a later run claims them). It gives the
  * pool's Pools panel, its results for providers (lib/stocks/lp-markout.ts) and its activity real
  * trades to show. Each swap is quoted first and takes at least 99% of the quote.
@@ -20,17 +20,17 @@ async function main() {
   const rail = railFor(hre.network.name);
   if (rail.key !== "base-sepolia") throw new Error("The v4 pool runs on Base Sepolia only.");
   const { contracts, admin: recorded } = loadDeployment(rail);
-  const { GanymedeRwaLiquidityHook: hookRecord, GanymedeV4Router: routerRecord, GanymedeBasketFund: fundRecord, GanymedeDemoDollar: dollarRecord } = contracts;
+  const { GrabitRwaLiquidityHook: hookRecord, GrabitV4Router: routerRecord, GrabitBasketFund: fundRecord, GrabitDemoDollar: dollarRecord } = contracts;
   if (!hookRecord?.seedTransaction || !routerRecord || !fundRecord || !dollarRecord) throw new Error("No seeded v4 pool is recorded. Run `npm run deploy:v4` first.");
   const [wallet] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
   const trader = wallet.account.address;
   if (trader.toLowerCase() !== recorded.toLowerCase()) throw new Error(`ADMIN_PRIVATE_KEY is ${trader}, but the recorded administrator is ${recorded}.`);
 
-  const hook = await hre.viem.getContractAt("GanymedeRwaLiquidityHook", hookRecord.address as Address);
-  const router = await hre.viem.getContractAt("GanymedeV4Router", routerRecord.address as Address);
-  const fund = await hre.viem.getContractAt("GanymedeBasketFund", fundRecord.address as Address);
-  const dollar = await hre.viem.getContractAt("GanymedeDemoDollar", dollarRecord.address as Address);
+  const hook = await hre.viem.getContractAt("GrabitRwaLiquidityHook", hookRecord.address as Address);
+  const router = await hre.viem.getContractAt("GrabitV4Router", routerRecord.address as Address);
+  const fund = await hre.viem.getContractAt("GrabitBasketFund", fundRecord.address as Address);
+  const dollar = await hre.viem.getContractAt("GrabitDemoDollar", dollarRecord.address as Address);
   const key = await hook.read.poolKey();
   const assetIsCurrency0 = key.currency0.toLowerCase() === fund.address.toLowerCase();
   let nonce = await publicClient.getTransactionCount({ address: trader, blockTag: "pending" });

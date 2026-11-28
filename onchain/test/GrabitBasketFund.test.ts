@@ -12,10 +12,10 @@ const NAV = 99_449_929n; // $99.449929 per share
 async function deploy() {
   const [admin, relayer, alice, bob, carol] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
-  const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
-  const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address], { client: { wallet: admin } });
+  const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
+  const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
   const fund = await hre.viem.deployContract(
-    "GanymedeBasketFund",
+    "GrabitBasketFund",
     ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address],
     { client: { wallet: admin } },
   );
@@ -37,7 +37,7 @@ async function deploy() {
   return { registry, dollar, fund, admin, relayer, alice, bob, carol, publish, fundWallet, logs };
 }
 
-describe("GanymedeDemoDollar", () => {
+describe("GrabitDemoDollar", () => {
   it("gives anyone 10,000 demo dollars once a day", async () => {
     const { dollar, alice } = await deploy();
     expect(await dollar.read.symbol()).to.equal("dUSD");
@@ -63,7 +63,7 @@ describe("GanymedeDemoDollar", () => {
   });
 });
 
-describe("GanymedeBasketFund", () => {
+describe("GrabitBasketFund", () => {
   it("prices the fund from the USTX record in the registry", async () => {
     const { fund, registry, dollar } = await deploy();
     // keccak256("us-tech-x"), the key the app publishes USTX under.

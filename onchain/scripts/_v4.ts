@@ -1,5 +1,5 @@
 /**
- * Uniswap v4 pieces shared by GanymedeRwaLiquidityHook's tests and scripts: the pool manager as
+ * Uniswap v4 pieces shared by GrabitRwaLiquidityHook's tests and scripts: the pool manager as
  * Uniswap built it (v4-core 1.0.2: solc 0.8.26, via IR, Cancun), the CREATE2 deployment that
  * gives the hook an address carrying its permissions, and reads of a pool's state through
  * `extsload`.
@@ -31,7 +31,7 @@ export const CREATE2_PROXY_CODE: Hex =
   "0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe03601600081602082378035828234f58015156039578182fd5b8082525050506014600cf3";
 
 /**
- * The permissions GanymedeRwaLiquidityHook validates: beforeInitialize, beforeAddLiquidity,
+ * The permissions GrabitRwaLiquidityHook validates: beforeInitialize, beforeAddLiquidity,
  * beforeSwap and afterSwap. The pool manager reads a hook's permissions from the low 14 bits of
  * its address.
  */
@@ -177,7 +177,7 @@ export function sqrt(value: bigint): bigint {
 }
 
 /**
- * The pool price GanymedeRwaLiquidityHook derives from a feed answer: currency1 per currency0 in
+ * The pool price GrabitRwaLiquidityHook derives from a feed answer: currency1 per currency0 in
  * base units, as a Q64.96 square root, rounded down like the contract.
  */
 export function navSqrtPriceX96(answer: bigint, feedDecimals: number, assetDecimals: number, dollarDecimals: number, assetIsCurrency0: boolean): bigint {
@@ -273,7 +273,7 @@ export async function deployRwaLiquidity(options: {
     nonce: nonce++,
     gas: 1_500_000n,
   });
-  const router = await confirm("deploy GanymedeV4Router", routerHash);
+  const router = await confirm("deploy GrabitV4Router", routerHash);
   await waitForCode(router.address);
   return { poolManager, hook, router, nextNonce: nonce };
 }
@@ -291,10 +291,10 @@ export function sqrtPriceToUsd(sqrtPriceX96: bigint, assetIsCurrency0: boolean):
 }
 
 /**
- * Deploys GanymedeRangeLiquidityHook (positions of one's own: Spot, Curve and Bid-Ask shapes) at a
+ * Deploys GrabitRangeLiquidityHook (positions of one's own: Spot, Curve and Bid-Ask shapes) at a
  * mined CREATE2 address on an existing PoolManager, which opens its pool at the NAV, and
- * GanymedeRangeArbitrage, which brings that pool back to the NAV through the fund. The hook needs
- * the same four permissions as GanymedeRwaLiquidityHook.
+ * GrabitRangeArbitrage, which brings that pool back to the NAV through the fund. The hook needs
+ * the same four permissions as GrabitRwaLiquidityHook.
  */
 export async function deployRangeLiquidity(options: {
   wallet: WalletClient;
@@ -334,7 +334,7 @@ export async function deployRangeLiquidity(options: {
     account, chain: wallet.chain, abi: options.arbitrageArtifact.abi, bytecode: options.arbitrageArtifact.bytecode,
     args: [hookAddress, options.asset], nonce: nonce++, gas: 2_500_000n,
   });
-  const arbitrage = await confirm("deploy GanymedeRangeArbitrage", arbitrageHash);
+  const arbitrage = await confirm("deploy GrabitRangeArbitrage", arbitrageHash);
   await waitForCode(arbitrage.address);
   return { hook, arbitrage, nextNonce: nonce };
 }

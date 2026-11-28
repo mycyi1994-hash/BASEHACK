@@ -4,7 +4,7 @@ import {
 } from "./fund";
 import { deployment } from "../deployment";
 
-// The USTX/dUSD pool on Uniswap v4 (contracts/GanymedeRwaLiquidityHook.sol). Its hook holds all of
+// The USTX/dUSD pool on Uniswap v4 (contracts/GrabitRwaLiquidityHook.sol). Its hook holds all of
 // the pool's liquidity for depositors, in ranges it moves to each NAV record, charges a swap fee
 // that rises from 0.30% to 1.00% as the record ages, and issues its own LP token. A deposit waits
 // for the next NAV record, which turns it into LP tokens at that NAV; until then it can be
@@ -51,7 +51,7 @@ export const V4_SELECTORS = {
   totalSupply: "0x18160ddd",
   balanceOf: "0x70a08231",
   extsload: "0x1e2eaeaf",
-  // GanymedeV4Router
+  // GrabitV4Router
   swapExactInput: "0x5310efdc",
   quoteExactInput: "0x4ba5bd20",
 } as const;
@@ -368,7 +368,7 @@ function poolKeyWords(deployment: V4Deployment): string {
 const zeroForOne = (deployment: V4Deployment, side: "buy" | "sell") => (side === "buy") !== deployment.assetIsCurrency0;
 
 /**
- * Trading on the pool through GanymedeV4Router: approvals go to the router, which takes the input
+ * Trading on the pool through GrabitV4Router: approvals go to the router, which takes the input
  * with transferFrom. Buying, the amount is demo dollars; selling, USTX.
  */
 export function v4SwapCalls(deployment: V4Deployment) {

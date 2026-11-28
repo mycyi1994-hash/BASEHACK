@@ -17,7 +17,7 @@ const AGGREGATOR_V3 = parseAbi([
   "function latestRoundData() view returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)",
 ]);
 
-/** GanymedeFeedNav.Status, in declaration order. */
+/** GrabitFeedNav.Status, in declaration order. */
 const STATUS = {
   Ok: 0, FeedCallFailed: 1, WrongDecimals: 2, NonPositiveAnswer: 3, NoUpdateTime: 4, UpdateInFuture: 5,
   StaleFeed: 6, IncompleteRound: 7, AnswerTooLarge: 8, RoundIdOverflow: 9,
@@ -56,7 +56,7 @@ async function ustx() {
   const priceMicros = new Map(COINBASE_STOCKS.map((stock, index) => [stock.symbol, answerToMicros(answers[index])]));
   const basket = fixBasket(COINBASE_STOCKS.map(stock => ({ symbol: stock.symbol, address: stock.token })), priceMicros, STOCKS_PRODUCT.inceptionNavMicros, "2026-11-28T00:00:00.000Z");
   const units = basket.holdings.map(holding => holding.unitsWad);
-  const nav = await hre.viem.deployContract("GanymedeFeedNav", [
+  const nav = await hre.viem.deployContract("GrabitFeedNav", [
     feeds.map(feed => feed.address), units, COINBASE_STOCKS.map(stock => stock.description), "Ganymede USTX / USD", MAX_AGE,
   ]);
   return { feeds, answers, basket, units, priceMicros, nav };
@@ -66,11 +66,11 @@ async function ustx() {
 async function pair() {
   const feeds = await mocks(["Coinbase AAPL", "Coinbase MSFT"]);
   await setAll(feeds, [100n * 10n ** 8n, 200n * 10n ** 8n]);
-  const nav = await hre.viem.deployContract("GanymedeFeedNav", [feeds.map(feed => feed.address), [WAD, WAD], [], "Pair / USD", MAX_AGE]);
+  const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [WAD, WAD], [], "Pair / USD", MAX_AGE]);
   return { feeds, nav };
 }
 
-describe("GanymedeFeedNav", () => {
+describe("GrabitFeedNav", () => {
   it("prices USTX exactly as the app's basket arithmetic does", async () => {
     const { answers, basket, units, priceMicros, nav } = await ustx();
     const [, answer] = await nav.read.latestRoundData();
@@ -101,7 +101,7 @@ describe("GanymedeFeedNav", () => {
   it("rounds down each holding, not the total", async () => {
     const feeds = await mocks(["A", "B"]);
     await setAll(feeds, [3n, 3n]);
-    const nav = await hre.viem.deployContract("GanymedeFeedNav", [feeds.map(feed => feed.address), [WAD / 2n, WAD / 2n], [], "Half / USD", MAX_AGE]);
+    const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [WAD / 2n, WAD / 2n], [], "Half / USD", MAX_AGE]);
     // 1.5 + 1.5 base units: each rounds down to 1, so 2, not 3.
     expect((await nav.read.latestRoundData())[1]).to.equal(2n);
     // A holding worth less than one base unit counts as zero.
@@ -208,7 +208,7 @@ describe("GanymedeFeedNav", () => {
     const feeds = await mocks(["A", "B"]);
     const max96 = (1n << 96n) - 1n;
     await setAll(feeds, [1n, 1n]);
-    const nav = await hre.viem.deployContract("GanymedeFeedNav", [feeds.map(feed => feed.address), [max96, max96], [], "Big / USD", MAX_AGE]);
+    const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [max96, max96], [], "Big / USD", MAX_AGE]);
     const now = BigInt(await time.latest());
     await feeds[1].write.setRound([1n, (1n << 255n) - 1n, now, 1n]);
     await expect(nav.read.latestRoundData()).to.be.rejectedWith("AnswerTooLarge");
@@ -224,7 +224,7 @@ describe("GanymedeFeedNav", () => {
     const [right, wrongScale] = [...await mocks(["Coinbase AAPL"]), ...await mocks(["Coinbase MSFT"], 18)];
     await setAll([right, wrongScale], [1n, 1n]);
     const deploy = (feeds: Address[], units: bigint[], descriptions: string[], maxAge = MAX_AGE) =>
-      hre.viem.deployContract("GanymedeFeedNav", [feeds, units, descriptions, "Test / USD", maxAge]);
+      hre.viem.deployContract("GrabitFeedNav", [feeds, units, descriptions, "Test / USD", maxAge]);
     await expect(deploy([right.address, wrongScale.address], [WAD, WAD], [])).to.be.rejectedWith("WrongDecimals");
     await expect(deploy([right.address], [WAD], ["Coinbase MSFT"])).to.be.rejectedWith("WrongDescription");
     const deployed = await deploy([right.address], [WAD], ["Coinbase AAPL"]);
@@ -236,7 +236,7 @@ describe("GanymedeFeedNav", () => {
     const [account] = await hre.viem.getWalletClients();
     const addresses = feeds.map(feed => feed.address);
     const deploy = (list: Address[], units: bigint[], descriptions: string[] = [], maxAge = MAX_AGE) =>
-      hre.viem.deployContract("GanymedeFeedNav", [list, units, descriptions, "Test / USD", maxAge]);
+      hre.viem.deployContract("GrabitFeedNav", [list, units, descriptions, "Test / USD", maxAge]);
     await expect(deploy([], [])).to.be.rejectedWith("InvalidConstituentCount");
     await expect(deploy(addresses, [WAD])).to.be.rejectedWith("LengthMismatch");
     await expect(deploy(addresses, [WAD, WAD], ["A"])).to.be.rejectedWith("LengthMismatch");
@@ -253,8 +253,8 @@ describe("GanymedeFeedNav", () => {
     await setAll(feeds, feeds.map(() => 10n ** 8n), 1n);
     const addresses = feeds.map(feed => feed.address);
     const units = feeds.map(() => WAD);
-    await expect(hre.viem.deployContract("GanymedeFeedNav", [addresses, units, [], "Wide / USD", MAX_AGE])).to.be.rejectedWith("InvalidConstituentCount");
-    const nav = await hre.viem.deployContract("GanymedeFeedNav", [addresses.slice(0, 32), units.slice(0, 32), [], "Wide / USD", MAX_AGE]);
+    await expect(hre.viem.deployContract("GrabitFeedNav", [addresses, units, [], "Wide / USD", MAX_AGE])).to.be.rejectedWith("InvalidConstituentCount");
+    const nav = await hre.viem.deployContract("GrabitFeedNav", [addresses.slice(0, 32), units.slice(0, 32), [], "Wide / USD", MAX_AGE]);
     expect(await nav.read.constituentCount()).to.equal(32n);
     expect((await nav.read.latestRoundData())[1]).to.equal(32n * 10n ** 8n);
     expect(await nav.read.MAX_CONSTITUENTS()).to.equal(32n);
@@ -265,7 +265,7 @@ describe("GanymedeFeedNav", () => {
     expect(await nav.read.constituentCount()).to.equal(7n);
     for (const [index, feed] of feeds.entries()) expect(await nav.read.constituent([BigInt(index)])).to.deep.equal([getAddress(feed.address), units[index]]);
     await expect(nav.read.constituent([7n])).to.be.rejectedWith("IndexOutOfRange");
-    const abi = (await hre.artifacts.readArtifact("GanymedeFeedNav")).abi as readonly AbiItem[];
+    const abi = (await hre.artifacts.readArtifact("GrabitFeedNav")).abi as readonly AbiItem[];
     const functions = abi.filter(item => item.type === "function") as unknown as { name: string; stateMutability: string }[];
     expect(functions.length).to.be.greaterThan(10);
     for (const item of functions) expect(["view", "pure"], item.name).to.include(item.stateMutability);

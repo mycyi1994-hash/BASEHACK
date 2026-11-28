@@ -2,11 +2,11 @@
  * Deploys the USTX / dUSD pool where every liquidity provider holds positions of their own, on the
  * Uniswap v4 PoolManager already recorded for Base Sepolia:
  *
- *   GanymedeRangeLiquidityHook  the pool, opened at the NAV of the recorded GanymedeNavFeed; positions
+ *   GrabitRangeLiquidityHook  the pool, opened at the NAV of the recorded GrabitNavFeed; positions
  *                               shaped Spot, Curve or Bid-Ask, or weighed bin by bin (openCustom);
  *                               deployed through the deterministic deployment proxy at a CREATE2
  *                               address carrying its permissions
- *   GanymedeRangeArbitrage      brings the pool back to the NAV through the fund, for the keeper
+ *   GrabitRangeArbitrage      brings the pool back to the NAV through the fund, for the keeper
  *
  * Then it seeds the pool from the administrator wallet with one position of each shape, so Pools
  * has liquidity to show and trades have liquidity to meet. Demo dollars and USTX have no value. The
@@ -53,9 +53,9 @@ async function main() {
   const rail = RAILS.baseSepolia;
   if (!fork && hre.network.name !== "baseSepolia") throw new Error("Run on baseSepolia, on hardhat for the fork rehearsal, or on localhost for a forked node.");
   const deployment = loadDeployment(rail);
-  const { GanymedeDemoDollar: dollarRecord, GanymedeBasketFund: fundRecord, GanymedeNavFeed: feedRecord, UniswapV4PoolManager: managerRecord, GanymedeV4Router: routerRecord } = deployment.contracts;
+  const { GrabitDemoDollar: dollarRecord, GrabitBasketFund: fundRecord, GrabitNavFeed: feedRecord, UniswapV4PoolManager: managerRecord, GrabitV4Router: routerRecord } = deployment.contracts;
   if (!dollarRecord || !fundRecord || !feedRecord || !managerRecord || !routerRecord) throw new Error("The fund, NAV feed, pool manager and router must be recorded first.");
-  const recorded = deployment.contracts.GanymedeRangeLiquidityHook;
+  const recorded = deployment.contracts.GrabitRangeLiquidityHook;
   const replacing = recorded?.seedTransaction ? recorded : undefined;
   if (replacing && process.env.RANGE_REPLACE?.toLowerCase() !== replacing.address.toLowerCase()) {
     if (!fork) throw new Error(`A seeded range hook is already recorded at ${replacing.address}; set RANGE_REPLACE=${replacing.address} to replace it.`);
@@ -79,9 +79,9 @@ async function main() {
   const dollarAddress = dollarRecord.address as Address;
   const feedAddress = feedRecord.address as Address;
   const managerAddress = managerRecord.address as Address;
-  const fund = await hre.viem.getContractAt("GanymedeBasketFund", fundAddress);
-  const dollar = await hre.viem.getContractAt("GanymedeDemoDollar", dollarAddress);
-  const feed = await hre.viem.getContractAt("GanymedeNavFeed", feedAddress);
+  const fund = await hre.viem.getContractAt("GrabitBasketFund", fundAddress);
+  const dollar = await hre.viem.getContractAt("GrabitDemoDollar", dollarAddress);
+  const feed = await hre.viem.getContractAt("GrabitNavFeed", feedAddress);
   const [, answer, , updatedAt] = await feed.read.latestRoundData();
   const now = (await publicClient.getBlock()).timestamp;
   if (now - updatedAt > 1_800n) throw new Error(`The USTX NAV was recorded ${now - updatedAt} s ago; check the NAV record first.`);
@@ -90,7 +90,7 @@ async function main() {
   if (replace) {
     // Pools reads only the recorded hook, so a position another wallet holds open in the replaced one
     // would drop out of its view. The replacement waits until there is none.
-    const replaced = await hre.viem.getContractAt("GanymedeRangeLiquidityHook", replace.address as Address);
+    const replaced = await hre.viem.getContractAt("GrabitRangeLiquidityHook", replace.address as Address);
     const others: string[] = [];
     const next = await replaced.read.nextPositionId();
     for (let id = 1n; id < next; id += 1n) {
@@ -102,10 +102,10 @@ async function main() {
 
   let nonce = await publicClient.getTransactionCount({ address: adminAddress, blockTag: "pending" });
   let hookAddress = replace ? undefined : (recorded?.address as Address | undefined);
-  let arbitrageAddress = replace ? undefined : (deployment.contracts.GanymedeRangeArbitrage?.address as Address | undefined);
+  let arbitrageAddress = replace ? undefined : (deployment.contracts.GrabitRangeArbitrage?.address as Address | undefined);
   if (fork || !hookAddress || !arbitrageAddress) {
-    const hookArtifact = await hre.artifacts.readArtifact("GanymedeRangeLiquidityHook");
-    const arbitrageArtifact = await hre.artifacts.readArtifact("GanymedeRangeArbitrage");
+    const hookArtifact = await hre.artifacts.readArtifact("GrabitRangeLiquidityHook");
+    const arbitrageArtifact = await hre.artifacts.readArtifact("GrabitRangeArbitrage");
     const deployed = await deployRangeLiquidity({
       wallet: admin, publicClient, nonce,
       hookArtifact: { abi: hookArtifact.abi, bytecode: hookArtifact.bytecode as Hex },
@@ -118,26 +118,26 @@ async function main() {
     arbitrageAddress = deployed.arbitrage.address;
     if (!fork) {
       const deployedAt = new Date().toISOString();
-      const hook = await hre.viem.getContractAt("GanymedeRangeLiquidityHook", hookAddress);
+      const hook = await hre.viem.getContractAt("GrabitRangeLiquidityHook", hookAddress);
       const replaced = [
         ...(recorded?.replaced ?? []),
-        ...(replace ? [{ address: replace.address, poolId: replace.poolId, deployedAt: replace.deployedAt, seedTransaction: replace.seedTransaction, arbitrage: deployment.contracts.GanymedeRangeArbitrage?.address, replacedAt: deployedAt }] : []),
+        ...(replace ? [{ address: replace.address, poolId: replace.poolId, deployedAt: replace.deployedAt, seedTransaction: replace.seedTransaction, arbitrage: deployment.contracts.GrabitRangeArbitrage?.address, replacedAt: deployedAt }] : []),
       ];
-      deployment.contracts.GanymedeRangeLiquidityHook = {
+      deployment.contracts.GrabitRangeLiquidityHook = {
         address: hookAddress, deployedAt, deploymentTransaction: deployed.hook.hash, create2Deployer: CREATE2_PROXY, salt: deployed.hook.salt,
         poolId: await retry(() => hook.read.poolId(), value => /^0x[0-9a-f]{64}$/i.test(value)),
         constructorArgs: [managerAddress, fundAddress, dollarAddress, feedAddress],
         ...(replaced.length ? { replaced } : {}),
       };
-      deployment.contracts.GanymedeRangeArbitrage = { address: arbitrageAddress, deployedAt, deploymentTransaction: deployed.arbitrage.hash, constructorArgs: [hookAddress, fundAddress] };
+      deployment.contracts.GrabitRangeArbitrage = { address: arbitrageAddress, deployedAt, deploymentTransaction: deployed.arbitrage.hash, constructorArgs: [hookAddress, fundAddress] };
       writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
       console.log(`\nwrote ${deploymentPath(rail)} (not seeded yet)`);
     }
   } else {
     console.log(`resuming: the range hook at ${hookAddress} is recorded but not seeded`);
   }
-  const hook = await hre.viem.getContractAt("GanymedeRangeLiquidityHook", hookAddress);
-  const arbitrage = await hre.viem.getContractAt("GanymedeRangeArbitrage", arbitrageAddress);
+  const hook = await hre.viem.getContractAt("GrabitRangeLiquidityHook", hookAddress);
+  const arbitrage = await hre.viem.getContractAt("GrabitRangeArbitrage", arbitrageAddress);
   async function send(label: string, write: (options: { nonce: number; gas: bigint; account: typeof admin.account }) => Promise<Hash>, gas: bigint) {
     const hash = await write({ nonce: nonce++, gas, account: admin.account });
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
@@ -182,7 +182,7 @@ async function main() {
   const closeTransactions: Hash[] = [];
   if (replace) {
     console.log(`\nclosing the administrator's positions in the replaced hook ${replace.address}...`);
-    const old = await hre.viem.getContractAt("GanymedeRangeLiquidityHook", replace.address as Address);
+    const old = await hre.viem.getContractAt("GrabitRangeLiquidityHook", replace.address as Address);
     for (const id of await old.read.positionsOf([adminAddress])) {
       const [, , , , , , open] = await old.read.positions([id]);
       if (!open) continue;
@@ -198,12 +198,12 @@ async function main() {
   }
   if (fork) {
     // Rehearse what the app and the keeper will do.
-    const router = await hre.viem.getContractAt("GanymedeV4Router", routerRecord.address as Address);
+    const router = await hre.viem.getContractAt("GrabitV4Router", routerRecord.address as Address);
     const key = await hook.read.poolKey();
     await send("approve router dUSD", options => dollar.write.approve([router.address, maxUint256], options), 80_000n);
     const deadline = (await publicClient.getBlock()).timestamp + 900n;
     await send("buy $200 of USTX", options => router.write.swapExactInput([key, !assetIsCurrency0, 200_000_000n, 0n, deadline], options), 600_000n);
-    const registry = await hre.viem.getContractAt("GanymedeNavRegistry", deployment.contracts.GanymedeNavRegistry.address as Address);
+    const registry = await hre.viem.getContractAt("GrabitNavRegistry", deployment.contracts.GrabitNavRegistry.address as Address);
     const publisher = await registry.read.publisher();
     await hre.network.provider.request({ method: "hardhat_impersonateAccount", params: [publisher] });
     await hre.network.provider.request({ method: "hardhat_setBalance", params: [publisher, "0xde0b6b3a7640000"] });
@@ -235,8 +235,8 @@ async function main() {
     return;
   }
 
-  deployment.contracts.GanymedeRangeLiquidityHook!.seedTransaction = seedTransaction;
-  const history = deployment.contracts.GanymedeRangeLiquidityHook!.replaced;
+  deployment.contracts.GrabitRangeLiquidityHook!.seedTransaction = seedTransaction;
+  const history = deployment.contracts.GrabitRangeLiquidityHook!.replaced;
   if (closeTransactions.length && history?.length) history[history.length - 1].closeTransactions = closeTransactions;
   writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
   console.log(`\nwrote ${deploymentPath(rail)}`);

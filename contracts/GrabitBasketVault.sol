@@ -5,7 +5,7 @@ interface IVaultToken {
     function balanceOf(address account) external view returns (uint256);
 }
 
-/// @title GanymedeBasketVault
+/// @title GrabitBasketVault
 /// @notice A basket token backed by its constituents and created and redeemed in kind, the way an
 ///         ETF's authorized participants deliver and receive the underlying shares. The first
 ///         creation takes a fixed quantity of each constituent per share, set at deployment. After
@@ -24,7 +24,7 @@ interface IVaultToken {
 ///      share, and every creation names the most of each token it will deliver, so no one can make
 ///      shares expensive by creating a dust share and donating to the vault. Not deployed: it runs
 ///      against real tokenized stocks on a mainnet fork (npm run fork:vault).
-contract GanymedeBasketVault {
+contract GrabitBasketVault {
     uint8 public constant decimals = 6;
     uint256 public constant SHARE = 1e6;
     uint256 public constant MAX_TOKENS = 20;

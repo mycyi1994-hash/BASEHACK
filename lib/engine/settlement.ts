@@ -29,7 +29,7 @@ export type SettlementRequest = {
   productId: string;
   amount?: string;
   navPerShareMicros?: string;
-  /** Required by GanymedeNavRegistry.publishNav; omitted the relayer publishes 0. */
+  /** Required by GrabitNavRegistry.publishNav; omitted the relayer publishes 0. */
   sharesOutstandingMicros?: string;
   sharesMicros?: string;
   holdingsHash?: string;

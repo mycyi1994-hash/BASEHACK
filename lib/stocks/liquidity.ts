@@ -4,7 +4,7 @@ import {
 } from "./fund";
 import { deployment, requireBlock } from "../deployment";
 
-// Liquidity in the USTX/dUSD pool on Base Sepolia (contracts/GanymedeUstxPool.sol): a provider
+// Liquidity in the USTX/dUSD pool on Base Sepolia (contracts/GrabitMag7Pool.sol): a provider
 // deposits USTX and demo dollars at the pool's ratio, receives its LP token (USTX-LP, six decimals)
 // and earns the 0.3% fee on every trade, which stays in the reserves. Withdrawing burns LP tokens
 // for their part of both reserves. The app carries no keccak, so selectors are pinned here and tied

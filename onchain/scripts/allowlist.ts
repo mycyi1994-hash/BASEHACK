@@ -39,8 +39,8 @@ async function main() {
   }
 
   const share = await hre.viem.getContractAt(
-    "GanymedeFundShare",
-    deployment.contracts.GanymedeFundShare.address as Address,
+    "GrabitFundShare",
+    deployment.contracts.GrabitFundShare.address as Address,
     { client: { wallet: admin } },
   );
 

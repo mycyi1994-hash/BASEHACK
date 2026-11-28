@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-/// @title GanymedeFeedNav
+/// @title GrabitFeedNav
 /// @notice A basket's NAV per share computed on chain from its constituents' Chainlink price feeds,
 ///         in the AggregatorV3Interface shape, so any protocol on Base that reads a Chainlink price
 ///         can read the basket. For USTX the constituents are the seven Coinbase tokenized stocks and
@@ -22,14 +22,14 @@ pragma solidity ^0.8.28;
 ///      grows (Chainlink proxies put the phase in the high bits), so the sum grows whenever any
 ///      constituent moves to a new round and stays put otherwise: one round ID is one set of
 ///      constituent answers. Only the latest round is on chain; `getRoundData` for any other ID
-///      reverts with NoDataPresent, as GanymedeNavFeed does.
+///      reverts with NoDataPresent, as GrabitNavFeed does.
 ///
 ///      Time. `startedAt` and `updatedAt` are the OLDEST constituent `updatedAt`, so a consumer's own
 ///      staleness check on `updatedAt` is at least as strict as it would be on every feed. Feeds
 ///      update on a 0.5% move or a 24-hour heartbeat in US market hours and freeze outside them, so
 ///      `updatedAt` is often hours old while the answer is current; this contract's own limit is
 ///      `maxFeedAge` (24 h 15 min for USTX, the app's FEED_MAX_AGE_MS).
-contract GanymedeFeedNav {
+contract GrabitFeedNav {
     uint8 public constant decimals = 8;
     uint256 public constant version = 1;
     uint256 public constant MAX_CONSTITUENTS = 32;
@@ -82,7 +82,7 @@ contract GanymedeFeedNav {
     /// @param unitsWad Whole-token units per share, 18 decimals, in the order of `feeds`.
     /// @param expectedDescriptions What each feed's `description()` must return, checked here so a
     ///        wrong address cannot be deployed; pass an empty array to skip the check.
-    /// @param navDescription This feed's own description, e.g. "Ganymede USTX / USD".
+    /// @param navDescription This feed's own description, e.g. "Grabit USTX / USD".
     /// @param feedMaxAge The oldest `updatedAt` accepted from any feed, in seconds.
     constructor(
         address[] memory feeds,

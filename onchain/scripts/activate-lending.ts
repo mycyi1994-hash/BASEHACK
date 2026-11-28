@@ -17,7 +17,7 @@ async function main() {
   const rail = railFor(hre.network.name);
   if (rail.key !== "base-sepolia") throw new Error("The lending market runs on Base Sepolia only.");
   const deployment = loadDeployment(rail);
-  const record = deployment.contracts.GanymedeLendingMarket;
+  const record = deployment.contracts.GrabitLendingMarket;
   if (!record) throw new Error("No lending market is recorded. Run `npm run deploy:lending` first.");
   const [admin] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
@@ -28,7 +28,7 @@ async function main() {
   const chainId = await publicClient.getChainId();
   if (chainId !== rail.chainId) throw new Error(`RPC reports chain ${chainId}, expected ${rail.name} (${rail.chainId}).`);
 
-  const market = await hre.viem.getContractAt("GanymedeLendingMarket", record.address as Address);
+  const market = await hre.viem.getContractAt("GrabitLendingMarket", record.address as Address);
   console.log(`network      ${rail.name} (chainId ${chainId})`);
   console.log(`admin        ${adminAddress}`);
   console.log(`market       ${market.address}\n`);

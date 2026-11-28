@@ -16,20 +16,20 @@ import type { RangeDeployment } from "./stocks/range-liquidity";
 export const NOT_DEPLOYED = `Not deployed on ${DEFAULT_SETTLEMENT_CHAIN.name} yet`;
 
 export type DeploymentName =
-  /** GanymedeNavRegistry: the NAV records. */
+  /** GrabitNavRegistry: the NAV records. */
   | "registry"
-  /** GanymedeDemoDollar (dUSD). */
+  /** GrabitDemoDollar (dUSD). */
   | "dollar"
-  /** GanymedeBasketFund: USTX itself. */
+  /** GrabitBasketFund: USTX itself. */
   | "fund"
-  /** GanymedeNavFeed: the registry's USTX NAV in the Chainlink AggregatorV3Interface. */
+  /** GrabitNavFeed: the registry's USTX NAV in the Chainlink AggregatorV3Interface. */
   | "feed"
-  /** GanymedeUstxPool (USTX/dUSD, constant product) and GanymedeNavArbitrage. */
+  /** GrabitMag7Pool (USTX/dUSD, constant product) and GrabitNavArbitrage. */
   | "pool"
   | "arbitrage"
-  /** GanymedeLendingMarket. */
+  /** GrabitLendingMarket. */
   | "lending"
-  /** GanymedeFundShare: the retired GMDCORE test share ledger. */
+  /** GrabitFundShare: the retired GMDCORE test share ledger. */
   | "fundShare"
   /** Operator wallets: no role beyond what each contract gives them. */
   | "administrator"
@@ -42,9 +42,9 @@ export type Deployment = Record<DeploymentName, string | null> & {
   blocks: { fund: number | null; pool: number | null; v4Hook: number | null };
   /** The block time of the USTX/dUSD pool's first deposit (blocks.pool), ISO 8601. */
   poolLaunchedAt: string | null;
-  /** The Uniswap v4 pool held at the NAV (GanymedeRwaLiquidityHook), once `npm run deploy:v4` has seeded it. */
+  /** The Uniswap v4 pool held at the NAV (GrabitRwaLiquidityHook), once `npm run deploy:v4` has seeded it. */
   v4Pool: V4Deployment | null;
-  /** The range pool of providers' own bins (GanymedeRangeLiquidityHook), once `npm run deploy:range` has seeded it. */
+  /** The range pool of providers' own bins (GrabitRangeLiquidityHook), once `npm run deploy:range` has seeded it. */
   rangePool: RangeDeployment | null;
 };
 

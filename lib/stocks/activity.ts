@@ -12,7 +12,7 @@ import { rangeArbitrages } from "./range-liquidity";
 import { V4_EVENTS, V4_SWAPPED_TOPIC, byToken, v4PoolDeployment } from "./v4-liquidity";
 import { requireBlock } from "../deployment";
 
-/** GanymedeBasketFund's deployment block (lib/deployment.ts): no market event is older. Throws while it is not deployed. */
+/** GrabitBasketFund's deployment block (lib/deployment.ts): no market event is older. Throws while it is not deployed. */
 export const activityFirstBlock = (): number => requireBlock("fund");
 /** Rows served and shown, newest first. */
 export const ACTIVITY_LIMIT = 40;
@@ -52,9 +52,9 @@ export type ActivityKind =
   | "invest" | "redeem"
   // In the USTX/dUSD pool.
   | "buy" | "sell" | "addLiquidity" | "removeLiquidity"
-  // Both in one transaction, by GanymedeNavArbitrage.
+  // Both in one transaction, by GrabitNavArbitrage.
   | "arbitrage"
-  // In the range pool and at the fund in one transaction, by GanymedeRangeArbitrage.
+  // In the range pool and at the fund in one transaction, by GrabitRangeArbitrage.
   | "rangeArbitrage"
   // In the Uniswap v4 pool held at the NAV: trades through its router, and its liquidity.
   | "v4Buy" | "v4Sell" | "v4Deposit" | "v4Withdraw"

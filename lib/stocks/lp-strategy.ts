@@ -4,7 +4,7 @@
  * their providers' liquidity: the constant-product pool spreads it over every price (Spot), and the
  * Uniswap v4 pool's hook keeps it within about 2% of the NAV and moves it to each NAV record (Curve).
  * Bid-Ask and Custom open a position of one's own in the range pool
- * (contracts/GanymedeRangeLiquidityHook.sol, lib/stocks/range-liquidity.ts): bins either side of the
+ * (contracts/GrabitRangeLiquidityHook.sol, lib/stocks/range-liquidity.ts): bins either side of the
  * price, shaped Spot, Curve or Bid-Ask, or drawn block by block in a grid as on Meteora's DLMM Pro,
  * over a range and on the sides one chooses.
  */

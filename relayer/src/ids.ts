@@ -8,14 +8,14 @@
  */
 import { keccak256, stringToBytes, type Hex } from "viem";
 
-/** Engine product id ("core-20") -> bytes32 key used by GanymedeNavRegistry. */
+/** Engine product id ("core-20") -> bytes32 key used by GrabitNavRegistry. */
 export function productKey(productId: string): Hex {
   if (!productId) throw new Error("productId is required");
   return keccak256(stringToBytes(productId));
 }
 
 /**
- * bytes32 settlement id used by GanymedeFundShare.processedSettlement.
+ * bytes32 settlement id used by GrabitFundShare.processedSettlement.
  *
  * Derived from `entityType:entityId:action` — the exact string the engine
  * already sends as its Idempotency-Key (lib/engine/settlement.ts). That makes an app

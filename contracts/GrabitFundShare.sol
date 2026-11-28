@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-/// @title GanymedeFundShare
+/// @title GrabitFundShare
 /// @notice Restricted-transfer fund share ledger for testnet settlement.
 /// @dev Administration and issuance roles should be controlled by independent multisigs.
-contract GanymedeFundShare {
+contract GrabitFundShare {
     string public name;
     string public symbol;
     uint8 public constant decimals = 6;

@@ -11,7 +11,7 @@
  *
  * Every NAV published on chain carries holdingsHash = sha256(canonical
  * composition JSON). Anyone holding that JSON can recompute the hash and match
- * it against GanymedeNavRegistry.latestNav — see app/proof.
+ * it against GrabitNavRegistry.latestNav — see app/proof.
  *
  * All values are fixed-point: USD in micros (1e-6), token units in WAD (1e-18),
  * so rounding never costs more than a micro-dollar per holding.

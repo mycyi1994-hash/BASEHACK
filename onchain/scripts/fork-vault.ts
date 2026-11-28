@@ -8,7 +8,7 @@
  *      equal weight;
  *   2. takes AAPLc, MSFTc and NVDAc from their Aerodrome Slipstream pools by impersonating each pool
  *      (the same pools the second price source reads, lib/stocks/pool-prices.ts), and deploys
- *      GanymedeBasketVault with those units;
+ *      GrabitBasketVault with those units;
  *   3. creates 10 shares by delivering those units, rounded up plus the allowance;
  *   4. moves 4 shares to a second account, which redeems them for 4/10 of the holdings;
  *   5. redeems the other 6 and checks nothing but rounding allowances is left.
@@ -85,7 +85,7 @@ async function main() {
     console.log(`   ${row.symbol.padEnd(6)} ${tokens(await balance(row.token, creator.account.address))} from ${row.pool}; ${tokens(units[index])} per share`);
   }
   const addresses = BASKET.map((row) => row.token);
-  const vault = await hre.viem.deployContract("GanymedeBasketVault", ["Ganymede in kind (fork)", "GIK", addresses, units]);
+  const vault = await hre.viem.deployContract("GrabitBasketVault", ["Ganymede in kind (fork)", "GIK", addresses, units]);
 
   const report = async (label: string) => {
     const supply = await vault.read.totalSupply();

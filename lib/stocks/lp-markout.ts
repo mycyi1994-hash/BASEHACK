@@ -1,7 +1,7 @@
 /**
  * What liquidity providers made or lost on each USTX/dUSD pool's trades, valued at the NAV in effect
- * when each trade landed: the constant-product pool (GanymedeUstxPool) and the Uniswap v4 pool held at
- * the NAV (GanymedeRwaLiquidityHook), over the same blocks, from the v4 pool's deployment on.
+ * when each trade landed: the constant-product pool (GrabitMag7Pool) and the Uniswap v4 pool held at
+ * the NAV (GrabitRwaLiquidityHook), over the same blocks, from the v4 pool's deployment on.
  *
  * A trade's result for the providers is what the pool took in less what it paid out, USTX counted at
  * that NAV and demo dollars at face value. It holds the fee the trade paid, less whatever the trader

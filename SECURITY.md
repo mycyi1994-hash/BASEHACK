@@ -8,17 +8,17 @@ Every role below can be read from the contracts on Base Sepolia once they are de
 
 | Contract | Roles | What they can do | What nobody can do |
 | --- | --- | --- | --- |
-| `GanymedeNavRegistry` | administrator, publisher (the settlement relayer) | The publisher adds NAV records. The administrator can pause new records, name the publisher, and hand over administration in two steps. | Edit or delete a published record. |
-| `GanymedeBasketFund` (USTX) | administrator | Pause investing and redeeming; hand over administration in two steps. | Issue USTX except by investing at the latest recorded NAV; redeem at another price; move a holder's USTX. |
-| `GanymedeDemoDollar` (dUSD) | administrator, minter (the USTX fund) | Anyone claims 10,000 dUSD once a day. The minter issues dUSD for redemptions; the administrator names the minter. | Give dUSD a value or exchange it for money. |
-| `GanymedeLendingMarket` | administrator | Pause new lending, borrowing and collateral; hand over administration in two steps. | Block repaying, withdrawing or liquidating (a pause never does); move a depositor's USTX or dUSD. |
-| `GanymedeUstxPool` | none | — | Pause it, change its 0.30% fee or move its liquidity. |
-| `GanymedeNavArbitrage` | none | Anyone closes the pool's gap to the NAV through the fund in one transaction. | Keep anything between trades. |
-| `GanymedeNavFeed` | none | Serves the registry's USTX NAV in Chainlink's `AggregatorV3Interface`. | Configure it. |
-| `GanymedeRwaLiquidityHook` | none | Moves its Uniswap v4 pool to each NAV record and holds liquidity for its depositors. | Call its hooks except through Uniswap's PoolManager; move depositors' liquidity. |
-| `GanymedeV4Router` | none | Swaps on a v4 pool for whoever calls it, with the least they accept and a deadline. | Keep anything between transactions. |
-| `GanymedeRangeLiquidityHook` | none | Opens each provider's bins near the NAV and closes them for their owner at any time, with their tokens and fees. | Call its hooks except through Uniswap's PoolManager; move another provider's position; let a swap leave the price more than about 5% from the NAV. |
-| `GanymedeRangeArbitrage` | none | Anyone brings the range pool back to the NAV through the fund in one transaction, making up the fund's $10 minimum when the pool pays less. | Keep anything between trades; take demo dollars from anyone but its caller. |
+| `GrabitNavRegistry` | administrator, publisher (the settlement relayer) | The publisher adds NAV records. The administrator can pause new records, name the publisher, and hand over administration in two steps. | Edit or delete a published record. |
+| `GrabitBasketFund` (USTX) | administrator | Pause investing and redeeming; hand over administration in two steps. | Issue USTX except by investing at the latest recorded NAV; redeem at another price; move a holder's USTX. |
+| `GrabitDemoDollar` (dUSD) | administrator, minter (the USTX fund) | Anyone claims 10,000 dUSD once a day. The minter issues dUSD for redemptions; the administrator names the minter. | Give dUSD a value or exchange it for money. |
+| `GrabitLendingMarket` | administrator | Pause new lending, borrowing and collateral; hand over administration in two steps. | Block repaying, withdrawing or liquidating (a pause never does); move a depositor's USTX or dUSD. |
+| `GrabitMag7Pool` | none | — | Pause it, change its 0.30% fee or move its liquidity. |
+| `GrabitNavArbitrage` | none | Anyone closes the pool's gap to the NAV through the fund in one transaction. | Keep anything between trades. |
+| `GrabitNavFeed` | none | Serves the registry's USTX NAV in Chainlink's `AggregatorV3Interface`. | Configure it. |
+| `GrabitRwaLiquidityHook` | none | Moves its Uniswap v4 pool to each NAV record and holds liquidity for its depositors. | Call its hooks except through Uniswap's PoolManager; move depositors' liquidity. |
+| `GrabitV4Router` | none | Swaps on a v4 pool for whoever calls it, with the least they accept and a deadline. | Keep anything between transactions. |
+| `GrabitRangeLiquidityHook` | none | Opens each provider's bins near the NAV and closes them for their owner at any time, with their tokens and fees. | Call its hooks except through Uniswap's PoolManager; move another provider's position; let a swap leave the price more than about 5% from the NAV. |
+| `GrabitRangeArbitrage` | none | Anyone brings the range pool back to the NAV through the fund in one transaction, making up the fund's $10 minimum when the pool pays less. | Keep anything between trades; take demo dollars from anyone but its caller. |
 | Uniswap v4 `PoolManager` | owner | Uniswap v4-core as published; the owner can set Uniswap's protocol fee, left at zero. | Move pool liquidity or change the hook. |
 
 Administrator actions on the deployed contracts are taken only with the project owner's approval.

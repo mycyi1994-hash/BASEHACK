@@ -8,7 +8,7 @@ import { nonceCounts, outbidFees, type Fees } from "./fees";
 
 /**
  * The USTX arbitrage keeper, a Worker of its own (wrangler.keeper.jsonc). Every five minutes it
- * asks GanymedeNavArbitrage for the trade that closes the USTX pool's gap to the NAV and, when that
+ * asks GrabitNavArbitrage for the trade that closes the USTX pool's gap to the NAV and, when that
  * trade earns at least a cent, sends it from its own wallet. That keeps the pool's market price
  * near the NAV, the way ETF creation and redemption do for a fund.
  *
@@ -27,9 +27,9 @@ export interface KeeperEnv {
   ARBITRAGE_ADDRESS?: string;
   DOLLAR_ADDRESS?: string;
   SETTLEMENT_RPC_URL?: string;
-  /** GanymedeRwaLiquidityHook once it is deployed: the keeper then moves its Uniswap v4 pool to each NAV record. */
+  /** GrabitRwaLiquidityHook once it is deployed: the keeper then moves its Uniswap v4 pool to each NAV record. */
   V4_HOOK_ADDRESS?: string;
-  /** GanymedeRangeArbitrage once the pool of one's own positions is deployed: the keeper then brings that pool to the NAV. */
+  /** GrabitRangeArbitrage once the pool of one's own positions is deployed: the keeper then brings that pool to the NAV. */
   RANGE_ARBITRAGE_ADDRESS?: string;
 }
 

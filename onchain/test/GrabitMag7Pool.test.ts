@@ -16,16 +16,16 @@ const amountOut = (amountIn: bigint, reserveIn: bigint, reserveOut: bigint) => (
 async function deploy() {
   const [admin, relayer, provider, trader, arbitrageur, other] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
-  const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
-  const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address], { client: { wallet: admin } });
+  const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address], { client: { wallet: admin } });
+  const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address], { client: { wallet: admin } });
   const fund = await hre.viem.deployContract(
-    "GanymedeBasketFund",
+    "GrabitBasketFund",
     ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address],
     { client: { wallet: admin } },
   );
   await dollar.write.setMinter([fund.address], { account: admin.account });
-  const pool = await hre.viem.deployContract("GanymedeUstxPool", [fund.address], { client: { wallet: admin } });
-  const arbitrage = await hre.viem.deployContract("GanymedeNavArbitrage", [pool.address], { client: { wallet: admin } });
+  const pool = await hre.viem.deployContract("GrabitMag7Pool", [fund.address], { client: { wallet: admin } });
+  const arbitrage = await hre.viem.deployContract("GrabitNavArbitrage", [pool.address], { client: { wallet: admin } });
 
   async function publish(nav: bigint) {
     await time.increase(60);
@@ -54,7 +54,7 @@ async function deploy() {
   return { registry, dollar, fund, pool, arbitrage, admin, provider, trader, arbitrageur, other, publish, prepare, seed, events };
 }
 
-describe("GanymedeUstxPool", () => {
+describe("GrabitMag7Pool", () => {
   it("pairs USTX with the fund's demo dollar and locks the first liquidity", async () => {
     const { pool, fund, dollar, provider, publish, prepare, seed } = await deploy();
     expect(await pool.read.symbol()).to.equal("USTX-LP");
@@ -167,7 +167,7 @@ describe("GanymedeUstxPool", () => {
   });
 });
 
-describe("GanymedeNavArbitrage", () => {
+describe("GrabitNavArbitrage", () => {
   it("buys below the NAV in the pool and redeems at the fund in one transaction", async () => {
     const { pool, fund, dollar, arbitrage, provider, trader, arbitrageur, publish, prepare, seed, events } = await deploy();
     await publish(NAV);

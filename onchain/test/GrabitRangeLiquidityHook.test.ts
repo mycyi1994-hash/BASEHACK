@@ -63,11 +63,11 @@ async function deadline() {
 async function deploy() {
   const [admin, relayer, lp, lp2, trader, keeper] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
-  const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
-  const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-  const fund = await hre.viem.deployContract("GanymedeBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+  const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
+  const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+  const fund = await hre.viem.deployContract("GrabitBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
   await dollar.write.setMinter([fund.address], { account: admin.account });
-  const feed = await hre.viem.deployContract("GanymedeNavFeed", [registry.address, USTX, "USTX / USD"]);
+  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"]);
   async function publish(nav: bigint) {
     await time.increase(60);
     await registry.write.publishNav([USTX, nav, 0n, HOLDINGS, BigInt(await time.latest())], { account: relayer.account });
@@ -78,16 +78,16 @@ async function deploy() {
   const read = async (name: string) => { const artifact = await hre.artifacts.readArtifact(name); return { abi: artifact.abi, bytecode: artifact.bytecode as Hex }; };
   // The pool manager and router, as on Base Sepolia; the range hook joins the same pool manager.
   const base = await deployRwaLiquidity({
-    wallet: admin, publicClient, hookArtifact: await read("GanymedeRwaLiquidityHook"), routerArtifact: await read("GanymedeV4Router"),
+    wallet: admin, publicClient, hookArtifact: await read("GrabitRwaLiquidityHook"), routerArtifact: await read("GrabitV4Router"),
     asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede USTX-dUSD v4 LP", symbol: "USTX-V4LP",
   });
   const range = await deployRangeLiquidity({
-    wallet: admin, publicClient, hookArtifact: await read("GanymedeRangeLiquidityHook"), arbitrageArtifact: await read("GanymedeRangeArbitrage"),
+    wallet: admin, publicClient, hookArtifact: await read("GrabitRangeLiquidityHook"), arbitrageArtifact: await read("GrabitRangeArbitrage"),
     poolManager: base.poolManager.address, asset: fund.address, dollar: dollar.address, feed: feed.address,
   });
-  const hook = await hre.viem.getContractAt("GanymedeRangeLiquidityHook", range.hook.address);
-  const arbitrage = await hre.viem.getContractAt("GanymedeRangeArbitrage", range.arbitrage.address);
-  const router = await hre.viem.getContractAt("GanymedeV4Router", base.router.address);
+  const hook = await hre.viem.getContractAt("GrabitRangeLiquidityHook", range.hook.address);
+  const arbitrage = await hre.viem.getContractAt("GrabitRangeArbitrage", range.arbitrage.address);
+  const router = await hre.viem.getContractAt("GrabitV4Router", base.router.address);
   const assetIsCurrency0 = BigInt(fund.address) < BigInt(dollar.address);
   const key: PoolKey = {
     currency0: getAddress(assetIsCurrency0 ? fund.address : dollar.address),
@@ -125,7 +125,7 @@ async function deploy() {
   return { managerAddress, admin, relayer, lp, lp2, trader, keeper, publicClient, registry, dollar, fund, feed, hook, arbitrage, router, key, poolId, assetIsCurrency0, pair, prepare, open, publish, buyUstx, sellUstx, slot0, poolNav };
 }
 
-describe("GanymedeRangeLiquidityHook", () => {
+describe("GrabitRangeLiquidityHook", () => {
   it("opens its own pool at the NAV and carries its permissions in its address", async () => {
     const { hook, key, slot0, assetIsCurrency0 } = await deploy();
     expect(BigInt(hook.address) & ALL_HOOK_MASK).to.equal(RWA_HOOK_FLAGS);

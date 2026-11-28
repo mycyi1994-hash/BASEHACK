@@ -53,7 +53,7 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 
 ## 3. What is new in the quest period (for the submission form, Rules §6(2))
 
-1. **On-chain basket NAV from Coinbase Chainlink feeds** (`GanymedeFeedNav`, new contract, Base mainnet). Each constituent's units × feed answer gives the NAV, on-chain, with per-feed staleness and pause checks. It is Chainlink `AggregatorV3Interface`-compatible, so any Base protocol can read a basket price.
+1. **On-chain basket NAV from Coinbase Chainlink feeds** (`GrabitFeedNav`, new contract, Base mainnet). Each constituent's units × feed answer gives the NAV, on-chain, with per-feed staleness and pause checks. It is Chainlink `AggregatorV3Interface`-compatible, so any Base protocol can read a basket price.
    Status: built and tested on a Base fork (block 63287574, 28 Nov 2026 06:38 UTC): `latestRoundData()` answered 10000000005 ($100.00000005), identical to the app's arithmetic over the same feed reads and units, at about 195,000 gas (`npm run fork:feed-nav` in `onchain/`, `fixtures/base-tokenized-stocks/feed-nav-fork-run.json`). The staleness, decimals and description checks are on chain; a pause is not, since the feeds carry none and `paused_features` comes from the Coinbase API, which stays an off-chain gate. Not deployed: Base mainnet needs the user's approval.
 2. **Market-session-aware rules.** The feeds freeze off-hours. Built in the publisher (phase 2): records only in the US session with every feed inside its heartbeat, so cash orders close an hour after the session ends; the UI says so. See the decisions in §1. Cash invest/redeem, lending borrows and liquidations close when any feed is frozen. **In-kind create/redeem stays open 24/7**, because it needs no price. That is the "programmable" angle: the basket is always redeemable for the stocks themselves.
 3. **Aerodrome vs NAV gauge.** The live gap between each c-token's Aerodrome/Uniswap price and its NAV feed, and the basket's DEX-implied price against its NAV. This replaces the previous network's Uniswap V3 comparison.
@@ -103,8 +103,8 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 | Days | Work |
 | --- | --- |
 | 28–29 Nov | This plan. Chain config to Base. A Base price module (feeds + Coinbase API) with fixtures and tests. Remove the previous price API code. |
-| 30 Nov – 2 Dec | `GanymedeFeedNav` contract with tests (staleness, pause, multiplier change). Market-session rules in the fund and lending. Base mainnet fork tests, including the in-kind vault with real c-tokens. |
-| 3–4 Dec | Deploy to Base Sepolia (registry, demo dollar, fund, lending, pool, v4 hook) and verify on Basescan. Deploy `GanymedeFeedNav` to Base mainnet **with the user's approval**. |
+| 30 Nov – 2 Dec | `GrabitFeedNav` contract with tests (staleness, pause, multiplier change). Market-session rules in the fund and lending. Base mainnet fork tests, including the in-kind vault with real c-tokens. |
+| 3–4 Dec | Deploy to Base Sepolia (registry, demo dollar, fund, lending, pool, v4 hook) and verify on Basescan. Deploy `GrabitFeedNav` to Base mainnet **with the user's approval**. |
 | 5–7 Dec | App port: wallet, copy, explorer links, the Aerodrome-vs-NAV gauge, the market-hours state, the US geoblock, Builder Codes. Workers cron re-pointed at Base. |
 | 8–9 Dec | Hardening and load test. README rewritten. Public API and `llms.txt` updated. |
 | 10 Dec | Demo video, X post, submission form draft. |
@@ -114,7 +114,7 @@ Build in public: post progress on X during 30 Nov – 10 Dec for the community-v
 
 ## 7. Decisions needed from the user
 
-1. **Mainnet footprint.** The proposal is read-only `GanymedeFeedNav` on Base mainnet (gas only, a few dollars). Everything that holds money or issues shares stays on Base Sepolia. The alternative, a mainnet fund over real c-tokens, issues a token over securities and is not recommended.
+1. **Mainnet footprint.** The proposal is read-only `GrabitFeedNav` on Base mainnet (gas only, a few dollars). Everything that holds money or issues shares stays on Base Sepolia. The alternative, a mainnet fund over real c-tokens, issues a token over securities and is not recommended.
 2. **The basket.** Mag-7 USTX (seven names with feeds), or add COIN / MSTR / CRCL as a second "crypto equities" basket.
 3. **Cuts** in §5.
 4. **Wallet.** Coinbase Wallet / Base Account as the first-class option, with injected wallets still supported.

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-/// @title GanymedeNavRegistry
+/// @title GrabitNavRegistry
 /// @notice Append-only publication registry for fund NAV and rebalance evidence.
-contract GanymedeNavRegistry {
+contract GrabitNavRegistry {
     struct NavSnapshot {
         uint256 navPerShareMicros;
         uint256 sharesOutstandingMicros;

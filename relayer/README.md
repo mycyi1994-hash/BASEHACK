@@ -168,7 +168,7 @@ nonce belongs to a signer on one chain.
 `src/keeper.ts` is a second Worker, `ganymede-base-keeper`
 (`wrangler.keeper.jsonc`), with its own key and no role on any contract. Every
 five minutes, three minutes past each mark so the app's NAV record for the mark
-has landed, it asks `GanymedeNavArbitrage.quote()` for the trade that closes the
+has landed, it asks `GrabitNavArbitrage.quote()` for the trade that closes the
 USTX pool's gap to the NAV. When that trade earns at least a cent, it runs it as
 a call first, so it never pays gas for a trade that would revert, then sends
 `buyAndRedeem` or `investAndSell` and insists on half the profit the call showed.

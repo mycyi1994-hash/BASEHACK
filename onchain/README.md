@@ -52,7 +52,7 @@ Every deployment to Base Sepolia needs the user's approval.
 npm run deploy
 ```
 
-Deploys `GanymedeFundShare` and `GanymedeNavRegistry`, hands issuance to the
+Deploys `GrabitFundShare` and `GrabitNavRegistry`, hands issuance to the
 relayer key, asserts every role landed as intended, and writes
 `deployments/base-sepolia.json`. It prints the two `hardhat verify` commands and
 the `.env` lines for the application.
@@ -61,12 +61,12 @@ The later steps add to the same record, each reading the earlier contracts from 
 
 | Script | Deploys |
 | --- | --- |
-| `npm run deploy:fund` | `GanymedeDemoDollar` and `GanymedeBasketFund` (USTX), with the fund as the demo dollar's minter |
-| `npm run deploy:feed` | `GanymedeNavFeed` for `us-tech-x` ("USTX / USD", 8 decimals) |
-| `npm run deploy:pool` | `GanymedeUstxPool` and `GanymedeNavArbitrage`, then seeds the pool at the NAV |
-| `npm run deploy:lending` | `GanymedeLendingMarket`, paused; `npm run activate:lending` unpauses it as a separate decision |
-| `npm run deploy:v4` | Uniswap v4-core's PoolManager, `GanymedeRwaLiquidityHook` and `GanymedeV4Router`, then seeds the pool |
-| `npm run deploy:range` | `GanymedeRangeLiquidityHook` and `GanymedeRangeArbitrage` on the same PoolManager |
+| `npm run deploy:fund` | `GrabitDemoDollar` and `GrabitBasketFund` (USTX), with the fund as the demo dollar's minter |
+| `npm run deploy:feed` | `GrabitNavFeed` for `us-tech-x` ("USTX / USD", 8 decimals) |
+| `npm run deploy:pool` | `GrabitMag7Pool` and `GrabitNavArbitrage`, then seeds the pool at the NAV |
+| `npm run deploy:lending` | `GrabitLendingMarket`, paused; `npm run activate:lending` unpauses it as a separate decision |
+| `npm run deploy:v4` | Uniswap v4-core's PoolManager, `GrabitRwaLiquidityHook` and `GrabitV4Router`, then seeds the pool |
+| `npm run deploy:range` | `GrabitRangeLiquidityHook` and `GrabitRangeArbitrage` on the same PoolManager |
 
 Each transaction carries its own nonce and gas limit, because a node behind a
 load-balanced RPC can lag the last receipt. Once a contract is recorded, pin its
@@ -87,12 +87,12 @@ need no key and broadcast nothing.
   `deployments/base-sepolia.json`, so they need a deployment first.
   `fork:v4` also checks that the PoolManager it deploys runs the same code as
   Uniswap's PoolManager on Base mainnet.
-- `npm run fork:feed-nav` deploys `GanymedeFeedNav` on a Base mainnet fork at a
+- `npm run fork:feed-nav` deploys `GrabitFeedNav` on a Base mainnet fork at a
   pinned block (`FORK_BLOCK` overrides it) with the seven Coinbase NAV feeds and
   the app's $100 fixing, and checks its `latestRoundData()` against the app's NAV
   from the same feed reads. It writes
   `../fixtures/base-tokenized-stocks/feed-nav-fork-run.json`.
-- `npm run fork:vault` runs `GanymedeBasketVault` (in-kind creation and
+- `npm run fork:vault` runs `GrabitBasketVault` (in-kind creation and
   redemption, not deployed anywhere) against real tokenized stocks on a mainnet
   fork.
 

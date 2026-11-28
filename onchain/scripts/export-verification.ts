@@ -16,18 +16,18 @@ import { encodeAbiParameters, type AbiParameter } from "viem";
 import { loadDeployment, railFor } from "./_deployment";
 
 const CONTRACTS = {
-  GanymedeFundShare: "contracts/GanymedeFundShare.sol:GanymedeFundShare",
-  GanymedeNavRegistry: "contracts/GanymedeNavRegistry.sol:GanymedeNavRegistry",
-  GanymedeDemoDollar: "contracts/GanymedeDemoDollar.sol:GanymedeDemoDollar",
-  GanymedeBasketFund: "contracts/GanymedeBasketFund.sol:GanymedeBasketFund",
-  GanymedeNavFeed: "contracts/GanymedeNavFeed.sol:GanymedeNavFeed",
-  GanymedeUstxPool: "contracts/GanymedeUstxPool.sol:GanymedeUstxPool",
-  GanymedeNavArbitrage: "contracts/GanymedeNavArbitrage.sol:GanymedeNavArbitrage",
-  GanymedeLendingMarket: "contracts/GanymedeLendingMarket.sol:GanymedeLendingMarket",
-  GanymedeRwaLiquidityHook: "contracts/GanymedeRwaLiquidityHook.sol:GanymedeRwaLiquidityHook",
-  GanymedeV4Router: "contracts/GanymedeV4Router.sol:GanymedeV4Router",
-  GanymedeRangeLiquidityHook: "contracts/GanymedeRangeLiquidityHook.sol:GanymedeRangeLiquidityHook",
-  GanymedeRangeArbitrage: "contracts/GanymedeRangeArbitrage.sol:GanymedeRangeArbitrage",
+  GrabitFundShare: "contracts/GrabitFundShare.sol:GrabitFundShare",
+  GrabitNavRegistry: "contracts/GrabitNavRegistry.sol:GrabitNavRegistry",
+  GrabitDemoDollar: "contracts/GrabitDemoDollar.sol:GrabitDemoDollar",
+  GrabitBasketFund: "contracts/GrabitBasketFund.sol:GrabitBasketFund",
+  GrabitNavFeed: "contracts/GrabitNavFeed.sol:GrabitNavFeed",
+  GrabitMag7Pool: "contracts/GrabitMag7Pool.sol:GrabitMag7Pool",
+  GrabitNavArbitrage: "contracts/GrabitNavArbitrage.sol:GrabitNavArbitrage",
+  GrabitLendingMarket: "contracts/GrabitLendingMarket.sol:GrabitLendingMarket",
+  GrabitRwaLiquidityHook: "contracts/GrabitRwaLiquidityHook.sol:GrabitRwaLiquidityHook",
+  GrabitV4Router: "contracts/GrabitV4Router.sol:GrabitV4Router",
+  GrabitRangeLiquidityHook: "contracts/GrabitRangeLiquidityHook.sol:GrabitRangeLiquidityHook",
+  GrabitRangeArbitrage: "contracts/GrabitRangeArbitrage.sol:GrabitRangeArbitrage",
 } as const;
 
 async function main() {

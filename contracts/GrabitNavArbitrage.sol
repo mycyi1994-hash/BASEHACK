@@ -25,7 +25,7 @@ interface IArbPool {
     function sell(uint256 sharesIn, uint256 minDollarsOut, uint256 deadline) external returns (uint256 dollarsOut);
 }
 
-/// @title GanymedeNavArbitrage
+/// @title GrabitNavArbitrage
 /// @notice Closes the gap between the USTX pool price and the NAV in one transaction, the way ETF
 ///         creation and redemption keep a fund's market price near its NAV. Below the NAV it buys
 ///         USTX in the pool and redeems it at the fund; above the NAV it invests at the fund and
@@ -33,7 +33,7 @@ interface IArbPool {
 ///         dollar that comes back; the transaction reverts unless that is at least the input plus
 ///         `minProfit`.
 /// @dev Holds nothing between transactions and has no owner.
-contract GanymedeNavArbitrage {
+contract GrabitNavArbitrage {
     uint256 private constant BPS = 10_000;
     uint256 private constant ONE_SHARE = 1e6;
     // The fund's MIN_INVESTMENT: it refuses smaller investments.

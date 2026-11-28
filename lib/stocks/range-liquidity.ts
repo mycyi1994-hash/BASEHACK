@@ -7,11 +7,11 @@ import { deployment } from "../deployment";
 import { hookRevert, tickToUsd, v4PriceMicros, type V4Amounts, type V4Deployment } from "./v4-liquidity";
 
 // The USTX/dUSD pool where every liquidity provider holds positions of their own
-// (contracts/GanymedeRangeLiquidityHook.sol), on the same Uniswap v4 PoolManager as the pool held
+// (contracts/GrabitRangeLiquidityHook.sol), on the same Uniswap v4 PoolManager as the pool held
 // at the NAV: a position is a run of bins either side of the price, demo dollars below it and USTX
 // above, spread evenly (Spot), heaviest next to the price (Curve), heaviest at the far ends
 // (Bid-Ask), or bin by bin as the provider draws it (Custom, openCustom). Swaps need a NAV under an
-// hour old, and none may leave the price more than 5% from it; GanymedeRangeArbitrage, which the
+// hour old, and none may leave the price more than 5% from it; GrabitRangeArbitrage, which the
 // keeper runs, brings the price back to the NAV. Closing a position pays its tokens and fees at any
 // NAV, and opens only within the caller's tick limits. rangePoolDeployment() reads the pin of the
 // deployment `npm run deploy:range` records from lib/deployment.ts; onchain/test/AppRangeClient.test.ts
@@ -23,7 +23,7 @@ export type RangeDeployment = V4Deployment & { arbitrage: string };
 export const rangePoolDeployment = (): RangeDeployment | null => deployment().rangePool;
 
 /**
- * Every GanymedeRangeArbitrage the market activity knows: the one pinned with the range pool. The
+ * Every GrabitRangeArbitrage the market activity knows: the one pinned with the range pool. The
  * fund's events name the contract as the investor in its orders, so the market activity folds each
  * into the arbitrage it was part of (lib/stocks/activity.ts).
  */

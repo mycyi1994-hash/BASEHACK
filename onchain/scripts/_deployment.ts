@@ -43,17 +43,17 @@ export interface Deployment {
   admin: string;
   relayer: string;
   contracts: {
-    GanymedeFundShare: {
+    GrabitFundShare: {
       address: string;
       productId: string;
       name: string;
       symbol: string;
       constructorArgs: unknown[];
     };
-    GanymedeNavRegistry: { address: string; constructorArgs: unknown[] };
+    GrabitNavRegistry: { address: string; constructorArgs: unknown[] };
     // Wallet investing on Base Sepolia (scripts/deploy-fund.ts), deployed later.
-    GanymedeDemoDollar?: { address: string; deployedAt: string; constructorArgs: unknown[] };
-    GanymedeBasketFund?: {
+    GrabitDemoDollar?: { address: string; deployedAt: string; constructorArgs: unknown[] };
+    GrabitBasketFund?: {
       address: string;
       deployedAt: string;
       productId: string;
@@ -62,7 +62,7 @@ export interface Deployment {
       constructorArgs: unknown[];
     };
     // The USTX NAV in the AggregatorV3Interface shape (scripts/deploy-feed.ts).
-    GanymedeNavFeed?: {
+    GrabitNavFeed?: {
       address: string;
       deployedAt: string;
       deploymentTransaction: string;
@@ -71,21 +71,21 @@ export interface Deployment {
       constructorArgs: unknown[];
     };
     // The USTX secondary market (scripts/deploy-pool.ts).
-    GanymedeUstxPool?: {
+    GrabitMag7Pool?: {
       address: string;
       deployedAt: string;
       deploymentTransaction: string;
       seedTransaction: string;
       constructorArgs: unknown[];
     };
-    GanymedeNavArbitrage?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
+    GrabitNavArbitrage?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
     // Lending against USTX (scripts/deploy-lending.ts). Written and tested; not deployed.
-    GanymedeLendingMarket?: { address: string; deployedAt: string; deploymentTransaction?: string; constructorArgs: unknown[]; activatedAt?: string; unpauseTransaction?: string };
+    GrabitLendingMarket?: { address: string; deployedAt: string; deploymentTransaction?: string; constructorArgs: unknown[]; activatedAt?: string; unpauseTransaction?: string };
     // USTX liquidity on Uniswap v4 (scripts/deploy-v4.ts): Uniswap's pool manager, the hook that
     // runs the pool around the NAV and holds its liquidity, and a router. Written and tested on a
     // fork; not deployed.
     UniswapV4PoolManager?: { address: string; deployedAt: string; deploymentTransaction: string; source: string; constructorArgs: unknown[] };
-    GanymedeRwaLiquidityHook?: {
+    GrabitRwaLiquidityHook?: {
       address: string;
       deployedAt: string;
       deploymentTransaction: string;
@@ -95,10 +95,10 @@ export interface Deployment {
       seedTransaction?: string;
       constructorArgs: unknown[];
     };
-    GanymedeV4Router?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
+    GrabitV4Router?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
     // USTX liquidity in positions of one's own, Spot, Curve or Bid-Ask, on the same pool manager
     // (scripts/deploy-range.ts), and the arbitrage that brings that pool back to the NAV.
-    GanymedeRangeLiquidityHook?: {
+    GrabitRangeLiquidityHook?: {
       address: string;
       deployedAt: string;
       deploymentTransaction: string;
@@ -110,7 +110,7 @@ export interface Deployment {
       /** Earlier range hooks this one replaced, oldest first, with their arbitrage and the closing of their seed positions. */
       replaced?: Array<{ address: string; poolId: string; deployedAt: string; seedTransaction?: string; arbitrage?: string; replacedAt: string; closeTransactions?: string[] }>;
     };
-    GanymedeRangeArbitrage?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
+    GrabitRangeArbitrage?: { address: string; deployedAt: string; deploymentTransaction: string; constructorArgs: unknown[] };
   };
 }
 

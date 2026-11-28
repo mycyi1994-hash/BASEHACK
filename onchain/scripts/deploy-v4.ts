@@ -5,11 +5,11 @@
  *   PoolManager                Uniswap v4-core 1.0.2 as Uniswap built it; owner = ADMIN. Whether to
  *                              use Uniswap's own Base Sepolia PoolManager instead is still to be
  *                              verified (docs/BASE_PLAN.md).
- *   GanymedeRwaLiquidityHook   the USTX / dUSD pool, opened at the NAV of the recorded
- *                              GanymedeNavFeed, and the vault of its liquidity providers; deployed
+ *   GrabitRwaLiquidityHook   the USTX / dUSD pool, opened at the NAV of the recorded
+ *                              GrabitNavFeed, and the vault of its liquidity providers; deployed
  *                              through the deterministic deployment proxy at a CREATE2 address
  *                              whose low bits carry its permissions
- *   GanymedeV4Router           swaps on the pool for the app and a keeper
+ *   GrabitV4Router           swaps on the pool for the app and a keeper
  *
  * It records the three contracts as soon as they are deployed, then seeds the pool from the
  * administrator wallet: claim 10,000 demo dollars, invest SEED_DOLLARS at the fund and deposit the
@@ -38,7 +38,7 @@ async function main() {
   const rail = railFor(hre.network.name);
   if (rail.key !== "base-sepolia") throw new Error("The Uniswap v4 pool is deployed on Base Sepolia only.");
   const deployment = loadDeployment(rail);
-  const { GanymedeDemoDollar: dollarRecord, GanymedeBasketFund: fundRecord, GanymedeNavFeed: feedRecord, GanymedeRwaLiquidityHook: existing } = deployment.contracts;
+  const { GrabitDemoDollar: dollarRecord, GrabitBasketFund: fundRecord, GrabitNavFeed: feedRecord, GrabitRwaLiquidityHook: existing } = deployment.contracts;
   if (!dollarRecord || !fundRecord || !feedRecord) throw new Error("No fund and NAV feed are recorded. Run `npm run deploy:fund` and `npm run deploy:feed` first.");
   if (existing?.seedTransaction) throw new Error(`A seeded hook is already recorded at ${existing.address}. Remove it from the record to redeploy.`);
   const [admin] = await hre.viem.getWalletClients();
@@ -56,9 +56,9 @@ async function main() {
   const fundAddress = fundRecord.address as Address;
   const dollarAddress = dollarRecord.address as Address;
   const feedAddress = feedRecord.address as Address;
-  const fund = await hre.viem.getContractAt("GanymedeBasketFund", fundAddress);
-  const dollar = await hre.viem.getContractAt("GanymedeDemoDollar", dollarAddress);
-  const feed = await hre.viem.getContractAt("GanymedeNavFeed", feedAddress);
+  const fund = await hre.viem.getContractAt("GrabitBasketFund", fundAddress);
+  const dollar = await hre.viem.getContractAt("GrabitDemoDollar", dollarAddress);
+  const feed = await hre.viem.getContractAt("GrabitNavFeed", feedAddress);
   // The hook opens its pool at the NAV and refuses one over an hour old.
   const [, answer, , updatedAt] = await feed.read.latestRoundData();
   const age = BigInt(Math.floor(Date.now() / 1000)) - updatedAt;
@@ -72,14 +72,14 @@ async function main() {
   let nonce: number;
   if (existing) {
     // An earlier run deployed and recorded the contracts but stopped before the seed: seed them now.
-    const { UniswapV4PoolManager: manager, GanymedeV4Router: router } = deployment.contracts;
+    const { UniswapV4PoolManager: manager, GrabitV4Router: router } = deployment.contracts;
     if (!manager || !router) throw new Error("The hook is recorded without its pool manager and router; fix the record by hand.");
     console.log(`resuming: the hook at ${existing.address} is recorded but not seeded`);
     nonce = await publicClient.getTransactionCount({ address: adminAddress, blockTag: "pending" });
   } else {
     console.log("deploying...");
-    const hookArtifact = await hre.artifacts.readArtifact("GanymedeRwaLiquidityHook");
-    const routerArtifact = await hre.artifacts.readArtifact("GanymedeV4Router");
+    const hookArtifact = await hre.artifacts.readArtifact("GrabitRwaLiquidityHook");
+    const routerArtifact = await hre.artifacts.readArtifact("GrabitV4Router");
     const deployed = await deployRwaLiquidity({
       wallet: admin,
       publicClient,
@@ -95,7 +95,7 @@ async function main() {
     if (!("hash" in deployed.poolManager)) throw new Error("expected a new pool manager");
     // Record the contracts before seeding, so a failure while seeding resumes here instead of deploying again.
     const deployedAt = new Date().toISOString();
-    const hookContract = await hre.viem.getContractAt("GanymedeRwaLiquidityHook", deployed.hook.address);
+    const hookContract = await hre.viem.getContractAt("GrabitRwaLiquidityHook", deployed.hook.address);
     deployment.contracts.UniswapV4PoolManager = {
       address: deployed.poolManager.address,
       deployedAt,
@@ -103,7 +103,7 @@ async function main() {
       source: "@uniswap/v4-core 1.0.2 out/PoolManager.sol (Uniswap's build: solc 0.8.26, via IR, Cancun)",
       constructorArgs: [adminAddress],
     };
-    deployment.contracts.GanymedeRwaLiquidityHook = {
+    deployment.contracts.GrabitRwaLiquidityHook = {
       address: deployed.hook.address,
       deployedAt,
       deploymentTransaction: deployed.hook.hash,
@@ -112,7 +112,7 @@ async function main() {
       poolId: await retry(() => hookContract.read.poolId(), value => /^0x[0-9a-f]{64}$/i.test(value)),
       constructorArgs: [deployed.poolManager.address, fundAddress, dollarAddress, feedAddress, LP_NAME, LP_SYMBOL],
     };
-    deployment.contracts.GanymedeV4Router = {
+    deployment.contracts.GrabitV4Router = {
       address: deployed.router.address,
       deployedAt,
       deploymentTransaction: deployed.router.hash,
@@ -122,10 +122,10 @@ async function main() {
     console.log(`\nwrote ${deploymentPath(rail)} (not seeded yet)`);
     nonce = deployed.nextNonce;
   }
-  const hookRecord = deployment.contracts.GanymedeRwaLiquidityHook!;
+  const hookRecord = deployment.contracts.GrabitRwaLiquidityHook!;
   const poolManagerAddress = deployment.contracts.UniswapV4PoolManager!.address as Address;
-  const routerAddress = deployment.contracts.GanymedeV4Router!.address as Address;
-  const hook = await hre.viem.getContractAt("GanymedeRwaLiquidityHook", hookRecord.address as Address);
+  const routerAddress = deployment.contracts.GrabitV4Router!.address as Address;
+  const hook = await hre.viem.getContractAt("GrabitRwaLiquidityHook", hookRecord.address as Address);
   async function send(label: string, write: (options: { nonce: number; gas: bigint }) => Promise<Hash>, gas: bigint) {
     const hash = await write({ nonce: nonce++, gas });
     const receipt = await publicClient.waitForTransactionReceipt({ hash });

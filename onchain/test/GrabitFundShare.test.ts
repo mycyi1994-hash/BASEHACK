@@ -9,7 +9,7 @@ async function deploy() {
   const [admin, relayer, investor, outsider] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
   const share = await hre.viem.deployContract(
-    "GanymedeFundShare",
+    "GrabitFundShare",
     ["Ganymede Core 20", "GMDCORE", admin.account.address],
     { client: { wallet: admin } },
   );
@@ -18,7 +18,7 @@ async function deploy() {
   return { share, admin, relayer, investor, outsider, publicClient };
 }
 
-describe("GanymedeFundShare", () => {
+describe("GrabitFundShare", () => {
   it("wires issuance to the relayer while allowlisting stays with the admin", async () => {
     const { share, admin, relayer } = await deploy();
     expect(getAddress(await share.read.issuer())).to.equal(getAddress(relayer.account.address));
@@ -121,7 +121,7 @@ describe("GanymedeFundShare", () => {
       { account: relayer.account },
     );
 
-    const asInvestor = await hre.viem.getContractAt("GanymedeFundShare", share.address, {
+    const asInvestor = await hre.viem.getContractAt("GrabitFundShare", share.address, {
       client: { wallet: investor },
     });
     await expect(

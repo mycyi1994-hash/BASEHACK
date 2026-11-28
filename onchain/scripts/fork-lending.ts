@@ -1,7 +1,7 @@
 /**
  * Runs the lending market against the recorded Base Sepolia contracts without
  * touching the chain. It forks Base Sepolia into Hardhat's in-process
- * network, deploys GanymedeLendingMarket there next to the recorded dUSD, USTX
+ * network, deploys GrabitLendingMarket there next to the recorded dUSD, USTX
  * fund and NAV registry, and walks one full cycle with local test accounts:
  * supply, collateral bought at the live NAV, a loan, a 30% lower NAV recorded by
  * the (impersonated) publisher, liquidation, redemption of the seized USTX at
@@ -21,17 +21,17 @@ async function main() {
   if (hre.network.name !== "hardhat") throw new Error("This runs on a local fork only: npm run fork:lending");
   const rail = RAILS.baseSepolia;
   const { contracts } = loadDeployment(rail);
-  if (!contracts.GanymedeDemoDollar || !contracts.GanymedeBasketFund) throw new Error("No fund is recorded for Base Sepolia.");
+  if (!contracts.GrabitDemoDollar || !contracts.GrabitBasketFund) throw new Error("No fund is recorded for Base Sepolia.");
   const rpcUrl = process.env.BASE_SEPOLIA_RPC_URL || rail.rpcUrl;
   await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: rpcUrl } }] });
   const publicClient = await hre.viem.getPublicClient();
   console.log(`forked ${rail.name} at block ${await publicClient.getBlockNumber()} (in memory only)\n`);
 
   const [deployer, lender, borrower, liquidator] = await hre.viem.getWalletClients();
-  const dollar = await hre.viem.getContractAt("GanymedeDemoDollar", contracts.GanymedeDemoDollar.address as Address);
-  const fund = await hre.viem.getContractAt("GanymedeBasketFund", contracts.GanymedeBasketFund.address as Address);
-  const registry = await hre.viem.getContractAt("GanymedeNavRegistry", contracts.GanymedeNavRegistry.address as Address);
-  const market = await hre.viem.deployContract("GanymedeLendingMarket", [dollar.address, fund.address, deployer.account.address]);
+  const dollar = await hre.viem.getContractAt("GrabitDemoDollar", contracts.GrabitDemoDollar.address as Address);
+  const fund = await hre.viem.getContractAt("GrabitBasketFund", contracts.GrabitBasketFund.address as Address);
+  const registry = await hre.viem.getContractAt("GrabitNavRegistry", contracts.GrabitNavRegistry.address as Address);
+  const market = await hre.viem.deployContract("GrabitLendingMarket", [dollar.address, fund.address, deployer.account.address]);
   console.log(`market deployed on the fork at ${market.address}, paused: ${await market.read.paused()}`);
   await market.write.unpause();
 

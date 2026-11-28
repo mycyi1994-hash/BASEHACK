@@ -10,7 +10,7 @@ import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 
-/// @title GanymedeV4Router
+/// @title GrabitV4Router
 /// @notice Single-pool swaps on a Uniswap v4 pool manager where no Uniswap router serves it, as on X
 ///         Layer Testnet: exact input with a minimum output, or exact output with a maximum input,
 ///         each with a deadline, and quotes that run the same swap. The caller approves this
@@ -19,7 +19,7 @@ import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 ///      less than the amount asked reverts. Quotes execute the swap inside the pool manager's unlock
 ///      and revert with the result, so call them with eth_call; they include everything the swap
 ///      would do, such as a hook's re-peg.
-contract GanymedeV4Router is IUnlockCallback {
+contract GrabitV4Router is IUnlockCallback {
     IPoolManager public immutable poolManager;
 
     event Swapped(address indexed trader, PoolId indexed poolId, bool zeroForOne, uint256 amountIn, uint256 amountOut);

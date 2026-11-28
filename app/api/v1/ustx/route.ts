@@ -20,7 +20,7 @@ function json(value: unknown, status: number, cache: string): Response {
   return new Response(JSON.stringify(value, null, 2), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": cache } });
 }
 
-/** GanymedeBasketFund.MAX_NAV_AGE: orders and loans use a record for one hour after its time. */
+/** GrabitBasketFund.MAX_NAV_AGE: orders and loans use a record for one hour after its time. */
 const NAV_VALIDITY_MS = 3_600_000;
 const usd = (micros: string) => `${BigInt(micros) / 1_000_000n}.${(BigInt(micros) % 1_000_000n).toString().padStart(6, "0")}`;
 

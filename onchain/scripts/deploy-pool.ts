@@ -2,8 +2,8 @@
  * Deploys the USTX secondary market on Base Sepolia, next to the fund that
  * `npm run deploy:fund` recorded, and seeds it at the NAV:
  *
- *   GanymedeUstxPool       USTX / dUSD constant-product pool, 0.3% fee to liquidity providers
- *   GanymedeNavArbitrage   closes the pool's gap to the NAV through the fund in one transaction
+ *   GrabitMag7Pool       USTX / dUSD constant-product pool, 0.3% fee to liquidity providers
+ *   GrabitNavArbitrage   closes the pool's gap to the NAV through the fund in one transaction
  *
  * Seeding, from the administrator wallet: claim 10,000 demo dollars, invest
  * SEED_DOLLARS at the fund, and add the USTX received with the same value in
@@ -26,7 +26,7 @@ async function main() {
   const rail = railFor(hre.network.name);
   if (rail.key !== "base-sepolia") throw new Error("The USTX pool is deployed on Base Sepolia only.");
   const deployment = loadDeployment(rail);
-  const { GanymedeDemoDollar: dollarRecord, GanymedeBasketFund: fundRecord, GanymedeUstxPool: existing } = deployment.contracts;
+  const { GrabitDemoDollar: dollarRecord, GrabitBasketFund: fundRecord, GrabitMag7Pool: existing } = deployment.contracts;
   if (!dollarRecord || !fundRecord) throw new Error("No fund is recorded. Run `npm run deploy:fund` first.");
   if (existing) throw new Error(`A pool is already recorded at ${existing.address}. Remove it from the record to redeploy.`);
   const [admin] = await hre.viem.getWalletClients();
@@ -43,8 +43,8 @@ async function main() {
 
   const fundAddress = fundRecord.address as Address;
   const dollarAddress = dollarRecord.address as Address;
-  const fund = await hre.viem.getContractAt("GanymedeBasketFund", fundAddress);
-  const dollar = await hre.viem.getContractAt("GanymedeDemoDollar", dollarAddress);
+  const fund = await hre.viem.getContractAt("GrabitBasketFund", fundAddress);
+  const dollar = await hre.viem.getContractAt("GrabitDemoDollar", dollarAddress);
   console.log(`network      ${rail.name} (chainId ${chainId})`);
   console.log(`admin        ${adminAddress}`);
   console.log(`USTX fund    ${fundAddress}`);
@@ -57,7 +57,7 @@ async function main() {
     console.log(`  ${label.padEnd(22)} ${hash}`);
     return receipt;
   }
-  async function deploy(name: "GanymedeUstxPool" | "GanymedeNavArbitrage", args: readonly [Address], gas: bigint) {
+  async function deploy(name: "GrabitMag7Pool" | "GrabitNavArbitrage", args: readonly [Address], gas: bigint) {
     const artifact = await hre.artifacts.readArtifact(name);
     const hash = await admin.deployContract({ abi: artifact.abi as Abi, bytecode: artifact.bytecode as Hex, args: [...args], nonce: nonce++, gas });
     const receipt = await confirm(`deploy ${name}`, hash);
@@ -69,11 +69,11 @@ async function main() {
   }
 
   console.log("deploying...");
-  const poolDeployment = await deploy("GanymedeUstxPool", [fundAddress], 1_600_000n);
+  const poolDeployment = await deploy("GrabitMag7Pool", [fundAddress], 1_600_000n);
   // The arbitrage constructor reads the pool, so wait until the RPC serves its code.
   await retry(async () => ((await publicClient.getCode({ address: poolDeployment.address })) ?? "0x") !== "0x", ok => ok);
-  const arbitrageDeployment = await deploy("GanymedeNavArbitrage", [poolDeployment.address], 1_200_000n);
-  const pool = await hre.viem.getContractAt("GanymedeUstxPool", poolDeployment.address);
+  const arbitrageDeployment = await deploy("GrabitNavArbitrage", [poolDeployment.address], 1_200_000n);
+  const pool = await hre.viem.getContractAt("GrabitMag7Pool", poolDeployment.address);
 
   console.log("\nseeding the pool at the NAV...");
   const now = BigInt(Math.floor(Date.now() / 1000));
@@ -97,7 +97,7 @@ async function main() {
 
   // Read the result back at the seeding block.
   const at = { blockNumber: seed.blockNumber };
-  const arbitrage = await hre.viem.getContractAt("GanymedeNavArbitrage", arbitrageDeployment.address);
+  const arbitrage = await hre.viem.getContractAt("GrabitNavArbitrage", arbitrageDeployment.address);
   const checks: Array<[string, () => Promise<string>, string]> = [
     ["pool.fund", () => pool.read.fund(at), fundAddress],
     ["pool.dollar", () => pool.read.dollar(at), dollarAddress],
@@ -112,14 +112,14 @@ async function main() {
   }
   console.log(`  pool price ${await pool.read.price(at)} micros per USTX; NAV ${nav}`);
 
-  deployment.contracts.GanymedeUstxPool = {
+  deployment.contracts.GrabitMag7Pool = {
     address: poolDeployment.address,
     deployedAt: poolDeployment.deployedAt,
     deploymentTransaction: poolDeployment.hash,
     seedTransaction: seed.transactionHash,
     constructorArgs: [fundAddress],
   };
-  deployment.contracts.GanymedeNavArbitrage = {
+  deployment.contracts.GrabitNavArbitrage = {
     address: arbitrageDeployment.address,
     deployedAt: arbitrageDeployment.deployedAt,
     deploymentTransaction: arbitrageDeployment.hash,

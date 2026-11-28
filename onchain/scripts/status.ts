@@ -17,12 +17,12 @@ async function main() {
   const publicClient = await hre.viem.getPublicClient();
 
   const share = await hre.viem.getContractAt(
-    "GanymedeFundShare",
-    deployment.contracts.GanymedeFundShare.address as Address,
+    "GrabitFundShare",
+    deployment.contracts.GrabitFundShare.address as Address,
   );
   const registry = await hre.viem.getContractAt(
-    "GanymedeNavRegistry",
-    deployment.contracts.GanymedeNavRegistry.address as Address,
+    "GrabitNavRegistry",
+    deployment.contracts.GrabitNavRegistry.address as Address,
   );
 
   const [name, symbol, totalSupply, issuer, administrator, sharePaused] = await Promise.all([
@@ -34,14 +34,14 @@ async function main() {
     share.read.paused(),
   ]);
 
-  console.log("GanymedeFundShare");
-  console.log(`  address        ${deployment.contracts.GanymedeFundShare.address}`);
+  console.log("GrabitFundShare");
+  console.log(`  address        ${deployment.contracts.GrabitFundShare.address}`);
   console.log(`  fund           ${name} (${symbol})`);
   console.log(`  totalSupply    ${totalSupply} micros`);
   console.log(`  issuer         ${issuer}`);
   console.log(`  administrator  ${administrator}`);
   console.log(`  paused         ${sharePaused}`);
-  console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GanymedeFundShare.address}`);
+  console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GrabitFundShare.address}`);
 
   const [publisher, registryAdmin, registryPaused] = await Promise.all([
     registry.read.publisher(),
@@ -50,11 +50,11 @@ async function main() {
   ]);
 
   console.log("\nGanymedeNavRegistry");
-  console.log(`  address        ${deployment.contracts.GanymedeNavRegistry.address}`);
+  console.log(`  address        ${deployment.contracts.GrabitNavRegistry.address}`);
   console.log(`  publisher      ${publisher}`);
   console.log(`  administrator  ${registryAdmin}`);
   console.log(`  paused         ${registryPaused}`);
-  console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GanymedeNavRegistry.address}`);
+  console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GrabitNavRegistry.address}`);
 
   console.log("\nlatest NAV per product");
   for (const productId of ["us-tech-x", "core-20", "digital-income", "tech-leaders", "next-frontier"]) {

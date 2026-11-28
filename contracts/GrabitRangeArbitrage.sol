@@ -38,8 +38,8 @@ interface IRangeDollar {
     function balanceOf(address account) external view returns (uint256);
 }
 
-/// @title GanymedeRangeArbitrage
-/// @notice Brings GanymedeRangeLiquidityHook's pool back to the NAV through the fund, in one
+/// @title GrabitRangeArbitrage
+/// @notice Brings GrabitRangeLiquidityHook's pool back to the NAV through the fund, in one
 ///         transaction: below the NAV it buys USTX in the pool and redeems it at the fund, above it
 ///         sells USTX into the pool that it invests for at the fund. The swap stops where the pool's
 ///         price, net of its fee, meets the NAV, so the last unit traded still pays. Every demo
@@ -55,7 +55,7 @@ interface IRangeDollar {
 ///         cannot open.
 /// @dev Holds nothing between transactions and has no owner. The USTX token is the fund itself.
 ///      Only the caller's own demo dollars are ever drawn, and only within their call.
-contract GanymedeRangeArbitrage is IUnlockCallback {
+contract GrabitRangeArbitrage is IUnlockCallback {
     using StateLibrary for IPoolManager;
 
     uint256 private constant ONE_SHARE = 1e6;

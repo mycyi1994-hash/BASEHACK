@@ -14,7 +14,7 @@ interface IMarketFund {
     function transferFrom(address from, address to, uint256 value) external returns (bool);
 }
 
-/// @title GanymedeLendingMarket
+/// @title GrabitLendingMarket
 /// @notice Demo-dollar loans against USTX on Base Sepolia. Lenders supply dUSD and earn the
 ///         interest borrowers pay. Borrowers post USTX, valued at the NAV the fund trades at, and
 ///         borrow dUSD against it. When a loan grows past LIQUIDATION_THRESHOLD of its collateral
@@ -25,7 +25,7 @@ interface IMarketFund {
 ///      borrower's collateral is seized stays on that account; there is no bad-debt auction.
 ///      Amounts are in micros (6 decimals, like dUSD and USTX); indices, rates and factors are
 ///      scaled by 1e18. Rounding always favours the market.
-contract GanymedeLendingMarket {
+contract GrabitLendingMarket {
     uint256 private constant WAD = 1e18;
     uint256 private constant ONE_SHARE = 1e6;
     uint256 public constant SECONDS_PER_YEAR = 365 days;

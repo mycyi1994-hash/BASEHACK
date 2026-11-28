@@ -14,12 +14,12 @@ interface IDemoDollar {
     function mint(address to, uint256 value) external;
 }
 
-/// @title GanymedeBasketFund
+/// @title GrabitBasketFund
 /// @notice Testnet fund shares, bought and redeemed with demo dollars at the NAV recorded in
-///         GanymedeNavRegistry. Nobody can issue shares except by investing at that NAV.
+///         GrabitNavRegistry. Nobody can issue shares except by investing at that NAV.
 /// @dev Holds no assets: invested demo dollars are burned and redemptions are paid in newly
 ///      minted demo dollars, so the fund is a demo of pricing and issuance, not of custody.
-contract GanymedeBasketFund {
+contract GrabitBasketFund {
     string public name;
     string public symbol;
     uint8 public constant decimals = 6;

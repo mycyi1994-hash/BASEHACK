@@ -4,11 +4,11 @@
  *
  * Role wiring performed here:
  *
- *   GanymedeFundShare    administrator = ADMIN   (constructor)
+ *   GrabitFundShare    administrator = ADMIN   (constructor)
  *                        transferAgent = ADMIN   (constructor, left as-is)
  *                        issuer        = RELAYER (setIssuer, this script)
  *
- *   GanymedeNavRegistry  administrator = ADMIN   (constructor)
+ *   GrabitNavRegistry  administrator = ADMIN   (constructor)
  *                        publisher     = RELAYER (constructor)
  *
  * transferAgent stays on the cold key on purpose: allowlisting an investor is a
@@ -60,17 +60,17 @@ async function main() {
   console.log(`admin        ${adminAddress}`);
   console.log(`relayer      ${relayerAddress}\n`);
 
-  console.log("deploying GanymedeFundShare...");
+  console.log("deploying GrabitFundShare...");
   const fundShare = await hre.viem.deployContract(
-    "GanymedeFundShare",
+    "GrabitFundShare",
     [FUND_NAME, FUND_SYMBOL, adminAddress],
     { client: { wallet: admin } },
   );
   console.log(`  ${fundShare.address}`);
 
-  console.log("deploying GanymedeNavRegistry...");
+  console.log("deploying GrabitNavRegistry...");
   const navRegistry = await hre.viem.deployContract(
-    "GanymedeNavRegistry",
+    "GrabitNavRegistry",
     [adminAddress, relayerAddress],
     { client: { wallet: admin } },
   );
@@ -111,14 +111,14 @@ async function main() {
     admin: adminAddress,
     relayer: relayerAddress,
     contracts: {
-      GanymedeFundShare: {
+      GrabitFundShare: {
         address: fundShare.address,
         productId: FUND_PRODUCT_ID,
         name: FUND_NAME,
         symbol: FUND_SYMBOL,
         constructorArgs: [FUND_NAME, FUND_SYMBOL, adminAddress],
       },
-      GanymedeNavRegistry: {
+      GrabitNavRegistry: {
         address: navRegistry.address,
         constructorArgs: [adminAddress, relayerAddress],
       },

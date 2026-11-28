@@ -10,11 +10,11 @@
   "triggers": { "crons": ["3-59/5 * * * *"] },
 
   "vars": {
-    // GanymedeNavArbitrage, GanymedeDemoDollar, GanymedeRwaLiquidityHook and GanymedeRangeArbitrage
+    // GrabitNavArbitrage, GrabitDemoDollar, GrabitRwaLiquidityHook and GrabitRangeArbitrage
     // on Base Sepolia, as lib/deployment.ts pins them. None is deployed on Base Sepolia yet, so all
     // are empty and each run logs that it has nothing to do. With V4_HOOK_ADDRESS set, the keeper
     // moves the hook's Uniswap v4 pool to each NAV record; unset, it leaves the pool alone. With
-    // RANGE_ARBITRAGE_ADDRESS (GanymedeRangeArbitrage) set, it brings the range pool to the NAV.
+    // RANGE_ARBITRAGE_ADDRESS (GrabitRangeArbitrage) set, it brings the range pool to the NAV.
     "ARBITRAGE_ADDRESS": "",
     "DOLLAR_ADDRESS": "",
     "V4_HOOK_ADDRESS": "",

@@ -25,8 +25,8 @@
       "../lib/stocks/lp-markout.ts": "cjs",
       "../lib/stocks/range-liquidity.ts": "cjs",
       "../lib/stocks/lp-strategy.ts": "cjs",
-      // The app's basket arithmetic and feed reader, compared with GanymedeFeedNav in
-      // test/GanymedeFeedNav.test.ts and scripts/fork-feed-nav.ts.
+      // The app's basket arithmetic and feed reader, compared with GrabitFeedNav in
+      // test/GrabitFeedNav.test.ts and scripts/fork-feed-nav.ts.
       "../lib/stocks/basket.ts": "cjs",
       "../lib/stocks/constituents.ts": "cjs",
       "../lib/stocks/chainlink-prices.ts": "cjs",

@@ -10,13 +10,13 @@ const UNITS = [1_234_567n, 7_654_321n, 3n];
 async function deploy() {
   const [admin, creator, other] = await hre.viem.getWalletClients();
   // Deployed one at a time, so the deployer's nonces never race.
-  const deployDollar = () => hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
+  const deployDollar = () => hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
   const tokens: Awaited<ReturnType<typeof deployDollar>>[] = [];
   for (let index = 0; index < UNITS.length; index++) tokens.push(await deployDollar());
   for (const token of tokens) {
     for (const wallet of [creator, other]) await token.write.claim({ account: wallet.account });
   }
-  const vault = await hre.viem.deployContract("GanymedeBasketVault", ["Test basket in kind", "TBK", tokens.map((token) => token.address), UNITS]);
+  const vault = await hre.viem.deployContract("GrabitBasketVault", ["Test basket in kind", "TBK", tokens.map((token) => token.address), UNITS]);
   for (const token of tokens) {
     await token.write.approve([vault.address, maxUint256], { account: creator.account });
     await token.write.approve([vault.address, maxUint256], { account: other.account });
@@ -25,7 +25,7 @@ async function deploy() {
   return { admin, creator, other, tokens, vault, held };
 }
 
-describe("GanymedeBasketVault", () => {
+describe("GrabitBasketVault", () => {
   it("refuses an empty, mismatched, zero, repeated or non-contract basket", async () => {
     const { tokens, creator } = await deploy();
     const [a, b] = tokens.map((token) => token.address);
@@ -37,7 +37,7 @@ describe("GanymedeBasketVault", () => {
       [[a, creator.account.address], [1n, 1n]],
       [[a, zeroAddress], [1n, 1n]],
     ] as const) {
-      await expect(hre.viem.deployContract("GanymedeBasketVault", ["x", "x", [...addresses], [...units]])).to.be.rejectedWith("InvalidBasket");
+      await expect(hre.viem.deployContract("GrabitBasketVault", ["x", "x", [...addresses], [...units]])).to.be.rejectedWith("InvalidBasket");
     }
   });
 
@@ -93,7 +93,7 @@ describe("GanymedeBasketVault", () => {
   it("keeps redeeming when a multiplier token pays a dividend or takes a fee", async () => {
     const [creator, other] = await hre.viem.getWalletClients();
     const token = await hre.viem.deployContract("MultiplierToken", [creator.account.address, 10n ** 24n]);
-    const vault = await hre.viem.deployContract("GanymedeBasketVault", ["Multiplier", "MUL", [token.address], [10n ** 18n]]);
+    const vault = await hre.viem.deployContract("GrabitBasketVault", ["Multiplier", "MUL", [token.address], [10n ** 18n]]);
     await token.write.approve([vault.address, maxUint256], { account: creator.account });
     await token.write.setMultiplier([1_003_269_012_539_818_700n]); // a real tokenized stock's multiplier, 25 September 2026
     await vault.write.create([10n * SHARE, (await vault.read.amountsFor([10n * SHARE]))[1]], { account: creator.account });
@@ -142,7 +142,7 @@ describe("GanymedeBasketVault", () => {
   it("refuses a token that delivers less than owed, even when a donation leaves a surplus", async () => {
     const { creator, tokens } = await deploy();
     const taxed = await hre.viem.deployContract("FeeOnTransferToken", [creator.account.address, 10n ** 24n]);
-    const vault = await hre.viem.deployContract("GanymedeBasketVault", ["Taxed", "TAX", [tokens[0].address, taxed.address], [SHARE, 10n ** 18n]]);
+    const vault = await hre.viem.deployContract("GrabitBasketVault", ["Taxed", "TAX", [tokens[0].address, taxed.address], [SHARE, 10n ** 18n]]);
     await tokens[0].write.approve([vault.address, maxUint256], { account: creator.account });
     await taxed.write.approve([vault.address, maxUint256], { account: creator.account });
     await taxed.write.transfer([vault.address, 10n ** 20n], { account: creator.account });

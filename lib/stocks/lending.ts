@@ -3,7 +3,7 @@ import {
   type FundNav, type FundReceipt, type Rpc, type TransactionCall,
 } from "./fund";
 
-// The USTX lending market on Base Sepolia (contracts/GanymedeLendingMarket.sol): lenders supply
+// The USTX lending market on Base Sepolia (contracts/GrabitLendingMarket.sol): lenders supply
 // demo dollars, borrowers post USTX valued at the fund's NAV and borrow up to half of it. The app
 // carries no keccak, so selectors are pinned here and tied to the compiled contract in
 // onchain/test/AppFundClient.test.ts. Demo dollars and USTX have no value.

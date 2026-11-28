@@ -27,8 +27,8 @@ const withSlippage = (amount: bigint) => amount * 99n / 100n;
 
 describe("App v4 pool client", () => {
   it("uses the selectors, events and errors of the compiled hook and router", async () => {
-    const hook = (await hre.artifacts.readArtifact("GanymedeRwaLiquidityHook")).abi as readonly AbiItem[];
-    const router = (await hre.artifacts.readArtifact("GanymedeV4Router")).abi as readonly AbiItem[];
+    const hook = (await hre.artifacts.readArtifact("GrabitRwaLiquidityHook")).abi as readonly AbiItem[];
+    const router = (await hre.artifacts.readArtifact("GrabitV4Router")).abi as readonly AbiItem[];
     const manager = poolManagerArtifact().abi as readonly AbiItem[];
     const functions = new Set([...hook, ...manager, ...router].filter(item => item.type === "function").map(item => toFunctionSelector(item as never)));
     for (const [name, selector] of Object.entries(V4_SELECTORS)) expect(functions.has(selector), name).to.equal(true);
@@ -49,19 +49,19 @@ describe("App v4 pool client", () => {
   it("deposits, waits for the NAV record, converts, claims and withdraws with the app's calls", async () => {
     const [admin, relayer, provider, quitter, keeper] = await hre.viem.getWalletClients();
     const publicClient = await hre.viem.getPublicClient();
-    const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
-    const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-    const fund = await hre.viem.deployContract("GanymedeBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+    const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
+    const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+    const fund = await hre.viem.deployContract("GrabitBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
     await dollar.write.setMinter([fund.address]);
-    const feed = await hre.viem.deployContract("GanymedeNavFeed", [registry.address, USTX, "USTX / USD"]);
+    const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, USTX, "USTX / USD"]);
     const publish = async (nav: bigint) => {
       await time.increase(60);
       await registry.write.publishNav([USTX, nav, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
     };
     await publish(100n * USD);
     await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });
-    const hookArtifact = await hre.artifacts.readArtifact("GanymedeRwaLiquidityHook");
-    const routerArtifact = await hre.artifacts.readArtifact("GanymedeV4Router");
+    const hookArtifact = await hre.artifacts.readArtifact("GrabitRwaLiquidityHook");
+    const routerArtifact = await hre.artifacts.readArtifact("GrabitV4Router");
     const deployed = await deployRwaLiquidity({
       wallet: admin, publicClient,
       hookArtifact: { abi: hookArtifact.abi, bytecode: hookArtifact.bytecode as Hex },
@@ -78,7 +78,7 @@ describe("App v4 pool client", () => {
       poolManager: deployed.poolManager.address.toLowerCase(), hook: deployed.hook.address.toLowerCase(), router: deployed.router.address.toLowerCase(),
       asset: fund.address.toLowerCase(), dollar: dollar.address.toLowerCase(), assetIsCurrency0, poolId: poolId.toLowerCase(), stateSlot: poolStateSlot(poolId),
     };
-    const hook = await hre.viem.getContractAt("GanymedeRwaLiquidityHook", deployed.hook.address);
+    const hook = await hre.viem.getContractAt("GrabitRwaLiquidityHook", deployed.hook.address);
     expect(await hook.read.poolId()).to.equal(poolId);
     const calls = v4Calls(deployment);
     const send = async (wallet: typeof admin, request: { to: string; data: string }) => {
@@ -215,7 +215,7 @@ describe("App v4 pool client", () => {
     expect(all.lpMicros).to.equal(rest);
     expect((await readV4Pool(deployment, provider.account.address, { rpc: appRpc })).account!.lpMicros).to.equal(0n);
     // A swap now reverts inside the hook; the pool manager wraps it, and the app unwraps it.
-    const router = await hre.viem.getContractAt("GanymedeV4Router", deployed.router.address);
+    const router = await hre.viem.getContractAt("GrabitV4Router", deployed.router.address);
     const key = await hook.read.poolKey();
     await dollar.write.approve([router.address, maxUint256], { account: provider.account });
     const swap = await router.write.swapExactInput([key, !assetIsCurrency0, 10n * USD, 0n, BigInt(await deadline())], { account: provider.account }).catch(error => error);
