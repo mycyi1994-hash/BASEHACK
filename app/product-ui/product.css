@@ -2152,3 +2152,27 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 .grb-calls-claims ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .grb-calls-claims li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 @media (max-width:860px) { .grb-calls-grid { grid-template-columns: 1fr; } }
+
+/* Index builder and index pages (app/product-ui/Indexes.tsx). */
+.grb-index-builder, .grb-index-list, .grb-index-check { margin-block: 8px 40px; }
+.grb-index-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 15px; color: var(--grb-copy); margin-bottom: 14px; }
+.grb-index-state .grb-small-button { margin-inline-start: auto; }
+.grb-index-universe tr.is-selected th, .grb-index-universe tr.is-selected td { background: #f5f9f9; }
+.grb-index-pick { display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; }
+.grb-index-pick input { width: 18px; height: 18px; flex: none; accent-color: var(--grb-accent); }
+.grb-index-pick span { display: grid; }
+.grb-index-pick small { font-size: 13px; color: var(--grb-copy); }
+.grb-index-weight { display: inline-flex; align-items: center; gap: 4px; }
+.grb-index-weight input { width: 72px; padding: 6px 8px; border: 1px solid #becfd0; border-radius: 6px; font: inherit; text-align: right; }
+.grb-index-weight input[aria-invalid="true"] { border-color: #a23e39; }
+.grb-index-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-block: 14px; }
+.grb-index-labels { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-block: 6px 22px; }
+.grb-index-labels label { display: grid; gap: 6px; font-size: 15px; color: var(--grb-copy); }
+.grb-index-labels input { padding: 10px 12px; border: 1px solid #becfd0; border-radius: 8px; font: inherit; color: var(--grb-ink, inherit); }
+.grb-index-preview { border: 1px solid #e4eaed; border-radius: 12px; padding: 18px 20px; display: grid; gap: 14px; }
+.grb-index-preview h3 { font-size: 19px; }
+.grb-index-check .grb-status { margin-block: 6px 12px; }
+@media (max-width: 640px) {
+  .grb-index-preview { padding: 14px; }
+  .grb-index-state .grb-small-button { margin-inline-start: 0; }
+}

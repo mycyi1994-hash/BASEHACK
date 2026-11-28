@@ -20,3 +20,9 @@ Added in phase 2 (28 Nov 2026, ~06:30 UTC):
 Added for `GrabitFeedNav` (28 Nov 2026, ~07:45 UTC):
 
 - `feed-nav-fork-run.json`: `npm run fork:feed-nav` in `onchain/` on a Hardhat fork of Base mainnet at block 63287574 (06:38:10 UTC): each feed's round, answer and update time as the app's reader and the contract saw them, the app's $100 fixing (units per holding), the contract's `latestRoundData()` and gas estimate, the app's NAV, the per-holding rounding gap between the app's micro-dollar NAV and the contract's 8-decimal NAV, and the stale-feed check one second past the oldest feed's limit. Only `eth_call` reads of the public RPC; nothing was sent.
+
+Added for the index builder (28 Nov 2026, ~11:55 UTC):
+
+- `index-universe-feeds-read.json`: for all 14 entries of `nav-feeds.json` (re-read live, unchanged, as was `list.json`'s 435 tokens), over `https://mainnet.base.org`: each feed's `description()`, `decimals()` and `latestRoundData()`, and each token's `symbol()` and `decimals()`. The ANT feed describes itself as "Coinbase ANT / USD", unlike the others. The COIN feed's token answers `symbol()` "COINc" but is still not in the API's token list, so the universe (`lib/stocks/index-universe.ts`) leaves it out.
+- `getlogs-refused.json`: the public RPC refuses `eth_getLogs` (code -32011, "request limit reached") for any range tried, down to 10 blocks, so the app lists indexes from the factory's views, not its events.
+- `index-factory-fork-run.json`: `npm run fork:index-factory` in `onchain/` on a fork at block 63287574: `GrabitIndexFactory` deployed with the 13 feeds as its allowlist, two indexes created ("AI chips and cloud": NVDAc 50%, MSFTc 20%, GOOGLc 15%, METAc 15%; "Crypto equities": MSTRc 50%, CRCLc 50%), the units and launch NAV compared with the app's preview from the same feed reads (identical), each index's `latestRoundData()` and `navStatus()` read back, and the gas used. Nothing was sent.

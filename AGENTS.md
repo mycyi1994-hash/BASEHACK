@@ -12,7 +12,9 @@ Two chains are involved:
   token (`lib/stocks/chainlink-prices.ts`, `lib/stocks/prices.ts`); the deepest c-token/USDC
   Aerodrome Slipstream pools are the second check (`lib/stocks/pool-prices.ts`); Portfolio values
   any wallet's c-tokens there (`lib/stocks/wallet.ts`, `lib/stocks/mainnet.ts`). The public RPC
-  allows 25 calls a second, so batches go one at a time. Nothing is sent to Base mainnet.
+  allows 25 calls a second, so batches go one at a time. The app sends nothing to Base mainnet itself;
+  the only transaction it ever asks a wallet to send there is a user's own `createIndex` (Indexes, below),
+  and only once the factory is deployed.
 - **Base Sepolia (84532), the settlement rail** (`lib/chains.ts`). The NAV registry, demo dollar
   (dUSD), fund, NAV feed, pools, arbitrage, lending market and Uniswap v4 hooks run here once
   deployed. **Nothing is deployed yet:** every pin in `lib/deployment.ts` is `null`, and every
@@ -44,7 +46,7 @@ than one hour old, so outside the session cash orders and new loans close until 
 ### Pages
 
 The header carries one testnet notice ("You are on Base Sepolia. Balances are demo funds with no
-real value.") and "Connect wallet". The sidebar groups pages as Invest, Verify and Build
+real value.") and "Connect wallet". The sidebar groups pages as Invest, Verify and Build (Indexes, Integrations, For issuers)
 (`app/product-ui/ProductShell.tsx`).
 
 - **Markets** (`/`): MAG7 with its NAV, the price source, the two-source price comparison, the
@@ -148,10 +150,11 @@ security control; the country is a network location a VPN changes.
   (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
   units of the stored basket fixing; needs no Base Sepolia deployment), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
   `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart),
-  `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned).
+  `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
+  `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
-  minute per address. Eight tools, none signs or sends: `get_mag7_nav`, `verify_mag7_nav`,
+  minute per address. Nine tools, none signs or sends (`get_index` reads user-created indexes, `get_mag7_calls` the covered call desk): `get_mag7_nav`, `verify_mag7_nav`,
   `get_mag7_holdings` (with `dexVsNav`, the gauge for the record's units), `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
   user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`, `get_mag7_calls`.
 - Internal JSON behind the pages: `/api/stocks` (records, history and the basket document),
@@ -188,8 +191,8 @@ placeholder until a fresh database is created (`relayer/README.md`).
 ### Out of scope
 
 Real money stays out of scope: no real deposits, withdrawals, custody or payment destinations, no
-value for dUSD or MAG7, and no US users. The only contract meant for Base mainnet is a read-only
-basket NAV contract, and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
+value for dUSD or MAG7, and no US users. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
+session guard, the index factory and the index feeds it creates, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
 Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
 (`npm run fork:vault` in `onchain/`).
@@ -207,6 +210,26 @@ no owner and no setters; a rebalance is a new deployment with the new units. It 
 `npm run fork:feed-nav` in `onchain/` deploys it on a Base mainnet fork and matches the app's NAV
 from the same feed reads (`fixtures/base-tokenized-stocks/feed-nav-fork-run.json`). It is **not
 deployed**; deploying it to Base mainnet needs the user's approval, like any deployment.
+
+### Indexes (`/indexes`, `contracts/GrabitIndexFactory.sol`)
+
+Anyone can build an index of up to ten Coinbase tokenized stocks with chosen weights and get an
+on-chain, Chainlink-compatible price for it. The universe is the 13 tokens that have a NAV feed and
+are in the Coinbase API's list (`lib/stocks/index-universe.ts`; the COIN feed's token is not listed,
+so it is left out). The builder (`app/product-ui/Indexes.tsx`, Build in the sidebar) reads every feed
+live from Base mainnet and previews units per share and the index value with `lib/stocks/index-builder.ts`,
+the same arithmetic the factory runs on chain (`fixBasket` with weights). "Create on Base" asks the
+connected wallet to call `createIndex` on Base **mainnet** (`sendFromWalletOnBase`: chain check,
+geoblock, attestation, Builder Code suffix; the user pays gas, no value moves) only once the factory
+is pinned in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.indexFactory`, `null` now): until then the
+button is replaced by "Index factory not deployed on Base yet" and the preview still works. Created
+indexes are listed, and each `/indexes/<address>` page checked in the browser (on-chain `navStatus()`
+against the NAV recomputed from the feeds at the same block), from the factory's and the index's
+views: the public RPC refuses `eth_getLogs`. Public API: `GET /api/v1/indexes` and
+`GET /api/v1/indexes/{address}` (503 `not_deployed` now); MCP tool `get_index`. The factory is
+**not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval, then its
+address and block are pinned in `lib/deployment.ts`. `npm run fork:index-factory` in `onchain/` runs
+it on a Base mainnet fork (`fixtures/base-tokenized-stocks/index-factory-fork-run.json`).
 
 ### On-chain US session (`contracts/GrabitSessionGuard.sol`)
 

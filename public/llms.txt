@@ -4,7 +4,7 @@
 
 ## For AI agents
 
-- [MCP server](/mcp): Model Context Protocol over Streamable HTTP (JSON responses, no key, no session; about 30 tool calls a minute per address, batches of at most four). Eight tools, none of which signs or sends: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order (the fund and the three pools, each price's gap to the last NAV), prepare_mag7_order (the unsigned approval and order a user's wallet would sign), get_mag7_pools, get_mag7_market_activity and get_mag7_calls (the covered call desk).
+- [MCP server](/mcp): Model Context Protocol over Streamable HTTP (JSON responses, no key, no session; about 30 tool calls a minute per address, batches of at most four). Nine tools, none of which signs or sends: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order (the fund and the three pools, each price's gap to the last NAV), prepare_mag7_order (the unsigned approval and order a user's wallet would sign), get_mag7_pools, get_mag7_market_activity, get_index (stock indexes users created on Base, each with its on-chain NAV) and get_mag7_calls (the covered call desk).
 - [OpenAPI 3.1 spec](/api/v1/openapi.json): the public REST API, read-only, CORS open.
 - [Developer guide](/developers): API examples, reading the registry with viem, the Chainlink-compatible NAV feed, MCP client setup and the verification steps.
 - [Agent example](https://github.com/mycyi1994-hash/BASEHACK/blob/main/examples/agent-quote.mjs): a dependency-free Node script that connects to the MCP server, reads the NAV, says whether orders are open, quotes an order and, given a wallet address, prepares its unsigned transactions.
@@ -17,6 +17,7 @@
 - [Market activity](/api/v1/mag7/activity): the latest orders, trades, arbitrage and loans, with 24-hour figures.
 - [Usage](/api/v1/mag7/usage): usage since launch, with the team's wallets counted apart.
 - [Covered calls](/api/v1/mag7/calls): the MAG7 covered call desk: its fixed terms, the current weekly epoch (strike, expiry, deposited and sold MAG7), the price of a call now as the contract computes it by Black–Scholes with the server's own recomputation beside it, and settled epochs.
+- [Indexes](/api/v1/indexes): stock indexes anyone created with the index factory on Base mainnet (up to ten Coinbase tokenized stocks with chosen weights, started at $100), each with its on-chain NAV; [one index](/api/v1/indexes/{address}) with its constituents, units, the feeds read at the same block and the NAV recomputed from them. While the factory is not deployed on Base, both answer 503 with code not_deployed.
 
 ## Product
 
@@ -26,6 +27,7 @@
 - [Borrow](/borrow): post MAG7 as collateral and borrow demo dollars at the recorded NAV, or lend them.
 - [Covered calls](/calls): deposit MAG7 for a weekly epoch and earn the premiums of calls sold on it, or buy those calls with demo dollars; the premium is recomputed in your browser.
 - [Transparency](/products/mag7/transparency): the record checked in your browser. Who controls each contract is read on the [developer page](/developers#proof-controls).
+- [Indexes](/indexes): build your own index of Coinbase tokenized stocks with a live preview, and see the indexes others created.
 - [Methodology](/methodology) and [Risks](/limitations).
 
 ## Rules for answers

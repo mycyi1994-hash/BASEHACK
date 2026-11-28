@@ -58,13 +58,18 @@ export const answerToMicros = (answer: bigint) => answer / ANSWER_PER_MICRO;
 
 /** Reads every feed at one block, after confirming the chain and each feed's description and decimals. */
 export async function readChainlinkPrices(fetcher: typeof fetch = fetch): Promise<ChainlinkPrices> {
+  return readFeedPrices(CHAINLINK_FEEDS, fetcher);
+}
+
+/** Reads any pinned feeds at one block, after confirming the chain and each feed's description and decimals. */
+export async function readFeedPrices(feeds: readonly { symbol: string; token: string; feed: string; description: string }[], fetcher: typeof fetch = fetch): Promise<ChainlinkPrices> {
   const head = await headBlock(fetcher);
   const call = (to: string, data: string): Call => ({ method: "eth_call", params: [{ to, data }, head.tag] });
   const calls: Call[] = [{ method: "eth_getBlockByNumber", params: [head.tag, false] }];
-  for (const entry of CHAINLINK_FEEDS) calls.push(call(entry.feed, DESCRIPTION), call(entry.feed, DECIMALS), call(entry.feed, LATEST_ROUND_DATA));
+  for (const entry of feeds) calls.push(call(entry.feed, DESCRIPTION), call(entry.feed, DECIMALS), call(entry.feed, LATEST_ROUND_DATA));
   const results = await batch(calls, fetcher);
   const blockTime = blockTimeOf(results[0]);
-  const prices = CHAINLINK_FEEDS.map((entry, index) => {
+  const prices = feeds.map((entry, index) => {
     const [description, decimals, round] = results.slice(1 + index * 3, 4 + index * 3);
     if (decodeSymbol(description) !== entry.description) throw new Error(`The ${entry.symbol} feed no longer describes itself as ${entry.description}.`);
     if (quantity(decimals) !== BigInt(FEED_DECIMALS)) throw new Error(`The ${entry.symbol} feed no longer has 8 decimals.`);

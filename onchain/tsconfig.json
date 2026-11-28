@@ -37,6 +37,9 @@
       // The US session calendar, compared with GrabitSessionGuard in test/GrabitSessionGuard.test.ts.
       "../lib/stocks/market-session.ts": "cjs",
       "../lib/stocks/session-guard.ts": "cjs",
+      // The index builder's arithmetic and readers, compared with GrabitIndexFactory.
+      "../lib/stocks/index-builder.ts": "cjs",
+      "../lib/stocks/index-universe.ts": "cjs",
       "../lib/engine/fixed.ts": "cjs",
       "../lib/chains.ts": "cjs",
       "../lib/deployment.ts": "cjs",

@@ -104,15 +104,23 @@ export function formatMicros(value: bigint, digits = 2): string {
   return `${negative ? "-" : ""}${whole.toString()}${digits > 0 ? `.${fraction}` : ""}`;
 }
 
-/** Fixes units per share so each holding carries its weight of `navMicros` at the given prices. */
+/**
+ * Fixes units per share so each holding carries its weight of `navMicros` at the given prices: equal
+ * weights by default, or `weightsBps` (summing to 10,000) for a user's own index. GrabitIndexFactory
+ * fixes an index's units with this same arithmetic on chain.
+ */
 export function fixBasket(
   constituents: Array<{ symbol: string; address: string }>,
   prices: Map<string, bigint>,
   navMicros: bigint,
   fixedAt: string,
   productId: string = STOCKS_PRODUCT.id,
+  weightsBps?: readonly number[],
 ): Basket {
-  const weights = equalWeightsBps(constituents.length);
+  if (weightsBps && (weightsBps.length !== constituents.length || weightsBps.reduce((sum, weight) => sum + weight, 0) !== 10_000 || weightsBps.some(weight => !Number.isInteger(weight) || weight <= 0))) {
+    throw new Error("Weights must be positive whole basis points, one per constituent, summing to 10,000");
+  }
+  const weights = weightsBps ? [...weightsBps] : equalWeightsBps(constituents.length);
   const holdings = constituents.map((constituent, index) => {
     const price = prices.get(constituent.symbol);
     if (!price || price <= 0n) throw new Error(`Cannot fix ${constituent.symbol} without a positive live price`);

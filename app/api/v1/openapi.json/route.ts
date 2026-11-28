@@ -157,11 +157,45 @@ export const OPENAPI = {
         },
       },
     },
+    "/api/v1/indexes": {
+      get: {
+        operationId: "listIndexes",
+        summary: "Stock indexes users created on Base mainnet",
+        description: "The newest indexes (up to 50) made with GrabitIndexFactory on Base mainnet (8453): each is a GrabitFeedNav of up to ten Coinbase tokenized stocks with chosen weights, started at 100 USD, whose NAV per share is computed on chain from the Coinbase Chainlink NAV feeds. Read from the factory's views at block. While the factory is not deployed, 503 with code not_deployed and the universe an index is built from.",
+        responses: {
+          200: { description: "The indexes", content: { "application/json": { schema: { type: "object", required: ["factory", "total", "indexes"], properties: {
+            factory: address, chainId: { const: 8453 }, total: { type: "integer" }, shown: { type: "integer" }, block: { type: "integer" }, blockTime: iso,
+            indexes: { type: "array", items: { type: "object", properties: { address, name: { type: "string" }, symbol: { type: "string" }, creator: address, createdAt: iso, constituents: { type: "integer" }, nav: { type: ["string", "null"], description: "NAV per share, 8 decimals; null when a feed is unusable now." }, navUsd: { type: ["string", "null"] }, status: { type: "string" }, explorerUrl: { type: "string", format: "uri" }, page: { type: "string" } } } },
+            rule: { type: "string" }, readAt: iso, stale: { type: "boolean" },
+          } } } } },
+          503: { description: "The factory is not deployed on Base yet (code not_deployed), or Base could not be read", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
+    "/api/v1/indexes/{address}": {
+      get: {
+        operationId: "getIndex",
+        summary: "One user-created index, checked",
+        description: "An index's constituents (feed, weight, units per share), its navStatus() on chain, each feed's latestRoundData() at the same block and the NAV recomputed from them (Σ floor(unitsWad × answer / 1e18)); matches says whether the two agree.",
+        parameters: [{ name: "address", in: "path", required: true, schema: address }],
+        responses: {
+          200: { description: "The index", content: { "application/json": { schema: { type: "object", required: ["address", "constituents", "onchain", "recomputed"], properties: {
+            address, factory: address, name: { type: "string" }, symbol: { type: "string" }, description: { type: "string" }, creator: address, createdAt: iso,
+            constituents: { type: "array", items: { type: "object", properties: { symbol: { type: ["string", "null"] }, feed: address, weightBps: { type: "integer" }, unitsWad: { type: "string" }, answer: { type: "string" }, updatedAt: iso, value: { type: "string" } } } },
+            onchain: { type: "object", properties: { nav: { type: ["string", "null"] }, status: { type: "string" }, statusCode: { type: "integer" }, roundId: { type: "string" } } },
+            recomputed: { type: "string" }, matches: { type: ["boolean", "null"] }, navUsd: { type: ["string", "null"] }, blockNumber: { type: "integer" }, blockTime: iso, readAt: iso, stale: { type: "boolean" },
+          } } } } },
+          400: { description: "Not an address", content: { "application/json": { schema: error } } },
+          404: { description: "No index made by the factory has this address", content: { "application/json": { schema: error } } },
+          503: { description: "The factory is not deployed on Base yet (code not_deployed), or Base could not be read", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
     "/mcp": {
       post: {
         operationId: "mcp",
         summary: "Model Context Protocol (Streamable HTTP, JSON responses)",
-        description: "JSON-RPC 2.0: initialize, ping, tools/list and tools/call. Tools: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order, get_mag7_pools, get_mag7_market_activity, get_mag7_calls. All read only.",
+        description: "JSON-RPC 2.0: initialize, ping, tools/list and tools/call. Tools: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order, prepare_mag7_order, get_mag7_pools, get_mag7_market_activity, get_index, get_mag7_calls. All read only; prepare_mag7_order returns unsigned transactions.",
         requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["jsonrpc", "method"], properties: { jsonrpc: { const: "2.0" }, id: { type: ["string", "integer"] }, method: { type: "string" }, params: { type: "object" } } },
           examples: { quote: { value: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "quote_mag7_order", arguments: { side: "buy", amount: 500 } } } } } } } },
         responses: { 200: { description: "A JSON-RPC response" }, 202: { description: "Notifications accepted" } },

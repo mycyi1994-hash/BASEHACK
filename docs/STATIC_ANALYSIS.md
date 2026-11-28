@@ -33,3 +33,14 @@ No High finding.
 | Medium | `divide-before-multiply` | `GrabitBlackScholes.normalCdf`, `ln` | Intended. 18-decimal fixed point divides by 1e18 after every product, so a Horner step (`B + t·poly/1e18`) and the atanh series (`z = (m − 1)/(m + 1)`, then `z²`) multiply results of divisions by design. Each division loses at most 1e-18; the tests compare `N`, `ln` and the price with the app's double-precision functions (largest price difference 0.9995 micros, from rounding down to the micro). |
 | Medium | `incorrect-equality` | `GrabitCallDesk.quote` (`premiumMicros == 0`) | Intended. A sale whose premium rounds to zero micros is refused (`PremiumTooSmall`) rather than given away; it compares a computed amount, not a balance. |
 | Medium | `unused-return` | `GrabitCallDesk.submitLatestSettlement` | Intended. The record's `publishedAt` is not part of the payload hash the desk checks against the registry's `publishedPayload`, so it is left out. |
+
+## GrabitIndexFactory
+
+Slither 0.11 on 28 Nov 2026, same settings. No High findings.
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `divide-before-multiply` | `_units`: `priceMicros = answer / 100`, then `100e6 × weight × 1e18 / (10,000 × priceMicros)` | Intended: it is the app's `fixBasket` arithmetic (the answer truncated to micro-dollars first), reproduced exactly so the app and the contract fix the same units. The rounding it causes is bounded and documented in the contract (launch NAV in [100 − n, 100 + Σ ⌈…⌉] at 8 decimals) and tested against the app's function. |
+| Medium | `unused-return` | `_launchNav`: `navStatus()` | Intended: the oldest update time and the round ID are not needed at creation. |
+
+Low findings: `calls-loop` (reads of at most 10 allowlisted feeds, all `staticcall` views, and of at most 32 at construction; a feed that reverts makes the creation revert, which is the wanted refusal) and `timestamp` (the staleness check, inherited from `GrabitFeedNav`).
