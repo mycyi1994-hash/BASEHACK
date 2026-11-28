@@ -34,6 +34,19 @@ No High finding.
 | Medium | `incorrect-equality` | `GrabitCallDesk.quote` (`premiumMicros == 0`) | Intended. A sale whose premium rounds to zero micros is refused (`PremiumTooSmall`) rather than given away; it compares a computed amount, not a balance. |
 | Medium | `unused-return` | `GrabitCallDesk.submitLatestSettlement` | Intended. The record's `publishedAt` is not part of the payload hash the desk checks against the registry's `publishedPayload`, so it is left out. |
 
+## GrabitPutDesk and GrabitBlackScholes.putPrice
+
+Slither 0.11.6 on 28 Nov 2026, same settings, compared finding by finding with `GrabitCallDesk`. No
+High finding, and no kind of finding the call desk does not already have.
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `divide-before-multiply` | `GrabitBlackScholes.normalCdf`, `ln` (9 findings) | The same library code as for the call desk (above); `putPrice` adds no division before a multiplication of its own: it calls `normalCdf(−d1)` and `normalCdf(σ√T − d1)` and divides once at the end. Largest put difference from the app's double-precision function 0.9984 micros over 1,620 inputs; on-chain put–call parity holds within 0.9964 micros. |
+| Medium | `incorrect-equality` | `GrabitPutDesk.quote` (`premiumMicros == 0`) | Intended, as in the call desk: a sale whose premium rounds to zero is refused (`PremiumTooSmall`). It compares a computed amount, not a balance. |
+| Medium | `unused-return` | `GrabitPutDesk.submitLatestSettlement` | Intended, as in the call desk: `publishedAt` is not part of the payload hash checked against `publishedPayload`. |
+
+Low: `timestamp` in `quote`, `buyPuts`, `submitSettlement`, `settle`, `voidEpoch` and `_claim` (expiry, sales close, the challenge window and the void delay are about the time; the call desk has the same six). No reentrancy finding: every state change precedes the one dUSD transfer of each function, behind the lock.
+
 ## GrabitIndexFactory
 
 Slither 0.11 on 28 Nov 2026, same settings. No High findings.

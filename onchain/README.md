@@ -63,7 +63,11 @@ evidence; the records, pins and the fork run are next to it). Nothing is broadca
    trading weeks after today (`scripts/_calendar.ts`): the relayer publishes an in-session record
    (through the relayer's own `planCall`), a wallet claims dUSD, invests, redeems part, adds v4
    liquidity (converted at the keeper's re-peg), swaps on both v4 pools, supplies collateral and
-   borrows; deposits into the call desk; after Friday's close the epoch starts and calls are bought;
+   borrows; deposits into the call desk; a writer deposits dUSD into the put desk, its epoch starts in
+   the session and puts are bought; after Friday's close the call epoch starts and calls are bought;
+   a week after the put epoch started MAG7 falls, a later record is submitted first and replaced by the
+   first in-session record at or after expiry, the put epoch settles on it and buyer and writer claim
+   what the app's `putPayoutFor` and collateral arithmetic say;
    on the Saturday after expiry both pools charge the closed-market fee away from the frozen NAV
    (equal to the app's `closedMarketFeePips`) and 0.30% back, and settlement refuses Friday's frozen
    record; Monday's 04:00 record settles it, and buyer and depositor claim what the app's `payoutFor`
@@ -88,7 +92,7 @@ on 28 Nov 2026:
 
 | Network | Transactions | Gas | At the fees of 28 Nov 2026 | Fund with |
 | --- | --- | --- | --- | --- |
-| Base Sepolia (`deploy:sepolia`) | 33 | 29,964,161 | 0.00023 ETH (0.007 gwei + 0.000016 ETH L1 data) | administrator 0.01 test ETH; relayer, keeper 0.01 each; faucet 0.05 (0.0005 per new wallet) |
+| Base Sepolia (`deploy:sepolia`) | 34 | 32,449,296 | 0.00028 ETH (0.007 gwei + at most 0.000057 ETH L1 data) | administrator 0.01 test ETH; relayer, keeper 0.01 each; faucet 0.05 (0.0005 per new wallet) |
 | Base mainnet (`deploy:mainnet-readonly`) | 3 | 6,162,594 | 0.000043 ETH ≈ $0.07 (ETH $1,646) | deployer 0.001 ETH (≈ $1.65) |
 
 The pre-flight of each script re-estimates from the live fee and refuses to start without 1.5× the
@@ -111,7 +115,7 @@ Project Settings → Builder Code); optionally an Etherscan v2 API key and an Op
    "Base Sepolia: 84532"; its code must match v4-core 1.0.2, or it refuses), Multicall3, the CREATE2
    proxy, the gas oracle and the balance, then asks you to type `deploy base-sepolia` (or `-- --yes`).
    It deploys the registry, dUSD, the fund, the feed, the session guard, the lending market (paused)
-   and the call desk, then the MAG7/dUSD pool and arbitrage, and stops at the first step that needs a
+   the call desk and the put desk, then the MAG7/dUSD pool and arbitrage, and stops at the first step that needs a
    NAV record under 30 minutes old, exit code 2, unless one exists. Either:
    - **fastest, in the session:** rerun with `-- --publish-first-record` (`RELAYER_PRIVATE_KEY` in
      `.env`): one record from the relayer key, priced by the app's own code from the live Base feeds
