@@ -415,3 +415,20 @@ test("Integrations lists the Base primitives with their state and how to read ea
   assert.match(html, /address\(0\) \/\* GrabitIndexFactory: not deployed on base yet \*\//, "no address stands in for an undeployed contract");
   assert.doesNotMatch(html, /basescan\.org\/address\/0x0{40}/);
 });
+
+test("every page carries the Farcaster mini app embed, and the Worker serves the manifest from config", async () => {
+  const html = await (await render("/start")).text();
+  const tag = (name) => { const match = html.match(new RegExp(`<meta name="${name}" content="([^"]*)"`)); return match ? JSON.parse(match[1].replaceAll("&quot;", "\"").replaceAll("&amp;", "&")) : null; };
+  const miniapp = tag("fc:miniapp");
+  assert.ok(miniapp, "fc:miniapp meta tag");
+  assert.equal(miniapp.version, "1");
+  assert.equal(miniapp.button.action.type, "launch_miniapp");
+  assert.match(miniapp.imageUrl, /^http:\/\/localhost(:\d+)?\/miniapp\/embed\.png$/);
+  assert.equal(tag("fc:frame")?.button.action.type, "launch_frame");
+  const manifest = await render("/.well-known/farcaster.json");
+  assert.equal(manifest.status, 200);
+  const body = await manifest.json();
+  assert.equal(body.accountAssociation, undefined, "no association is configured in the build");
+  assert.equal(body.miniapp.name, "Grabit");
+  assert.equal(manifest.headers.get("X-Frame-Options"), "DENY");
+});

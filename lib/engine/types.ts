@@ -39,4 +39,6 @@ export type EngineEnv = {
   MINIAPP_ACCOUNT_ASSOCIATION_SIGNATURE?: string;
   /** The public origin the manifest names (https://…, no path); defaults to the request's own origin. */
   MINIAPP_HOME_URL?: string;
+  /** https origins allowed to frame the pages (a Farcaster web client), comma separated; empty refuses every frame. */
+  MINIAPP_FRAME_ANCESTORS?: string;
 };

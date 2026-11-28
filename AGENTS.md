@@ -13,8 +13,9 @@ Two chains are involved:
   Aerodrome Slipstream pools are the second check (`lib/stocks/pool-prices.ts`); Portfolio values
   any wallet's c-tokens there (`lib/stocks/wallet.ts`, `lib/stocks/mainnet.ts`). The public RPC
   allows 25 calls a second, so batches go one at a time. The app sends nothing to Base mainnet itself;
-  the only transaction it ever asks a wallet to send there is a user's own `createIndex` (Indexes, below),
-  and only once the factory is deployed.
+  the only transaction it asks a wallet to send there is a user's own `createIndex` (Indexes, below),
+  and only once the factory is deployed. The one-click basket buy (below) would ask a wallet to buy
+  c-tokens there with its own USDC; it is built but disabled and sends nothing.
 - **Base Sepolia (84532), the settlement rail** (`lib/chains.ts`). The NAV registry, demo dollar
   (dUSD), fund, NAV feed, pools, arbitrage, lending market and Uniswap v4 hooks run here once
   deployed. **Nothing is deployed yet:** every pin in `lib/deployment.ts` is `null`, and every
@@ -204,6 +205,39 @@ when both sides support it, and "gas paid by your wallet in test ETH" otherwise.
    geoblock reads the caller's country; if Coinbase's servers call it from the United States, every
    sponsorship is refused and the batch falls back to the wallet paying).
 
+### Farcaster mini app (`lib/miniapp.ts`, `app/product-ui/MiniApp.tsx`)
+
+The Worker serves `GET /.well-known/farcaster.json` from config before the app, and every page
+carries the `fc:miniapp` embed (`launch_miniapp`) and the legacy `fc:frame` (`launch_frame`) in its
+`<head>` (`app/layout.tsx`), with images in `public/miniapp/` (`icon.png` 1024², `splash.png` 200²,
+`embed.png` 1200 × 800; redrawn by `scripts/miniapp-images.mjs`). Spec: miniapps.farcaster.xyz
+(`llms-full.txt`) and the `@farcaster/miniapp-core` zod schemas (`manifest.ts`, `embeds.ts`), read
+28 Nov 2026. The manifest's `accountAssociation` comes only from `MINIAPP_ACCOUNT_ASSOCIATION_HEADER`,
+`_PAYLOAD` and `_SIGNATURE` (vars, empty by default), and only when the payload's `domain` equals the
+manifest's host and the header's type is `custody` or `auth`; until then it is absent and the manifest
+says `noindex: true`. `MINIAPP_HOME_URL` (https origin) names the domain, else the request's origin.
+Inside a host, `@farcaster/miniapp-sdk` 0.4.0 (pinned, published 27 Oct 2026; loaded only when the
+page is framed or in a React Native WebView, never for `/embed/`) calls `sdk.actions.ready()` and
+gives the host's wallet (`sdk.wallet.getEthereumProvider()`), which the provider abstraction offers
+first as "Mini app wallet" (`walletOptions(…, miniapp)`, kind `miniapp`) and uses when no other wallet
+was chosen. Pages still refuse every frame; a Farcaster **web** client shows mini apps in an iframe, so
+it works there only once `MINIAPP_FRAME_ANCESTORS` names its https origin(s) (empty by default; mobile
+clients use a WebView and need nothing). ⚠️VERIFY which origins the web clients frame from before
+setting it.
+
+Base's docs (docs.base.org "Migrated and Deprecated Products", read 28 Nov 2026) say MiniKit and Base
+App mini apps are **sunset**: Base App is now Coinbase Wallet, which opens standard web apps in its
+in-app browser with no manifest; an app is listed by registering it on the Base Dashboard. There the
+site runs as a web page and its injected wallet is found by EIP-6963 like any other.
+
+**The user's steps:** (1) deploy on the final domain; (2) for Coinbase Wallet / Base App, register the
+app on the Base Dashboard (the same project as the Builder Code); (3) for Farcaster, open the
+Farcaster developer tools' manifest tool (farcaster.xyz/~/developers, ⚠️VERIFY the current location),
+enter the exact domain, sign the account association with the Farcaster account that will own the
+app, and set the three `MINIAPP_ACCOUNT_ASSOCIATION_*` values (and `MINIAPP_HOME_URL`) in the build
+environment, then rebuild and deploy; (4) check the manifest and an embed with the developer tools'
+preview.
+
 ### US geoblock (`lib/geoblock.ts`, `worker/index.ts`)
 
 The quest FAQ excludes projects that enable trading for US users, and Coinbase tokenized stocks are
@@ -269,7 +303,9 @@ placeholder until a fresh database is created (`relayer/README.md`).
 ### Out of scope
 
 Real money stays out of scope: no real deposits, withdrawals, custody or payment destinations, no
-value for dUSD or MAG7, and no US users. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
+value for dUSD or MAG7, and no US users. The one exception built is the non-custodial one-click basket
+buy on Base mainnet (the user's own USDC to the user's own wallet, Grabit holds nothing), and it is
+disabled until the user decides otherwise. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
 session guard, the index factory and the index feeds it creates, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
 Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
