@@ -15,12 +15,13 @@
 - [Pools](/api/v1/mag7/pools): the three MAG7/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins, shaped like Meteora's DLMM) and their results for liquidity providers.
 - [DEX vs NAV gauge](/api/v1/mag7/dex-gauge): each constituent's deepest Aerodrome pool on Base against its Coinbase NAV feed, and the basket valued at the pools against the NAV; read from Base mainnet, frozen-labelled outside the US session.
 - [Market activity](/api/v1/mag7/activity): the latest orders, trades, arbitrage and loans, with 24-hour figures.
-- [Usage](/api/v1/mag7/usage): usage since launch, with the team's wallets counted apart.
+- [Usage](/api/v1/mag7/usage): usage since launch, with the team's wallets counted apart: the MAG7 contracts and the covered call desk on Base Sepolia, indexes created on Base, and distinct wallets.
 - [Covered calls](/api/v1/mag7/calls): the MAG7 covered call desk: its fixed terms, the current weekly epoch (strike, expiry, deposited and sold MAG7), the price of a call now as the contract computes it by Black–Scholes with the server's own recomputation beside it, and settled epochs.
 - [Indexes](/api/v1/indexes): stock indexes anyone created with the index factory on Base mainnet (up to ten Coinbase tokenized stocks with chosen weights, started at $100), each with its on-chain NAV; [one index](/api/v1/indexes/{address}) with its constituents, units, the feeds read at the same block and the NAV recomputed from them. While the factory is not deployed on Base, both answer 503 with code not_deployed.
 
 ## Product
 
+- [Try it in 3 minutes](/start): the whole product in six steps, each with its live state.
 - [Markets](/): MAG7 with its NAV, and the market's latest activity.
 - [Pools](/pools): liquidity in the three pools from a wallet, including a range position drawn bin by bin.
 - [MAG7](/products/mag7): invest, holdings and terms.
