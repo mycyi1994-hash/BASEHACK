@@ -50,6 +50,16 @@ contract MockAggregator {
         malformed = value;
     }
 
+    function version() external pure returns (uint256) {
+        return 4;
+    }
+
+    /// Only the latest round is kept; any other round ID reverts, as many proxies do for unknown rounds.
+    function getRoundData(uint80 round) external view returns (uint80, int256, uint256, uint256, uint80) {
+        require(round == roundId, "MockAggregator: no data");
+        return (roundId, answer, startedAt, updatedAt, answeredInRound);
+    }
+
     function latestRoundData() external view returns (uint80, int256, uint256, uint256, uint80) {
         require(!reverts, "MockAggregator: reverts");
         if (malformed) {

@@ -203,6 +203,24 @@ no owner and no setters; a rebalance is a new deployment with the new units. It 
 from the same feed reads (`fixtures/base-tokenized-stocks/feed-nav-fork-run.json`). It is **not
 deployed**; deploying it to Base mainnet needs the user's approval, like any deployment.
 
+### On-chain US session (`contracts/GrabitSessionGuard.sol`)
+
+`GrabitSessionGuard` wraps any Chainlink feed (a Coinbase NAV feed or a `GrabitFeedNav`) and computes
+on chain whether the US equity session is open, with the same calendar as
+`lib/stocks/market-session.ts`: Mon–Fri 04:00–20:00 New York, US daylight saving computed from the
+timestamp, the NYSE full-day holidays of 2026–2027 as constants. `latestRoundData()` reverts
+`MarketClosed(state, nextOpen)` while closed; `latestRoundDataUnchecked()`, `isSessionOpen()`,
+`sessionStatus()` and `sessionStatusAt(t)` report without reverting. From 2028-01-01 00:00 New York
+it reports `CalendarExpired` and stays closed; extending the calendar is a new deployment. Its tests
+compare it with the app's function at every hour of 2026–2027 and at every open and close edge
+(`onchain/test/GrabitSessionGuard.test.ts`). `contracts/examples/SessionAwareConsumer.sol` shows a
+consumer that settles only through the strict read; the lending market is unchanged (its NAV from
+the fund is refused after an hour, which already stops loans and liquidations after each close).
+The app pins it for Base mainnet in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.sessionGuard`,
+`null` now); once pinned, the "US market closed" notice adds what the contract says
+(`lib/stocks/session-guard.ts`), or that it could not be read. While `null`, nothing extra is shown.
+It is **not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval.
+
 ## What needs the user's approval
 
 - **Any deployment**: of a contract (Base Sepolia or Base mainnet, including `npm run deploy*`

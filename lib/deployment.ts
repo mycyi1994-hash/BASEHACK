@@ -118,6 +118,39 @@ export function setTestDeployment(pins: Partial<Deployment> | null): void {
   active = pins ? { ...BASE_SEPOLIA_DEPLOYMENT, ...pins, blocks: { ...BASE_SEPOLIA_DEPLOYMENT.blocks, ...pins.blocks } } : BASE_SEPOLIA_DEPLOYMENT;
 }
 
+/**
+ * Base mainnet (8453): the read-only contracts meant for it, which read the real Coinbase NAV feeds.
+ * Each is null until it is deployed (with the user's approval, since it costs real gas) and recorded.
+ * Nothing that transacts with value is ever pinned here.
+ */
+export type MainnetDeployment = {
+  /** GrabitSessionGuard: a Coinbase NAV feed with the US equity session computed on chain. */
+  sessionGuard: string | null;
+  /** GrabitIndexFactory: user-created indexes of Coinbase tokenized stocks with on-chain NAVs. */
+  indexFactory: string | null;
+  /** The block the index factory was deployed at, where its IndexCreated events start. */
+  indexFactoryBlock: number | null;
+};
+
+export const BASE_MAINNET_DEPLOYMENT: MainnetDeployment = {
+  sessionGuard: null,
+  indexFactory: null,
+  indexFactoryBlock: null,
+};
+
+let mainnetActive: MainnetDeployment = BASE_MAINNET_DEPLOYMENT;
+
+/** The Base mainnet pins the app reads. */
+export const mainnetDeployment = (): MainnetDeployment => mainnetActive;
+
+/** What a view says while a Base mainnet contract it needs is not deployed. */
+export const NOT_DEPLOYED_MAINNET = "Not deployed on Base yet";
+
+/** Tests only: the Base mainnet pins to run against (merged over the pinned ones), or back with null. */
+export function setTestMainnetDeployment(pins: Partial<MainnetDeployment> | null): void {
+  mainnetActive = pins ? { ...BASE_MAINNET_DEPLOYMENT, ...pins } : BASE_MAINNET_DEPLOYMENT;
+}
+
 /** The body a public API serves while what it reads is not deployed. */
 export const notDeployedBody = () => ({ error: NOT_DEPLOYED, code: "not_deployed", network: DEFAULT_SETTLEMENT_CHAIN.name, chainId: DEFAULT_SETTLEMENT_CHAIN.chainId });
 

@@ -34,6 +34,9 @@
       "../lib/stocks/pool-prices.ts": "cjs",
       "../lib/stocks/prices.ts": "cjs",
       "../lib/stocks/coinbase-api.ts": "cjs",
+      // The US session calendar, compared with GrabitSessionGuard in test/GrabitSessionGuard.test.ts.
+      "../lib/stocks/market-session.ts": "cjs",
+      "../lib/stocks/session-guard.ts": "cjs",
       "../lib/engine/fixed.ts": "cjs",
       "../lib/chains.ts": "cjs",
       "../lib/deployment.ts": "cjs",
@@ -54,6 +57,7 @@
     "../lib/stocks/basket.ts",
     "../lib/stocks/chainlink-prices.ts",
     "../lib/stocks/prices.ts",
+    "../lib/stocks/market-session.ts",
     "../lib/builder-code.ts",
     // hardhat-viem writes contract types here on `npm run build`.
     "./artifacts/**/*.d.ts"
