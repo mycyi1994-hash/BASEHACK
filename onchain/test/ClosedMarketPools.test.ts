@@ -9,12 +9,14 @@ import {
 import { readV4Pool, readV4Quote, v4ErrorMessage, type V4Deployment } from "../../lib/stocks/v4-liquidity";
 import { rangeErrorMessage, readRangePool, type RangeDeployment } from "../../lib/stocks/range-liquidity";
 import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRangeLiquidity, deployRwaLiquidity, navSqrtPriceX96, poolIdOf, poolStateSlot, readSlot0, type PoolKey } from "../scripts/_v4";
+import { nextTradingWeeks, nextWeekdayHoliday, nyIso } from "../scripts/_calendar";
 
 // The closed-market rule of both Uniswap v4 hooks with a GrabitSessionGuard: while the guard says the
 // US session is closed, a swap away from the last NAV pays 1% rising to 5% over 24 hours, a swap back
 // toward it pays 0.30% and may not pass it, liquidity stays open, and the first record after the open
 // re-centres the pool. The guard computes the session from block.timestamp, so these tests travel to
-// chosen New York moments of December 2026, and check the app's mirror (lib/stocks/closed-market.ts)
+// chosen New York moments of the next whole trading week and the next weekday NYSE holiday after the
+// chain's time (scripts/_calendar.ts), and check the app's mirror (lib/stocks/closed-market.ts)
 // against what the hooks charge.
 
 const MAG7 = productKey("mag7");
@@ -33,20 +35,30 @@ const POOL_MANAGER_EVENTS = parseAbi([
 const OPEN = 0, WEEKEND = 1, HOLIDAY = 2, BEFORE_OPEN = 3, AFTER_CLOSE = 4;
 const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x14a34") : hre.network.provider.request({ method, params });
 
-// New York moments (UTC in December 2026 is New York + 5 hours).
-const AT = {
-  mondayMorning: "2026-11-30T15:00:00Z", // Mon 10:00, open
-  mondayLastRecord: "2026-12-01T00:58:00Z", // Mon 19:58, open
-  mondayEvening: "2026-12-01T01:30:00Z", // Mon 20:30, after the close
-  tuesdayNight: "2026-12-01T08:00:00Z", // Tue 03:00, before the open
-  tuesdayOpen: "2026-12-01T09:00:00Z", // Tue 04:00, open
-  wednesdayLastRecord: "2026-12-03T00:50:00Z", // Wed 19:50
-  fridayLastRecord: "2026-12-05T00:50:00Z", // Fri 19:50, ten minutes before the weekend
-  saturday: "2026-12-05T15:00:00Z", // Sat 10:00
-  sundayEvening: "2026-12-07T00:50:00Z", // Sun 19:50
-  christmasEveRecord: "2026-12-25T00:55:00Z", // Thu 24 Dec 19:55
-  christmas: "2026-12-25T15:00:00Z", // Fri 25 Dec 10:00, NYSE holiday
-} as const;
+/** New York moments of the next whole trading week after the chain's time, and of the next weekday holiday. */
+type Moments = Record<
+  "mondayMorning" | "mondayLastRecord" | "mondayEvening" | "tuesdayNight" | "tuesdayOpen" | "wednesdayLastRecord" | "fridayLastRecord" | "saturday" | "sundayEvening" | "nextMondayOpen" | "holidayEveRecord" | "holiday",
+  string
+>;
+let AT: Moments;
+function momentsAfter(now: number): Moments {
+  const week = nextTradingWeeks(now + 3_600);
+  const holiday = nextWeekdayHoliday(now + 3_600);
+  return {
+    mondayMorning: week.iso(0, "10:00"), // open
+    mondayLastRecord: week.iso(0, "19:58"), // open
+    mondayEvening: week.iso(0, "20:30"), // after the close
+    tuesdayNight: week.iso(1, "03:00"), // before the open
+    tuesdayOpen: week.iso(1, "04:00"), // open
+    wednesdayLastRecord: week.iso(2, "19:50"),
+    fridayLastRecord: week.iso(4, "19:50"), // ten minutes before the weekend
+    saturday: week.iso(5, "10:00"),
+    sundayEvening: week.iso(6, "19:50"),
+    nextMondayOpen: week.iso(7, "04:00"),
+    holidayEveRecord: nyIso(holiday.eve, "19:55"), // the trading day before the holiday
+    holiday: nyIso(holiday.date, "10:00"), // an NYSE full-day holiday on a weekday
+  };
+}
 
 function revertText(error: unknown): string {
   const parts: string[] = [];
@@ -198,9 +210,12 @@ async function deploy(at: string, options: { guard?: boolean; twin?: boolean } =
 }
 
 describe("Closed-market pools (GrabitSessionGuard in both v4 hooks)", () => {
-  // Start from today on a fresh chain, as GrabitSessionGuard's tests do, so these can travel to chosen
-  // moments of December 2026; every test returns the chain to where it began.
-  before(async () => { await reset(); });
+  // Start from today on a fresh chain, as GrabitSessionGuard's tests do, so these can travel to the
+  // next trading week and holiday after it; every test returns the chain to where it began.
+  before(async () => {
+    await reset();
+    AT = momentsAfter(Number(await time.latest()));
+  });
   let snapshot: string;
   beforeEach(async () => { snapshot = await hre.network.provider.request({ method: "evm_snapshot", params: [] }) as string; });
   afterEach(async () => { await hre.network.provider.request({ method: "evm_revert", params: [snapshot] }); });
@@ -299,14 +314,14 @@ describe("Closed-market pools (GrabitSessionGuard in both v4 hooks)", () => {
     expect(await hook.read.currentFee()).to.equal(CLOSED_MAX_FEE_PIPS);
   });
 
-  it("on Christmas Day 2026 (a Friday NYSE holiday) and outside a weekday's hours, applies the same rule to both pools", async () => {
-    // Christmas Eve's last record, then the holiday.
-    const ctx = await deploy(AT.christmasEveRecord);
-    const record = await ctx.publish(NAV, AT.christmasEveRecord);
-    const christmas = seconds(AT.christmas);
-    expect((await ctx.guard.read.sessionStatusAt([christmas]))[0]).to.equal(HOLIDAY);
+  it("on a weekday NYSE holiday, applies the same rule to both pools", async () => {
+    // The holiday eve's last record (19:55 New York), then the holiday at 10:00.
+    const ctx = await deploy(AT.holidayEveRecord);
+    const record = await ctx.publish(NAV, AT.holidayEveRecord);
+    const holiday = seconds(AT.holiday);
+    expect((await ctx.guard.read.sessionStatusAt([holiday]))[0]).to.equal(HOLIDAY);
     for (const poolKey of [ctx.key, ctx.rangeKey]) {
-      const away = await ctx.swapChecked(poolKey, "sell", SHARE, poolKey === ctx.key ? christmas : christmas + 10n);
+      const away = await ctx.swapChecked(poolKey, "sell", SHARE, poolKey === ctx.key ? holiday : holiday + 10n);
       expect(away.fee).to.equal(closedMarketFeePips(away.at - Number(record)));
       expect(away.fee > 33_000 && away.fee < 34_000, `about 3.35% after 14 hours: ${away.fee}`).to.equal(true);
       expect((await ctx.swapChecked(poolKey, "buy", 10n * USD)).fee).to.equal(OPEN_MIN_FEE_PIPS);
@@ -390,7 +405,7 @@ describe("Closed-market pools (GrabitSessionGuard in both v4 hooks)", () => {
     await time.increase(60);
     ({ pool } = await readV4Pool(v4Deployment, null, { rpc: appRpc }));
     expect(pool.session).to.deep.include({ open: false, state: "weekend" });
-    expect((pool.session as { nextOpenAt: string }).nextOpenAt).to.equal("2026-12-07T09:00:00.000Z");
+    expect((pool.session as { nextOpenAt: string }).nextOpenAt).to.equal(AT.nextMondayOpen);
     const now = Number(await time.latest());
     expect(pool.sideFees).to.deep.equal({ buy: closedMarketFeePips(now - Number(record)), sell: OPEN_MIN_FEE_PIPS });
     expect(pool.feePips).to.equal(pool.sideFees.buy);

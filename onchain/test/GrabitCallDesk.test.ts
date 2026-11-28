@@ -11,6 +11,7 @@ import {
   deskFilled, firstRecordAtOrAfter, payoutFor, premiumCost, premiumPerShareMicros, readCallDesk, strikeFor,
 } from "../../lib/calls/desk";
 import { marketSession } from "../../lib/stocks/market-session";
+import { nextTradingWeeks } from "../scripts/_calendar";
 import type { FundReceipt } from "../../lib/stocks/fund";
 
 const MAG7 = productKey("mag7");
@@ -54,7 +55,6 @@ function lcg(seed: number) {
   return () => (state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0) / 2 ** 32;
 }
 
-const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 
 async function deployDesk() {
   const [admin, relayer, alice, bob, carol, dave, erin] = await hre.viem.getWalletClients();
@@ -433,27 +433,29 @@ describe("GrabitCallDesk", () => {
     it("settles a weekend expiry on the first record of the next session, never on the frozen Friday NAV", async () => {
       const { desk, alice, carol, depositFor, publish, buy } = await loadFixture(deployDesk);
       await depositFor(alice, 10n * SHARE);
-      // The last record of Friday 4 December 2026 at 19:55 New York; the epoch starts at 20:30,
+      // Two whole trading weeks after the chain's time (scripts/_calendar.ts), with no clock change.
+      const weeks = nextTradingWeeks((await time.latest()) + HOUR, 2);
+      // The last record of the first Friday at 19:55 New York; the epoch starts at 20:30,
       // after the session closed, on that record (35 minutes old).
-      const friday = seconds("2026-12-05T00:55:00Z");
+      const friday = weeks.at(4, "19:55");
       await publish(NAV, friday);
-      await time.setNextBlockTimestamp(seconds("2026-12-05T01:30:00Z"));
+      await time.setNextBlockTimestamp(weeks.at(4, "20:30"));
       await desk.write.startEpoch();
       await buy(carol, 10n * SHARE);
       const epoch = await desk.read.epoch([1n]);
       const expiry = Number(epoch.expiry);
-      expect(new Date(expiry * 1000).toISOString()).to.equal("2026-12-12T01:30:00.000Z");
-      // Friday 11 December, 20:30 New York: after the close, and the next session is Monday's.
+      expect(new Date(expiry * 1000).toISOString()).to.equal(weeks.iso(11, "20:30"));
+      // The next Friday, 20:30 New York: after the close, and the next session is Monday's.
       const closed = marketSession(expiry * 1000);
-      expect([closed.open, closed.reason, closed.nextOpenAt]).to.deep.equal([false, "after_close", "2026-12-14T09:00:00.000Z"]);
-      // Friday's last record before expiry (19:55 New York on 11 December) cannot settle it.
-      const frozen = await publish(104n * USD, seconds("2026-12-12T00:55:00Z"));
-      await time.increaseTo(seconds("2026-12-13T12:00:00Z"));
+      expect([closed.open, closed.reason, closed.nextOpenAt]).to.deep.equal([false, "after_close", weeks.iso(14, "04:00")]);
+      // Friday's last record before expiry (19:55 New York) cannot settle it.
+      const frozen = await publish(104n * USD, weeks.at(11, "19:55"));
+      await time.increaseTo(weeks.at(13, "07:00"));
       await reverts(desk.write.submitSettlement([1n, frozen.navMicros, 0n, frozen.holdingsHash, BigInt(frozen.effectiveAt)]), "RecordBeforeExpiry");
       await reverts(desk.write.submitLatestSettlement([1n]), "RecordBeforeExpiry");
       await reverts(desk.write.voidEpoch([1n]), "TooEarlyToVoid");
-      // Monday 14 December, 04:00 New York: the session opens and the next record is taken.
-      const monday = seconds("2026-12-14T09:00:00Z");
+      // Monday, 04:00 New York: the session opens and the next record is taken.
+      const monday = weeks.at(14, "04:00");
       expect(marketSession(monday * 1000).open).to.equal(true);
       const opening = await publish(106n * USD, monday);
       await desk.write.submitLatestSettlement([1n]);
