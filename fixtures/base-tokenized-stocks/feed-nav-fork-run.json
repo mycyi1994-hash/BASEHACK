@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-11-28T07:45:25.573Z",
+  "ranAt": "2026-11-28T08:30:36.721Z",
   "rpc": "https://mainnet.base.org",
   "chainId": 8453,
   "forkBlock": 63287574,
   "forkBlockTime": "2026-11-28T06:38:10.000Z",
   "readAtLocalBlock": 63287576,
-  "readAtTime": "2026-11-28T06:38:13.000Z",
+  "readAtTime": "2026-11-28T06:38:18.000Z",
   "contract": {
-    "description": "Ganymede USTX / USD",
+    "description": "Grabit MAG7 / USD",
     "maxFeedAgeSeconds": 87300,
     "roundId": "258254417031933731515",
     "answer": "10000000005",
@@ -20,7 +20,7 @@
     "inceptionNavMicros": "100000000",
     "navPerShareMicros": "99999993",
     "basketNavAt8DecimalAnswers": "10000000005",
-    "holdingsHash": "0xc7075360f8fde016434dbf9abb5e3cbc64dd6f5f0f4554435c63d16e50109bb4"
+    "holdingsHash": "0x10024c8b7609ba953157938d730a142d3ebac26d9eb7d44ac209490fe04a6e0a"
   },
   "exactMatchAt8Decimals": true,
   "gapToPublishedNav8": "705",
