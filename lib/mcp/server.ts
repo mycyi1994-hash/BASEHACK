@@ -1,5 +1,5 @@
 /**
- * Ganymede's MCP server: the Model Context Protocol over Streamable HTTP, one JSON response per
+ * Grabit's MCP server: the Model Context Protocol over Streamable HTTP, one JSON response per
  * request, no session. AI agents (Claude, ChatGPT and others) call its
  * tools to read MAG7 on Base Sepolia: the NAV recorded there, the check of that record against its
  * document, the holdings behind a share, quotes at the fund and the three pools, the unsigned
@@ -13,10 +13,10 @@
 import { isNotDeployed } from "../deployment";
 
 export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
-export const MCP_SERVER_INFO = { name: "ganymede-mag7", title: "Ganymede MAG7", version: "1.0.0" } as const;
+export const MCP_SERVER_INFO = { name: "grabit-mag7", title: "Grabit MAG7", version: "1.0.0" } as const;
 
 export const MCP_INSTRUCTIONS = [
-  "Ganymede runs MAG7, the Magnificent 7 Basket: one share tracks seven Coinbase tokenized US tech stocks on Base (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc).",
+  "Grabit runs MAG7, the Magnificent 7 Basket: one share tracks seven Coinbase tokenized US tech stocks on Base (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc).",
   "Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base and the NAV, with a SHA-256 fingerprint of its full document, is recorded in a registry on Base Sepolia.",
   "Use get_mag7_nav for the latest NAV and whether it is still valid, verify_mag7_nav to check that record against its document, get_mag7_holdings for what one share holds,",
   "quote_mag7_order to compare the fund at the NAV with the three MAG7/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins), prepare_mag7_order for the unsigned transactions a user's wallet would sign for such an order, get_mag7_pools for the pools and their results for liquidity providers, and get_mag7_market_activity for the latest trades.",

@@ -210,7 +210,7 @@ test("the Worker's once-a-minute cron runs the pools and NAV snapshots, and each
   assert.equal(pending.length, 2);
   const results = await Promise.allSettled(pending);
   assert.deepEqual(results.map(result => result.status), ["fulfilled", "fulfilled"]);
-  assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Ganymede pools snapshot skipped: Not deployed on Base Sepolia yet", "Ganymede NAV snapshot skipped: Not deployed on Base Sepolia yet"]);
+  assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Grabit pools snapshot skipped: Not deployed on Base Sepolia yet", "Grabit NAV snapshot skipped: Not deployed on Base Sepolia yet"]);
   assert.equal(errors.mock.callCount(), 0);
   assert.deepEqual(sql.prepare("SELECT key FROM engine_state").all(), [], "nothing is written");
 });

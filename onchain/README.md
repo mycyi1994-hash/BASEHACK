@@ -1,4 +1,4 @@
-# Ganymede on-chain tooling
+# Grabit on-chain tooling
 
 Deploys, verifies and inspects the settlement contracts in `../contracts` on
 **Base Sepolia** (chain 84532). Nothing is deployed there yet: the app pins every
@@ -116,7 +116,7 @@ example `v0.8.28+commit.7893614a`.
 then run the commands the deploy step printed:
 
 ```bash
-npx hardhat verify --network baseSepolia <fundShare> "Ganymede Core 20" "GMDCORE" <admin>
+npx hardhat verify --network baseSepolia <fundShare> "Grabit Core 20" "GMDCORE" <admin>
 npx hardhat verify --network baseSepolia <navRegistry> <admin> <relayer>
 ```
 

@@ -99,7 +99,7 @@ test("usage counts each new row once, keeps the team's wallets apart and summari
   const admin = TEST_DEPLOYMENT.administrator;
   const team = teamWallets();
   assert.deepEqual(team, {
-    [admin]: "Ganymede administrator", [TEST_DEPLOYMENT.relayer]: "Settlement relayer", [TEST_DEPLOYMENT.keeper]: "Arbitrage keeper", [TEST_DEPLOYMENT.faucet]: "Test ETH faucet",
+    [admin]: "Grabit administrator", [TEST_DEPLOYMENT.relayer]: "Settlement relayer", [TEST_DEPLOYMENT.keeper]: "Arbitrage keeper", [TEST_DEPLOYMENT.faucet]: "Test ETH faucet",
   });
   const start = { fromBlock: 1, toBlock: 10, wallets: {}, kinds: {}, team: { actions: 0, volumeMicros: "0" } };
   const rows = [row(13, wallet(7), "borrow", 50_000_000n), row(12, admin), row(11, wallet(7)), row(10, wallet(8))];

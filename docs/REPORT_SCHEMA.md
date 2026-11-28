@@ -1,6 +1,6 @@
 # Report examples v1
 
-The example package version is `ganymede-report-example/v1`. Its fields are
+The example package version is `grabit-report-example/v1`. Its fields are
 `schema`, `name`, `profile`, `canonical` and `document`. Only that version is
 bundled by the UI; arbitrary uploads or version negotiation are not supported.
 

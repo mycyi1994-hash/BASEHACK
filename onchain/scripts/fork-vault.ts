@@ -85,7 +85,7 @@ async function main() {
     console.log(`   ${row.symbol.padEnd(6)} ${tokens(await balance(row.token, creator.account.address))} from ${row.pool}; ${tokens(units[index])} per share`);
   }
   const addresses = BASKET.map((row) => row.token);
-  const vault = await hre.viem.deployContract("GrabitBasketVault", ["Ganymede in kind (fork)", "GIK", addresses, units]);
+  const vault = await hre.viem.deployContract("GrabitBasketVault", ["Grabit in kind (fork)", "GIK", addresses, units]);
 
   const report = async (label: string) => {
     const supply = await vault.read.totalSupply();

@@ -21,5 +21,5 @@ export function StrategyGlyph({ variant = "core", compact = false }: { variant?:
 }
 
 export function SiteFooter() {
-  return <footer className="site-footer"><a href="/" className="footer-brand"><BrandMark /><strong>Ganymede</strong></a><p>Testnet models. Open to inspection. No public offering.</p><a href="/proof">Proof of NAV <Arrow diagonal /></a><a href="/?app=operations">System status</a></footer>;
+  return <footer className="site-footer"><a href="/" className="footer-brand"><BrandMark /><strong>Grabit</strong></a><p>Testnet models. Open to inspection. No public offering.</p><a href="/proof">Proof of NAV <Arrow diagonal /></a><a href="/?app=operations">System status</a></footer>;
 }

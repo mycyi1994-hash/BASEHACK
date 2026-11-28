@@ -7,7 +7,7 @@ import { operatorIdentity, requestIdentity } from "../lib/engine/api-helpers.ts"
 const HEADER = "oai-authenticated-user-email";
 
 function request(headers = {}) {
-  return new Request("https://ganymede.test/api/operations/run", { method: "POST", headers });
+  return new Request("https://grabit.test/api/operations/run", { method: "POST", headers });
 }
 
 function configure(values) {

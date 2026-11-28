@@ -1,4 +1,4 @@
-# Ganymede settlement contracts
+# Grabit settlement contracts
 
 These contracts separate the fund's off-chain asset custody and execution from its on-chain share and disclosure records.
 

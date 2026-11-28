@@ -124,7 +124,7 @@ async function deploy(options: { assetFirst?: boolean; nav?: bigint } = {}) {
     asset: fund.address,
     dollar: dollar.address,
     feed: feed.address,
-    name: "Ganymede MAG7-dUSD v4 LP",
+    name: "Grabit MAG7-dUSD v4 LP",
     symbol: "MAG7-V4LP",
   });
   const pm = poolManagerArtifact();

@@ -104,7 +104,7 @@ test("Pools says the pools are not deployed on Base Sepolia yet, and shows no fi
   assert.match(html, /The MAG7\/dUSD pools: Not deployed on Base Sepolia yet\./);
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
   assert.doesNotMatch(html, /\$\d|Example account|\$12,454|Try to break it|npm run|viem|parseAbi|addLiquidity\(|coming soon/i, "no figure or promise without the pools");
-  assert.match(html, /<title>Pools · Ganymede<\/title>/);
+  assert.match(html, /<title>Pools · Grabit<\/title>/);
   assert.equal(html.match(/You are on Base Sepolia/g).length, 1, "one testnet notice");
 });
 
@@ -237,7 +237,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(issuers, /Contact us/);
   assert.match(issuers, /Start on Testnet/);
   assert.match(issuers, /No paid issuer service or real-money fund is currently offered/);
-  assert.doesNotMatch(issuers, /Roadmap|The road to mainnet|How Ganymede earns|database writes|configuration file|SHA-256/);
+  assert.doesNotMatch(issuers, /Roadmap|The road to mainnet|How Grabit earns|database writes|configuration file|SHA-256/);
   const developers = visible(await (await render("/developers")).text());
   assert.match(developers, /\/api\/v1\/mag7/);
   assert.match(developers, /latestNav/);

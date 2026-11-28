@@ -13,7 +13,7 @@ export type RequestIdentity = {
 };
 
 function walletFromRequest(request: Request, payloadWallet?: unknown): string | null {
-  const raw = typeof payloadWallet === "string" ? payloadWallet : request.headers.get("x-ganymede-wallet");
+  const raw = typeof payloadWallet === "string" ? payloadWallet : request.headers.get("x-grabit-wallet");
   return raw && /^0x[a-fA-F0-9]{40}$/.test(raw) ? raw.toLowerCase() : null;
 }
 
@@ -23,7 +23,7 @@ function authenticatedEmail(request: Request): string | null {
   return request.headers.get("oai-authenticated-user-email")?.trim().toLowerCase() || null;
 }
 
-const PAPER_COOKIE = "__Host-ganymede-paper";
+const PAPER_COOKIE = "__Host-grabit-paper";
 
 export function paperSessionCookie(request: Request): string | null {
   const matches = (request.headers.get("cookie") ?? "").split(";")
@@ -102,7 +102,7 @@ export function jsonError(error: unknown, status = 500): Response {
     // Server faults keep their details in the log, not in a public response.
     : status >= 500 ? "The request could not be completed. Please try again."
     : message;
-  if (status >= 500 || missingTable || quota || database) console.error("Ganymede API error", error);
+  if (status >= 500 || missingTable || quota || database) console.error("Grabit API error", error);
   return noStoreJson({ error: detail, code }, { status: quota || database ? 503 : status });
 }
 

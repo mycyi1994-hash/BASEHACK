@@ -5,7 +5,7 @@ import { isAddress, sharedWalletAccount } from "@/lib/product-ledger";
 
 type WalletState = { address: string; source: "wallet" | "watch"; busy: boolean; message: string; connect: () => Promise<void>; watch: (address: string) => boolean; clearWatch: () => void };
 const Context = createContext<WalletState | null>(null);
-const WATCH_KEY = "ganymede-public-ledger-address";
+const WATCH_KEY = "grabit-public-ledger-address";
 
 export function WalletAccountProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState("");

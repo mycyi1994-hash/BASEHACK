@@ -1,11 +1,11 @@
-# Ganymede on Base
+# Grabit on Base
 
 Entry for **Base Builder Quest: Stocks Maxxing Season** (Programmable Stock Markets track).
 Quest period: 5 November – 12 December 2026.
 
 ## Where this code comes from
 
-- The first commit (`Baseline: Ganymede codebase imported ...`) is the pre-existing Ganymede codebase,
+- The first commit (`Baseline: Grabit codebase imported ...`) is the pre-existing Grabit codebase,
   built before the quest period. Nothing in it was built during the quest period.
 - Every commit after it is quest-period work.
 

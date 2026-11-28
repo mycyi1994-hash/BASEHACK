@@ -66,7 +66,7 @@ describe("App v4 pool client", () => {
       wallet: admin, publicClient,
       hookArtifact: { abi: hookArtifact.abi, bytecode: hookArtifact.bytecode as Hex },
       routerArtifact: { abi: routerArtifact.abi, bytecode: routerArtifact.bytecode as Hex },
-      asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
+      asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Grabit MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
     });
     const assetIsCurrency0 = BigInt(fund.address) < BigInt(dollar.address);
     const poolId = poolIdOf({

@@ -411,7 +411,7 @@ export default function EtfDetailClient({ etf }: { etf: Etf }) {
       // The saved-allocation status is optional context; failing to read it says nothing about pricing.
       try {
         const walletAddress = await wallet;
-        const portfolioResponse = await fetch("/api/portfolio", { cache: "no-store", headers: walletAddress ? { "x-ganymede-wallet": walletAddress } : undefined });
+        const portfolioResponse = await fetch("/api/portfolio", { cache: "no-store", headers: walletAddress ? { "x-grabit-wallet": walletAddress } : undefined });
         if (!portfolioResponse.ok) return;
         const portfolio = await portfolioResponse.json() as { positions?: Array<{ productId: string }>; subscriptions?: Array<{ product_id?: string; productId?: string; status?: string }> };
         const latest = portfolio.subscriptions?.find((subscription) => (subscription.product_id ?? subscription.productId) === etf.id && isPendingRequest(subscription));
@@ -449,7 +449,7 @@ export default function EtfDetailClient({ etf }: { etf: Etf }) {
       if (!session.ok) throw new Error("Your private portfolio session could not be started");
       const response = await fetch("/api/portfolio", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...(walletAddress ? { "x-ganymede-wallet": walletAddress } : {}) },
+        headers: { "Content-Type": "application/json", ...(walletAddress ? { "x-grabit-wallet": walletAddress } : {}) },
         body: JSON.stringify({ productId: etf.id, amountKrw, walletAddress, clientReference: crypto.randomUUID() }),
       });
       const payload = await response.json() as { subscription?: { status?: string }; error?: string; code?: string };
@@ -470,7 +470,7 @@ export default function EtfDetailClient({ etf }: { etf: Etf }) {
   };
 
   return (
-    <main className={`product-detail-page ganymede-v4 product-${etf.id}`}>
+    <main className={`product-detail-page grabit-v4 product-${etf.id}`}>
       <SiteHeader current="portfolio" />
       <aside className="strategy-context"><Link href="/lab#paper-strategy-lab" prefetch={false}>← Paper strategy lab</Link><span>Crypto simulation · Separate from the MAG7 stock basket</span><a href="/proof">Inspect MAG7 NAV ↗</a></aside>
 

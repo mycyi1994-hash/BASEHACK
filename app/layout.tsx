@@ -6,7 +6,7 @@ import "./globals.css";
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
   const imageUrl = `${siteOrigin(requestHeaders)}/images/clearform-stack.webp`;
-  const title = "Ganymede — Magnificent 7 Basket";
+  const title = "Grabit — Magnificent 7 Basket";
   const description = "Invest in seven US tech leaders in one share. The Magnificent 7 Basket tracks Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet through Coinbase tokenized stocks, priced from Coinbase Chainlink NAV feeds on Base and recorded on Base Sepolia so you can verify every NAV. Demo dollars on Base Sepolia.";
 
   return {

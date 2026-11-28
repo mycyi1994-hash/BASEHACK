@@ -28,7 +28,7 @@ export type ContractControl = {
 export function knownAddresses(): Record<string, string> {
   const pins = deployment();
   const named: Array<[string | null, string]> = [
-    [pins.administrator, "Ganymede administrator"],
+    [pins.administrator, "Grabit administrator"],
     [pins.relayer, "Settlement relayer"],
     [pins.fund, "MAG7 fund contract"],
     [pins.keeper, "Arbitrage keeper"],

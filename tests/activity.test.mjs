@@ -355,7 +355,7 @@ test("the Worker runs market activity on its own cron, apart from the NAV cycle,
   // Sepolia yet, so each says so in a log line and neither throws, reads the chain or writes.
   const results = await Promise.allSettled(pending);
   assert.deepEqual(results.map(result => result.status), ["fulfilled", "fulfilled"]);
-  assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Ganymede market activity skipped: Not deployed on Base Sepolia yet", "Ganymede pool results skipped: Not deployed on Base Sepolia yet"]);
+  assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Grabit market activity skipped: Not deployed on Base Sepolia yet", "Grabit pool results skipped: Not deployed on Base Sepolia yet"]);
   assert.equal(errors.mock.callCount(), 0);
   assert.deepEqual(sql.prepare("SELECT key FROM engine_state ORDER BY key").all(), [], "nothing is written");
 });

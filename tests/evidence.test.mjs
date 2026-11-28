@@ -95,7 +95,7 @@ test("a real NavPublished log from the Base Sepolia registry decodes to its fiel
 
 test("the command-line check passes a fresh file and fails an edited one", async () => {
   const { canonical, record } = await fixture();
-  const directory = mkdtempSync(path.join(tmpdir(), "ganymede-evidence-"));
+  const directory = mkdtempSync(path.join(tmpdir(), "grabit-evidence-"));
   const run = (bundle) => {
     const file = path.join(directory, `evidence-${Math.random().toString(36).slice(2)}.json`);
     writeFileSync(file, JSON.stringify(bundle, null, 2));

@@ -6,7 +6,7 @@ import { requireDeployed } from "./deployment";
 export const LEDGER = {
   ...DEFAULT_SETTLEMENT_CHAIN,
   get address() { return requireDeployed("fundShare"); },
-  name: "Ganymede Core 20",
+  name: "Grabit Core 20",
   symbol: "GMDCORE",
   decimals: 6,
   historyBlocks: 2000,

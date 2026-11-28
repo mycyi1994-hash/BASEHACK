@@ -1,8 +1,8 @@
 {
-  "name": "ganymede-onchain",
+  "name": "grabit-onchain",
   "version": "0.1.0",
   "private": true,
-  "description": "Base Sepolia deployment, verification and evidence tooling for the Ganymede settlement contracts.",
+  "description": "Base Sepolia deployment, verification and evidence tooling for the Grabit settlement contracts.",
   "scripts": {
     "build": "hardhat compile",
     "test": "hardhat test",

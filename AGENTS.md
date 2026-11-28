@@ -1,4 +1,4 @@
-# Ganymede development and release
+# Grabit development and release
 
 ## Product and scope
 
@@ -107,9 +107,9 @@ Jobs that need a contract log that they are skipped while nothing is deployed.
 
 ### Other Workers (`relayer/`)
 
-`ganymede-base-relayer` (`relayer/wrangler.jsonc`) is the only component holding a settlement key:
+`grabit-base-relayer` (`relayer/wrangler.jsonc`) is the only component holding a settlement key:
 it signs settlements (NAV and rebalance records, share issues) for Base Sepolia only.
-`ganymede-base-keeper` (`relayer/wrangler.keeper.jsonc`) closes the pools' gaps to the NAV every
+`grabit-base-keeper` (`relayer/wrangler.keeper.jsonc`) closes the pools' gaps to the NAV every
 five minutes once its addresses are set. Neither is deployed; the relayer's D1 `database_id` is a
 placeholder until a fresh database is created (`relayer/README.md`).
 
@@ -165,7 +165,7 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
 
 The app Worker has not been deployed for Base. Build from a clean tree (`rm -rf .vinext dist`) with
 `CLOUDFLARE_WORKER_NAME`, `CLOUDFLARE_D1_DATABASE_NAME` and `CLOUDFLARE_D1_DATABASE_ID` set
-(`vite.config.ts`; for example `ganymede-base`), then run
+(`vite.config.ts`; for example `grabit-base`), then run
 `npx wrangler deploy -c dist/server/wrangler.json --keep-vars`. Never reuse an older `dist`. Once
 a Worker exists, compare it (`npx wrangler deployments list --name <worker>`) against the proposed
 build first, and record the source commit and the prior version in the deployment message.

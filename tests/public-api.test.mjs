@@ -55,7 +55,7 @@ test("the public NAV API serves the Base Sepolia record to any origin and never 
     env.NAV_REGISTRY_ADDRESS = REGISTRY;
     db.readOnly = true;
     t.mock.method(globalThis, "fetch", chain());
-    const response = await GET(new Request("https://ganymede.test/api/v1/mag7", { headers: { origin: "https://partner.example" } }));
+    const response = await GET(new Request("https://grabit.test/api/v1/mag7", { headers: { origin: "https://partner.example" } }));
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("access-control-allow-origin"), "*");
     assert.equal(response.headers.get("cache-control"), "public, max-age=30");
@@ -71,7 +71,7 @@ test("the public NAV API serves the Base Sepolia record to any origin and never 
     assert.equal(body.nav.calculatedAt, null);
     assert.equal(body.record.chainId, 84532);
     assert.equal(body.record.transactionHash, TX);
-    assert.equal(body.verify.page, "https://ganymede.test/products/mag7/transparency");
+    assert.equal(body.verify.page, "https://grabit.test/products/mag7/transparency");
     assert.equal(body.shares.token, TEST_DEPLOYMENT.fund);
     assert.equal(body.shares.paidWith.symbol, "dUSD");
     // Every share is in a wallet; that part is null when the chain cannot be read here.
@@ -103,10 +103,10 @@ test("the public NAV API serves the Base Sepolia record to any origin and never 
     t.mock.method(globalThis, "fetch", chain("0x1"));
     t.mock.method(console, "error", () => {});
     clearReadCache();
-    assert.equal((await GET(new Request("https://ganymede.test/api/v1/mag7"))).status, 503);
+    assert.equal((await GET(new Request("https://grabit.test/api/v1/mag7"))).status, 503);
     t.mock.method(globalThis, "fetch", async () => { throw new TypeError("fetch failed https://rpc.secret.example/key"); });
     clearReadCache();
-    const down = await GET(new Request("https://ganymede.test/api/v1/mag7"));
+    const down = await GET(new Request("https://grabit.test/api/v1/mag7"));
     assert.equal(down.status, 503);
     assert.equal(down.headers.get("access-control-allow-origin"), "*");
     assert.doesNotMatch(await down.text(), /secret/);
@@ -125,16 +125,16 @@ test("the NAV API serves the cron's snapshot without reading Base Sepolia while 
     db.readOnly = true;
     const calls = mock.mock.callCount();
     t.mock.timers.tick(NAV_SNAPSHOT_FRESH_MS - 1_000);
-    const served = await (await GET(new Request("https://ganymede.test/api/v1/mag7"))).json();
+    const served = await (await GET(new Request("https://grabit.test/api/v1/mag7"))).json();
     assert.equal(mock.mock.callCount(), calls, "no read of Base Sepolia");
     assert.equal(served.readAt, new Date(stored.readAt).toISOString());
     assert.equal(served.nav.perShareUsd, "99.449929");
-    assert.equal(served.verify.page, "https://ganymede.test/products/mag7/transparency", "the page link follows the request's origin");
+    assert.equal(served.verify.page, "https://grabit.test/products/mag7/transparency", "the page link follows the request's origin");
     // Older than 90 seconds and with Base Sepolia down, the snapshot is served for up to ten minutes, marked.
     t.mock.timers.tick(NAV_FRESH_MS + 2_000);
     mock.mock.mockImplementation(async () => { throw new TypeError("fetch failed"); });
     t.mock.method(console, "error", () => {});
-    const stale = await GET(new Request("https://ganymede.test/api/v1/mag7"));
+    const stale = await GET(new Request("https://grabit.test/api/v1/mag7"));
     assert.equal(stale.status, 200);
     assert.equal(stale.headers.get("cache-control"), "public, max-age=15");
     assert.equal((await stale.json()).stale, true);

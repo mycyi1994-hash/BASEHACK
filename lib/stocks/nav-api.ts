@@ -54,7 +54,7 @@ export async function readNav(env: EngineEnv): Promise<NavRead> {
 /** The cron's job: read the latest record and store it for the public API; nothing while the registry is not deployed. */
 export async function runNavSnapshot(env: EngineEnv, now: () => number = Date.now): Promise<Snapshot<NavRead> | null> {
   if (!isDeployed("registry")) {
-    console.log(`Ganymede NAV snapshot skipped: ${NOT_DEPLOYED}`);
+    console.log(`Grabit NAV snapshot skipped: ${NOT_DEPLOYED}`);
     return null;
   }
   return storeSnapshot(env.DB, STATE_NAV_SNAPSHOT, await readNav(env), now());

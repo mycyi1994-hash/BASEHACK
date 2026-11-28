@@ -1,5 +1,5 @@
 /**
- * Ganymede settlement relayer.
+ * Grabit settlement relayer.
  *
  * Implements exactly the API the engine already expects (lib/engine/settlement.ts):
  *

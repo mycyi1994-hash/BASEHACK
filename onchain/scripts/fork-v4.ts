@@ -95,7 +95,7 @@ async function main() {
     asset: fund.address,
     dollar: dollar.address,
     feed: feed.address,
-    name: "Ganymede MAG7-dUSD v4 LP",
+    name: "Grabit MAG7-dUSD v4 LP",
     symbol: "MAG7-V4LP",
     log: line => console.log(line),
   });

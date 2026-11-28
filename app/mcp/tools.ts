@@ -18,7 +18,7 @@ import { GET as readNavApi } from "../api/v1/mag7/route";
 import { GET as readPoolsApi } from "../api/v1/mag7/pools/route";
 import { GET as readActivityApi } from "../api/v1/mag7/activity/route";
 
-// The tools Ganymede's MCP server offers (lib/mcp/server.ts): reads of MAG7 on Base Sepolia for AI
+// The tools Grabit's MCP server offers (lib/mcp/server.ts): reads of MAG7 on Base Sepolia for AI
 // agents, built on the public APIs and the same checks the Transparency page runs. None signs or
 // writes. Demo dollars and MAG7 on Base Sepolia have no value.
 
@@ -133,7 +133,7 @@ export function mag7Tools(origin: string): McpTool[] {
             registry, chainId: FUND_DEPLOYMENT.chainId, transactionHash: publication?.txHash ?? null,
             explorerUrl: publication?.txHash ? `${FUND_DEPLOYMENT.explorerUrl}/tx/${publication.txHash}` : null,
           },
-          note: "Ganymede's server ran these checks against a direct read of Base Sepolia. Anyone can run the same checks in a browser at the Transparency page, or on a downloaded evidence file with `npm run verify:evidence`. They show the record is consistent with its document; they cannot show the prices themselves are right, which the publisher compares with the tokens' Aerodrome pools on Base mainnet before recording.",
+          note: "Grabit's server ran these checks against a direct read of Base Sepolia. Anyone can run the same checks in a browser at the Transparency page, or on a downloaded evidence file with `npm run verify:evidence`. They show the record is consistent with its document; they cannot show the prices themselves are right, which the publisher compares with the tokens' Aerodrome pools on Base mainnet before recording.",
           verifyYourself: page("/products/mag7/transparency"), environment: DEMO,
         };
       },

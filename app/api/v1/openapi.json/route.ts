@@ -16,7 +16,7 @@ const error = { type: "object", required: ["error", "code"], properties: { error
 export const OPENAPI = {
   openapi: "3.1.0",
   info: {
-    title: "Ganymede MAG7 public API",
+    title: "Grabit MAG7 public API",
     version: "1.0.0",
     summary: "The verified NAV of MAG7, a basket of seven Coinbase tokenized US tech stocks on Base, its pools and its market activity.",
     description: "Read-only, no key, no cookies, CORS open to every origin. Prices come from Coinbase Chainlink NAV feeds on Base; every NAV is recorded on Base Sepolia (chain 84532) with a SHA-256 fingerprint of its document. Demo dollars and MAG7 on Base Sepolia have no value; nothing here is an offer or investment advice. AI agents can read the same data through the MCP server at /mcp. While a contract an endpoint reads is not deployed on Base Sepolia, it answers 503 with code not_deployed.",

@@ -31,7 +31,7 @@ export async function GET() {
         onchain = await readLatestNav(settlement.rpcUrl, registry);
       } catch (error) {
         // Upstream messages can name the provider or its URL; keep them in the operator log only.
-        console.error("Ganymede registry read failed", (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[rpc]"));
+        console.error("Grabit registry read failed", (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[rpc]"));
         onchainError = "The chain read is unavailable.";
       }
     } else {

@@ -2,7 +2,7 @@ import { stableJson } from "../engine/fixed";
 import type { ReportProfile } from "./proof";
 
 // Synthetic, versioned fixtures. Addresses and prices are illustrative, not market data.
-export const EXAMPLE_SCHEMA = "ganymede-report-example/v1";
+export const EXAMPLE_SCHEMA = "grabit-report-example/v1";
 export const REPORT_EXAMPLES = [
   { id: "example-two", name: "Two-stock model", prices: [100_000_000, 200_000_000], units: [1, 2] },
   { id: "example-three", name: "Three-stock model", prices: [80_000_000, 120_000_000, 50_000_000], units: [2, 1, 3] },

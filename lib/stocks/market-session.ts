@@ -119,6 +119,6 @@ export function closedSessionText(session: MarketSession, formatTime: (iso: stri
     : session.reason === "holiday" ? `it is an NYSE holiday (${session.holiday})`
     : session.reason === "before_open" ? "it opens at 04:00 New York time"
     : session.reason === "after_close" ? "it closed at 20:00 New York time"
-    : "this date is past the market calendar Ganymede carries";
+    : "this date is past the market calendar Grabit carries";
   return `The US stock market session is closed: ${why}. ${session.nextOpenAt ? `It reopens ${formatTime(session.nextOpenAt)}.` : "No reopening time is known."}`;
 }

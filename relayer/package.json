@@ -1,17 +1,17 @@
 {
-  "name": "ganymede-base-relayer",
+  "name": "grabit-base-relayer",
   "version": "0.1.0",
   "private": true,
-  "description": "Signs and submits Ganymede settlement transactions to Base Sepolia. With the arbitrage keeper (wrangler.keeper.jsonc), the only components that hold an EVM private key.",
+  "description": "Signs and submits Grabit settlement transactions to Base Sepolia. With the arbitrage keeper (wrangler.keeper.jsonc), the only components that hold an EVM private key.",
   "type": "module",
   "scripts": {
     "test": "node --experimental-transform-types --experimental-loader ../tests/cloudflare-loader.mjs --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:create": "wrangler d1 create ganymede-base-relayer",
-    "db:migrate": "wrangler d1 execute ganymede-base-relayer --remote --file=./schema.sql",
-    "db:migrate:local": "wrangler d1 execute ganymede-base-relayer --local --file=./schema.sql"
+    "db:create": "wrangler d1 create grabit-base-relayer",
+    "db:migrate": "wrangler d1 execute grabit-base-relayer --remote --file=./schema.sql",
+    "db:migrate:local": "wrangler d1 execute grabit-base-relayer --local --file=./schema.sql"
   },
   "dependencies": {
     "viem": "^2.55.10"

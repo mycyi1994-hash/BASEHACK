@@ -29,7 +29,7 @@ try {
   process.exit(2);
 }
 
-console.log(`Ganymede evidence check: ${file}`);
+console.log(`Grabit evidence check: ${file}`);
 console.log(`Record: ${bundle.product.ticker} NAV ${formatUsdMicros(bundle.record.navPerShareMicros, 4)} at ${bundle.record.effectiveAt}, fingerprint ${bundle.record.holdingsHash.slice(0, 18)}…`);
 const results = await verifyEvidence(bundle, { offline, rpcUrl });
 for (const result of results) console.log(`[${result.state.toUpperCase()}] ${result.label}: ${result.detail}`);

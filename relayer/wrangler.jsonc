@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ganymede-base-relayer",
+  "name": "grabit-base-relayer",
   "main": "src/index.ts",
   "compatibility_date": "2026-07-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -22,7 +22,7 @@
       // The relayer's own ledger, apart from the application's database.
       // PLACEHOLDER: no database exists for the Base deployment yet. Create one with
       // `npm run db:create` and put the database_id it returns here before deploying.
-      "database_name": "ganymede-base-relayer",
+      "database_name": "grabit-base-relayer",
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],

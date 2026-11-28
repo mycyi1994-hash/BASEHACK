@@ -136,7 +136,7 @@ test("the model gets four rounds of tools before it must answer, and provider fa
 });
 
 test("the endpoint takes same-site questions only, needs its key, and counts each question", async (t) => {
-  const ask = (body, headers = {}) => POST(new Request("https://ganymede.example/api/assistant", { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.9", ...headers }, body: JSON.stringify(body) }));
+  const ask = (body, headers = {}) => POST(new Request("https://grabit.example/api/assistant", { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.9", ...headers }, body: JSON.stringify(body) }));
   const question = { messages: [{ role: "user", content: "Hello" }] };
   assert.equal((await ask(question, { "Sec-Fetch-Site": "cross-site" })).status, 403);
   env.DB = database();
@@ -188,7 +188,7 @@ test("a streamed answer reports the tools it reads, then the answer piece by pie
 });
 
 test("the endpoint streams one event per line when asked, and a refused model still answers with its status", async (t) => {
-  const ask = (headers = {}) => POST(new Request("https://ganymede.example/api/assistant", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson", "CF-Connecting-IP": "203.0.113.10", ...headers }, body: JSON.stringify({ messages: [{ role: "user", content: "Hello" }] }) }));
+  const ask = (headers = {}) => POST(new Request("https://grabit.example/api/assistant", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson", "CF-Connecting-IP": "203.0.113.10", ...headers }, body: JSON.stringify({ messages: [{ role: "user", content: "Hello" }] }) }));
   env.DB = database();
   env.OPENAI_API_KEY = "sk-test";
   t.mock.method(globalThis, "fetch", async () => sse([{ choices: [{ delta: { content: "Hi." } }] }, { choices: [{ delta: { content: " Ask me about MAG7." } }] }]));

@@ -61,7 +61,7 @@ test('separate visitors isolate real ledger reads, saves and removals despite id
     assert.equal((await a.json()).subscriptions.length,0);
     const saveA=await POST(request(ca,'POST',{productId,amountKrw:'100000',walletAddress:wallet}));
     assert.equal(saveA.status,201,await saveA.text());
-    assert.equal((await (await GET(request(cb,'GET',undefined,{'x-ganymede-wallet':wallet}))).json()).subscriptions.length,0);
+    assert.equal((await (await GET(request(cb,'GET',undefined,{'x-grabit-wallet':wallet}))).json()).subscriptions.length,0);
     const saveB=await POST(request(cb,'POST',{productId,amountKrw:'200000',walletAddress:wallet}));
     assert.equal(saveB.status,201,await saveB.text());
     const va=await view(ca), vb=await view(cb);
@@ -88,7 +88,7 @@ test('separate visitors isolate real ledger reads, saves and removals despite id
 test('missing sessions, forged identity headers, cross-site requests and live-mode paper cookies fail closed', async () => {
   env.TRADING_MODE='paper';
   try {
-    for(const cookie of [undefined,'__Host-ganymede-paper=bad']) {
+    for(const cookie of [undefined,'__Host-grabit-paper=bad']) {
       for(const [handler,method] of [[POST,'POST'],[DELETE,'DELETE']]) {
         assert.equal((await handler(request(cookie,method,{productId:'core',amountKrw:'100000',sharesMicros:'1',walletAddress:wallet},{'oai-authenticated-user-email':'owner@example.test'}))).status,401);
       }
@@ -97,6 +97,6 @@ test('missing sessions, forged identity headers, cross-site requests and live-mo
       assert.equal((await handler(request(undefined,method,method==='GET'?undefined:{},{origin:'https://attacker.test'}))).status,403);
     }
     env.TRADING_MODE='live';
-    assert.equal((await GET(request('__Host-ganymede-paper='+'a'.repeat(64)))).status,401);
+    assert.equal((await GET(request('__Host-grabit-paper='+'a'.repeat(64)))).status,401);
   } finally {delete env.TRADING_MODE;}
 });

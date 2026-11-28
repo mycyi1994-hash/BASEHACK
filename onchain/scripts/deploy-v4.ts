@@ -31,7 +31,7 @@ import { CREATE2_PROXY, deployRwaLiquidity, navSqrtPriceX96, poolStateSlot, read
 
 const SEED_DOLLARS = 5_000_000_000n; // $5,000 of MAG7, plus the same in demo dollars
 const ONE_SHARE = 1_000_000n;
-const LP_NAME = "Ganymede MAG7-dUSD v4 LP";
+const LP_NAME = "Grabit MAG7-dUSD v4 LP";
 const LP_SYMBOL = "MAG7-V4LP";
 
 async function main() {

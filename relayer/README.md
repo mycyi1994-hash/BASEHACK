@@ -1,4 +1,4 @@
-# Ganymede settlement relayer
+# Grabit settlement relayer
 
 Signs and submits the engine's settlement intents to Base Sepolia
 (`SETTLEMENT_CHAIN=base-sepolia`, the default and only rail). **This package holds the only EVM private keys
@@ -85,7 +85,7 @@ npm install
 npm run typecheck
 npm test                   # request mapping, revert handling, ids and submission lifecycle; no network
 
-# wrangler.jsonc names the `ganymede-base-relayer` database with a placeholder
+# wrangler.jsonc names the `grabit-base-relayer` database with a placeholder
 # database_id (all zeros). No database exists yet: create a fresh one and put
 # the id it returns in wrangler.jsonc before migrating or deploying:
 npm run db:create          # note the returned database_id
@@ -165,7 +165,7 @@ nonce belongs to a signer on one chain.
 
 ## Arbitrage keeper
 
-`src/keeper.ts` is a second Worker, `ganymede-base-keeper`
+`src/keeper.ts` is a second Worker, `grabit-base-keeper`
 (`wrangler.keeper.jsonc`), with its own key and no role on any contract. Every
 five minutes, three minutes past each mark so the app's NAV record for the mark
 has landed, it asks `GrabitNavArbitrage.quote()` for the trade that closes the
@@ -194,5 +194,5 @@ nothing else.
 ```bash
 npx wrangler deploy -c wrangler.keeper.jsonc
 npx wrangler secret put KEEPER_PRIVATE_KEY -c wrangler.keeper.jsonc  # a fresh key funded with test ETH
-npx wrangler tail ganymede-base-keeper                         # one JSON line per run
+npx wrangler tail grabit-base-keeper                         # one JSON line per run
 ```

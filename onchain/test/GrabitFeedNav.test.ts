@@ -57,7 +57,7 @@ async function mag7() {
   const basket = fixBasket(COINBASE_STOCKS.map(stock => ({ symbol: stock.symbol, address: stock.token })), priceMicros, STOCKS_PRODUCT.inceptionNavMicros, "2026-11-28T00:00:00.000Z");
   const units = basket.holdings.map(holding => holding.unitsWad);
   const nav = await hre.viem.deployContract("GrabitFeedNav", [
-    feeds.map(feed => feed.address), units, COINBASE_STOCKS.map(stock => stock.description), "Ganymede MAG7 / USD", MAX_AGE,
+    feeds.map(feed => feed.address), units, COINBASE_STOCKS.map(stock => stock.description), "Grabit MAG7 / USD", MAX_AGE,
   ]);
   return { feeds, answers, basket, units, priceMicros, nav };
 }

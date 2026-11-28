@@ -93,7 +93,7 @@ function displayTime(value: unknown): string {
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
 }
 
-const FILTER_KEY = "ganymede-etf-filter";
+const FILTER_KEY = "grabit-etf-filter";
 
 // Browsers can block storage for a site; remembering the filter is a convenience, never a requirement.
 function savedFilter(): Filter | null {
@@ -322,7 +322,7 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
     setAppOpen(true);
     setView(nextView);
     const url = `${nextView === "portfolio" ? "/lab" : `/?app=${nextView}`}${anchor ? `#${anchor}` : ""}`;
-    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== url) window.history.pushState({ ganymedeView: nextView }, "", url);
+    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== url) window.history.pushState({ grabitView: nextView }, "", url);
     requestAnimationFrame(() => {
       const section = anchor ? document.getElementById(anchor) : null;
       if (section) section.scrollIntoView({ block: "start" });
@@ -338,7 +338,7 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
 
   const openOverview = useCallback(() => {
     setAppOpen(false);
-    if (window.location.search) window.history.pushState({ ganymedeView: "overview" }, "", "/");
+    if (window.location.search) window.history.pushState({ grabitView: "overview" }, "", "/");
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
   }, []);
 
@@ -364,7 +364,7 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
     setPortfolioLoading(true);
     try {
       const walletAddress = await currentWalletAddress();
-      const response = await fetch("/api/portfolio", { cache: "no-store", headers: walletAddress ? { "x-ganymede-wallet": walletAddress } : undefined });
+      const response = await fetch("/api/portfolio", { cache: "no-store", headers: walletAddress ? { "x-grabit-wallet": walletAddress } : undefined });
       const payload = await response.json() as PortfolioData & { error?: string };
       if (!response.ok) throw new Error(payload.error || "Portfolio ledger is unavailable");
       setPortfolio(payload);
@@ -462,7 +462,7 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
       const walletAddress = await currentWalletAddress();
       const response = await fetch("/api/portfolio", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json", ...(walletAddress ? { "x-ganymede-wallet": walletAddress } : {}) },
+        headers: { "Content-Type": "application/json", ...(walletAddress ? { "x-grabit-wallet": walletAddress } : {}) },
         body: JSON.stringify({ productId: position.productId, sharesMicros: position.sharesMicros, walletAddress, clientReference: crypto.randomUUID() }),
       });
       const payload = await response.json() as { error?: string; code?: string };
@@ -497,7 +497,7 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
 
   if (appOpen) {
     return (
-      <div className="app-shell etf-platform-shell ganymede-v4">
+      <div className="app-shell etf-platform-shell grabit-v4">
         <SiteHeader current={view === "operations" ? null : view} onNavigate={(next) => next === "overview" ? openOverview() : openView(next)} />
         {view === "select" ? (
           <main className="etf-select-page product-market-page">
@@ -528,7 +528,7 @@ export default function HomeClient({ initialView }: { initialView: View | "overv
   }
 
   return (
-    <div className="ganymede-launch etf-platform-launch ganymede-v4">
+    <div className="grabit-launch etf-platform-launch grabit-v4">
       <SiteHeader current="overview" onNavigate={(next) => next === "overview" ? openOverview() : openView(next)} />
       <main aria-labelledby="hero-title">
       <div className="launch-layout">

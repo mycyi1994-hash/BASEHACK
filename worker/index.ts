@@ -101,11 +101,11 @@ const worker = {
     // job apart, so a failure in one leaves the other.
     if (controller.cron === POOLS_CRON) {
       ctx.waitUntil(runPoolsSnapshot(env).catch((error) => {
-        console.error("Ganymede pools snapshot failed", error);
+        console.error("Grabit pools snapshot failed", error);
         throw error;
       }));
       ctx.waitUntil(runNavSnapshot(env).catch((error) => {
-        console.error("Ganymede NAV snapshot failed", error);
+        console.error("Grabit NAV snapshot failed", error);
         throw error;
       }));
       return;
@@ -113,19 +113,19 @@ const worker = {
     // Market activity has a cron of its own, so its reads never hold up the NAV record.
     if (controller.cron === ACTIVITY_CRON) {
       ctx.waitUntil(runActivityIndex(env).catch((error) => {
-        console.error("Ganymede market activity run failed", error);
+        console.error("Grabit market activity run failed", error);
         throw error;
       }));
       // The pools' results for their providers: apart, so a failure in either leaves the other.
       ctx.waitUntil(runLpMarkout(env).catch((error) => {
-        console.error("Ganymede pool results run failed", error);
+        console.error("Grabit pool results run failed", error);
         throw error;
       }));
       return;
     }
     // The MAG7 NAV record only: the earlier engine's paper strategies run through the operator API.
     ctx.waitUntil(runMag7NavCycle(env).catch((error) => {
-      console.error("Ganymede scheduled NAV record failed", error);
+      console.error("Grabit scheduled NAV record failed", error);
       throw error;
     }));
   },

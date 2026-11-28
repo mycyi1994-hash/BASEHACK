@@ -3,7 +3,7 @@ import { REFERENCE_HISTORY_MULTIPLIERS } from "./seed";
 import type { AssetDefinition, DailyCandle, EngineEnv, ExecutionResult, MarketTick, OrderIntent, TradingMode } from "./types";
 
 const UPBIT_API = "https://api.upbit.com";
-const LIVE_CONFIRMATION = "ENABLE_GANYMEDE_LIVE_UPBIT_ORDERS";
+const LIVE_CONFIRMATION = "ENABLE_GRABIT_LIVE_UPBIT_ORDERS";
 
 type UpbitTicker = {
   market: string;

@@ -27,7 +27,7 @@ export const STOCKS_PRODUCT = {
   id: "mag7",
   ticker: "GMD MAG7",
   name: "GRABIT MAG7",
-  benchmark: "Ganymede US Mega-Cap Tech Equal-Weight Index (tokenized)",
+  benchmark: "Grabit US Mega-Cap Tech Equal-Weight Index (tokenized)",
   methodology: "Equal weight, fixed units per share, re-fixed quarterly at the prevailing NAV",
   /** NAV per share at inception fixing: US$100.000000. */
   inceptionNavMicros: 100n * MICROS,

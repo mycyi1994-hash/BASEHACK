@@ -49,7 +49,7 @@ async function main() {
     registry.read.paused(),
   ]);
 
-  console.log("\nGanymedeNavRegistry");
+  console.log("\nGrabitNavRegistry");
   console.log(`  address        ${deployment.contracts.GrabitNavRegistry.address}`);
   console.log(`  publisher      ${publisher}`);
   console.log(`  administrator  ${registryAdmin}`);

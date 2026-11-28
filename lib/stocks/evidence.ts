@@ -13,7 +13,7 @@ import { decodeNavPublished, readLatestNav, STOCKS_PRODUCT_KEY, type NavPublishe
 // The registry's event decoder lives with its other reads (lib/stocks/onchain.ts).
 export { decodeNavPublished, NAV_PUBLISHED_TOPIC, type NavPublishedEvent } from "./onchain";
 
-export const EVIDENCE_KIND = "ganymede-nav-evidence";
+export const EVIDENCE_KIND = "grabit-nav-evidence";
 
 export type EvidenceBundle = {
   kind: typeof EVIDENCE_KIND;
@@ -54,7 +54,7 @@ const hex32 = (value: unknown): value is string => text(value) && /^0x[0-9a-f]{6
 
 export function parseEvidence(value: unknown): EvidenceBundle {
   const bundle = value as EvidenceBundle;
-  if (!bundle || typeof bundle !== "object" || bundle.kind !== EVIDENCE_KIND || bundle.version !== 1) throw new Error("This is not a Ganymede evidence file.");
+  if (!bundle || typeof bundle !== "object" || bundle.kind !== EVIDENCE_KIND || bundle.version !== 1) throw new Error("This is not a Grabit evidence file.");
   if (!bundle.record || !text(bundle.record.navPerShareMicros) || !/^\d+$/.test(bundle.record.navPerShareMicros) || !hex32(bundle.record.holdingsHash) || !text(bundle.record.effectiveAt) || !Number.isFinite(Date.parse(bundle.record.effectiveAt))) throw new Error("The evidence file has an incomplete record.");
   if (bundle.record.transactionHash !== null && !hex32(bundle.record.transactionHash)) throw new Error("The evidence file has an invalid transaction hash.");
   if (!text(bundle.document) || !bundle.network || !bundle.product) throw new Error("The evidence file is missing its document, network or product.");

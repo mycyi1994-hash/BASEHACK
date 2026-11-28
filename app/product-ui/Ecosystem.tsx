@@ -133,10 +133,10 @@ const mcpExample = (site: string) => `curl -s ${site}/mcp -H 'Content-Type: appl
 }'`;
 
 const mcpClientExample = (site: string) => `# Claude Code
-claude mcp add --transport http ganymede-mag7 ${site}/mcp
+claude mcp add --transport http grabit-mag7 ${site}/mcp
 
 # Cursor (.cursor/mcp.json) and other clients that take a server URL
-{ "mcpServers": { "ganymede-mag7": { "url": "${site}/mcp" } } }
+{ "mcpServers": { "grabit-mag7": { "url": "${site}/mcp" } } }
 
 # Claude (web or desktop): Settings → Connectors → Add custom connector → ${site}/mcp`;
 

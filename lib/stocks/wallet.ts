@@ -63,7 +63,7 @@ export function formatUnits(units: string, digits = 6, decimals = 18): string {
   return `${whole.toLocaleString("en-US")}.${fraction}`;
 }
 
-export const STATEMENT_KIND = "ganymede-tokenized-stocks-valuation";
+export const STATEMENT_KIND = "grabit-tokenized-stocks-valuation";
 
 export function buildStatement(balances: WalletBalances, valuation: WalletValuation, record: PriceRecord, now: Date) {
   return {

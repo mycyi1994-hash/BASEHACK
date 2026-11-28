@@ -12,7 +12,7 @@ import { V4_SELECTORS } from "../lib/stocks/v4-liquidity.ts";
 const USD = 1_000_000n;
 const word = (value) => (BigInt(value) & ((1n << 256n) - 1n)).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;
-const ORIGIN = "https://ganymede.example";
+const ORIGIN = "https://grabit.example";
 const post = (body) => new Request(`${ORIGIN}/mcp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const rpc = (method, params, id = 1) => ({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) });
 

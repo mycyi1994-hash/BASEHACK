@@ -91,7 +91,7 @@ test("the public APIs answer 503 not_deployed, and read and write nothing, befor
     t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the contracts are deployed"); });
     try {
       for (const [name, response] of [
-        ["/api/v1/mag7", await navApi(new Request("https://ganymede.test/api/v1/mag7"))],
+        ["/api/v1/mag7", await navApi(new Request("https://grabit.test/api/v1/mag7"))],
         ["/api/v1/mag7/pools", await poolsApi()],
         ["/api/v1/mag7/activity", await activityApi()],
         ["/api/v1/mag7/usage", await usageApi()],
@@ -119,10 +119,10 @@ test("the scheduled jobs log that the contracts are not deployed and do nothing 
     assert.equal(await runPoolsSnapshot({ DB: db }), null);
     assert.equal(await runNavSnapshot({ DB: db, NAV_REGISTRY_ADDRESS: TEST_DEPLOYMENT.registry }), null);
     assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), [
-      "Ganymede market activity skipped: Not deployed on Base Sepolia yet",
-      "Ganymede pool results skipped: Not deployed on Base Sepolia yet",
-      "Ganymede pools snapshot skipped: Not deployed on Base Sepolia yet",
-      "Ganymede NAV snapshot skipped: Not deployed on Base Sepolia yet",
+      "Grabit market activity skipped: Not deployed on Base Sepolia yet",
+      "Grabit pool results skipped: Not deployed on Base Sepolia yet",
+      "Grabit pools snapshot skipped: Not deployed on Base Sepolia yet",
+      "Grabit NAV snapshot skipped: Not deployed on Base Sepolia yet",
     ]);
     assert.deepEqual(sql.prepare("SELECT key FROM engine_state").all(), []);
   });
@@ -135,7 +135,7 @@ test("the MCP tools say the contracts are not deployed rather than that the chai
     t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the contracts are deployed"); });
     const errors = t.mock.method(console, "error", () => {});
     try {
-      const call = async (name, args = {}) => (await (await mcp(new Request("https://ganymede.test/mcp", {
+      const call = async (name, args = {}) => (await (await mcp(new Request("https://grabit.test/mcp", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
       }))).json()).result;

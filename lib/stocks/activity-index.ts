@@ -22,7 +22,7 @@ export const ACTIVITY_CRON = "4-59/5 * * * *";
 export type Skipped = { skipped: typeof NOT_DEPLOYED };
 
 function skip(job: string): Skipped {
-  console.log(`Ganymede ${job} skipped: ${NOT_DEPLOYED}`);
+  console.log(`Grabit ${job} skipped: ${NOT_DEPLOYED}`);
   return { skipped: NOT_DEPLOYED };
 }
 

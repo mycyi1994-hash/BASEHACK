@@ -195,7 +195,7 @@ export default function ProofClient() {
   };
 
   return (
-    <main className="product-detail-page ganymede-v4 proof-page">
+    <main className="product-detail-page grabit-v4 proof-page">
       <SiteHeader current="proof" />
 
       <section className="proof-hero" aria-labelledby="proof-title">
@@ -272,7 +272,7 @@ export default function ProofClient() {
       </section>
 
       <nav className="proof-document-links" aria-label="Methodology and limitations"><a href="/methodology">Read the calculation method ↗</a><a href="/limitations">Understand the limits ↗</a></nav>
-      <p className="proof-custody-note">Test environment. NAV evidence only. The tokenized stocks are issued by Coinbase Onchain SPV Ltd; Ganymede does not custody them.</p><SiteFooter />
+      <p className="proof-custody-note">Test environment. NAV evidence only. The tokenized stocks are issued by Coinbase Onchain SPV Ltd; Grabit does not custody them.</p><SiteFooter />
     </main>
   );
 }

@@ -2,7 +2,7 @@
  * A second price for each constituent, read straight from Base mainnet (8453): the deepest
  * c-token/USDC concentrated-liquidity pool, an Aerodrome Slipstream pool for all seven (DexScreener
  * `aero`, 28 Nov 2026). The recorded prices come from the Coinbase NAV feeds; this comparison needs
- * no API key, no account and nothing from Ganymede's server, so the browser and the publisher can
+ * no API key, no account and nothing from Grabit's server, so the browser and the publisher can
  * each run it on their own.
  *
  * DEX pools trade around the clock while the feeds freeze outside US market hours, so the publisher

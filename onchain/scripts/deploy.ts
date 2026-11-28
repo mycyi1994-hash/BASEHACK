@@ -1,5 +1,5 @@
 /**
- * Deploys the Ganymede settlement contracts to a settlement rail (Base
+ * Deploys the Grabit settlement contracts to a settlement rail (Base
  * Sepolia) and hands the hot-key roles to the relayer.
  *
  * Role wiring performed here:
@@ -22,7 +22,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { deploymentPath, railFor } from "./_deployment";
 
-const FUND_NAME = process.env.FUND_SHARE_NAME ?? "Ganymede Core 20";
+const FUND_NAME = process.env.FUND_SHARE_NAME ?? "Grabit Core 20";
 const FUND_SYMBOL = process.env.FUND_SHARE_SYMBOL ?? "GMDCORE";
 
 // Which engine product this share ledger represents. Must match a product id in

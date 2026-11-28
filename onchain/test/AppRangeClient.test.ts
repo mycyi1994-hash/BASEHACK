@@ -35,7 +35,7 @@ async function setup() {
   const read = async (name: string) => { const artifact = await hre.artifacts.readArtifact(name); return { abi: artifact.abi, bytecode: artifact.bytecode as Hex }; };
   const base = await deployRwaLiquidity({
     wallet: admin, publicClient, hookArtifact: await read("GrabitRwaLiquidityHook"), routerArtifact: await read("GrabitV4Router"),
-    asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
+    asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Grabit MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
   });
   const range = await deployRangeLiquidity({
     wallet: admin, publicClient, hookArtifact: await read("GrabitRangeLiquidityHook"), arbitrageArtifact: await read("GrabitRangeArbitrage"),

@@ -1,4 +1,4 @@
-# Ganymede on Base: design plan
+# Grabit on Base: design plan
 
 Status: **in progress** (28 Nov 2026). Phase 1 (Base Sepolia rail, unpinned deployments) and phase 2 (Base price source and constituents) are built; nothing is deployed.
 Quest: Base Builder Quest, Stocks Maxxing Season. Track: **Programmable Stock Markets**.
@@ -118,7 +118,7 @@ Build in public: post progress on X during 30 Nov – 10 Dec for the community-v
 2. **The basket.** Mag-7 MAG7 (seven names with feeds), or add COIN / MSTR / CRCL as a second "crypto equities" basket.
 3. **Cuts** in §5.
 4. **Wallet.** Coinbase Wallet / Base Account as the first-class option, with injected wallets still supported.
-5. **Hosting.** A new Cloudflare Worker name (for example `ganymede-base`) on the same account, and new keys for the publisher, keeper and faucet. Never reuse the previous network's keys.
+5. **Hosting.** A new Cloudflare Worker name (for example `grabit-base`) on the same account, and new keys for the publisher, keeper and faucet. Never reuse the previous network's keys.
 
 ## 8. Risks
 
