@@ -31,6 +31,11 @@ interface IRwaPoolToken {
     function decimals() external view returns (uint8);
 }
 
+/// The one read the hook makes of a GrabitSessionGuard.
+interface IRwaSessionGuard {
+    function isSessionOpen() external view returns (bool);
+}
+
 /// @title GrabitRwaLiquidityHook
 /// @notice A Uniswap v4 pool for a real-world-asset token against a dollar token, run around the
 ///         asset's NAV, and the vault of the liquidity providers who fund it: on Base Sepolia,
@@ -50,6 +55,14 @@ interface IRwaPoolToken {
 ///         Uniswap's concentrated-liquidity curve with a fee that rises from MIN_FEE at a fresh NAV
 ///         to MAX_FEE at MAX_NAV_AGE; past that age swaps stop until a new record arrives, and no
 ///         swap may leave the price more than BAND_TICKS from the NAV.
+///
+///         With a session guard (GrabitSessionGuard, optional, fixed at deployment) the pool knows
+///         when the US market is closed and the NAV frozen, and keeps trading on the last record for
+///         up to MAX_CLOSED_NAV_AGE: a swap that moves the price away from that NAV pays a
+///         closed-market fee rising from CLOSED_MIN_FEE at the record to CLOSED_MAX_FEE after
+///         CLOSED_FEE_RAMP, while a swap back toward it pays MIN_FEE and may not go past it. Deposits
+///         and withdrawals stay open, and the first record after the open re-pegs as always. Without
+///         a guard (address zero) the pool behaves as above at every hour.
 /// @dev Pool: the two tokens sorted by address, a dynamic fee and TICK_SPACING, with this hook. It is
 ///      opened at the NAV in the constructor; the pool manager does not call a hook back for its
 ///      own calls, and the hook refuses every other pool and all liquidity it does not add itself.
@@ -103,6 +116,14 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     uint24 public constant MIN_FEE = 3_000;
     uint24 public constant MAX_FEE = 10_000;
     uint256 public constant MAX_NAV_AGE = 1 hours;
+    /// @notice With a session guard, while the US market is closed: the fee of a swap that moves the
+    ///         price away from the NAV, from CLOSED_MIN_FEE (1%) at the record rising linearly to
+    ///         CLOSED_MAX_FEE (5%) after CLOSED_FEE_RAMP, and the oldest record swaps may then use. The
+    ///         longest closure of the calendar (a weekend with a holiday next to it) is 80 hours.
+    uint24 public constant CLOSED_MIN_FEE = 10_000;
+    uint24 public constant CLOSED_MAX_FEE = 50_000;
+    uint256 public constant CLOSED_FEE_RAMP = 24 hours;
+    uint256 public constant MAX_CLOSED_NAV_AGE = 4 days;
     /// @notice How far past its block a record's time may run, as Grabit's evidence checks allow
     ///         for clocks; such a record counts as fresh.
     uint256 public constant CLOCK_TOLERANCE = 60;
@@ -111,9 +132,14 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
 
     bytes32 private constant BASE_SALT = bytes32(0);
     bytes32 private constant LIMIT_SALT = bytes32(uint256(1));
+    /// Transient slot holding the NAV price a closed-market swap toward the NAV may not pass, from
+    /// beforeSwap to afterSwap: keccak256("grabit.rwa-hook.toward-nav").
+    uint256 private constant TOWARD_NAV_SLOT = 0xe77a26379d47a9404dae6ba092853223f33537fb29910ce5f5458c22959d2046;
 
     IPoolManager public immutable poolManager;
     IRwaNavFeed public immutable navFeed;
+    /// @notice The US session calendar the pool follows; address zero for none (every hour counts as open).
+    IRwaSessionGuard public immutable sessionGuard;
     address public immutable asset;
     address public immutable dollar;
     Currency public immutable currency0;
@@ -190,6 +216,7 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     error NavInFuture(uint256 updatedAt);
     error NavOutOfRange();
     error OutsideBand(uint160 sqrtPriceX96);
+    error CrossedNav();
     error InsufficientBalance();
     error InsufficientAllowance();
     error TransferFailed();
@@ -213,13 +240,15 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     }
 
     /// @dev Deploy at an address whose low bits carry exactly these permissions (a CREATE2 salt).
+    ///      `guard` is a GrabitSessionGuard, or address zero for a pool without a session.
     constructor(
         address manager,
         address assetToken,
         address dollarToken,
         address feed,
         string memory shareName,
-        string memory shareSymbol
+        string memory shareSymbol,
+        address guard
     ) {
         if (manager == address(0) || feed == address(0)) revert InvalidAddress();
         if (assetToken == address(0) || dollarToken == address(0) || assetToken == dollarToken) revert InvalidAddress();
@@ -247,8 +276,15 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
         uint256 priceDecimals = uint256(IRwaNavFeed(feed).decimals()) + IRwaPoolToken(assetToken).decimals();
         if (dollarDecimals < 6 || dollarDecimals > 18 || priceDecimals > 36) revert InvalidToken();
 
+        // A guard that cannot answer isSessionOpen() is not one.
+        if (guard != address(0)) {
+            if (guard.code.length == 0) revert InvalidAddress();
+            IRwaSessionGuard(guard).isSessionOpen();
+        }
+
         poolManager = IPoolManager(manager);
         navFeed = IRwaNavFeed(feed);
+        sessionGuard = IRwaSessionGuard(guard);
         asset = assetToken;
         dollar = dollarToken;
         bool assetFirst = assetToken < dollarToken;
@@ -364,27 +400,44 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
         revert LiquidityThroughHook();
     }
 
-    /// @dev Needs a NAV at most MAX_NAV_AGE old, re-pegs first when the NAV record is newer than
-    ///      the ranges, and sets the fee for the NAV's age.
-    function beforeSwap(address, PoolKey calldata, SwapParams calldata, bytes calldata)
+    /// @dev Needs a NAV at most MAX_NAV_AGE old (MAX_CLOSED_NAV_AGE while the market is closed),
+    ///      re-pegs first when the NAV record is newer than the ranges, and sets the fee: for the
+    ///      NAV's age while the market is open; while it is closed, MIN_FEE toward the NAV (afterSwap
+    ///      then checks that the swap stops at it) or the closed-market fee away from it.
+    function beforeSwap(address, PoolKey calldata, SwapParams calldata params, bytes calldata)
         external
         onlyPoolManager
         returns (bytes4, BeforeSwapDelta, uint24)
     {
         if (_locked != 1) revert Reentrancy();
-        (uint160 sqrtPriceX96, uint256 updatedAt, uint256 answer) = _nav();
+        (uint24 fee, uint160 towardSqrtPriceX96, uint160 sqrtPriceX96, uint256 updatedAt, uint256 answer) = _swapFee(params.zeroForOne);
         if (updatedAt != peggedAt) _repeg(sqrtPriceX96, updatedAt, answer);
-        return (IHooks.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, _fee(updatedAt) | LPFeeLibrary.OVERRIDE_FEE_FLAG);
+        if (towardSqrtPriceX96 != 0) {
+            assembly ("memory-safe") {
+                tstore(TOWARD_NAV_SLOT, towardSqrtPriceX96)
+            }
+        }
+        return (IHooks.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, fee | LPFeeLibrary.OVERRIDE_FEE_FLAG);
     }
 
-    function afterSwap(address, PoolKey calldata, SwapParams calldata, BalanceDelta, bytes calldata)
+    /// @dev No swap may leave the band, and a closed-market swap that paid MIN_FEE toward the NAV
+    ///      may not end past it.
+    function afterSwap(address, PoolKey calldata, SwapParams calldata params, BalanceDelta, bytes calldata)
         external
-        view
         onlyPoolManager
         returns (bytes4, int128)
     {
-        (uint160 sqrtPriceX96, , , ) = poolManager.getSlot0(poolId);
+        (uint160 sqrtPriceX96, ) = _slot0();
         if (sqrtPriceX96 < bandLowerSqrtPriceX96 || sqrtPriceX96 > bandUpperSqrtPriceX96) revert OutsideBand(sqrtPriceX96);
+        // Zero unless beforeSwap charged MIN_FEE toward the NAV while the market was closed.
+        uint160 navSqrtPriceX96;
+        assembly ("memory-safe") {
+            navSqrtPriceX96 := tload(TOWARD_NAV_SLOT)
+            tstore(TOWARD_NAV_SLOT, 0)
+        }
+        if (navSqrtPriceX96 != 0 && (params.zeroForOne ? sqrtPriceX96 < navSqrtPriceX96 : sqrtPriceX96 > navSqrtPriceX96)) {
+            revert CrossedNav();
+        }
         return (IHooks.afterSwap.selector, 0);
     }
 
@@ -437,22 +490,33 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     }
 
     /// @notice The NAV swaps use now: the feed's answer, its `updatedAt` and the pool price it maps
-    ///         to. Reverts when the NAV is missing or older than MAX_NAV_AGE.
+    ///         to. Reverts when the NAV is missing or older than MAX_NAV_AGE (MAX_CLOSED_NAV_AGE
+    ///         while the market is closed).
     function nav() external view returns (uint256 answer, uint256 updatedAt, uint160 sqrtPriceX96) {
         (sqrtPriceX96, updatedAt, answer) = _nav();
     }
 
-    /// @notice The fee a swap pays now, in hundredths of a basis point. Reverts like `nav()`.
+    /// @notice The fee a swap pays now, in hundredths of a basis point: for the NAV's age while the
+    ///         market is open; while it is closed, the closed-market fee of a swap away from the NAV
+    ///         (`swapFee` gives each direction's). Reverts like `nav()`.
     function currentFee() external view returns (uint24) {
-        (, uint256 updatedAt, ) = _nav();
-        return _fee(updatedAt);
+        uint256 maxAge = _maxNavAge();
+        (, uint256 updatedAt, ) = _navWithin(maxAge);
+        return maxAge == MAX_NAV_AGE ? _fee(updatedAt) : _closedFee(updatedAt);
+    }
+
+    /// @notice The fee a swap in this direction (zeroForOne sells currency0) pays now, as beforeSwap
+    ///         sets it, a re-peg to a newer record included. A closed-market swap at MIN_FEE toward the
+    ///         NAV also reverts CrossedNav if it would end past it. Reverts like `nav()`.
+    function swapFee(bool zeroForOne) external view returns (uint24 fee) {
+        (fee, , , , ) = _swapFee(zeroForOne);
     }
 
     /// @notice Everything the shares own now, per currency: the ranges at the pool's price, their
     ///         uncollected fees and the idle claims, without the deposits waiting for the next
     ///         re-peg. Rounded down.
     function totalAmounts() public view returns (uint256 amount0, uint256 amount1) {
-        (uint160 sqrtPriceX96, int24 tick, , ) = poolManager.getSlot0(poolId);
+        (uint160 sqrtPriceX96, int24 tick) = _slot0();
         (amount0, amount1) = _pendingFees();
         amount0 += idle0 - pending0;
         amount1 += idle1 - pending1;
@@ -504,7 +568,7 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     function previewWithdraw(uint256 shares) external view returns (uint256 amount0, uint256 amount1) {
         uint256 supply = totalSupply;
         if (shares == 0 || shares > supply) revert InvalidAmount();
-        (uint160 sqrtPriceX96, int24 tick, , ) = poolManager.getSlot0(poolId);
+        (uint160 sqrtPriceX96, int24 tick) = _slot0();
         (uint256 fees0, uint256 fees1) = _pendingFees();
         amount0 = FullMath.mulDiv(idle0 - pending0 + fees0, shares, supply);
         amount1 = FullMath.mulDiv(idle1 - pending1 + fees1, shares, supply);
@@ -646,7 +710,7 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
         _toIdle(base0 + limit0, base1 + limit1);
         _convert(answer);
 
-        (uint160 sqrtPriceX96, , , ) = poolManager.getSlot0(poolId);
+        (uint160 sqrtPriceX96, ) = _slot0();
         if (sqrtPriceX96 != navSqrtPriceX96) {
             // With no liquidity in the pool this exchanges nothing: the price moves to the limit.
             poolManager.swap(
@@ -786,13 +850,61 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
 
     // ---- Pricing and accounting ----
 
-    /// @dev The NAV at most MAX_NAV_AGE old and the pool price it maps to. A record dated more than
-    ///      CLOCK_TOLERANCE after the block is refused: it would not age.
+    /// @dev The pool's price and tick.
+    function _slot0() private view returns (uint160 sqrtPriceX96, int24 tick) {
+        (sqrtPriceX96, tick, , ) = poolManager.getSlot0(poolId);
+    }
+
+    /// @dev The NAV at most MAX_NAV_AGE old, or MAX_CLOSED_NAV_AGE while the market is closed.
     function _nav() private view returns (uint160 sqrtPriceX96, uint256 updatedAt, uint256 answer) {
+        return _navWithin(_maxNavAge());
+    }
+
+    /// @dev MAX_NAV_AGE while the market is open by the session guard (always, without one), else
+    ///      MAX_CLOSED_NAV_AGE: which of the two it returns says whether the market is open.
+    function _maxNavAge() private view returns (uint256) {
+        return address(sessionGuard) == address(0) || sessionGuard.isSessionOpen() ? MAX_NAV_AGE : MAX_CLOSED_NAV_AGE;
+    }
+
+    /// @dev The fee of a swap in this direction now, with the NAV it uses. While the market is closed,
+    ///      a swap that moves the price toward the NAV (down from above it, or up from below it) pays
+    ///      MIN_FEE and returns the NAV's price as `towardSqrtPriceX96`, which it may not pass; any
+    ///      other pays the closed-market fee. A newer record moves the pool to the NAV before the swap.
+    function _swapFee(bool zeroForOne)
+        private
+        view
+        returns (uint24 fee, uint160 towardSqrtPriceX96, uint160 navSqrtPriceX96, uint256 updatedAt, uint256 answer)
+    {
+        uint256 maxAge = _maxNavAge();
+        (navSqrtPriceX96, updatedAt, answer) = _navWithin(maxAge);
+        if (maxAge == MAX_NAV_AGE) return (_fee(updatedAt), 0, navSqrtPriceX96, updatedAt, answer);
+        uint160 sqrtPriceX96 = navSqrtPriceX96;
+        if (updatedAt == peggedAt) (sqrtPriceX96, ) = _slot0();
+        if (zeroForOne ? sqrtPriceX96 > navSqrtPriceX96 : sqrtPriceX96 < navSqrtPriceX96) {
+            return (MIN_FEE, navSqrtPriceX96, navSqrtPriceX96, updatedAt, answer);
+        }
+        return (_closedFee(updatedAt), 0, navSqrtPriceX96, updatedAt, answer);
+    }
+
+    /// @dev The closed-market fee of a swap away from the NAV, for the record's age.
+    function _closedFee(uint256 updatedAt) private view returns (uint24) {
+        return _ramp(updatedAt, CLOSED_MIN_FEE, CLOSED_MAX_FEE, CLOSED_FEE_RAMP);
+    }
+
+    /// @dev A fee rising linearly from `low` at the record to `high` at `period` after it, then flat.
+    function _ramp(uint256 updatedAt, uint24 low, uint24 high, uint256 period) private view returns (uint24) {
+        uint256 age = block.timestamp > updatedAt ? block.timestamp - updatedAt : 0;
+        if (age >= period) return high;
+        return uint24(low + (uint256(high - low) * age) / period);
+    }
+
+    /// @dev The NAV at most `maxAge` old and the pool price it maps to. A record dated more than
+    ///      CLOCK_TOLERANCE after the block is refused: it would not age.
+    function _navWithin(uint256 maxAge) private view returns (uint160 sqrtPriceX96, uint256 updatedAt, uint256 answer) {
         (, int256 reported, , uint256 updated, ) = navFeed.latestRoundData();
         if (reported <= 0 || updated == 0) revert NavUnavailable();
         if (updated > block.timestamp + CLOCK_TOLERANCE) revert NavInFuture(updated);
-        if (block.timestamp > updated + MAX_NAV_AGE) revert NavTooOld(updated);
+        if (block.timestamp > updated + maxAge) revert NavTooOld(updated);
         if (uint256(reported) > type(uint128).max) revert NavOutOfRange();
         answer = uint256(reported);
         updatedAt = updated;
@@ -807,9 +919,9 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
         sqrtPriceX96 = uint160(root);
     }
 
+    /// @dev The fee while the market is open, for the record's age (at most MAX_NAV_AGE then).
     function _fee(uint256 updatedAt) private view returns (uint24) {
-        uint256 age = block.timestamp > updatedAt ? block.timestamp - updatedAt : 0;
-        return uint24(MIN_FEE + (uint256(MAX_FEE - MIN_FEE) * age) / MAX_NAV_AGE);
+        return _ramp(updatedAt, MIN_FEE, MAX_FEE, MAX_NAV_AGE);
     }
 
     /// @dev Value at the NAV in dollar-token units, rounded down.
@@ -849,7 +961,7 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     /// @dev What the shares own after `_collectFees`: the ranges at the pool's price and the idle
     ///      claims, without the waiting deposits.
     function _holdings() private view returns (uint256 amount0, uint256 amount1) {
-        (uint160 sqrtPriceX96, int24 tick, , ) = poolManager.getSlot0(poolId);
+        (uint160 sqrtPriceX96, int24 tick) = _slot0();
         (uint256 base0, uint256 base1) = _amountsFor(baseRange, sqrtPriceX96, tick);
         (uint256 limit0, uint256 limit1) = _amountsFor(limitRange, sqrtPriceX96, tick);
         return (idle0 - pending0 + base0 + limit0, idle1 - pending1 + base1 + limit1);

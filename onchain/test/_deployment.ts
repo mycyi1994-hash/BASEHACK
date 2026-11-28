@@ -17,7 +17,7 @@ const V4_POOL_ID = `0x${"4".repeat(64)}` as const;
 const RANGE_POOL_ID = `0x${"6".repeat(64)}` as const;
 
 export const TEST_DEPLOYMENT: Deployment = {
-  registry: at(0xf001), fund, dollar, feed: at(0xf0f3), pool: at(0xf0b4), arbitrage: at(0xf0a5), lending: at(0xf0e6), callDesk: at(0xf0c7), fundShare: at(0xf057),
+  registry: at(0xf001), fund, dollar, feed: at(0xf0f3), pool: at(0xf0b4), arbitrage: at(0xf0a5), lending: at(0xf0e6), callDesk: at(0xf0c7), sessionGuard: at(0xf05e), fundShare: at(0xf057),
   administrator: at(0xad01), relayer: at(0xad02), keeper: at(0xad03), faucet: at(0xad04),
   blocks: { fund: 1, pool: 1, v4Hook: 1, callDesk: 1 },
   poolLaunchedAt: "2026-09-25T05:08:37.000Z",

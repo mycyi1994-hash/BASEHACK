@@ -12,6 +12,7 @@ import {
   formatFeePips, readV4Pool, tickToUsd, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4PairedShares, v4RepegDue, v4ValueMicros, v4WithdrawEstimate,
   type V4Account, type V4Amounts, type V4Deployment, type V4Fill, type V4Pool,
 } from "@/lib/stocks/v4-liquidity";
+import { CLOSED_MARKET_RULE } from "@/lib/stocks/closed-market";
 import { Icon, Skeleton } from "./Icons";
 import { useMarket } from "./MarketProvider";
 import { plain } from "./Lending";
@@ -94,7 +95,9 @@ export function V4PoolOverview({ deployment, reader }: { deployment: V4Deploymen
     {reader.failure && !pool && <p className="grb-inline-error" role="status">The pool could not be read right now. <button type="button" className="grb-text-button" onClick={reader.retry}>Try again</button></p>}
     <div className="grb-fund-grid" aria-busy={!pool && !reader.failure}>
       <article><span>Total value locked</span><strong>{tvl !== null ? formatUsdRounded(tvl) : pool ? "—" : wait(96)}</strong><small>{pool ? `${formatSharesShort(pool.sharesMicros, 4)} MAG7 and ${formatUsdRounded(pool.dollarsMicros)} dUSD, MAG7 at the NAV` : wait("80%")}</small></article>
-      <article><span>Swap fee now</span><strong>{pool ? pool.feePips !== null ? formatFeePips(pool.feePips) : "Paused" : wait(64)}</strong><small>0.30% after each NAV record, rising to 1.00% over its hour</small></article>
+      <article><span>Swap fee now</span><strong>{pool ? pool.feePips !== null ? formatFeePips(pool.feePips) : "Paused" : wait(64)}</strong><small>{pool?.session.open === false
+        ? `US market closed: ${pool.sideFees.buy !== null && pool.sideFees.sell !== null ? `buying ${formatFeePips(pool.sideFees.buy)}, selling ${formatFeePips(pool.sideFees.sell)}` : "the closed-market fee"} (away from the NAV costs more)`
+        : "0.30% after each NAV record, rising to 1.00% over its hour"}</small></article>
       <article><span>NAV record</span><strong>{pool ? pool.nav.answer !== null ? formatUsdMicros(pool.nav.navMicros, 2) : "Unavailable" : wait(80)}</strong><small>{!pool ? wait("70%") : pool.nav.answer === null ? pool.nav.reason : `${age !== null ? `${Math.floor(age / 60)} min old` : "Recorded"}${newerRecord(pool) ? " · the next trade moves the pool to it" : " · the pool is centred on it"}`}</small></article>
       <article><span>Deposits waiting</span><strong>{waiting !== null ? formatUsdRounded(waiting) : pool ? "—" : wait(64)}</strong><small>Become LP tokens when the pool moves to the next NAV record</small></article>
     </div>
@@ -333,7 +336,8 @@ export function V4PoolGuide() {
     <p>This pool adjusts its trading range to each new NAV before accepting trades. It aims to reduce losses from trading at an outdated price; returns still depend on trading activity and fees.</p>
     <dl>
       <div><dt>Deposit</dt><dd>MAG7 and demo dollars at the ratio of what the pool holds. Your deposit waits for the pool to move to the next NAV record (at the next trade or deposit, or when you choose Convert now) and becomes LP tokens at that NAV, valued with everything in the pool. Until then you can cancel it.</dd></div>
-      <div><dt>Fee</dt><dd>0.30% just after a NAV record, rising to 1.00% as the record ages over an hour. Without a record under an hour old, the pool stops trading.</dd></div>
+      <div><dt>Fee</dt><dd>0.30% just after a NAV record, rising to 1.00% as the record ages over an hour. Without a record under an hour old, the pool stops trading, except under the closed-market rule below.</dd></div>
+      <div><dt>Market closed</dt><dd>{CLOSED_MARKET_RULE[0]}</dd></div>
       <div><dt>Liquidity</dt><dd>A main range about 2% either side of the NAV, and a one-sided range with what the main range cannot use.</dd></div>
       <div><dt>Withdraw</dt><dd>At any time, for your share of both tokens, whatever the record’s age.</dd></div>
       <div><dt>Network</dt><dd>Base Sepolia, on Uniswap v4. Demo dollars and MAG7 have no value, and network fees are paid in test ETH.</dd></div>

@@ -97,12 +97,19 @@ const smartWallets = new WeakSet<object>();
 export const markSmartWallet = (provider: Eip1193Provider) => { smartWallets.add(provider); return provider; };
 export const isSmartWallet = (provider: object | null | undefined) => Boolean(provider && smartWallets.has(provider));
 
-/** What the Base Account SDK is created with (`createBaseAccountSDK`, `@base-org/account`). */
+/** Base mainnet: the one chain besides the settlement rail a wallet is asked to send on (creating an index). */
+export const BASE_MAINNET_CHAIN_ID = 8453;
+
+/**
+ * What the Base Account SDK is created with (`createBaseAccountSDK`, `@base-org/account`): the
+ * settlement rail first, as the default chain, then Base mainnet, so `wallet_switchEthereumChain`
+ * to Base works for the Index Builder's `createIndex` (the SDK switches only to chains listed here).
+ */
 export function baseAccountOptions(origin: string, chainId: number, dataSuffix: `0x${string}` | null) {
   return {
     appName: "Grabit",
     appLogoUrl: `${origin}/favicon.svg`,
-    appChainIds: [chainId],
+    appChainIds: chainId === BASE_MAINNET_CHAIN_ID ? [chainId] : [chainId, BASE_MAINNET_CHAIN_ID],
     // The SDK appends a data suffix to the smart account's calldata (its `preference.attribution`): the
     // Builder Code, when one is configured (lib/builder-code.ts).
     preference: { telemetry: false, ...(dataSuffix ? { attribution: { dataSuffix } } : {}) },

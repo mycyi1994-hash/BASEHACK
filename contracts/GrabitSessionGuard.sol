@@ -66,9 +66,11 @@ contract GrabitSessionGuard {
     // ---------------------------------------------------------------------------------------------
     // Session
 
-    /// @notice Whether the US equity session is open now.
+    /// @notice Whether the US equity session is open now. Computes the state alone (no next open or
+    ///         close), so a contract that asks on every call, such as a Uniswap v4 hook on every swap,
+    ///         pays as little as it can.
     function isSessionOpen() external view returns (bool) {
-        (SessionState state,,) = sessionStatusAt(block.timestamp);
+        (SessionState state,,) = _stateAt(block.timestamp);
         return state == SessionState.Open;
     }
 
@@ -84,18 +86,23 @@ contract GrabitSessionGuard {
         pure
         returns (SessionState state, uint256 nextOpen, uint256 closesAt)
     {
-        (uint256 day, uint256 minute) = _newYork(timestamp);
-        if (day < FIRST_CALENDAR_DAY || day > LAST_CALENDAR_DAY) return (SessionState.CalendarExpired, 0, 0);
-        uint256 weekday = (day + 4) % 7; // 1970-01-01 was a Thursday; 0 is Sunday.
-        bool weekend = weekday == 0 || weekday == 6;
-        bool holiday = _isHoliday(day);
-        if (!weekend && !holiday && minute >= OPEN_MINUTE && minute < CLOSE_MINUTE) {
-            return (SessionState.Open, _instant(day, OPEN_MINUTE), _instant(day, CLOSE_MINUTE));
-        }
-        state = weekend
-            ? SessionState.Weekend
-            : holiday ? SessionState.Holiday : minute < OPEN_MINUTE ? SessionState.BeforeOpen : SessionState.AfterClose;
+        uint256 day;
+        uint256 minute;
+        (state, day, minute) = _stateAt(timestamp);
+        if (state == SessionState.CalendarExpired) return (state, 0, 0);
+        if (state == SessionState.Open) return (state, _instant(day, OPEN_MINUTE), _instant(day, CLOSE_MINUTE));
         return (state, _nextOpen(day, minute), 0);
+    }
+
+    /// The session's state at `timestamp`, with the New York day and minute it was computed from.
+    function _stateAt(uint256 timestamp) private pure returns (SessionState state, uint256 day, uint256 minute) {
+        (day, minute) = _newYork(timestamp);
+        if (day < FIRST_CALENDAR_DAY || day > LAST_CALENDAR_DAY) return (SessionState.CalendarExpired, day, minute);
+        uint256 weekday = (day + 4) % 7; // 1970-01-01 was a Thursday; 0 is Sunday.
+        if (weekday == 0 || weekday == 6) return (SessionState.Weekend, day, minute);
+        if (_isHoliday(day)) return (SessionState.Holiday, day, minute);
+        if (minute < OPEN_MINUTE) return (SessionState.BeforeOpen, day, minute);
+        state = minute < CLOSE_MINUTE ? SessionState.Open : SessionState.AfterClose;
     }
 
     /// @notice Whether a New York calendar day (days since 1970-01-01) is an NYSE full-day holiday.

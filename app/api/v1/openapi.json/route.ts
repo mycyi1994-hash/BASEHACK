@@ -60,6 +60,8 @@ export const OPENAPI = {
               priceMicros: nullableMicros, navMicros: nullableMicros, valueMicros: nullableMicros, lpTokenValueMicros: nullableMicros,
               feeBps: { type: "integer", description: "The constant-product pool's fee in basis points." },
               feePips: { type: ["integer", "null"], description: "A v4 pool's swap fee now, in hundredths of a basis point." },
+              feePipsBySide: { type: "object", description: "A v4 pool's fee now for buying and for selling MAG7, in hundredths of a basis point; they differ while the US market is closed (the closed-market fee away from the last NAV, 0.30% back toward it).", properties: { buy: { type: ["integer", "null"] }, sell: { type: ["integer", "null"] } } },
+              marketSession: { type: "object", description: "The US session a v4 pool follows: guard null for a pool without a session guard (always open), else the guard's address, whether it says open (null when unreadable), its state and next open.", properties: { guard: { type: ["string", "null"] }, open: { type: ["boolean", "null"] }, state: { type: "string" }, nextOpenAt: { type: ["string", "null"] }, reason: { type: "string" } } },
               tick: { type: "integer", description: "The range pool's tick." },
               navUnavailable: { type: ["string", "null"], description: "Why the range pool's NAV cannot be used now; its swaps stop meanwhile." },
               last24h: { type: ["object", "null"] }, feeApr: { type: ["object", "null"] },

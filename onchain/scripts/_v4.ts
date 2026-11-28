@@ -20,6 +20,7 @@ import {
   type Hex,
   type PublicClient,
   type WalletClient,
+  zeroAddress,
 } from "viem";
 
 /**
@@ -210,6 +211,8 @@ export async function deployRwaLiquidity(options: {
   feed: Address;
   name: string;
   symbol: string;
+  /** A GrabitSessionGuard the hook follows (closed-market fees while the US market is closed); none by default. */
+  sessionGuard?: Address;
   poolManager?: Address;
   /** The first nonce to use; by default the account's pending transaction count. */
   nonce?: number;
@@ -249,7 +252,7 @@ export async function deployRwaLiquidity(options: {
   if (((await publicClient.getCode({ address: CREATE2_PROXY })) ?? "0x") === "0x") {
     throw new Error(`No CREATE2 proxy at ${CREATE2_PROXY} on this chain.`);
   }
-  const args = [poolManager.address, options.asset, options.dollar, options.feed, options.name, options.symbol] as const;
+  const args = [poolManager.address, options.asset, options.dollar, options.feed, options.name, options.symbol, options.sessionGuard ?? zeroAddress] as const;
   const initCode = encodeDeployData({ abi: options.hookArtifact.abi, bytecode: options.hookArtifact.bytecode, args: args as never });
   const { salt, address: hookAddress } = mineSalt(initCode, RWA_HOOK_FLAGS);
   log(`  hook address ${hookAddress} (salt ${salt})`);
@@ -305,6 +308,8 @@ export async function deployRangeLiquidity(options: {
   asset: Address;
   dollar: Address;
   feed: Address;
+  /** A GrabitSessionGuard the hook follows (closed-market fees while the US market is closed); none by default. */
+  sessionGuard?: Address;
   nonce?: number;
   log?: (line: string) => void;
 }): Promise<{ hook: Deployed & { salt: Hex }; arbitrage: Deployed; nextNonce: number }> {
@@ -323,7 +328,7 @@ export async function deployRangeLiquidity(options: {
     }
   }
   if (((await publicClient.getCode({ address: CREATE2_PROXY })) ?? "0x") === "0x") throw new Error(`No CREATE2 proxy at ${CREATE2_PROXY} on this chain.`);
-  const args = [options.poolManager, options.asset, options.dollar, options.feed] as const;
+  const args = [options.poolManager, options.asset, options.dollar, options.feed, options.sessionGuard ?? zeroAddress] as const;
   const initCode = encodeDeployData({ abi: options.hookArtifact.abi, bytecode: options.hookArtifact.bytecode, args: args as never });
   const { salt, address: hookAddress } = mineSalt(initCode, RWA_HOOK_FLAGS);
   log(`  range hook address ${hookAddress} (salt ${salt})`);
@@ -337,4 +342,35 @@ export async function deployRangeLiquidity(options: {
   const arbitrage = await confirm("deploy GrabitRangeArbitrage", arbitrageHash);
   await waitForCode(arbitrage.address);
   return { hook, arbitrage, nextNonce: nonce };
+}
+
+/**
+ * Deploys a GrabitSessionGuard around `feed` (the recorded GrabitNavFeed), which both v4 hooks take
+ * at construction to know when the US market is closed: the calendar is computed from the block's
+ * time, so it works on Base Sepolia as on Base. Checks that it answers as a guard before returning.
+ */
+export async function deploySessionGuard(options: {
+  wallet: WalletClient;
+  publicClient: PublicClient;
+  guardArtifact: Artifact;
+  feed: Address;
+  nonce?: number;
+  log?: (line: string) => void;
+}): Promise<{ guard: Deployed; nextNonce: number }> {
+  const { wallet, publicClient, log = () => undefined } = options;
+  const account = wallet.account!;
+  let nonce = options.nonce ?? (await publicClient.getTransactionCount({ address: account.address, blockTag: "pending" }));
+  const hash = await wallet.deployContract({
+    account, chain: wallet.chain, abi: options.guardArtifact.abi, bytecode: options.guardArtifact.bytecode, args: [options.feed], nonce: nonce++, gas: 1_500_000n,
+  });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success" || !receipt.contractAddress) throw new Error(`deploy GrabitSessionGuard reverted: ${hash}`);
+  log(`  ${"deploy GrabitSessionGuard".padEnd(26)} ${hash}  gas ${receipt.gasUsed}`);
+  const guard = receipt.contractAddress;
+  for (let attempt = 0; attempt < 15 && ((await publicClient.getCode({ address: guard })) ?? "0x") === "0x"; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+  }
+  const wrapped = await publicClient.readContract({ address: guard, abi: parseAbi(["function feed() view returns (address)"]), functionName: "feed" });
+  if (getAddress(wrapped) !== getAddress(options.feed)) throw new Error(`The session guard at ${guard} wraps ${wrapped}, not ${options.feed}.`);
+  return { guard: { address: guard, hash, gasUsed: receipt.gasUsed }, nextNonce: nonce };
 }

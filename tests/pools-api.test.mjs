@@ -230,6 +230,8 @@ test("the range pool is listed with its own price, fee and the NAV its hook guar
     if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.poolManager && first.data.startsWith(RANGE_SELECTORS.extsload)) return answer(`0x${word((tick << 160n) | sqrtPrice)}`);
     if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.hook && first.data === RANGE_SELECTORS.nav) return answer(`0x${word(100n * 10n ** 8n)}${word(TIME - 120)}${word(sqrtPrice)}`);
     if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.hook && first.data === RANGE_SELECTORS.currentFee) return answer(`0x${word(3_000n)}`);
+    if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.hook && first.data.startsWith(RANGE_SELECTORS.swapFee)) return answer(`0x${word(3_000n)}`);
+    if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.hook && first.data === RANGE_SELECTORS.sessionGuard) return answer(`0x${word(0n)}`);
     return base(url, init);
   });
   const body = await (await GET()).json();
@@ -238,7 +240,8 @@ test("the range pool is listed with its own price, fee and the NAV its hook guar
     id: "mag7-dusd-range", type: "uniswap-v4-range",
     hook: RANGE_POOL_DEPLOYMENT.hook, poolManager: RANGE_POOL_DEPLOYMENT.poolManager, router: RANGE_POOL_DEPLOYMENT.router, poolId: RANGE_POOL_DEPLOYMENT.poolId,
     block: HEAD, tokens: { mag7: RANGE_POOL_DEPLOYMENT.asset, dusd: RANGE_POOL_DEPLOYMENT.dollar, decimals: 6 },
-    feePips: 3_000, priceMicros: "100000000", tick: 46_054, navMicros: "100000000", navUnavailable: null,
+    feePips: 3_000, feePipsBySide: { buy: 3_000, sell: 3_000 }, marketSession: { guard: null, open: true },
+    priceMicros: "100000000", tick: 46_054, navMicros: "100000000", navUnavailable: null,
     explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/address/${RANGE_POOL_DEPLOYMENT.hook}`,
   });
   assert.match(body.rule, /range pool appears once it is deployed/);

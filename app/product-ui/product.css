@@ -2176,3 +2176,10 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
   .grb-index-preview { padding: 14px; }
   .grb-index-state .grb-small-button { margin-inline-start: 0; }
 }
+
+/* The closed-market rule of the v4 pools (PoolSession.tsx): the fee schedule as a row of steps. */
+.grb-closed-schedule { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0; padding: 0; list-style: none; }
+.grb-closed-schedule li { display: grid; gap: 2px; }
+.grb-closed-schedule b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.grb-closed-schedule span { font-size: 14px; color: var(--grb-copy); }
+.grb-closed-market > .grb-caption { max-width: 72ch; }

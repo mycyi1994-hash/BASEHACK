@@ -4,7 +4,7 @@ import {
   type FundReceipt, type Rpc, type TransactionCall,
 } from "./fund";
 import { deployment } from "../deployment";
-import { hookRevert, tickToUsd, v4PriceMicros, type V4Amounts, type V4Deployment } from "./v4-liquidity";
+import { hookRevert, readPoolSession, readSideFees, tickToUsd, v4PriceMicros, type PoolSession, type SideFees, type V4Amounts, type V4Deployment } from "./v4-liquidity";
 
 // The MAG7/dUSD pool where every liquidity provider holds positions of their own
 // (contracts/GrabitRangeLiquidityHook.sol), on the same Uniswap v4 PoolManager as the pool held
@@ -12,7 +12,8 @@ import { hookRevert, tickToUsd, v4PriceMicros, type V4Amounts, type V4Deployment
 // above, spread evenly (Spot), heaviest next to the price (Curve), heaviest at the far ends
 // (Bid-Ask), or bin by bin as the provider draws it (Custom, openCustom). Swaps need a NAV under an
 // hour old, and none may leave the price more than 5% from it; GrabitRangeArbitrage, which the
-// keeper runs, brings the price back to the NAV. Closing a position pays its tokens and fees at any
+// keeper runs, brings the price back to the NAV. Deployed with a GrabitSessionGuard, it follows the
+// closed-market rule of lib/stocks/closed-market.ts while the US market is closed. Closing a position pays its tokens and fees at any
 // NAV, and opens only within the caller's tick limits. rangePoolDeployment() reads the pin of the
 // deployment `npm run deploy:range` records from lib/deployment.ts; onchain/test/AppRangeClient.test.ts
 // checks a seeded pin. Demo dollars and MAG7 have no value.
@@ -42,6 +43,8 @@ export const RANGE_SELECTORS = {
   positionAmounts: "0x44913c53",
   nav: "0xc1590cd7",
   currentFee: "0xda3c300d",
+  swapFee: "0x367bb0db",
+  sessionGuard: "0xb9c13cb2",
   extsload: "0x1e2eaeaf",
 } as const;
 
@@ -59,6 +62,7 @@ export const RANGE_ERRORS: Record<string, string> = {
   "0xfad298ff": "The NAV record is over an hour old. Positions open again with the next record; closing still works.",
   "0x724cdd8c": "The NAV record is timed ahead of the chain’s clock. Try again in a minute.",
   "0xb25c0b55": "That trade would move the pool more than 5% from the NAV. Try a smaller amount.",
+  "0x5a368a57": "While the US market is closed, a trade back toward the NAV cannot go past it. Try a smaller amount.",
   "0x8199f5f3": "The pool moved before this was confirmed. Review it again.",
   "0x2d4627e0": "The pool’s price moved before your position opened. Review it again: the MAG7 you bought stays in your wallet.",
   "0x203d82d8": "This took too long to confirm. Try again.",
@@ -111,7 +115,11 @@ export type RangePool = {
   tick: number;
   navMicros: bigint | null;
   navReason: string | null;
+  /** The swap fee now; while the market is closed, the fee away from the NAV. */
   feePips: number | null;
+  /** The fee of buying and of selling MAG7 now, which differ while the market is closed. */
+  sideFees: SideFees;
+  session: PoolSession;
 };
 export type RangeAccount = {
   dollarsMicros: bigint;
@@ -172,10 +180,12 @@ export async function readRangePool(deployment: RangeDeployment, account: string
   const read = (to: string, data: string, count = 1) => call(rpc, to, data, tag).then(value => words(value, count));
   const optional = <T>(promise: Promise<T>) => promise.then(value => ({ value }), error => { if (!isRevert(error)) throw error; return { error }; });
   return atBlock(async () => {
-    const [slot0, nav, fee] = await Promise.all([
+    const [slot0, nav, fee, sideFees, session] = await Promise.all([
       read(deployment.poolManager, `${RANGE_SELECTORS.extsload}${deployment.stateSlot.slice(2)}`).then(([value]) => value),
       optional(read(hook, RANGE_SELECTORS.nav, 3)),
       optional(read(hook, RANGE_SELECTORS.currentFee).then(([value]) => value)),
+      readSideFees(rpc, deployment, tag),
+      readPoolSession(rpc, hook, tag),
     ]);
     const sqrtPriceX96 = slot0 & ((1n << 160n) - 1n);
     const pool: RangePool = {
@@ -183,6 +193,7 @@ export async function readRangePool(deployment: RangeDeployment, account: string
       navMicros: "value" in nav ? nav.value[0] / (NAV_UNIT / ONE) : null,
       navReason: "value" in nav ? null : rangeErrorMessage(nav.error),
       feePips: "value" in fee ? Number(fee.value) : null,
+      sideFees, session,
     };
     if (!account) return { pool, account: null };
     const owner = addressWord(account);

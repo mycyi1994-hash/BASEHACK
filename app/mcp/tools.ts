@@ -181,7 +181,7 @@ export function mag7Tools(origin: string): McpTool[] {
     {
       name: "quote_mag7_order",
       title: "Quote a MAG7 order",
-      description: "What an order of MAG7 would get right now at each venue on Base Sepolia: the fund at the recorded NAV (no fee), the MAG7/dUSD constant-product pool (0.3% fee) and the Uniswap v4 pool held at the NAV (a fee from 0.30% to 1.00% as the record ages), and which gives the most. Buying, amount is in demo dollars; selling, in MAG7. Quotes only: the user places the order with their own wallet.",
+      description: "What an order of MAG7 would get right now at each venue on Base Sepolia: the fund at the recorded NAV (no fee), the MAG7/dUSD constant-product pool (0.3% fee) and the Uniswap v4 pool held at the NAV (a fee from 0.30% to 1.00% as the record ages; while the US market is closed, 1% rising to 5% over 24 hours for a trade away from the last NAV, marketClosed true), and which gives the most. Buying, amount is in demo dollars; selling, in MAG7. Quotes only: the user places the order with their own wallet.",
       inputSchema: {
         type: "object",
         properties: {
@@ -213,9 +213,9 @@ export function mag7Tools(origin: string): McpTool[] {
             unavailable: route.fund === null ? (nav === null ? ORDERS_PAUSED : "The fund takes buys of at least $10.") : null },
           pool: { name: "MAG7/dUSD constant-product pool", receive: out(route.pool), pricePerShareUsd: price(route.pool), fee: `${Number(POOL_FEE_BPS) / 100}%`, unavailable: route.pool === null ? "No liquidity for this order." : null },
           v4: V4_POOL_DEPLOYMENT ? { name: "Uniswap v4 pool held at the NAV", receive: out(v4?.amountOut ?? null), pricePerShareUsd: price(v4?.amountOut ?? null),
-            fee: v4?.feePips != null ? formatFeePips(v4.feePips) : null, unavailable: v4 === null ? "The v4 pool could not be quoted right now." : v4.reason } : null,
+            fee: v4?.feePips != null ? formatFeePips(v4.feePips) : null, marketClosed: v4?.marketClosed ?? null, unavailable: v4 === null ? "The v4 pool could not be quoted right now." : v4.reason } : null,
           range: RANGE_POOL_DEPLOYMENT ? { name: "Range pool of providers' own bins, guarded by the NAV", receive: out(range?.amountOut ?? null), pricePerShareUsd: price(range?.amountOut ?? null),
-            fee: range?.feePips != null ? formatFeePips(range.feePips) : null, unavailable: range === null ? "The range pool could not be quoted right now." : range.reason } : null,
+            fee: range?.feePips != null ? formatFeePips(range.feePips) : null, marketClosed: range?.marketClosed ?? null, unavailable: range === null ? "The range pool could not be quoted right now." : range.reason } : null,
         };
         const candidates: Array<[string, bigint | null]> = [["fund", route.fund], ["pool", route.pool], ["v4", v4?.amountOut ?? null], ["range", range?.amountOut ?? null]];
         const best = candidates.reduce<[string, bigint] | null>((top, [name, value]) => value !== null && (top === null || value > top[1]) ? [name, value] : top, null);

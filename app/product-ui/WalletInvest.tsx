@@ -12,7 +12,7 @@ import {
 } from "@/lib/stocks/fund";
 import { v4PoolDeployment, formatFeePips, readV4Quote, v4ErrorMessage, v4SwapCalls, v4SwapFill, type V4Deployment, type V4Quote } from "@/lib/stocks/v4-liquidity";
 import { rangePoolDeployment, rangeErrorMessage } from "@/lib/stocks/range-liquidity";
-import { sendWalletTransaction } from "@/lib/stocks/wallet-send";
+import { BASE_WALLET_CHAIN, sendOnBase, sendWalletTransaction, switchWalletChain } from "@/lib/stocks/wallet-send";
 import type { Eip1193Provider } from "@/lib/wallet/providers";
 import { Icon } from "./Icons";
 import GasNotice from "./GasNotice";
@@ -103,16 +103,7 @@ export function useWalletChain(provider: Provider | null, address: string): stri
   return chain?.owner === address ? chain.id : null;
 }
 
-export async function switchToTestnet(provider: Provider) {
-  try {
-    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: FUND_WALLET_CHAIN.chainId }] });
-  } catch (error) {
-    const code = (error as { code?: number }).code;
-    const message = String((error as { message?: unknown }).message ?? "");
-    if (code !== 4902 && !/unrecognized|not been added|not added|unknown chain/i.test(message)) throw error;
-    await provider.request({ method: "wallet_addEthereumChain", params: [FUND_WALLET_CHAIN] });
-  }
-}
+export const switchToTestnet = (provider: Provider) => switchWalletChain(provider, FUND_WALLET_CHAIN);
 
 /** Sends one call from the connected wallet, only while it is on Base Sepolia (lib/stocks/wallet-send.ts says how it reaches the network). */
 export async function sendFromWallet(provider: Provider, from: string, request: TransactionCall): Promise<string> {
@@ -128,42 +119,20 @@ export async function sendFromWallet(provider: Provider, from: string, request: 
   return sendWalletTransaction(provider, from, attributed(request, isSmartWallet(provider) ? null : currentBuilderSuffix()));
 }
 
-/** Base mainnet, for the one call the app asks a wallet to send there: creating an index (GrabitIndexFactory). */
-export const BASE_WALLET_CHAIN = {
-  chainId: "0x2105",
-  chainName: "Base",
-  rpcUrls: ["https://mainnet.base.org"],
-  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-  blockExplorerUrls: ["https://basescan.org"],
-};
-
-export async function switchToBase(provider: Provider) {
-  try {
-    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_WALLET_CHAIN.chainId }] });
-  } catch (error) {
-    const code = (error as { code?: number }).code;
-    const message = String((error as { message?: unknown }).message ?? "");
-    if (code !== 4902 && !/unrecognized|not been added|not added|unknown chain/i.test(message)) throw error;
-    await provider.request({ method: "wallet_addEthereumChain", params: [BASE_WALLET_CHAIN] });
-  }
-}
+export { BASE_WALLET_CHAIN };
+export const switchToBase = (provider: Provider) => switchWalletChain(provider, BASE_WALLET_CHAIN);
 
 /**
- * Sends one call from the connected wallet on Base mainnet, with the same gates as sendFromWallet:
- * the chain checked right before signing, the geoblock and the attestation, and the Builder Code
- * suffix. It sends no value; the wallet chooses the fee and nonce (Base mainnet has none of the
- * testnet's dropped transactions that sendWalletTransaction works around).
+ * Sends one call from the connected wallet on Base mainnet, injected or Base Account alike, with the
+ * same gates as sendFromWallet: the geoblock and the attestation, and the Builder Code suffix; then
+ * lib/stocks/wallet-send.ts's sendOnBase switches the wallet to Base if it is elsewhere (the same
+ * switch as "Switch wallet to Base"), checks the chain again right before sending, and sends no value.
  */
 export async function sendFromWalletOnBase(provider: Provider, from: string, request: TransactionCall): Promise<string> {
-  const chain = String(await provider.request({ method: "eth_chainId" })).toLowerCase();
-  if (chain !== BASE_WALLET_CHAIN.chainId) throw new Error("Switch your wallet to Base, then try again.");
   const allowed = walletMayTransact(from);
   if (allowed === "blocked") throw new Error(GEOBLOCK_MESSAGE);
   if (allowed !== "ready") throw new Error("Confirm that you are not a U.S. person and not in the United States, then try again.");
-  const call = attributed(request, isSmartWallet(provider) ? null : currentBuilderSuffix());
-  const hash = await provider.request({ method: "eth_sendTransaction", params: [{ from, to: call.to, data: call.data, value: "0x0", chainId: BASE_WALLET_CHAIN.chainId }] });
-  if (typeof hash !== "string") throw new Error("The wallet did not return a transaction.");
-  return hash;
+  return sendOnBase(provider, from, attributed(request, isSmartWallet(provider) ? null : currentBuilderSuffix()));
 }
 
 /** Asks the wallet to list a token; wallets that do not support it simply decline. */
@@ -258,7 +227,8 @@ export function WalletInvest() {
     if (at === "pool") return "0.3% fee";
     if (at === "fund") return "no fee";
     const fee = quotes[at].quote?.feePips ?? null;
-    return fee === null ? "fee set by the pool" : `${formatFeePips(fee)} fee`;
+    // While the pool's session guard says the market is closed, the fee is this direction's under the closed-market rule.
+    return fee === null ? "fee set by the pool" : `${formatFeePips(fee)} fee${quotes[at].quote?.marketClosed ? " (US market closed)" : ""}`;
   };
   const needsApproval = amountIn !== null && approved !== null && approved < amountIn;
   const claimable = account !== null && account.nextClaimAt * 1000 <= now;

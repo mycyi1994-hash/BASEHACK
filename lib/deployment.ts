@@ -31,6 +31,12 @@ export type DeploymentName =
   | "lending"
   /** GrabitCallDesk: weekly covered calls on MAG7, sold for dUSD. */
   | "callDesk"
+  /**
+   * GrabitSessionGuard around the feed: the US session computed on chain, which both Uniswap v4
+   * hooks take at construction (the closed-market rule, lib/stocks/closed-market.ts). The pools
+   * read their own guard from the hook; this pin is for links and the integrations page.
+   */
+  | "sessionGuard"
   /** Operator wallets: no role beyond what each contract gives them. */
   | "administrator"
   | "relayer"
@@ -58,6 +64,7 @@ export const BASE_SEPOLIA_DEPLOYMENT: Deployment = {
   arbitrage: null,
   lending: null,
   callDesk: null,
+  sessionGuard: null,
   administrator: null,
   relayer: null,
   keeper: null,

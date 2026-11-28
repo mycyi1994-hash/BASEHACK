@@ -3,10 +3,13 @@ import {
   type FundReceipt, type Rpc, type TransactionCall,
 } from "./fund";
 import { deployment } from "../deployment";
+import { decodeSessionStatus, type GuardState } from "./session-guard";
 
 // The MAG7/dUSD pool on Uniswap v4 (contracts/GrabitRwaLiquidityHook.sol). Its hook holds all of
 // the pool's liquidity for depositors, in ranges it moves to each NAV record, charges a swap fee
-// that rises from 0.30% to 1.00% as the record ages, and issues its own LP token. A deposit waits
+// that rises from 0.30% to 1.00% as the record ages, and issues its own LP token. Deployed with a
+// GrabitSessionGuard, it follows the closed-market rule of lib/stocks/closed-market.ts while the US
+// market is closed (a higher fee away from the last NAV). A deposit waits
 // for the next NAV record, which turns it into LP tokens at that NAV; until then it can be
 // cancelled. Withdrawals pay out at once, with any NAV. It runs on Base Sepolia once deployed and
 // seeded by `npm run deploy:v4` with the user's approval; v4PoolDeployment() reads that pin from
@@ -39,6 +42,8 @@ export const V4_SELECTORS = {
   repeg: "0xb3b834d3",
   nav: "0xc1590cd7",
   currentFee: "0xda3c300d",
+  swapFee: "0x367bb0db",
+  sessionGuard: "0xb9c13cb2",
   totalAmounts: "0x0c6ffc29",
   claimableShares: "0x4f5ad9c5",
   pendingOf: "0xf44136a1",
@@ -80,6 +85,7 @@ export const V4_ERRORS: Record<string, string> = {
   "0x724cdd8c": "The NAV record is timed ahead of the chain’s clock. Try again in a minute.",
   "0xc3125d77": "The NAV is outside the range this pool can price.",
   "0x4475f9ea": "That trade would move the pool too far from the NAV. Try a smaller amount.",
+  "0x5a368a57": "While the US market is closed, a trade back toward the NAV cannot go past it. Try a smaller amount.",
   "0xc301e07e": "The pool has no liquidity yet.",
   "0x2c5211c6": "That amount is too small for the pool. Try a larger one.",
   "0x8199f5f3": "The pool moved before this was confirmed. Review it again.",
@@ -102,6 +108,18 @@ export type V4Nav = { answer: bigint; navMicros: bigint; updatedAt: number } | {
 export type V4Amounts = { sharesMicros: bigint; dollarsMicros: bigint };
 export type V4Range = { lower: number; upper: number; liquidity: bigint };
 
+/**
+ * The US session as a pool's hook sees it: no guard (every hour counts as open), or what its
+ * GrabitSessionGuard says now. `open` is null when the guard could not be read.
+ */
+export type PoolSession =
+  | { guard: null; open: true }
+  | { guard: string; open: boolean; state: GuardState; nextOpenAt: string | null }
+  | { guard: string; open: null; reason: string };
+
+/** The fee each side of an order pays now, in hundredths of a basis point; null while the NAV cannot be used. */
+export type SideFees = { buy: number | null; sell: number | null };
+
 export type V4Pool = V4Amounts & {
   block: number;
   /** LP tokens in existence, the locked 1,000 and those waiting to be claimed included. */
@@ -112,8 +130,11 @@ export type V4Pool = V4Amounts & {
   /** The updatedAt of the NAV record the pool is centred on, in seconds. */
   peggedAt: number;
   nav: V4Nav;
-  /** The swap fee now, in hundredths of a basis point; null while the NAV cannot be used. */
+  /** The swap fee now, in hundredths of a basis point; null while the NAV cannot be used. While the market is closed, the fee away from the NAV. */
   feePips: number | null;
+  /** The fee of buying and of selling MAG7 now, which differ while the market is closed. */
+  sideFees: SideFees;
+  session: PoolSession;
   /** The pool's price: MAG7 in demo-dollar micros, from its square root. */
   sqrtPriceX96: bigint;
   priceMicros: bigint;
@@ -164,6 +185,35 @@ export function formatFeePips(pips: number): string {
 }
 
 const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
+const ZERO_WORD = 0n;
+
+/**
+ * The session a hook follows, read at `tag`: its `sessionGuard()` and, when it has one, the guard's
+ * `sessionStatus()`. Both hooks have the same two reads. Throws when the hook cannot be read.
+ */
+export async function readPoolSession(rpc: Rpc, hook: string, tag: string): Promise<PoolSession> {
+  const [guardWord] = words(await call(rpc, hook, V4_SELECTORS.sessionGuard, tag), 1);
+  if (guardWord === ZERO_WORD) return { guard: null, open: true };
+  const guard = `0x${guardWord.toString(16).padStart(40, "0")}`;
+  const answer = await call(rpc, guard, SESSION_STATUS, tag).then(value => ({ value }), error => { if (!isRevert(error)) throw error; return null; });
+  try {
+    if (!answer) throw new Error("The pool’s session guard could not be read.");
+    const status = decodeSessionStatus(answer.value);
+    return { guard, open: status.state === "open", state: status.state, nextOpenAt: status.nextOpenAt };
+  } catch (error) {
+    return { guard, open: null, reason: (error as Error).message };
+  }
+}
+/** GrabitSessionGuard.sessionStatus(), as lib/stocks/session-guard.ts pins it. */
+const SESSION_STATUS = "0x8d680ecc";
+
+/** Each side's fee from the hook's `swapFee(bool)`, read at `tag`; null where the hook refuses the NAV. */
+export async function readSideFees(rpc: Rpc, deployment: V4Deployment, tag: string): Promise<SideFees> {
+  const fee = (side: "buy" | "sell") => call(rpc, deployment.hook, `${V4_SELECTORS.swapFee}${word(zeroForOne(deployment, side) ? 1n : 0n)}`, tag)
+    .then(value => Number(words(value, 1)[0]), error => { if (!isRevert(error)) throw error; return null; });
+  const [buy, sell] = await Promise.all([fee("buy"), fee("sell")]);
+  return { buy, sell };
+}
 const signedTick = (value: bigint) => { const raw = Number(value & 0xffffffn); return raw >= 0x800000 ? raw - 0x1000000 : raw; };
 const range = (value: unknown): V4Range => { const [lower, upper, liquidity] = words(value, 3); return { lower: signedTick(lower), upper: signedTick(upper), liquidity }; };
 
@@ -177,7 +227,7 @@ export async function readV4Pool(deployment: V4Deployment, account: string | nul
   // nav() and currentFee() revert while the record is missing, stale or ahead of the chain's clock.
   const optional = <T>(promise: Promise<T>) => promise.then(value => ({ value }), error => { if (!isRevert(error)) throw error; return { error }; });
   return atBlock(async () => {
-    const [supply, [amount0, amount1], epoch, pending0, pending1, peggedAt, nav, fee, slot0, base, limit] = await Promise.all([
+    const [supply, [amount0, amount1], epoch, pending0, pending1, peggedAt, nav, fee, slot0, base, limit, sideFees, session] = await Promise.all([
       read(hook, V4_SELECTORS.totalSupply).then(([value]) => value),
       read(hook, V4_SELECTORS.totalAmounts, 2),
       read(hook, V4_SELECTORS.epoch).then(([value]) => value),
@@ -189,12 +239,14 @@ export async function readV4Pool(deployment: V4Deployment, account: string | nul
       read(deployment.poolManager, `${V4_SELECTORS.extsload}${deployment.stateSlot.slice(2)}`).then(([value]) => value),
       call(rpc, hook, V4_SELECTORS.baseRange, tag).then(range),
       call(rpc, hook, V4_SELECTORS.limitRange, tag).then(range),
+      readSideFees(rpc, deployment, tag),
+      readPoolSession(rpc, hook, tag),
     ]);
     const sqrtPriceX96 = slot0 & ((1n << 160n) - 1n);
     const state: V4Pool = {
       block, supply, ...byToken(deployment, amount0, amount1), pending: byToken(deployment, pending0, pending1), epoch, peggedAt: Number(peggedAt),
       nav: "value" in nav ? { answer: nav.value[0], navMicros: nav.value[0] / (NAV_UNIT / ONE), updatedAt: Number(nav.value[1]) } : { answer: null, reason: v4ErrorMessage(nav.error) },
-      feePips: "value" in fee ? Number(fee.value) : null,
+      feePips: "value" in fee ? Number(fee.value) : null, sideFees, session,
       sqrtPriceX96, priceMicros: v4PriceMicros(sqrtPriceX96, deployment.assetIsCurrency0), base, limit,
     };
     if (!account) return { pool: state, account: null };
@@ -365,7 +417,7 @@ function poolKeyWords(deployment: V4Deployment): string {
 }
 
 /** Whether a purchase of MAG7 with demo dollars swaps currency0 for currency1: only when the dollar is currency0. */
-const zeroForOne = (deployment: V4Deployment, side: "buy" | "sell") => (side === "buy") !== deployment.assetIsCurrency0;
+function zeroForOne(deployment: V4Deployment, side: "buy" | "sell") { return (side === "buy") !== deployment.assetIsCurrency0; }
 
 /**
  * Trading on the pool through GrabitV4Router: approvals go to the router, which takes the input
@@ -388,8 +440,10 @@ export type V4Quote = {
   /** What the order gets, or null where the pool cannot fill it now, with the reason. */
   amountOut: bigint | null;
   reason: string | null;
-  /** The swap fee now, in hundredths of a basis point, and what the router may take from `owner`. */
+  /** This order's swap fee now, in hundredths of a basis point, and what the router may take from `owner`. */
   feePips: number | null;
+  /** Whether the pool's session guard says the US market is closed, so the closed-market rule applies; null when unknown. */
+  marketClosed: boolean | null;
   allowanceMicros: bigint;
 };
 
@@ -407,11 +461,13 @@ export async function readV4Quote(deployment: V4Deployment, side: "buy" | "sell"
     const token = side === "buy" ? deployment.dollar : deployment.asset;
     const quote = call(rpc, deployment.router, `${V4_SELECTORS.quoteExactInput}${poolKeyWords(deployment)}${word(zeroForOne(deployment, side) ? 1n : 0n)}${word(amountIn)}`, tag)
       .then(value => ({ amountOut: words(value, 1)[0], reason: null }), error => { if (!isRevert(error)) throw error; return { amountOut: null, reason: (options.describe ?? v4ErrorMessage)(error) }; });
-    const fee = call(rpc, deployment.hook, V4_SELECTORS.currentFee, tag)
+    // The fee this direction pays: the hook's own `swapFee`, which the closed-market rule sets per direction.
+    const fee = call(rpc, deployment.hook, `${V4_SELECTORS.swapFee}${word(zeroForOne(deployment, side) ? 1n : 0n)}`, tag)
       .then(value => Number(words(value, 1)[0]), error => { if (!isRevert(error)) throw error; return null; });
+    const session = readPoolSession(rpc, deployment.hook, tag).then(value => value.open === null ? null : !value.open);
     const allowance = call(rpc, token, `${FUND_SELECTORS.allowance}${addressWord(owner)}${addressWord(deployment.router)}`, tag).then(value => words(value, 1)[0]);
-    const [{ amountOut, reason }, feePips, allowanceMicros] = await Promise.all([quote, fee, allowance]);
-    return { block, amountOut: amountOut !== null && amountOut > 0n ? amountOut : null, reason: amountOut === 0n ? "The pool cannot fill an order this small." : reason, feePips, allowanceMicros };
+    const [{ amountOut, reason }, feePips, marketClosed, allowanceMicros] = await Promise.all([quote, fee, session, allowance]);
+    return { block, amountOut: amountOut !== null && amountOut > 0n ? amountOut : null, reason: amountOut === 0n ? "The pool cannot fill an order this small." : reason, feePips, marketClosed, allowanceMicros };
   });
 }
 
