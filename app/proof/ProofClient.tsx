@@ -200,7 +200,7 @@ export default function ProofClient() {
 
       <section className="proof-hero" aria-labelledby="proof-title">
         <div>
-          <p className="proof-kicker">GMD MAG7 · NAV evidence</p>
+          <p className="proof-kicker">MAG7 · NAV evidence</p>
           <h1 id="proof-title">The value.<br />And the evidence.</h1>
           <p className="proof-lede">Follow one published model share from its holding values to the Base Sepolia record. Your browser checks whether the calculation, document and record agree.</p>
           <div className="proof-jump-links"><a href="#proof-verify">Results</a><a href="#proof-experiment">Try a change</a><a href="#proof-holdings">Calculation</a><a href="#proof-record">Chain record</a></div>

@@ -137,24 +137,24 @@ function describe(row: MarketActivity): { title: string; detail: string; amount:
 /** The rows, each linked to its transaction on Basescan. */
 function ActivityList({ rows, clock, mine, label = "Latest market activity" }: { rows: MarketActivity[]; clock: number; mine: string | null; label?: string }) {
   const who = (account: string) => account === mine ? "You" : account === deployedAddress("keeper") ? "Automated arbitrage" : short(account);
-  return <ul className="gmd-activity-list" aria-label={label}>{rows.map(row => {
+  return <ul className="grb-activity-list" aria-label={label}>{rows.map(row => {
     const text = describe(row);
     return <li key={`${row.hash}:${row.logIndex}`}><a href={fundExplorer.tx(row.hash)} target="_blank" rel="noreferrer">
-      <span className={`gmd-transaction-symbol is-${row.kind}`}><Icon name={ICONS[row.kind]} size={18} /></span>
+      <span className={`grb-transaction-symbol is-${row.kind}`}><Icon name={ICONS[row.kind]} size={18} /></span>
       <span><b>{text.title}</b><small>{text.detail} · {who(row.account)}</small></span>
       {/* A block stamped a moment ahead of this device's clock reads as just now. */}
       <span><b>{text.amount}</b><small><time dateTime={row.at}>{relativeTime(row.at, Math.max(clock, Date.parse(row.at)))}</time></small></span>
-      <Icon name="external" size={14} /><span className="gmd-sr-only"> (opens in a new tab)</span>
+      <Icon name="external" size={14} /><span className="grb-sr-only"> (opens in a new tab)</span>
     </a></li>;
   })}</ul>;
 }
 
 /** Placeholder rows and figures while the first read of the activity is on its way. */
 function ActivityLoading({ rows, figures = true }: { rows: number; figures?: boolean }) {
-  return <div className="gmd-activity-loading" role="status">
-    <span className="gmd-sr-only">Reading market activity from Base Sepolia…</span>
-    {figures && <div className="gmd-activity-day is-loading" aria-hidden="true">{[0, 1, 2, 3].map(item => <div key={item}><Skeleton width={84} /><Skeleton width={64} className="is-large" /><Skeleton width="80%" /></div>)}</div>}
-    <ul className="gmd-activity-list is-loading" aria-hidden="true">{Array.from({ length: rows }, (_, item) => <li key={item}><span><Skeleton className="is-symbol" /><span><Skeleton width="56%" /><Skeleton width="78%" /></span><span><Skeleton width={58} /><Skeleton width={42} /></span></span></li>)}</ul>
+  return <div className="grb-activity-loading" role="status">
+    <span className="grb-sr-only">Reading market activity from Base Sepolia…</span>
+    {figures && <div className="grb-activity-day is-loading" aria-hidden="true">{[0, 1, 2, 3].map(item => <div key={item}><Skeleton width={84} /><Skeleton width={64} className="is-large" /><Skeleton width="80%" /></div>)}</div>}
+    <ul className="grb-activity-list is-loading" aria-hidden="true">{Array.from({ length: rows }, (_, item) => <li key={item}><span><Skeleton className="is-symbol" /><span><Skeleton width="56%" /><Skeleton width="78%" /></span><span><Skeleton width={58} /><Skeleton width={42} /></span></span></li>)}</ul>
   </div>;
 }
 
@@ -165,7 +165,7 @@ export const dayWindow = (day: { complete: boolean; since: string }) => day.comp
 function DayFigures({ day }: { day: ActivityDay }) {
   const window = dayWindow(day);
   return <>
-    <dl className="gmd-activity-day" aria-label={`Market activity${window}`}>
+    <dl className="grb-activity-day" aria-label={`Market activity${window}`}>
       <div><dt>Volume{window}</dt><dd><strong>{formatUsdRounded(day.volumeMicros)}</strong><small>Orders at the fund and in the pool</small></dd></div>
       <div><dt>Trades{window}</dt><dd><strong>{day.trades.toLocaleString("en-US")}</strong><small>At the NAV, in the pool and arbitrage</small></dd></div>
       <div><dt>Arbitrage{window}</dt><dd><strong>{day.arbitrages.toLocaleString("en-US")}</strong><small>{day.earnedMicros > 0n ? `Earned ${earnedUsd(day.earnedMicros)} closing gaps to the NAV` : "Keeps the pool at the NAV"}</small></dd></div>
@@ -188,14 +188,14 @@ export function MarketActivitySection() {
   const { loaded, failed, retry, clock, mine } = useActivityView();
   const [expanded, setExpanded] = useState(false);
   const rows = loaded?.rows ?? [];
-  return <section id="activity" className="gmd-fund gmd-market-activity" aria-labelledby="activity-title">
-    <header className="gmd-section-heading"><div><h2 id="activity-title">Market activity</h2><p>Orders at the fund and in the pool, arbitrage and loans, as recorded on Base Sepolia.</p></div></header>
+  return <section id="activity" className="grb-fund grb-market-activity" aria-labelledby="activity-title">
+    <header className="grb-section-heading"><div><h2 id="activity-title">Market activity</h2><p>Orders at the fund and in the pool, arbitrage and loans, as recorded on Base Sepolia.</p></div></header>
     {loaded?.day && <DayFigures day={loaded.day} />}
-    {!loaded ? failed ? <p className="gmd-inline-error" role="status">Market activity could not be read right now. <button type="button" className="gmd-text-button" onClick={retry}>Try again</button></p> : <ActivityLoading rows={SHOWN} />
-      : rows.length === 0 ? <p className="gmd-empty-note">No trades yet. Orders, pool trades and loans appear here as they are recorded.</p>
+    {!loaded ? failed ? <p className="grb-inline-error" role="status">Market activity could not be read right now. <button type="button" className="grb-text-button" onClick={retry}>Try again</button></p> : <ActivityLoading rows={SHOWN} />
+      : rows.length === 0 ? <p className="grb-empty-note">No trades yet. Orders, pool trades and loans appear here as they are recorded.</p>
       : <ActivityList rows={expanded ? rows : rows.slice(0, SHOWN)} clock={clock} mine={mine} />}
-    {rows.length > SHOWN && <button type="button" className="gmd-text-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer" : `Show all ${rows.length}`}</button>}
-    <p className="gmd-caption">{loaded && !loaded.complete ? "Earlier activity appears as it is read from Base Sepolia. " : ""}Each row opens its transaction on Basescan. Demo dollars and MAG7 have no value.</p>
+    {rows.length > SHOWN && <button type="button" className="grb-text-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer" : `Show all ${rows.length}`}</button>}
+    <p className="grb-caption">{loaded && !loaded.complete ? "Earlier activity appears as it is read from Base Sepolia. " : ""}Each row opens its transaction on Basescan. Demo dollars and MAG7 have no value.</p>
   </section>;
 }
 
@@ -204,11 +204,11 @@ export function MarketPulse() {
   const { loaded, failed, clock, mine } = useActivityView();
   // Markets stays as it was when the chain cannot be read; the MAG7 page says why.
   if (failed && !loaded) return null;
-  return <section className="gmd-market-pulse" aria-labelledby="pulse-title">
-    <header className="gmd-section-heading"><div><h2 id="pulse-title">Market activity</h2><p>The latest orders, arbitrage and loans in MAG7 on Base Sepolia.</p></div><Link prefetch={false} href="/products/mag7#activity">View all <Icon name="arrow" size={16} /></Link></header>
+  return <section className="grb-market-pulse" aria-labelledby="pulse-title">
+    <header className="grb-section-heading"><div><h2 id="pulse-title">Market activity</h2><p>The latest orders, arbitrage and loans in MAG7 on Base Sepolia.</p></div><Link prefetch={false} href="/products/mag7#activity">View all <Icon name="arrow" size={16} /></Link></header>
     {loaded?.day && <DayFigures day={loaded.day} />}
     {!loaded ? <ActivityLoading rows={4} />
-      : loaded.rows.length === 0 ? <p className="gmd-empty-note">No trades yet. Orders, pool trades and loans appear here as they are recorded.</p>
+      : loaded.rows.length === 0 ? <p className="grb-empty-note">No trades yet. Orders, pool trades and loans appear here as they are recorded.</p>
       : <ActivityList rows={loaded.rows.slice(0, 4)} clock={clock} mine={mine} />}
   </section>;
 }
@@ -229,14 +229,14 @@ export function PoolActivitySection({ pool = "live" }: { pool?: "live" | "v4" })
   const [expanded, setExpanded] = useState(false);
   const kinds = pool === "v4" ? V4_KINDS : POOL_KINDS;
   const rows = (loaded?.rows ?? []).filter(row => kinds.has(row.kind));
-  return <section id="pool-activity" className="gmd-fund gmd-market-activity" aria-labelledby="pool-activity-title">
-    <header className="gmd-section-heading"><div><h2 id="pool-activity-title">Pool activity</h2><p>{pool === "v4"
+  return <section id="pool-activity" className="grb-fund grb-market-activity" aria-labelledby="pool-activity-title">
+    <header className="grb-section-heading"><div><h2 id="pool-activity-title">Pool activity</h2><p>{pool === "v4"
       ? "Trades through the router and deposits and withdrawals in the Uniswap v4 pool, as recorded on Base Sepolia."
       : "Trades, arbitrage and liquidity in the MAG7/dUSD pool, as recorded on Base Sepolia."}</p></div></header>
-    {!loaded ? failed ? <p className="gmd-inline-error" role="status">Pool activity could not be read right now. <button type="button" className="gmd-text-button" onClick={retry}>Try again</button></p> : <ActivityLoading rows={5} figures={false} />
-      : rows.length === 0 ? <p className="gmd-empty-note">No pool trades among the latest market activity. Trades and deposits appear here as they are recorded.</p>
+    {!loaded ? failed ? <p className="grb-inline-error" role="status">Pool activity could not be read right now. <button type="button" className="grb-text-button" onClick={retry}>Try again</button></p> : <ActivityLoading rows={5} figures={false} />
+      : rows.length === 0 ? <p className="grb-empty-note">No pool trades among the latest market activity. Trades and deposits appear here as they are recorded.</p>
       : <ActivityList rows={expanded ? rows : rows.slice(0, SHOWN)} clock={clock} mine={mine} label="Latest pool activity" />}
-    {rows.length > SHOWN && <button type="button" className="gmd-text-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer" : `Show all ${rows.length}`}</button>}
-    <p className="gmd-caption">Each row opens its transaction on Basescan. <Link prefetch={false} href="/products/mag7#activity">All market activity</Link></p>
+    {rows.length > SHOWN && <button type="button" className="grb-text-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer" : `Show all ${rows.length}`}</button>}
+    <p className="grb-caption">Each row opens its transaction on Basescan. <Link prefetch={false} href="/products/mag7#activity">All market activity</Link></p>
   </section>;
 }

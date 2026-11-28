@@ -9,5 +9,5 @@ export default function SiteHeader({ current }: {
   current: Section | null;
   onNavigate?: (view: LocalView) => void;
 }) {
-  return <WalletAccountProvider><div className="gmd-app gmd-chrome-only"><ProductHeader section={current === "portfolio" || current === null ? null : "markets"} /></div></WalletAccountProvider>;
+  return <WalletAccountProvider><div className="grb-app grb-chrome-only"><ProductHeader section={current === "portfolio" || current === null ? null : "markets"} /></div></WalletAccountProvider>;
 }

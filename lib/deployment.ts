@@ -29,7 +29,7 @@ export type DeploymentName =
   | "arbitrage"
   /** GrabitLendingMarket. */
   | "lending"
-  /** GrabitFundShare: the retired GMDCORE test share ledger. */
+  /** GrabitFundShare: the retired GRBCORE test share ledger. */
   | "fundShare"
   /** Operator wallets: no role beyond what each contract gives them. */
   | "administrator"

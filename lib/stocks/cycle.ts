@@ -235,7 +235,7 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
   // Cycles start a few seconds either side of each five-minute mark, so a wait that ends within the
   // next minute counts as over: a ten-minute cooldown then skips one cycle, not two.
   if (cooldownMs > COOLDOWN_TOLERANCE_MS && cooldownMs <= MAX_COOLDOWN_MS) {
-    return { navsPublished: 0, settlementsQueued, warnings: [`GMD MAG7 price provider cooldown until ${previousLatest!.retryAt}`] };
+    return { navsPublished: 0, settlementsQueued, warnings: [`MAG7 price provider cooldown until ${previousLatest!.retryAt}`] };
   }
   const constituents = constituentsWithAddresses();
   const { quotes, warnings, blockers: gateBlockers, retryAt } = await fetchStockQuotes(constituents);

@@ -147,24 +147,24 @@ export function PoolsScreen() {
   // Choosing the v4 pool opens its own panel below, with the details.
   const select = (pool: "live" | "v4") => { setSelected(pool); if (pool === "v4") setMore(true); };
   return <ActivityProvider><ShapeEditingProvider value={editing}>
-    <div className="gmd-page-heading"><div><h1>Pools</h1><p>Provide liquidity to MAG7 and earn a fee on every trade: pick a strategy, enter demo dollars and press one button.</p></div></div>
+    <div className="grb-page-heading"><div><h1>Pools</h1><p>Provide liquidity to MAG7 and earn a fee on every trade: pick a strategy, enter demo dollars and press one button.</p></div></div>
     <PageGuide />
     {/* The panel comes first, as it shows on a phone; on a wide screen it sits beside the summary. */}
-    <div className="gmd-detail-layout gmd-pools-layout">
-      <div className="gmd-detail-aside" id="provide"><LiquidityPanel provider={provider} chain={chain} owner={owner} reader={reader} v4={V4_POOL_DEPLOYMENT ? v4 : null} range={RANGE_POOL_DEPLOYMENT ? range : null} onBusy={setBusy} amount={amount} onAmount={setAmount} strategy={strategy} onStrategy={setStrategy} /></div>
-      <div className="gmd-detail-content"><PoolSummary snapshot={reader.snapshot} v4={V4_POOL_DEPLOYMENT ? v4 : null} range={RANGE_POOL_DEPLOYMENT ? range : null} owner={owner} growth={growth} amount={amount} strategy={strategy} onStrategy={setStrategy} /></div>
+    <div className="grb-detail-layout grb-pools-layout">
+      <div className="grb-detail-aside" id="provide"><LiquidityPanel provider={provider} chain={chain} owner={owner} reader={reader} v4={V4_POOL_DEPLOYMENT ? v4 : null} range={RANGE_POOL_DEPLOYMENT ? range : null} onBusy={setBusy} amount={amount} onAmount={setAmount} strategy={strategy} onStrategy={setStrategy} /></div>
+      <div className="grb-detail-content"><PoolSummary snapshot={reader.snapshot} v4={V4_POOL_DEPLOYMENT ? v4 : null} range={RANGE_POOL_DEPLOYMENT ? range : null} owner={owner} growth={growth} amount={amount} strategy={strategy} onStrategy={setStrategy} /></div>
     </div>
-    <details className="gmd-pools-more" open={more} onToggle={event => setMore(event.currentTarget.open)}>
+    <details className="grb-pools-more" open={more} onToggle={event => setMore(event.currentTarget.open)}>
       <summary><span><b>Pool details and more options</b><small>Both pools, the Uniswap v4 pool, figures, activity and how it works</small></span><Icon name="arrow" size={17} /></summary>
       <PoolList snapshot={reader.snapshot} failure={reader.failure} owner={owner} growth={growth} v4={V4_POOL_DEPLOYMENT ? v4 : null} selected={selected} onSelect={select} busy={busy} />
-      {showV4 && V4_POOL_DEPLOYMENT ? <div className="gmd-detail-layout gmd-pools-layout">
-        <div className="gmd-detail-aside" id="provide-v4"><V4LiquidityPanel deployment={V4_POOL_DEPLOYMENT} provider={provider} chain={chain} owner={owner} reader={v4} onBusy={setBusy} /></div>
-        <div className="gmd-detail-content">
+      {showV4 && V4_POOL_DEPLOYMENT ? <div className="grb-detail-layout grb-pools-layout">
+        <div className="grb-detail-aside" id="provide-v4"><V4LiquidityPanel deployment={V4_POOL_DEPLOYMENT} provider={provider} chain={chain} owner={owner} reader={v4} onBusy={setBusy} /></div>
+        <div className="grb-detail-content">
           <V4PoolOverview deployment={V4_POOL_DEPLOYMENT} reader={v4} />
           <PoolActivitySection pool="v4" />
           <V4PoolGuide />
         </div>
-      </div> : <div className="gmd-pools-more-body">
+      </div> : <div className="grb-pools-more-body">
         <PoolOverview snapshot={reader.snapshot} failure={reader.failure} retry={reader.retry} growth={growth} />
         <PoolActivitySection />
         <PoolGuide growth={growth.value} />
@@ -184,9 +184,9 @@ function PoolSummary({ snapshot, v4, range, owner, growth, amount, strategy, onS
   const mine = account && pool ? liquidityPosition(account.lpMicros, pool, nav) : null;
   const dollars = parseUsd(amount);
   const deposit = dollars !== null && dollars > 0n ? Number(dollars) / 1e6 : 1_000;
-  return <section className="gmd-pools-summary" aria-labelledby="pool-summary-title">
+  return <section className="grb-pools-summary" aria-labelledby="pool-summary-title">
     <h2 id="pool-summary-title">MAG7 / dUSD pool</h2>
-    <div className="gmd-pools-summary-stats">
+    <div className="grb-pools-summary-stats">
       <div><span>Fee APR</span><strong>{growth.value ? formatYield(growth.value.aprWad) : growth.loaded ? "—" : <Skeleton width={56} />}</strong><small>{growth.value ? windowLabel(growth.value) : "From the pool’s fees"}</small></div>
       <div><span>In the pool</span><strong>{pool && valuedAt !== null ? formatUsdRounded(poolValueMicros(pool, valuedAt)) : pool ? "—" : <Skeleton width={72} />}</strong><small>{pool && nav === null ? "At the pool’s price: the NAV record is over an hour old" : "MAG7 and demo dollars"}</small></div>
       <div><span>Your liquidity</span><strong>{!owner ? "—" : !account || !mine ? <Skeleton width={56} /> : account.lpMicros === 0n ? "None yet" : mine.valueMicros !== null ? formatUsdRounded(mine.valueMicros) : `${formatSharesShort(account.lpMicros, 4)} MAG7-LP`}</strong><small>{owner ? "In this wallet" : "Connect wallet"}</small></div>
@@ -194,8 +194,8 @@ function PoolSummary({ snapshot, v4, range, owner, growth, amount, strategy, onS
     {!owner && v4 && <StrategyPicker value={strategy} onChange={onStrategy} range={Boolean(range)} priceUsd={usdOf(range?.snapshot?.pool.priceMicros ?? nav)} />}
     {/* With a wallet connected, Custom's editor is in the panel beside: the chart draws its grid large. */}
     {pool ? <StrategyChart choice={strategy} amountMicros={BigInt(Math.round(deposit * 1e6))} pool={pool} v4={v4?.snapshot?.pool ?? null} deployment={V4_POOL_DEPLOYMENT} range={range?.snapshot?.pool ?? null} draw={Boolean(owner)} />
-      : <div className="gmd-lq is-loading" aria-busy="true"><Skeleton width="100%" className="gmd-lq-skeleton" /></div>}
-    <p className="gmd-caption">Demo dollars and MAG7 have no value. Every figure here is read from the pools on Base Sepolia.</p>
+      : <div className="grb-lq is-loading" aria-busy="true"><Skeleton width="100%" className="grb-lq-skeleton" /></div>}
+    <p className="grb-caption">Demo dollars and MAG7 have no value. Every figure here is read from the pools on Base Sepolia.</p>
   </section>;
 }
 
@@ -215,26 +215,26 @@ function PoolList({ snapshot, failure, owner, growth, v4, selected, onSelect, bu
   const choose = (next: "live" | "v4") => (event: { preventDefault(): void }) => { if (busy) event.preventDefault(); else onSelect(next); };
   const link = (next: "live" | "v4", children: ReactNode, className: string) => <a className={className} href="#provide" aria-disabled={busy || undefined} onClick={choose(next)}>{children}</a>;
   const loading = (width: number, unavailable: boolean) => unavailable ? "—" : <Skeleton width={width} />;
-  return <section className="gmd-pool-list" aria-labelledby="pool-list-title">
-    <h2 id="pool-list-title" className="gmd-sr-only">All pools</h2>
-    <div className="gmd-data-table-scroll"><table className="gmd-table">
-      <thead><tr><th scope="col">Pool</th><th scope="col">Fee</th><th scope="col">Total value</th><th scope="col">Fee APR</th><th scope="col">Your liquidity</th><th scope="col"><span className="gmd-sr-only">Action</span></th></tr></thead>
+  return <section className="grb-pool-list" aria-labelledby="pool-list-title">
+    <h2 id="pool-list-title" className="grb-sr-only">All pools</h2>
+    <div className="grb-data-table-scroll"><table className="grb-table">
+      <thead><tr><th scope="col">Pool</th><th scope="col">Fee</th><th scope="col">Total value</th><th scope="col">Fee APR</th><th scope="col">Your liquidity</th><th scope="col"><span className="grb-sr-only">Action</span></th></tr></thead>
       <tbody>
         <tr aria-current={v4 && selected === "live" ? "true" : undefined}>
-          <th scope="row">{link("live", <><span className="gmd-pair-mark" aria-hidden="true"><i>U</i><i>$</i></span><span><b>MAG7 / dUSD</b><small>Constant product · live</small></span></>, "gmd-pool-pair")}</th>
+          <th scope="row">{link("live", <><span className="grb-pair-mark" aria-hidden="true"><i>U</i><i>$</i></span><span><b>MAG7 / dUSD</b><small>Constant product · live</small></span></>, "grb-pool-pair")}</th>
           <td>{FEE_PERCENT}</td>
           <td>{pool ? nav !== null ? formatUsdRounded(poolValueMicros(pool, nav)) : "—" : loading(70, Boolean(failure))}</td>
           <td>{growth.value ? formatYield(growth.value.aprWad) : loading(44, growth.loaded)}</td>
           <td>{!owner ? "—" : !account || !mine ? loading(56, Boolean(failure)) : account.lpMicros === 0n ? "None" : mine.valueMicros !== null ? formatUsdRounded(mine.valueMicros) : `${formatSharesShort(account.lpMicros, 4)} MAG7-LP`}</td>
-          <td>{link("live", account && account.lpMicros > 0n ? "Manage" : "Add liquidity", "gmd-small-button")}</td>
+          <td>{link("live", account && account.lpMicros > 0n ? "Manage" : "Add liquidity", "grb-small-button")}</td>
         </tr>
         {v4 && <tr aria-current={selected === "v4" ? "true" : undefined}>
-          <th scope="row">{link("v4", <><span className="gmd-pair-mark" aria-hidden="true"><i>U</i><i>$</i></span><span><b>MAG7 / dUSD</b><small>Uniswap v4 · held at the NAV</small></span></>, "gmd-pool-pair")}</th>
+          <th scope="row">{link("v4", <><span className="grb-pair-mark" aria-hidden="true"><i>U</i><i>$</i></span><span><b>MAG7 / dUSD</b><small>Uniswap v4 · held at the NAV</small></span></>, "grb-pool-pair")}</th>
           <td>{v4Pool?.feePips != null ? formatFeePips(v4Pool.feePips) : "0.30–1.00%"}</td>
           <td>{v4Pool ? v4Pool.nav.answer !== null ? formatUsdRounded(v4ValueMicros(v4Pool, v4Pool.nav.answer)) : "—" : loading(70, Boolean(v4.failure))}</td>
-          <td><a className="gmd-inline-link" href="#lp-results">See results<span className="gmd-sr-only">: its fee changes with the NAV record’s age, so its providers’ result is compared below</span></a></td>
+          <td><a className="grb-inline-link" href="#lp-results">See results<span className="grb-sr-only">: its fee changes with the NAV record’s age, so its providers’ result is compared below</span></a></td>
           <td>{!owner ? "—" : !v4Mine ? loading(56, Boolean(v4.failure)) : v4Mine.lp === 0n ? (v4Account?.waiting ? "Waiting" : "None") : v4Mine.valueMicros !== null ? formatUsdRounded(v4Mine.valueMicros) : `${formatSharesShort(v4Mine.lp, 4)} MAG7-V4LP`}</td>
-          <td>{link("v4", v4Mine && v4Mine.lp > 0n ? "Manage" : "Add liquidity", "gmd-small-button")}</td>
+          <td>{link("v4", v4Mine && v4Mine.lp > 0n ? "Manage" : "Add liquidity", "grb-small-button")}</td>
         </tr>}
       </tbody>
     </table></div>
@@ -250,22 +250,22 @@ function PoolOverview({ snapshot, failure, retry, growth }: { snapshot: Snapshot
   const market: PoolMarket | null = pool && price !== null ? { block: pool.block, sharesMicros: pool.sharesMicros, dollarsMicros: pool.dollarsMicros, priceMicros: price, navMicros: nav, premiumPpm: nav ? (price - nav) * ONE / nav : null } : null;
   const mix = pool && nav !== null && tvl !== null && tvl > 0n ? { pool, percent: Number(pool.sharesMicros * nav / ONE * 10_000n / tvl) / 100 } : null;
   const wait = (width: number | string) => failure && !pool ? "—" : <Skeleton width={width} />;
-  return <section id="pool" className="gmd-fund gmd-pool" aria-labelledby="pool-title">
-    <header className="gmd-section-heading"><div><h2 id="pool-title">MAG7 / dUSD, constant product</h2><p>The pool next to the fund where the reserves’ ratio sets the price. Providers earn {FEE_PERCENT} of every trade.</p></div><span className="gmd-badge">Live on Base Sepolia</span></header>
-    {failure && !pool && <p className="gmd-inline-error" role="status">The pool could not be read right now. <button type="button" className="gmd-text-button" onClick={retry}>Try again</button></p>}
-    <div className="gmd-fund-grid" aria-busy={!pool && !failure}>
+  return <section id="pool" className="grb-fund grb-pool" aria-labelledby="pool-title">
+    <header className="grb-section-heading"><div><h2 id="pool-title">MAG7 / dUSD, constant product</h2><p>The pool next to the fund where the reserves’ ratio sets the price. Providers earn {FEE_PERCENT} of every trade.</p></div><span className="grb-badge">Live on Base Sepolia</span></header>
+    {failure && !pool && <p className="grb-inline-error" role="status">The pool could not be read right now. <button type="button" className="grb-text-button" onClick={retry}>Try again</button></p>}
+    <div className="grb-fund-grid" aria-busy={!pool && !failure}>
       <article><span>Total value locked</span><strong>{tvl !== null ? formatUsdRounded(tvl) : pool ? "—" : wait(96)}</strong><small>{pool ? `${formatSharesShort(pool.sharesMicros, 4)} MAG7 and ${formatUsdRounded(pool.dollarsMicros)} dUSD${nav !== null ? ", MAG7 at the NAV" : ""}` : wait("80%")}</small></article>
       <article><span>Volume{activity ? dayWindow(activity) : ", 24h"}</span><strong>{activity ? formatUsdRounded(activity.poolVolumeMicros) : activityPending ? <Skeleton width={80} /> : "—"}</strong><small>{activity ? `${activity.poolTrades.toLocaleString("en-US")} ${activity.poolTrades === 1 ? "trade" : "trades"}, arbitrage included` : activityPending ? <Skeleton width="70%" /> : "Unavailable"}</small></article>
       <article><span>Fees{activity ? dayWindow(activity) : ", 24h"}</span><strong>{activity ? formatUsdMicros(activity.poolFeesMicros, 2) : activityPending ? <Skeleton width={64} /> : "—"}</strong><small>{FEE_PERCENT} of each trade, kept in the pool for providers</small></article>
       <article><span>Fee APR</span><strong>{growth.value ? formatYield(growth.value.aprWad) : growth.loaded ? "—" : <Skeleton width={64} />}</strong><small>{growth.value ? yieldWindow(growth.value) : growth.failed ? "Unavailable right now" : growth.loaded ? "Not enough history yet" : <Skeleton width="75%" />}</small></article>
     </div>
-    {mix && <div className="gmd-pool-mix">
-      <div className="gmd-pool-mix-head"><h3>What the pool holds</h3><span>Valued at the NAV</span></div>
-      <div className="gmd-pool-mix-bar" role="img" aria-label={`MAG7 ${mix.percent.toFixed(1)}%, demo dollars ${(100 - mix.percent).toFixed(1)}% of the pool's value`}><i style={{ width: `${mix.percent}%` }} /><i /></div>
-      <div className="gmd-pool-mix-legend"><span><i aria-hidden="true" />MAG7 {mix.percent.toFixed(1)}% · {formatSharesShort(mix.pool.sharesMicros, 4)}</span><span><i aria-hidden="true" />dUSD {(100 - mix.percent).toFixed(1)}% · {formatUsdRounded(mix.pool.dollarsMicros)}</span></div>
+    {mix && <div className="grb-pool-mix">
+      <div className="grb-pool-mix-head"><h3>What the pool holds</h3><span>Valued at the NAV</span></div>
+      <div className="grb-pool-mix-bar" role="img" aria-label={`MAG7 ${mix.percent.toFixed(1)}%, demo dollars ${(100 - mix.percent).toFixed(1)}% of the pool's value`}><i style={{ width: `${mix.percent}%` }} /><i /></div>
+      <div className="grb-pool-mix-legend"><span><i aria-hidden="true" />MAG7 {mix.percent.toFixed(1)}% · {formatSharesShort(mix.pool.sharesMicros, 4)}</span><span><i aria-hidden="true" />dUSD {(100 - mix.percent).toFixed(1)}% · {formatUsdRounded(mix.pool.dollarsMicros)}</span></div>
     </div>}
     {(market || failure) && <PremiumGauge market={market} />}
-    <dl className="gmd-fund-facts">
+    <dl className="grb-fund-facts">
       <div><dt>Pool price</dt><dd>{price !== null ? `${formatUsdMicros(price, 2)} per MAG7` : "—"}</dd></div>
       <div><dt>NAV per share</dt><dd>{nav !== null ? formatUsdMicros(nav, 4) : pool?.nav.navMicros === null ? "Waiting for the next record" : "—"}</dd></div>
       <div><dt>Value per LP token</dt><dd>{pool && pool.supply > 0n && (nav !== null || price !== null) ? `${formatUsdMicros(lpTokenValueMicros(pool, nav ?? price!), 4)} at the ${nav !== null ? "NAV" : "pool’s price, the NAV record being over an hour old"}` : "—"}</dd></div>
@@ -274,14 +274,14 @@ function PoolOverview({ snapshot, failure, retry, growth }: { snapshot: Snapshot
       <div><dt>Fee</dt><dd>{FEE_PERCENT} of each trade, to providers</dd></div>
       <div><dt>LP token, {growth.value ? windowLabel(growth.value) : "7 days"}</dt><dd>{performance(growth.value, pool !== null && nav === null)}</dd></div>
       <div><dt>Opened</dt><dd>{day(POOL_LAUNCHED_AT)}</dd></div>
-      <div><dt>View pool</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.pool)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
+      <div><dt>View pool</dt><dd><a className="grb-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.pool)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a></dd></div>
     </dl>
   </section>;
 }
 
 /** How providing liquidity works, with what a NAV move does to a deposit against holding both tokens. */
 function PoolGuide({ growth }: { growth: PoolYield | null }) {
-  return <section id="how" className="gmd-terms" aria-labelledby="how-title">
+  return <section id="how" className="grb-terms" aria-labelledby="how-title">
     <h2 id="how-title">How providing liquidity works</h2>
     <p>The pool holds MAG7 and demo dollars. Every trade pays {FEE_PERCENT} into it, and the fee stays in the pool for its providers. Its trading price can differ from the fund’s NAV. Trades that close this gap can affect your returns.</p>
     <dl>
@@ -306,16 +306,16 @@ function PriceMove({ growth }: { growth: PoolYield | null }) {
   const fees30 = growth ? 1_000 * Number(growth.aprWad) / 1e18 * 30 / 365 : null;
   const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const gap = pooled - held;
-  return <div className="gmd-price-move">
-    <div className="gmd-price-move-head"><h3>If the NAV moves</h3><p>A deposit worth $1,000 in demo dollars at the NAV, half of it in MAG7, once arbitrage has brought the pool to the new NAV.</p></div>
-    <div className="gmd-order-presets" role="group" aria-label="NAV move">{MOVES.map(value => <button type="button" key={value} aria-pressed={move === value} onClick={() => setMove(value)}>{value > 0 ? "+" : value < 0 ? "−" : ""}{Math.abs(value)}%</button>)}</div>
-    <dl className="gmd-facts" aria-live="polite">
+  return <div className="grb-price-move">
+    <div className="grb-price-move-head"><h3>If the NAV moves</h3><p>A deposit worth $1,000 in demo dollars at the NAV, half of it in MAG7, once arbitrage has brought the pool to the new NAV.</p></div>
+    <div className="grb-order-presets" role="group" aria-label="NAV move">{MOVES.map(value => <button type="button" key={value} aria-pressed={move === value} onClick={() => setMove(value)}>{value > 0 ? "+" : value < 0 ? "−" : ""}{Math.abs(value)}%</button>)}</div>
+    <dl className="grb-facts" aria-live="polite">
       <div><dt>Holding both tokens</dt><dd>{money(held)}</dd></div>
       <div><dt>In the pool, before fees</dt><dd>{money(pooled)}</dd></div>
-      <div><dt>Difference</dt><dd className={Math.abs(gap) < 0.005 ? "" : "gmd-negative"}>{Math.abs(gap) < 0.005 ? "None" : `−${money(-gap)} (−${(-gap / held * 100).toFixed(2)}%)`}</dd></div>
+      <div><dt>Difference</dt><dd className={Math.abs(gap) < 0.005 ? "" : "grb-negative"}>{Math.abs(gap) < 0.005 ? "None" : `−${money(-gap)} (−${(-gap / held * 100).toFixed(2)}%)`}</dd></div>
       <div><dt>Fees over 30 days</dt><dd>{fees30 === null ? "—" : `+${money(fees30)} at the current fee APR`}</dd></div>
     </dl>
-    <p className="gmd-caption">An illustration, not a forecast: fees depend on how much trades in the pool, and arbitrage only follows the NAV when the gap is larger than the fee.</p>
+    <p className="grb-caption">An illustration, not a forecast: fees depend on how much trades in the pool, and arbitrage only follows the NAV when the gap is larger than the fee.</p>
   </div>;
 }
 
@@ -721,18 +721,18 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
     }
   }
 
-  const head = <div className="gmd-order-heading"><h2 id="provide-title" ref={headingRef} tabIndex={-1}>{phase === "done" ? (done?.tab === "remove" ? "Liquidity withdrawn" : "Liquidity added") : phase === "working" ? "Confirm in your wallet" : "Provide liquidity"}</h2><Icon name="pool" /></div>;
-  const tabs = <div className="gmd-segmented gmd-pay-with" role="group" aria-label="Liquidity action">
+  const head = <div className="grb-order-heading"><h2 id="provide-title" ref={headingRef} tabIndex={-1}>{phase === "done" ? (done?.tab === "remove" ? "Liquidity withdrawn" : "Liquidity added") : phase === "working" ? "Confirm in your wallet" : "Provide liquidity"}</h2><Icon name="pool" /></div>;
+  const tabs = <div className="grb-segmented grb-pay-with" role="group" aria-label="Liquidity action">
     <button type="button" aria-pressed={tab === "add"} onClick={() => choose("add")}>Add</button>
     <button type="button" aria-pressed={tab === "remove"} onClick={() => choose("remove")}>Withdraw</button>
   </div>;
-  const shell = (body: ReactNode) => <aside className="gmd-order-panel gmd-liquidity-panel" aria-labelledby="provide-title">{head}{body}</aside>;
+  const shell = (body: ReactNode) => <aside className="grb-order-panel grb-liquidity-panel" aria-labelledby="provide-title">{head}{body}</aside>;
 
   const gate = <WalletGate provider={provider} chain={chain} purpose="Provide liquidity" />;
   if (!provider || !owner) return shell(gate);
   if (!account || !pool) return shell(reader.failure && !account
-    ? <div className="gmd-inline-error" role="alert">{reader.failure} <button type="button" className="gmd-text-button" onClick={reader.retry}>Try again</button></div>
-    : <p className="gmd-caption" role="status">Reading your wallet on Base Sepolia…</p>);
+    ? <div className="grb-inline-error" role="alert">{reader.failure} <button type="button" className="grb-text-button" onClick={reader.retry}>Try again</button></div>
+    : <p className="grb-caption" role="status">Reading your wallet on Base Sepolia…</p>);
 
   if (phase === "working") return shell(<TxSteps steps={steps} listRef={stepsRef} />);
 
@@ -740,11 +740,11 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
     const share = done.tab === "add" && done.added && pool.supply > 0n ? account.lpMicros * ONE / pool.supply : null;
     const received = done.tab === "add" ? done.added?.lpMicros ?? null : done.removed?.lpMicros ?? null;
     const atNav = (amounts: V4Amounts | null) => amounts ? amounts.dollarsMicros + (nav !== null ? dollarsFor(amounts.sharesMicros, nav) : 0n) : 0n;
-    return shell(<div ref={doneRef} tabIndex={-1} className="gmd-order-review gmd-liquidity-done" role="status">
+    return shell(<div ref={doneRef} tabIndex={-1} className="grb-order-review grb-liquidity-done" role="status">
       {received !== null ? <><span>{done.tab === "add" ? "You received" : "You returned"}</span>
         <strong>{formatShares(received)}</strong><span>MAG7-LP</span></>
         : <><span>{done.tab === "add" ? done.opened ? `Position #${done.opened.id} opened` : "Deposited in the v4 pool" : done.closed && !done.withdrawn ? "Position closed" : "Withdrawn"}</span><strong>{usd(atNav(done.tab === "add" ? done.opened?.amounts ?? done.deposited : sumAmounts(done.closed, done.withdrawn)))}</strong><span>at the NAV</span></>}
-      <dl className="gmd-facts">
+      <dl className="grb-facts">
         {done.tab === "add" ? <>
           {done.invested && <div><dt>Invested at the NAV</dt><dd>{usd(done.invested.dollarsMicros)} for {mag7(done.invested.sharesMicros)}</dd></div>}
           {done.added && <div><dt>{done.deposited ? "Constant-product pool" : "Deposited"}</dt><dd>{mag7(done.added.sharesMicros)} and {usd(done.added.dollarsMicros)}</dd></div>}
@@ -758,31 +758,31 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
           {done.redeemed && <div><dt>Redeemed at the NAV</dt><dd>{mag7(done.redeemed.sharesMicros)} for {usd(done.redeemed.dollarsMicros)}</dd></div>}
           <div><dt>Now in your wallet</dt><dd>{fresh && pool.block >= done.block ? `${mag7(account.sharesMicros)} · ${usd(account.dollarsMicros)}` : "Updating…"}</dd></div>
         </>}
-        <div><dt>{done.hashes.length === 1 ? "Transaction" : "Transactions"}</dt><dd className="gmd-liquidity-hashes">{done.hashes.map((hash, index) => <TxLink key={hash} hash={hash}>{done.hashes.length === 1 ? "Basescan" : `Step ${index + 1}`}</TxLink>)}</dd></div>
+        <div><dt>{done.hashes.length === 1 ? "Transaction" : "Transactions"}</dt><dd className="grb-liquidity-hashes">{done.hashes.map((hash, index) => <TxLink key={hash} hash={hash}>{done.hashes.length === 1 ? "Basescan" : `Step ${index + 1}`}</TxLink>)}</dd></div>
       </dl>
-      <Link prefetch={false} className="gmd-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
-      <button type="button" className="gmd-text-button" onClick={() => { setDone(null); setPhase("form"); if (!expert) { setTab("add"); setReceive("both"); } requestAnimationFrame(() => headingRef.current?.focus()); }}>Done</button>
+      <Link prefetch={false} className="grb-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
+      <button type="button" className="grb-text-button" onClick={() => { setDone(null); setPhase("form"); if (!expert) { setTab("add"); setReceive("both"); } requestAnimationFrame(() => headingRef.current?.focus()); }}>Done</button>
     </div>);
   }
 
   const claimable = account.nextClaimAt * 1000 <= now;
   const feeShare = activity && position && pool.supply > 0n ? activity.poolFeesMicros * account.lpMicros / pool.supply : null;
-  const claimRow = <div className="gmd-wallet-claim">{claim?.state === "wallet" ? <span role="status">Confirm in your wallet…</span>
+  const claimRow = <div className="grb-wallet-claim">{claim?.state === "wallet" ? <span role="status">Confirm in your wallet…</span>
     : claim?.state === "chain" ? <span role="status">Sending demo dollars on Base Sepolia…</span>
-    : claimable ? <button type="button" className="gmd-small-button" disabled={!fresh} onClick={() => void claimDollars()}>Get {formatUsdRounded(FUND_CLAIM_MICROS)} demo dollars</button>
+    : claimable ? <button type="button" className="grb-small-button" disabled={!fresh} onClick={() => void claimDollars()}>Get {formatUsdRounded(FUND_CLAIM_MICROS)} demo dollars</button>
     : <span>More demo dollars in {waitLabel(account.nextClaimAt, now)}</span>}
-    {claim?.state === "failed" && <p className="gmd-inline-error" role="alert">{claim.message}</p>}</div>;
-  const v4Block = !expert && v4Mine && (v4Mine.lp > 0n || v4Account?.waiting) ? <div className="gmd-liquidity-position">
+    {claim?.state === "failed" && <p className="grb-inline-error" role="alert">{claim.message}</p>}</div>;
+  const v4Block = !expert && v4Mine && (v4Mine.lp > 0n || v4Account?.waiting) ? <div className="grb-liquidity-position">
     <span>In the v4 pool at the NAV</span>
     <strong>{v4Mine.lp > 0n ? v4Mine.valueMicros !== null ? formatUsdRounded(v4Mine.valueMicros) : `${formatShares(v4Mine.lp)} MAG7-V4LP` : "Waiting"}</strong>
     <small>{v4Account?.waiting ? `${mag7(v4Account.waiting.sharesMicros)} and ${usd(v4Account.waiting.dollarsMicros)} become LP tokens at the next NAV record. ` : ""}{v4Mine.lp > 0n ? `${formatSharePpm(v4Mine.sharePpm, true)} of the v4 pool` : "Pool details and more options can cancel it."}</small>
   </div> : null;
-  const positionBlock = account.lpMicros > 0n && position && <div className="gmd-liquidity-position">
+  const positionBlock = account.lpMicros > 0n && position && <div className="grb-liquidity-position">
     <span>Your liquidity</span>
     <strong>{position.valueMicros !== null ? formatUsdRounded(position.valueMicros) : `${formatShares(account.lpMicros)} MAG7-LP`}</strong>
     <small>{formatSharePpm(position.sharePpm, true)} of the pool · {formatSharesShort(position.sharesMicros, 4)} MAG7 and {formatUsdRounded(position.dollarsMicros)}{feeShare !== null && feeShare > 0n ? ` · at your share, the last 24 hours’ fees came to about ${formatUsdMicros(feeShare, feeShare < 10_000n ? 4 : 2)}` : ""}</small>
   </div>;
-  const failureLine = failure && <p ref={failureRef} tabIndex={-1} className="gmd-inline-error" role="alert">{failure.message}{failure.hash && <> <TxLink hash={failure.hash}>See the last transaction</TxLink></>}</p>;
+  const failureLine = failure && <p ref={failureRef} tabIndex={-1} className="grb-inline-error" role="alert">{failure.message}{failure.hash && <> <TxLink hash={failure.hash}>See the last transaction</TxLink></>}</p>;
 
   if (!expert) {
     const presets = [100n, 500n, 1_000n].map(value => value * ONE).filter(value => value <= account.dollarsMicros);
@@ -796,69 +796,69 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
       ? `${reuse ? `With the ${mag7(reuse.sharesMicros)} already bought: ` : ""}${planQuote && !reuse?.added ? `${formatShares(planQuote.liquidity)} MAG7-LP now, ` : ""}${strategyPlan.v4 ? "v4 LP tokens at the next NAV record" : ""} · ${strategyConfirmations} wallet confirmations`
       : splitQuote ? `You receive ${formatShares(splitQuote.liquidity)} MAG7-LP · ${confirmations} wallet ${confirmations === 1 ? "confirmation" : "confirmations"}` : null;
     return shell(<>
-      {!fresh && <p className="gmd-caption" role="status">Updating your balances from Base Sepolia…</p>}
+      {!fresh && <p className="grb-caption" role="status">Updating your balances from Base Sepolia…</p>}
       {positionBlock}
       {v4Block}
       {rangePool && <RangePositions positions={ownPositions} pool={rangePool} disabled={!rangeFresh} onClose={position => { setFailure(null); void run(false, position); }} />}
-      <div className="gmd-wallet-balances">
+      <div className="grb-wallet-balances">
         <div><span>Demo dollars</span><b>{usd(account.dollarsMicros)}</b><small>dUSD, no value</small></div>
         <div><span>MAG7 in wallet</span><b>{formatShares(account.sharesMicros)}</b><small>{nav !== null && account.sharesMicros > 0n ? formatUsdRounded(dollarsFor(account.sharesMicros, nav)) : "Base Sepolia"}</small></div>
       </div>
       {account.dollarsMicros < 20n * ONE && claimRow}
       <GasNotice address={address} gasWei={account.gasWei} onFunded={reader.retry} />
       {v4 && <StrategyPicker value={strategy} onChange={next => { onStrategy(next); setFailure(null); }} range={Boolean(range)} priceUsd={usdOf(rangePool?.priceMicros ?? nav)} />}
-      <div className="gmd-order-input">
+      <div className="grb-order-input">
         <label htmlFor="liquidity-simple">Demo dollars to add</label>
         <div><input id="liquidity-simple" inputMode="decimal" autoComplete="off" placeholder="0" value={tab === "add" ? dollarsText : ""} onChange={event => { setTab("add"); setMode("dollars"); setDollarsText(event.target.value); setFailure(null); }} aria-invalid={fresh && Boolean(dollarsText) && Boolean(addProblem)} aria-describedby="liquidity-simple-help" /><span>dUSD</span></div>
         <p id="liquidity-simple-help">{dollarsText && addProblem ? addProblem : receipt ?? `In your wallet: ${usd(account.dollarsMicros)}`}</p>
       </div>
-      {(presets.length > 0 || account.dollarsMicros > 0n) && <div className="gmd-order-presets" role="group" aria-label="Amount">
+      {(presets.length > 0 || account.dollarsMicros > 0n) && <div className="grb-order-presets" role="group" aria-label="Amount">
         {presets.map(value => <button type="button" key={String(value)} aria-pressed={dollarsOnly === value} onClick={() => { setTab("add"); setMode("dollars"); setDollarsText(plain(value)); setFailure(null); }}>${(value / ONE).toLocaleString("en-US")}</button>)}
         {account.dollarsMicros > 0n && <button type="button" aria-pressed={dollarsOnly === account.dollarsMicros} onClick={() => { setTab("add"); setMode("dollars"); setDollarsText(plain(account.dollarsMicros)); setFailure(null); }}>Max</button>}
       </div>}
       {failureLine}
-      <button type="button" className="gmd-button" disabled={tab !== "add" || Boolean(addProblem) || !ready} onClick={() => void run()}>Add liquidity{mixed || own ? `: ${strategyById(strategy.id).name}` : ""} <Icon name="arrow" size={17} /></button>
-      {(account.lpMicros > 0n || v4Lp > 0n || Boolean(v4Account?.waiting) || ownPositions.length > 0) && <button type="button" className="gmd-button is-secondary" disabled={!fresh || !v4Fresh || !rangeFresh} onClick={() => { setFailure(null); void run(true); }}>Withdraw all as demo dollars</button>}
-      <p className="gmd-caption">{own ? `${ownSides(own) === "below" ? "Your demo dollars go into bins below the price, buying MAG7 if it falls." : ownSides(own) === "above" ? "Your demo dollars buy MAG7 at the NAV for bins above the price, sold if it rises." : own.shape === "drawn" ? `${Math.round(ownAboveShare(own) * 100)}% of your demo dollars buy MAG7 at the NAV for the bins above the price, as you drew them; the rest fills the bins below.` : "Half your demo dollars buy MAG7 at the NAV for the bins above the price; the other half fills the bins below."} The position is yours alone: close it any time for its tokens and fees.` : mixed ? `Part of your demo dollars buys MAG7 at the NAV, then ${percent === 100 ? "both go into the v4 pool, which holds them near the NAV" : `${percent}% goes into the v4 pool at the NAV and the rest into the constant-product pool`}. The v4 pool's part becomes LP tokens at the next NAV record.` : "Part of your demo dollars buys MAG7 at the NAV, then both go into the pool."} Your wallet asks you to confirm each step. Demo dollars and MAG7 have no value.</p>
-      <button type="button" className="gmd-text-button" onClick={() => { setExpert(true); setFailure(null); }}>More options: both tokens, or part of your liquidity</button>
+      <button type="button" className="grb-button" disabled={tab !== "add" || Boolean(addProblem) || !ready} onClick={() => void run()}>Add liquidity{mixed || own ? `: ${strategyById(strategy.id).name}` : ""} <Icon name="arrow" size={17} /></button>
+      {(account.lpMicros > 0n || v4Lp > 0n || Boolean(v4Account?.waiting) || ownPositions.length > 0) && <button type="button" className="grb-button is-secondary" disabled={!fresh || !v4Fresh || !rangeFresh} onClick={() => { setFailure(null); void run(true); }}>Withdraw all as demo dollars</button>}
+      <p className="grb-caption">{own ? `${ownSides(own) === "below" ? "Your demo dollars go into bins below the price, buying MAG7 if it falls." : ownSides(own) === "above" ? "Your demo dollars buy MAG7 at the NAV for bins above the price, sold if it rises." : own.shape === "drawn" ? `${Math.round(ownAboveShare(own) * 100)}% of your demo dollars buy MAG7 at the NAV for the bins above the price, as you drew them; the rest fills the bins below.` : "Half your demo dollars buy MAG7 at the NAV for the bins above the price; the other half fills the bins below."} The position is yours alone: close it any time for its tokens and fees.` : mixed ? `Part of your demo dollars buys MAG7 at the NAV, then ${percent === 100 ? "both go into the v4 pool, which holds them near the NAV" : `${percent}% goes into the v4 pool at the NAV and the rest into the constant-product pool`}. The v4 pool's part becomes LP tokens at the next NAV record.` : "Part of your demo dollars buys MAG7 at the NAV, then both go into the pool."} Your wallet asks you to confirm each step. Demo dollars and MAG7 have no value.</p>
+      <button type="button" className="grb-text-button" onClick={() => { setExpert(true); setFailure(null); }}>More options: both tokens, or part of your liquidity</button>
     </>);
   }
 
   return shell(<>
-    <button type="button" className="gmd-text-button gmd-liquidity-simple-link" onClick={() => { setExpert(false); setTab("add"); setMode("dollars"); setReceive("both"); setFailure(null); }}>Back to the one-button view</button>
+    <button type="button" className="grb-text-button grb-liquidity-simple-link" onClick={() => { setExpert(false); setTab("add"); setMode("dollars"); setReceive("both"); setFailure(null); }}>Back to the one-button view</button>
     {tabs}
-    {!fresh && <p className="gmd-caption" role="status">Updating your balances from Base Sepolia…</p>}
+    {!fresh && <p className="grb-caption" role="status">Updating your balances from Base Sepolia…</p>}
     {positionBlock}
-    <div className="gmd-wallet-balances">
+    <div className="grb-wallet-balances">
       <div><span>Demo dollars</span><b>{usd(account.dollarsMicros)}</b><small>dUSD, no value</small></div>
       <div><span>MAG7 in wallet</span><b>{formatShares(account.sharesMicros)}</b><small>{nav !== null && account.sharesMicros > 0n ? formatUsdRounded(dollarsFor(account.sharesMicros, nav)) : "Base Sepolia"}</small></div>
     </div>
     {claimRow}
     <GasNotice address={address} gasWei={account.gasWei} onFunded={reader.retry} />
     {tab === "add" ? <>
-      <div className="gmd-segmented gmd-liquidity-mode" role="group" aria-label="Deposit with">
+      <div className="grb-segmented grb-liquidity-mode" role="group" aria-label="Deposit with">
         <button type="button" aria-pressed={mode === "pair"} onClick={() => { setMode("pair"); setFailure(null); }}>MAG7 + dUSD</button>
         <button type="button" aria-pressed={mode === "dollars"} onClick={() => { setMode("dollars"); setFailure(null); }}>dUSD only</button>
       </div>
-      {mode === "pair" ? <div className="gmd-liquidity-inputs">
-        <div className="gmd-order-input">
+      {mode === "pair" ? <div className="grb-liquidity-inputs">
+        <div className="grb-order-input">
           <label htmlFor="liquidity-shares">MAG7</label>
           <div><input id="liquidity-shares" inputMode="decimal" autoComplete="off" placeholder="0" value={pair.anchor === "shares" ? pair.text : sharesDesired !== null ? plain(sharesDesired) : ""} onChange={event => { setPair({ anchor: "shares", text: event.target.value }); setFailure(null); }} aria-invalid={fresh && Boolean(pair.text) && Boolean(problem)} aria-describedby="liquidity-help" /><span>MAG7</span></div>
           <p>In your wallet: {formatShares(account.sharesMicros)}</p>
         </div>
-        <div className="gmd-order-input">
+        <div className="grb-order-input">
           <label htmlFor="liquidity-dollars">Demo dollars</label>
           <div><input id="liquidity-dollars" inputMode="decimal" autoComplete="off" placeholder="0" value={pair.anchor === "dollars" ? pair.text : dollarsDesired !== null ? plain(dollarsDesired) : ""} onChange={event => { setPair({ anchor: "dollars", text: event.target.value }); setFailure(null); }} aria-invalid={fresh && Boolean(pair.text) && Boolean(problem)} aria-describedby="liquidity-help" /><span>dUSD</span></div>
           <p>In your wallet: {usd(account.dollarsMicros)}</p>
         </div>
-        <p className="gmd-liquidity-help"><span id="liquidity-help">{pair.text && problem ? problem : "Type either amount; the other follows the pool’s ratio."}</span> {fresh && <button type="button" className="gmd-lending-max" onClick={maxPair}>Max</button>}</p>
-      </div> : <div className="gmd-order-input">
+        <p className="grb-liquidity-help"><span id="liquidity-help">{pair.text && problem ? problem : "Type either amount; the other follows the pool’s ratio."}</span> {fresh && <button type="button" className="grb-lending-max" onClick={maxPair}>Max</button>}</p>
+      </div> : <div className="grb-order-input">
         <label htmlFor="liquidity-dollars-only">Demo dollars to deposit</label>
         <div><input id="liquidity-dollars-only" inputMode="decimal" autoComplete="off" placeholder="0" value={dollarsText} onChange={event => { setDollarsText(event.target.value); setFailure(null); }} aria-invalid={fresh && Boolean(dollarsText) && Boolean(problem)} aria-describedby="liquidity-only-help" /><span>dUSD</span></div>
-        <p><span id="liquidity-only-help">{dollarsText && problem ? problem : `In your wallet: ${usd(account.dollarsMicros)}`}</span>{fresh && account.dollarsMicros > 0n && <> · <button type="button" className="gmd-lending-max" onClick={() => setDollarsText(plain(account.dollarsMicros))}>Max</button></>}</p>
+        <p><span id="liquidity-only-help">{dollarsText && problem ? problem : `In your wallet: ${usd(account.dollarsMicros)}`}</span>{fresh && account.dollarsMicros > 0n && <> · <button type="button" className="grb-lending-max" onClick={() => setDollarsText(plain(account.dollarsMicros))}>Max</button></>}</p>
       </div>}
-      <div className="gmd-order-estimate"><span>LP tokens you receive</span><strong>{quote ? formatShares(quote.liquidity) : "—"} <small>MAG7-LP</small></strong></div>
-      <dl className="gmd-facts">
+      <div className="grb-order-estimate"><span>LP tokens you receive</span><strong>{quote ? formatShares(quote.liquidity) : "—"} <small>MAG7-LP</small></strong></div>
+      <dl className="grb-facts">
         {mode === "dollars" && split && <>
           <div><dt>Invested at the NAV</dt><dd>{usd(split.investMicros)} for {mag7(split.sharesMicros)}</dd></div>
           <div><dt>Deposited with it</dt><dd>{usd(split.dollarsMicros)}</dd></div>
@@ -869,21 +869,21 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
         <div><dt>Wallet confirmations</dt><dd>{quote ? confirmations : "—"}</dd></div>
       </dl>
     </> : <>
-      <div className="gmd-order-input">
+      <div className="grb-order-input">
         <label htmlFor="liquidity-remove">LP tokens to withdraw</label>
         <div><input id="liquidity-remove" inputMode="decimal" autoComplete="off" placeholder="0" value={removeText} onChange={event => { setRemoveText(event.target.value); setFailure(null); }} aria-invalid={fresh && Boolean(removeText) && Boolean(problem)} aria-describedby="liquidity-remove-help" /><span>MAG7-LP</span></div>
         <p id="liquidity-remove-help">{removeText && problem ? problem : `Yours: ${formatShares(account.lpMicros)} MAG7-LP`}</p>
       </div>
-      <div className="gmd-order-presets" role="group" aria-label="Part of your liquidity">{([25n, 50n, 75n, 100n] as const).map(percent => {
+      <div className="grb-order-presets" role="group" aria-label="Part of your liquidity">{([25n, 50n, 75n, 100n] as const).map(percent => {
         const value = percent === 100n ? account.lpMicros : account.lpMicros * percent / 100n;
         return <button type="button" key={String(percent)} disabled={account.lpMicros === 0n} aria-pressed={lpAmount === value && value > 0n} onClick={() => { setRemoveText(plain(value)); setFailure(null); }}>{percent === 100n ? "All" : `${percent}%`}</button>;
       })}</div>
-      <div className="gmd-segmented gmd-liquidity-mode" role="group" aria-label="Receive">
+      <div className="grb-segmented grb-liquidity-mode" role="group" aria-label="Receive">
         <button type="button" aria-pressed={receive === "both"} onClick={() => { setReceive("both"); setFailure(null); }}>MAG7 + dUSD</button>
         <button type="button" aria-pressed={receive === "dollars"} onClick={() => { setReceive("dollars"); setFailure(null); }}>dUSD only</button>
       </div>
-      <div className="gmd-order-estimate"><span>You receive</span><strong>{!removal ? "—" : receive === "dollars" && nav !== null ? usd(removal.dollarsMicros + dollarsFor(removal.sharesMicros, nav)) : `${formatSharesShort(removal.sharesMicros, 4)} MAG7`}{removal && receive === "both" && <>{" "}<small>and {usd(removal.dollarsMicros)}</small></>}</strong></div>
-      <dl className="gmd-facts">
+      <div className="grb-order-estimate"><span>You receive</span><strong>{!removal ? "—" : receive === "dollars" && nav !== null ? usd(removal.dollarsMicros + dollarsFor(removal.sharesMicros, nav)) : `${formatSharesShort(removal.sharesMicros, 4)} MAG7`}{removal && receive === "both" && <>{" "}<small>and {usd(removal.dollarsMicros)}</small></>}</strong></div>
+      <dl className="grb-facts">
         {removal && receive === "dollars" && <div><dt>MAG7 redeemed at the NAV</dt><dd>{mag7(removal.sharesMicros)}</dd></div>}
         <div><dt>Value at the NAV</dt><dd>{removal && nav !== null ? formatUsdRounded(removal.dollarsMicros + dollarsFor(removal.sharesMicros, nav)) : "—"}</dd></div>
         <div><dt>{receive === "dollars" ? "Minimum from the pool" : "Minimum accepted"}</dt><dd>{removal ? `${mag7(withSlippage(removal.sharesMicros))} and ${usd(withSlippage(removal.dollarsMicros))}` : "—"}</dd></div>
@@ -892,8 +892,8 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
       </dl>
     </>}
     {failureLine}
-    <button type="button" className="gmd-button" disabled={Boolean(problem) || (tab === "add" ? !quote : !removal)} onClick={() => void run()}>{tab === "add" ? "Add liquidity" : "Withdraw"} <Icon name="arrow" size={17} /></button>
-    <p className="gmd-caption">{tab === "add"
+    <button type="button" className="grb-button" disabled={Boolean(problem) || (tab === "add" ? !quote : !removal)} onClick={() => void run()}>{tab === "add" ? "Add liquidity" : "Withdraw"} <Icon name="arrow" size={17} /></button>
+    <p className="grb-caption">{tab === "add"
       ? mode === "dollars" ? "Part of your demo dollars is invested at the fund at the NAV, then deposited with the rest. If the pool’s price moves more than 1% first, the deposit does not go through and the MAG7 stays in your wallet."
         : "Deposits go in at the pool’s ratio. If it moves more than 1% before the transaction is mined, or 10 minutes pass, nothing is deposited."
       : receive === "dollars" ? "You receive your share of both tokens, then the fund redeems the MAG7 at the NAV. If the pool moves more than 1% first, nothing is withdrawn; if the NAV moves more than 1% before the redemption, the MAG7 stays in your wallet."

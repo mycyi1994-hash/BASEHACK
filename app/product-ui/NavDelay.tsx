@@ -73,7 +73,7 @@ export function NavDelayNotice() {
   const delay = useNavDelay();
   const session = useMarketSession();
   const closed = closedSessionNotice(session, delay);
-  if (closed) return <p className="gmd-delay-notice" role="status"><b>US market closed</b> {closed}</p>;
+  if (closed) return <p className="grb-delay-notice" role="status"><b>US market closed</b> {closed}</p>;
   if (!delay) return null;
-  return <p className="gmd-delay-notice" role="status"><b>NAV record delayed</b> The latest is from {shortTime(delay.effectiveAt)}, {delayText(delay.lateMs)} ago. Orders at the fund, new loans and the two NAV-guarded pools wait for the next record; the constant-product pool still trades, at a price that drifts from the NAV.</p>;
+  return <p className="grb-delay-notice" role="status"><b>NAV record delayed</b> The latest is from {shortTime(delay.effectiveAt)}, {delayText(delay.lateMs)} ago. Orders at the fund, new loans and the two NAV-guarded pools wait for the next record; the constant-product pool still trades, at a price that drifts from the NAV.</p>;
 }

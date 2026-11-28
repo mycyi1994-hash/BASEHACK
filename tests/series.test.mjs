@@ -125,7 +125,7 @@ test("the settlement query returns confirmed MAG7 publications newest first", as
   insert.run("1", "nav", "mag7:2026-09-23T11:15:00.000Z", "publish_nav", "confirmed", "0x01");
   insert.run("2", "nav", "mag7:2026-09-23T11:20:00.000Z", "publish_nav", "confirmed", "0x02");
   insert.run("3", "nav", "mag7:2026-09-23T11:25:00.000Z", "publish_nav", "queued", null);
-  insert.run("4", "nav", "gmd-core:2026-09-23T11:30:00.000Z", "publish_nav", "confirmed", "0x04");
+  insert.run("4", "nav", "grb-core:2026-09-23T11:30:00.000Z", "publish_nav", "confirmed", "0x04");
   insert.run("5", "rebalance", "mag7:2026-09-23T11:35:00.000Z", "publish_rebalance", "confirmed", "0x05");
   const repo = new EngineRepository(db);
   assert.deepEqual(await repo.confirmedNavSettlements("mag7:", null, 10), [{ entityId: "mag7:2026-09-23T11:20:00.000Z", txHash: "0x02" }, { entityId: "mag7:2026-09-23T11:15:00.000Z", txHash: "0x01" }]);

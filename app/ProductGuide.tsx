@@ -35,9 +35,9 @@ const guides = {
 export default function ProductGuide({ kind }: { kind: keyof typeof guides }) {
   const guide = guides[kind];
   return <ProductShell><DocumentBar current={kind} parent={{ href: "/products/mag7", label: "Magnificent 7 Basket" }} /><PageGuide />
-    <div className="gmd-document-layout"><DocumentMenu current={kind} />
-      <article className="gmd-document"><header><h1>{guide.title}</h1><p>{guide.intro}</p></header>
+    <div className="grb-document-layout"><DocumentMenu current={kind} />
+      <article className="grb-document"><header><h1>{guide.title}</h1><p>{guide.intro}</p></header>
         {guide.sections.map(([title, copy]) => <section key={title}><h2>{title}</h2><p>{copy}</p></section>)}
-        <footer><p>For demo investing. Not investment advice.</p><Link className="gmd-button" href="/products/mag7">Explore MAG7 <Icon name="arrow" size={16} /></Link></footer>
+        <footer><p>For demo investing. Not investment advice.</p><Link className="grb-button" href="/products/mag7">Explore MAG7 <Icon name="arrow" size={16} /></Link></footer>
       </article></div></ProductShell>;
 }

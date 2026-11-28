@@ -25,7 +25,7 @@ const BPS = 10_000n;
 
 export const STOCKS_PRODUCT = {
   id: "mag7",
-  ticker: "GMD MAG7",
+  ticker: "MAG7",
   name: "GRABIT MAG7",
   benchmark: "Grabit US Mega-Cap Tech Equal-Weight Index (tokenized)",
   methodology: "Equal weight, fixed units per share, re-fixed quarterly at the prevailing NAV",

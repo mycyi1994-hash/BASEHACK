@@ -116,7 +116,7 @@ example `v0.8.28+commit.7893614a`.
 then run the commands the deploy step printed:
 
 ```bash
-npx hardhat verify --network baseSepolia <fundShare> "Grabit Core 20" "GMDCORE" <admin>
+npx hardhat verify --network baseSepolia <fundShare> "Grabit Core 20" "GRBCORE" <admin>
 npx hardhat verify --network baseSepolia <navRegistry> <admin> <relayer>
 ```
 

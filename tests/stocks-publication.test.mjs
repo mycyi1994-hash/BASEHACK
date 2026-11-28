@@ -77,7 +77,7 @@ test("outside the session nothing is read or recorded, and the state says when i
     assert.equal(latest.session.open, false);
     assert.match(latest.blockers[0], reason);
     assert.match(latest.blockers[0], /cash orders at the fund close once the last record is an hour old/);
-    assert.match(result.warnings[0], /GMD MAG7 not published: The US stock market session is closed/);
+    assert.match(result.warnings[0], /MAG7 not published: The US stock market session is closed/);
   }
 });
 

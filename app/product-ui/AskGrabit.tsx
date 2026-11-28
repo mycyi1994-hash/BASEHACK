@@ -118,29 +118,29 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
 
   return <AskContext.Provider value={{ ask: question => void ask(question) }}>
     {children}
-    {open && <section className="gmd-ask" role="dialog" aria-label="Ask Grabit">
+    {open && <section className="grb-ask" role="dialog" aria-label="Ask Grabit">
       <header><div><strong><Icon name="spark" size={17} />Ask Grabit</strong><span>Prices, holdings and your next step</span></div>
-        <div>{turns.length > 0 && <button type="button" className="gmd-ask-reset" onClick={() => { setTurns([]); setError(null); input.current?.focus(); }}>New chat</button>}<button type="button" aria-label="Close Ask Grabit" onClick={() => { setOpen(false); window.setTimeout(() => launcherRef.current?.focus(), 0); }}><Icon name="close" size={18} /></button></div>
+        <div>{turns.length > 0 && <button type="button" className="grb-ask-reset" onClick={() => { setTurns([]); setError(null); input.current?.focus(); }}>New chat</button>}<button type="button" aria-label="Close Ask Grabit" onClick={() => { setOpen(false); window.setTimeout(() => launcherRef.current?.focus(), 0); }}><Icon name="close" size={18} /></button></div>
       </header>
-      <div className="gmd-ask-log" ref={log} aria-live="polite">
-        {turns.length === 0 && <div className="gmd-ask-intro"><p>Ask about MAG7&rsquo;s NAV, what a share holds, quotes at the fund and the pools, or how the record is checked.</p>
+      <div className="grb-ask-log" ref={log} aria-live="polite">
+        {turns.length === 0 && <div className="grb-ask-intro"><p>Ask about MAG7&rsquo;s NAV, what a share holds, quotes at the fund and the pools, or how the record is checked.</p>
           <ul aria-label="Suggested questions">{GUIDE[screen].questions.map(question => <li key={question}><button type="button" onClick={() => void ask(question)}>{question}</button></li>)}</ul></div>}
-        {turns.map((turn, index) => <div key={index} className={`gmd-ask-turn is-${turn.role}`}>
+        {turns.map((turn, index) => <div key={index} className={`grb-ask-turn is-${turn.role}`}>
           <p>{turn.content}</p>
           {turn.role === "assistant" && turn.tools && turn.tools.length > 0 && <small><Icon name="check" size={13} />Read from {turn.tools.map(tool => TOOL_LABELS[tool] ?? "market data").join(", ")}</small>}
         </div>)}
-        {busy && turns[turns.length - 1]?.role !== "assistant" && <div className="gmd-ask-turn is-assistant is-busy"><p>{reading ? `Reading the ${reading}…` : "Reading Base Sepolia…"}</p></div>}
-        {error && <p className="gmd-ask-error" role="alert">{error}</p>}
+        {busy && turns[turns.length - 1]?.role !== "assistant" && <div className="grb-ask-turn is-assistant is-busy"><p>{reading ? `Reading the ${reading}…` : "Reading Base Sepolia…"}</p></div>}
+        {error && <p className="grb-ask-error" role="alert">{error}</p>}
       </div>
       <form onSubmit={event => { event.preventDefault(); void ask(draft); }}>
-        <label className="gmd-sr-only" htmlFor="gmd-ask-input">Your question</label>
-        <textarea id="gmd-ask-input" ref={input} rows={2} maxLength={1000} value={draft} placeholder="Ask about MAG7…" onChange={event => setDraft(event.target.value)}
+        <label className="grb-sr-only" htmlFor="grb-ask-input">Your question</label>
+        <textarea id="grb-ask-input" ref={input} rows={2} maxLength={1000} value={draft} placeholder="Ask about MAG7…" onChange={event => setDraft(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void ask(draft); } }} />
         <button type="submit" disabled={busy || !draft.trim()} aria-label="Send"><Icon name="send" size={18} /></button>
       </form>
-      <p className="gmd-ask-note">Demo dollars and MAG7 have no value. Answers are not investment advice and can be wrong; check figures on <Link prefetch={false} href="/products/mag7/transparency">Transparency</Link>.</p>
+      <p className="grb-ask-note">Demo dollars and MAG7 have no value. Answers are not investment advice and can be wrong; check figures on <Link prefetch={false} href="/products/mag7/transparency">Transparency</Link>.</p>
     </section>}
-    {launcher && !open && <button ref={launcherRef} type="button" className="gmd-ask-launcher" aria-haspopup="dialog" aria-label="Ask Grabit, AI chat" onClick={() => setOpen(true)}><Icon name="spark" size={18} /><span>Ask Grabit</span><small>AI</small></button>}
+    {launcher && !open && <button ref={launcherRef} type="button" className="grb-ask-launcher" aria-haspopup="dialog" aria-label="Ask Grabit, AI chat" onClick={() => setOpen(true)}><Icon name="spark" size={18} /><span>Ask Grabit</span><small>AI</small></button>}
   </AskContext.Provider>;
 }
 
@@ -278,15 +278,15 @@ export function AskGuide() {
   }, [text, full]);
   if (!context) return null;
   const guide = GUIDE[screen];
-  return <section className="gmd-ask-guide" aria-labelledby="gmd-ask-guide-title">
-    <div className="gmd-ask-guide-head">
-      <span className="gmd-ask-guide-mark" aria-hidden="true"><Icon name="spark" size={18} /></span>
-      <div><h2 id="gmd-ask-guide-title">Ask Grabit <small>AI</small></h2><p ref={intro} className={full ? "is-open" : undefined} aria-live="polite">{text}</p>
-        {(cut || full) && <button type="button" className="gmd-text-button gmd-ask-guide-more" aria-expanded={full} onClick={() => setFull(value => !value)}>{full ? "Less" : "More"}</button>}</div>
+  return <section className="grb-ask-guide" aria-labelledby="grb-ask-guide-title">
+    <div className="grb-ask-guide-head">
+      <span className="grb-ask-guide-mark" aria-hidden="true"><Icon name="spark" size={18} /></span>
+      <div><h2 id="grb-ask-guide-title">Ask Grabit <small>AI</small></h2><p ref={intro} className={full ? "is-open" : undefined} aria-live="polite">{text}</p>
+        {(cut || full) && <button type="button" className="grb-text-button grb-ask-guide-more" aria-expanded={full} onClick={() => setFull(value => !value)}>{full ? "Less" : "More"}</button>}</div>
     </div>
-    <div className="gmd-ask-guide-actions">
+    <div className="grb-ask-guide-actions">
       {guide.questions.map(question => <button type="button" key={question} onClick={() => context.ask(question)}>{question}</button>)}
-      {guide.action && <Link prefetch={false} className="gmd-ask-guide-step" href={guide.action.href}>{guide.action.label}<Icon name="arrow" size={15} /></Link>}
+      {guide.action && <Link prefetch={false} className="grb-ask-guide-step" href={guide.action.href}>{guide.action.label}<Icon name="arrow" size={15} /></Link>}
     </div>
   </section>;
 }

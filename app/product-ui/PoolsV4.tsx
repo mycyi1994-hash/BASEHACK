@@ -89,28 +89,28 @@ export function V4PoolOverview({ deployment, reader }: { deployment: V4Deploymen
     return `${price(a)} – ${price(b)}`;
   };
   const wait = (width: number | string) => reader.failure && !pool ? "—" : <Skeleton width={width} />;
-  return <section id="pool-v4" className="gmd-fund gmd-pool" aria-labelledby="pool-v4-title">
-    <header className="gmd-section-heading"><div><h2 id="pool-v4-title">MAG7 / dUSD on Uniswap v4</h2><p>A pool held at the NAV recorded on Base Sepolia. Its liquidity moves to each new record, and providers earn a fee that rises as the record ages.</p></div><span className="gmd-badge">Live on Base Sepolia</span></header>
-    {reader.failure && !pool && <p className="gmd-inline-error" role="status">The pool could not be read right now. <button type="button" className="gmd-text-button" onClick={reader.retry}>Try again</button></p>}
-    <div className="gmd-fund-grid" aria-busy={!pool && !reader.failure}>
+  return <section id="pool-v4" className="grb-fund grb-pool" aria-labelledby="pool-v4-title">
+    <header className="grb-section-heading"><div><h2 id="pool-v4-title">MAG7 / dUSD on Uniswap v4</h2><p>A pool held at the NAV recorded on Base Sepolia. Its liquidity moves to each new record, and providers earn a fee that rises as the record ages.</p></div><span className="grb-badge">Live on Base Sepolia</span></header>
+    {reader.failure && !pool && <p className="grb-inline-error" role="status">The pool could not be read right now. <button type="button" className="grb-text-button" onClick={reader.retry}>Try again</button></p>}
+    <div className="grb-fund-grid" aria-busy={!pool && !reader.failure}>
       <article><span>Total value locked</span><strong>{tvl !== null ? formatUsdRounded(tvl) : pool ? "—" : wait(96)}</strong><small>{pool ? `${formatSharesShort(pool.sharesMicros, 4)} MAG7 and ${formatUsdRounded(pool.dollarsMicros)} dUSD, MAG7 at the NAV` : wait("80%")}</small></article>
       <article><span>Swap fee now</span><strong>{pool ? pool.feePips !== null ? formatFeePips(pool.feePips) : "Paused" : wait(64)}</strong><small>0.30% after each NAV record, rising to 1.00% over its hour</small></article>
       <article><span>NAV record</span><strong>{pool ? pool.nav.answer !== null ? formatUsdMicros(pool.nav.navMicros, 2) : "Unavailable" : wait(80)}</strong><small>{!pool ? wait("70%") : pool.nav.answer === null ? pool.nav.reason : `${age !== null ? `${Math.floor(age / 60)} min old` : "Recorded"}${newerRecord(pool) ? " · the next trade moves the pool to it" : " · the pool is centred on it"}`}</small></article>
       <article><span>Deposits waiting</span><strong>{waiting !== null ? formatUsdRounded(waiting) : pool ? "—" : wait(64)}</strong><small>Become LP tokens when the pool moves to the next NAV record</small></article>
     </div>
-    {pool && pool.base.liquidity > 0n && <div className="gmd-pool-mix">
-      <div className="gmd-pool-mix-head"><h3>Where the liquidity sits</h3><span>Pool price {formatUsdMicros(pool.priceMicros, 2)}{gap !== null ? ` · ${Math.abs(gap) < 0.005 ? "at the NAV" : `${Math.abs(gap).toFixed(2)}% ${gap > 0 ? "above" : "below"} the NAV`}` : ""}</span></div>
-      <dl className="gmd-fund-facts">
+    {pool && pool.base.liquidity > 0n && <div className="grb-pool-mix">
+      <div className="grb-pool-mix-head"><h3>Where the liquidity sits</h3><span>Pool price {formatUsdMicros(pool.priceMicros, 2)}{gap !== null ? ` · ${Math.abs(gap) < 0.005 ? "at the NAV" : `${Math.abs(gap).toFixed(2)}% ${gap > 0 ? "above" : "below"} the NAV`}` : ""}</span></div>
+      <dl className="grb-fund-facts">
         <div><dt>Main range</dt><dd>{rangeText(pool.base.lower, pool.base.upper)}</dd></div>
         <div><dt>One-sided range</dt><dd>{pool.limit.liquidity > 0n ? rangeText(pool.limit.lower, pool.limit.upper) : "None"}</dd></div>
       </dl>
     </div>}
-    <dl className="gmd-fund-facts">
+    <dl className="grb-fund-facts">
       <div><dt>Value per LP token</dt><dd>{pool && answer !== null && pool.supply > 0n ? `${formatUsdMicros(v4ValueMicros(pool, answer) * ONE / pool.supply, 4)} at the NAV` : pool && answer === null ? "Waiting for the next NAV record" : "—"}</dd></div>
       <div><dt>LP tokens issued</dt><dd>{pool ? `${formatSharesShort(pool.supply, 4)} MAG7-V4LP` : "—"}</dd></div>
       <div><dt>Centred on</dt><dd>{pool && pool.peggedAt > 0 ? `The record of ${shortTime(new Date(pool.peggedAt * 1000).toISOString())}` : "—"}</dd></div>
       <div><dt>Deposits</dt><dd>Become LP tokens when the pool moves to the next NAV record</dd></div>
-      <div><dt>View pool</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(deployment.hook)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
+      <div><dt>View pool</dt><dd><a className="grb-inline-tx" href={fundExplorer.address(deployment.hook)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a></dd></div>
     </dl>
   </section>;
 }
@@ -215,19 +215,19 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
     void execute("withdraw", [{ key: "withdraw", label: "Withdraw liquidity", approval: false, request: async () => calls.withdraw(amount, minima, await orderDeadline()) }]);
   }
 
-  const head = <div className="gmd-order-heading"><h2 id="provide-v4-title" ref={headingRef} tabIndex={-1}>{phase === "done" && done ? HEADINGS[done.kind] : phase === "working" ? "Confirm in your wallet" : "Provide liquidity"}</h2><Icon name="pool" /></div>;
-  const shell = (body: ReactNode) => <aside className="gmd-order-panel gmd-liquidity-panel" aria-labelledby="provide-v4-title">{head}{body}</aside>;
+  const head = <div className="grb-order-heading"><h2 id="provide-v4-title" ref={headingRef} tabIndex={-1}>{phase === "done" && done ? HEADINGS[done.kind] : phase === "working" ? "Confirm in your wallet" : "Provide liquidity"}</h2><Icon name="pool" /></div>;
+  const shell = (body: ReactNode) => <aside className="grb-order-panel grb-liquidity-panel" aria-labelledby="provide-v4-title">{head}{body}</aside>;
   if (!provider || !owner) return shell(<WalletGate provider={provider} chain={chain} purpose="Provide liquidity" />);
   if (!account || !pool) return shell(reader.failure && !account
-    ? <div className="gmd-inline-error" role="alert">{reader.failure} <button type="button" className="gmd-text-button" onClick={reader.retry}>Try again</button></div>
-    : <p className="gmd-caption" role="status">Reading your wallet on Base Sepolia…</p>);
+    ? <div className="grb-inline-error" role="alert">{reader.failure} <button type="button" className="grb-text-button" onClick={reader.retry}>Try again</button></div>
+    : <p className="grb-caption" role="status">Reading your wallet on Base Sepolia…</p>);
   if (phase === "working") return shell(<TxSteps steps={steps} listRef={stepsRef} />);
 
   if (phase === "done" && done) {
     const { fill } = done;
     const updated = fresh && pool.block >= done.block;
-    return shell(<div ref={doneRef} tabIndex={-1} className="gmd-order-review gmd-liquidity-done" role="status">
-      <dl className="gmd-facts">
+    return shell(<div ref={doneRef} tabIndex={-1} className="grb-order-review grb-liquidity-done" role="status">
+      <dl className="grb-facts">
         {fill.deposited && <div><dt>Deposited</dt><dd>{both(fill.deposited)}</dd></div>}
         {fill.deposited && fill.mintedLpMicros === 0n && <div><dt>LP tokens</dt><dd>At the next NAV record{dueIn(pool, now)}</dd></div>}
         {fill.mintedLpMicros > 0n && <div><dt>LP tokens received</dt><dd>{formatShares(fill.mintedLpMicros)} MAG7-V4LP</dd></div>}
@@ -236,31 +236,31 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
         {fill.claimedLpMicros !== null && fill.claimedLpMicros > 0n && <div><dt>LP tokens claimed</dt><dd>{formatShares(fill.claimedLpMicros)} MAG7-V4LP</dd></div>}
         {fill.withdrawn && <div><dt>Withdrawn</dt><dd>{both(fill.withdrawn)}</dd></div>}
         <div><dt>Your liquidity</dt><dd>{updated && position ? position.valueMicros !== null ? formatUsdRounded(position.valueMicros) : `${formatShares(position.lp)} MAG7-V4LP` : "Updating…"}</dd></div>
-        <div><dt>{done.hashes.length === 1 ? "Transaction" : "Transactions"}</dt><dd className="gmd-liquidity-hashes">{done.hashes.map((hash, index) => <TxLink key={hash} hash={hash}>{done.hashes.length === 1 ? "Basescan" : `Step ${index + 1}`}</TxLink>)}</dd></div>
+        <div><dt>{done.hashes.length === 1 ? "Transaction" : "Transactions"}</dt><dd className="grb-liquidity-hashes">{done.hashes.map((hash, index) => <TxLink key={hash} hash={hash}>{done.hashes.length === 1 ? "Basescan" : `Step ${index + 1}`}</TxLink>)}</dd></div>
       </dl>
-      {done.kind === "deposit" && <p className="gmd-caption">Your deposit becomes LP tokens when the pool moves to the next NAV record (at the next trade or deposit, or when you choose Convert now), valued with everything in the pool at that NAV. Until then you can cancel it here.</p>}
-      <Link prefetch={false} className="gmd-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
-      <button type="button" className="gmd-text-button" onClick={() => { setDone(null); setPhase("form"); requestAnimationFrame(() => headingRef.current?.focus()); }}>Done</button>
+      {done.kind === "deposit" && <p className="grb-caption">Your deposit becomes LP tokens when the pool moves to the next NAV record (at the next trade or deposit, or when you choose Convert now), valued with everything in the pool at that NAV. Until then you can cancel it here.</p>}
+      <Link prefetch={false} className="grb-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
+      <button type="button" className="grb-text-button" onClick={() => { setDone(null); setPhase("form"); requestAnimationFrame(() => headingRef.current?.focus()); }}>Done</button>
     </div>);
   }
 
   return shell(<>
-    <div className="gmd-segmented gmd-pay-with" role="group" aria-label="Liquidity action">
+    <div className="grb-segmented grb-pay-with" role="group" aria-label="Liquidity action">
       <button type="button" aria-pressed={tab === "add"} onClick={() => { setTab("add"); setFailure(null); }}>Add</button>
       <button type="button" aria-pressed={tab === "remove"} onClick={() => { setTab("remove"); setFailure(null); }}>Withdraw</button>
     </div>
-    {!fresh && <p className="gmd-caption" role="status">Updating your balances from Base Sepolia…</p>}
-    {position && position.lp > 0n && <div className="gmd-liquidity-position">
+    {!fresh && <p className="grb-caption" role="status">Updating your balances from Base Sepolia…</p>}
+    {position && position.lp > 0n && <div className="grb-liquidity-position">
       <span>Your liquidity</span>
       <strong>{position.valueMicros !== null ? formatUsdRounded(position.valueMicros) : `${formatShares(position.lp)} MAG7-V4LP`}</strong>
       <small>{formatSharePpm(position.sharePpm, true)} of the pool{position.amounts ? ` · ${formatSharesShort(position.amounts.sharesMicros, 4)} MAG7 and ${formatUsdRounded(position.amounts.dollarsMicros)}` : ""}</small>
     </div>}
-    {account.waiting && <div className="gmd-liquidity-waiting">
+    {account.waiting && <div className="grb-liquidity-waiting">
       <span>Waiting for the next NAV record</span>
       <b>{both(account.waiting)}</b>
       <small>{newerRecord(pool) ? "A new NAV record is out: convert your deposit at it now, or cancel." : `It becomes LP tokens when the pool moves to the next NAV record${dueIn(pool, now)}. Until then, you can cancel.`}</small>
-      <div className="gmd-position-actions">
-        {fresh && newerRecord(pool) && <button type="button" className="gmd-small-button" onClick={() => void execute("convert", [
+      <div className="grb-position-actions">
+        {fresh && newerRecord(pool) && <button type="button" className="grb-small-button" onClick={() => void execute("convert", [
           {
             key: "repeg", label: "Move the pool to the new NAV", approval: false,
             // A trade, a deposit or the keeper may have moved the pool since this page read it: then only the claim is left.
@@ -268,59 +268,59 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
           },
           { key: "claim", label: "Claim your LP tokens", approval: false, request: async () => calls.claimShares(address) },
         ])}>Convert now</button>}
-        {fresh && <button type="button" className="gmd-small-button" onClick={() => void execute("cancel", [{ key: "cancel", label: "Cancel the deposit", approval: false, request: async () => calls.cancelDeposit() }])}>Cancel deposit</button>}
+        {fresh && <button type="button" className="grb-small-button" onClick={() => void execute("cancel", [{ key: "cancel", label: "Cancel the deposit", approval: false, request: async () => calls.cancelDeposit() }])}>Cancel deposit</button>}
       </div>
     </div>}
-    {account.claimableLpMicros > 0n && <div className="gmd-liquidity-waiting is-ready">
+    {account.claimableLpMicros > 0n && <div className="grb-liquidity-waiting is-ready">
       <span>Converted at a NAV record</span>
       <b>{formatShares(account.claimableLpMicros)} MAG7-V4LP to claim</b>
       <small>Withdrawing or depositing claims them too.</small>
-      {fresh && <div className="gmd-position-actions"><button type="button" className="gmd-small-button" onClick={() => void execute("claim", [{ key: "claim", label: "Claim your LP tokens", approval: false, request: async () => calls.claimShares(address) }])}>Claim</button></div>}
+      {fresh && <div className="grb-position-actions"><button type="button" className="grb-small-button" onClick={() => void execute("claim", [{ key: "claim", label: "Claim your LP tokens", approval: false, request: async () => calls.claimShares(address) }])}>Claim</button></div>}
     </div>}
-    <div className="gmd-wallet-balances">
+    <div className="grb-wallet-balances">
       <div><span>Demo dollars</span><b>{usd(account.dollarsMicros)}</b><small>dUSD, no value</small></div>
       <div><span>MAG7 in wallet</span><b>{formatShares(account.sharesMicros)}</b><small>{pool.nav.answer !== null && account.sharesMicros > 0n ? formatUsdRounded(account.sharesMicros * pool.nav.navMicros / ONE) : "Base Sepolia"}</small></div>
     </div>
     {tab === "add" ? <>
-      <div className="gmd-liquidity-inputs">
-        <div className="gmd-order-input">
+      <div className="grb-liquidity-inputs">
+        <div className="grb-order-input">
           <label htmlFor="v4-shares">MAG7</label>
           <div><input id="v4-shares" inputMode="decimal" autoComplete="off" placeholder="0" value={pair.anchor === "shares" ? pair.text : maxima ? plain(maxima.sharesMicros) : ""} onChange={event => { setPair({ anchor: "shares", text: event.target.value }); setFailure(null); }} aria-invalid={fresh && Boolean(pair.text) && Boolean(problem)} aria-describedby="v4-help" /><span>MAG7</span></div>
           <p>In your wallet: {formatShares(account.sharesMicros)}</p>
         </div>
-        <div className="gmd-order-input">
+        <div className="grb-order-input">
           <label htmlFor="v4-dollars">Demo dollars</label>
           <div><input id="v4-dollars" inputMode="decimal" autoComplete="off" placeholder="0" value={pair.anchor === "dollars" ? pair.text : maxima ? plain(maxima.dollarsMicros) : ""} onChange={event => { setPair({ anchor: "dollars", text: event.target.value }); setFailure(null); }} aria-invalid={fresh && Boolean(pair.text) && Boolean(problem)} aria-describedby="v4-help" /><span>dUSD</span></div>
           <p>In your wallet: {usd(account.dollarsMicros)}</p>
         </div>
-        <p id="v4-help" className="gmd-liquidity-help">{pair.text && problem ? problem : "Type either amount; the other follows what the pool holds."}</p>
+        <p id="v4-help" className="grb-liquidity-help">{pair.text && problem ? problem : "Type either amount; the other follows what the pool holds."}</p>
       </div>
-      <div className="gmd-order-estimate"><span>LP tokens, at the current NAV</span><strong>{quote && quote.lpEstimateMicros !== null ? `≈ ${formatShares(quote.lpEstimateMicros)}` : "—"} <small>MAG7-V4LP</small></strong></div>
-      <dl className="gmd-facts">
+      <div className="grb-order-estimate"><span>LP tokens, at the current NAV</span><strong>{quote && quote.lpEstimateMicros !== null ? `≈ ${formatShares(quote.lpEstimateMicros)}` : "—"} <small>MAG7-V4LP</small></strong></div>
+      <dl className="grb-facts">
         {quote && <div><dt>You deposit</dt><dd>{both(quote)}</dd></div>}
         <div><dt>Value at the NAV</dt><dd>{quote && pool.nav.answer !== null ? formatUsdRounded(v4ValueMicros(quote, pool.nav.answer)) : "—"}</dd></div>
         <div><dt>Becomes LP tokens</dt><dd>When the pool moves to the next NAV record</dd></div>
         <div><dt>Wallet confirmations</dt><dd>{maxima ? 1 + Number(account.assetAllowanceMicros < maxima.sharesMicros) + Number(account.dollarAllowanceMicros < maxima.dollarsMicros) : "—"}</dd></div>
       </dl>
     </> : <>
-      <div className="gmd-order-input">
+      <div className="grb-order-input">
         <label htmlFor="v4-remove">LP tokens to withdraw</label>
         <div><input id="v4-remove" inputMode="decimal" autoComplete="off" placeholder="0" value={removeText} onChange={event => { setRemoveText(event.target.value); setFailure(null); }} aria-invalid={fresh && Boolean(removeText) && Boolean(problem)} aria-describedby="v4-remove-help" /><span>MAG7-V4LP</span></div>
         <p id="v4-remove-help">{removeText && problem ? problem : `Yours: ${formatShares(withdrawable)} MAG7-V4LP${account.claimableLpMicros > 0n ? ", claimed as you withdraw" : ""}`}</p>
       </div>
-      <div className="gmd-order-presets" role="group" aria-label="Part of your liquidity">{([25n, 50n, 75n, 100n] as const).map(percent => {
+      <div className="grb-order-presets" role="group" aria-label="Part of your liquidity">{([25n, 50n, 75n, 100n] as const).map(percent => {
         const value = percent === 100n ? withdrawable : withdrawable * percent / 100n;
         return <button type="button" key={String(percent)} disabled={withdrawable === 0n} aria-pressed={lpAmount === value && value > 0n} onClick={() => { setRemoveText(plain(value)); setFailure(null); }}>{percent === 100n ? "All" : `${percent}%`}</button>;
       })}</div>
-      <div className="gmd-order-estimate"><span>You receive about</span><strong>{estimate ? `${formatSharesShort(estimate.sharesMicros, 4)} MAG7` : "—"}{estimate && <>{" "}<small>and {usd(estimate.dollarsMicros)}</small></>}</strong></div>
-      <dl className="gmd-facts">
+      <div className="grb-order-estimate"><span>You receive about</span><strong>{estimate ? `${formatSharesShort(estimate.sharesMicros, 4)} MAG7` : "—"}{estimate && <>{" "}<small>and {usd(estimate.dollarsMicros)}</small></>}</strong></div>
+      <dl className="grb-facts">
         <div><dt>Value at the NAV</dt><dd>{estimate && pool.nav.answer !== null ? formatUsdRounded(v4ValueMicros(estimate, pool.nav.answer)) : "—"}</dd></div>
         <div><dt>Minimum accepted</dt><dd>{estimate ? both({ sharesMicros: withSlippage(estimate.sharesMicros), dollarsMicros: withSlippage(estimate.dollarsMicros) }) : "—"}</dd></div>
       </dl>
     </>}
-    {failure && <p ref={failureRef} tabIndex={-1} className="gmd-inline-error" role="alert">{failure.message}{failure.hash && <> <TxLink hash={failure.hash}>See the last transaction</TxLink></>}</p>}
-    <button type="button" className="gmd-button" disabled={Boolean(problem) || (tab === "add" ? !quote : !estimate)} onClick={tab === "add" ? deposit : withdraw}>{tab === "add" ? "Deposit" : "Withdraw"} <Icon name="arrow" size={17} /></button>
-    <p className="gmd-caption">{tab === "add"
+    {failure && <p ref={failureRef} tabIndex={-1} className="grb-inline-error" role="alert">{failure.message}{failure.hash && <> <TxLink hash={failure.hash}>See the last transaction</TxLink></>}</p>}
+    <button type="button" className="grb-button" disabled={Boolean(problem) || (tab === "add" ? !quote : !estimate)} onClick={tab === "add" ? deposit : withdraw}>{tab === "add" ? "Deposit" : "Withdraw"} <Icon name="arrow" size={17} /></button>
+    <p className="grb-caption">{tab === "add"
       ? "Deposits go in at the ratio of what the pool holds and become LP tokens when the pool moves to the next NAV record, valued with everything in the pool at that NAV. Until then you can cancel."
       : "You receive your share of both tokens at once, whatever the NAV record's age. If the pool moves more than 1% before the transaction is mined, nothing is withdrawn."} Demo dollars and MAG7 have no value.</p>
   </>);
@@ -328,7 +328,7 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
 
 /** How the v4 pool works, in a provider's terms. */
 export function V4PoolGuide() {
-  return <section id="how-v4" className="gmd-terms" aria-labelledby="how-v4-title">
+  return <section id="how-v4" className="grb-terms" aria-labelledby="how-v4-title">
     <h2 id="how-v4-title">How this pool works</h2>
     <p>This pool adjusts its trading range to each new NAV before accepting trades. It aims to reduce losses from trading at an outdated price; returns still depend on trading activity and fees.</p>
     <dl>

@@ -33,11 +33,11 @@ export default function TamperExperiment({ canonical, record }: { canonical: str
   const checks = result?.key === key ? result.checks : null;
   const ready = Boolean(canonical && record && copies);
   const rows: [string, LayeredChecks[keyof LayeredChecks] | undefined][] = [["Fingerprint on Base Sepolia", checks?.fingerprint], ["Row arithmetic", checks?.arithmetic], ["NAV and time vs the Base Sepolia record", checks?.record]];
-  return <section id="experiment" className="gmd-experiment" aria-labelledby="experiment-title">
-    <div className="gmd-experiment-intro"><h2 id="experiment-title">Try to break it</h2><p>Each option edits a copy of the published document in your browser and checks it against the record on Base Sepolia. The published record is not changed.</p></div>
-    <div className="gmd-experiment-options" role="group" aria-label="Document to check">{OPTIONS.map(option => <button key={option.id} type="button" aria-pressed={choice === option.id} disabled={!ready || (option.id === "compensated" && !copies?.compensated)} onClick={() => setChoice(option.id)}>{option.label}</button>)}</div>
-    {edited && <p className="gmd-experiment-edit">Edited: {edited.changes.map(change => `${change.symbol} ${formatUsdMicros(change.from, 4)} → ${formatUsdMicros(change.to, 4)}`).join(" · ")}</p>}
-    <ul className="gmd-experiment-checks" aria-live="polite">{rows.map(([title, check]) => <li key={title}><span className={`gmd-status ${check?.state === "pass" ? "is-positive" : check?.state === "fail" ? "is-waiting" : ""}`}><i />{check ? check.state === "pass" ? "Matches" : "Fails" : "Waiting"}</span><div><b>{title}</b><p>{check?.detail ?? (ready ? "Running the check…" : "Runs after this browser reads the record.")}</p></div></li>)}</ul>
-    <p className="gmd-experiment-result">{ready ? OPTIONS.find(option => option.id === choice)?.result : "The experiment starts once this browser has read the published record."}</p>
+  return <section id="experiment" className="grb-experiment" aria-labelledby="experiment-title">
+    <div className="grb-experiment-intro"><h2 id="experiment-title">Try to break it</h2><p>Each option edits a copy of the published document in your browser and checks it against the record on Base Sepolia. The published record is not changed.</p></div>
+    <div className="grb-experiment-options" role="group" aria-label="Document to check">{OPTIONS.map(option => <button key={option.id} type="button" aria-pressed={choice === option.id} disabled={!ready || (option.id === "compensated" && !copies?.compensated)} onClick={() => setChoice(option.id)}>{option.label}</button>)}</div>
+    {edited && <p className="grb-experiment-edit">Edited: {edited.changes.map(change => `${change.symbol} ${formatUsdMicros(change.from, 4)} → ${formatUsdMicros(change.to, 4)}`).join(" · ")}</p>}
+    <ul className="grb-experiment-checks" aria-live="polite">{rows.map(([title, check]) => <li key={title}><span className={`grb-status ${check?.state === "pass" ? "is-positive" : check?.state === "fail" ? "is-waiting" : ""}`}><i />{check ? check.state === "pass" ? "Matches" : "Fails" : "Waiting"}</span><div><b>{title}</b><p>{check?.detail ?? (ready ? "Running the check…" : "Runs after this browser reads the record.")}</p></div></li>)}</ul>
+    <p className="grb-experiment-result">{ready ? OPTIONS.find(option => option.id === choice)?.result : "The experiment starts once this browser has read the published record."}</p>
   </section>;
 }

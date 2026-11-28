@@ -5,7 +5,7 @@ The selected Clearform direction uses a porcelain background, graphite typograph
 ## Screens
 
 - Overview: six-layer stock sculpture, HTML-rendered published NAV, pricing freshness, basket constituents, evidence flow and paper strategy links.
-- Funds: featured GMD MAG7 basket followed by four filterable paper strategies. USD and KRW remain distinct.
+- Funds: featured MAG7 basket followed by four filterable paper strategies. USD and KRW remain distinct.
 - All four strategy pages: Overview, Model results, Holdings, How it works, Risks & documents, allocation simulator and review dialog.
 - Portfolio: loading, empty, populated, pending removal, refresh failure and removal confirmation.
 - Proof of NAV: last published record, separate pricing state, three independent checks, composition, registry details, publication history and original document.

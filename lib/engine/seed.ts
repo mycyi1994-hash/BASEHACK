@@ -23,25 +23,25 @@ export const ASSET_UNIVERSE: AssetDefinition[] = [
 
 export const PRODUCT_DEFINITIONS: ProductDefinition[] = [
   {
-    id: "core-20", slug: "gmd-core", ticker: "GMD CORE", name: "GRABIT CORE 20", strategyStyle: "passive", category: "core",
+    id: "core-20", slug: "grb-core", ticker: "GRB CORE", name: "GRABIT CORE 20", strategyStyle: "passive", category: "core",
     benchmark: "Grabit Digital Large Cap Index", expenseRatioBps: 35, rebalanceCadence: "quarterly", maxWeightBps: 3000, minWeightBps: 300,
     cashBufferBps: 100, turnoverLimitBps: 1800, minimumVolumeKrw: "5000000000", minimumHistoryDays: 180,
     parameters: { topN: 10, weighting: "sqrt_market_cap" },
   },
   {
-    id: "digital-income", slug: "gmd-yield", ticker: "GMD YIELD", name: "DIGITAL INCOME", strategyStyle: "passive", category: "income",
+    id: "digital-income", slug: "grb-yield", ticker: "GRB YIELD", name: "DIGITAL INCOME", strategyStyle: "passive", category: "income",
     benchmark: "Grabit Minimum Variance Digital Index", expenseRatioBps: 40, rebalanceCadence: "monthly", maxWeightBps: 2400, minWeightBps: 500,
     cashBufferBps: 2000, turnoverLimitBps: 1500, minimumVolumeKrw: "10000000000", minimumHistoryDays: 365,
     parameters: { topN: 6, weighting: "inverse_volatility" },
   },
   {
-    id: "tech-leaders", slug: "gmd-tech", ticker: "GMD TECH", name: "TECH LEADERS", strategyStyle: "active", category: "growth",
+    id: "tech-leaders", slug: "grb-tech", ticker: "GRB TECH", name: "TECH LEADERS", strategyStyle: "active", category: "growth",
     benchmark: "Grabit Blockchain Infrastructure Index", expenseRatioBps: 65, rebalanceCadence: "monthly", maxWeightBps: 2500, minWeightBps: 500,
     cashBufferBps: 300, turnoverLimitBps: 2800, minimumVolumeKrw: "8000000000", minimumHistoryDays: 180,
     parameters: { topN: 8, momentum30Weight: 0.25, momentum90Weight: 0.35, inverseVolatilityWeight: 0.2, liquidityWeight: 0.2, negativeMomentumPenalty: 0.55 },
   },
   {
-    id: "next-frontier", slug: "gmd-alpha", ticker: "GMD ALPHA", name: "NEXT FRONTIER", strategyStyle: "active", category: "growth",
+    id: "next-frontier", slug: "grb-alpha", ticker: "GRB ALPHA", name: "NEXT FRONTIER", strategyStyle: "active", category: "growth",
     benchmark: "Grabit Emerging Networks Index", expenseRatioBps: 85, rebalanceCadence: "weekly", maxWeightBps: 1800, minWeightBps: 400,
     cashBufferBps: 500, turnoverLimitBps: 3500, minimumVolumeKrw: "5000000000", minimumHistoryDays: 120,
     parameters: { topN: 10, momentum30Weight: 0.35, momentum90Weight: 0.25, inverseVolatilityWeight: 0.15, liquidityWeight: 0.25, negativeMomentumPenalty: 0.4 },

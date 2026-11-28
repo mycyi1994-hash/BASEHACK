@@ -253,10 +253,10 @@ function ChoiceGuide({ onClose, onOpen }: { onClose: () => void; onOpen: (id: st
   const copyId = useId();
   const dialogRef = useDialogFocus(onClose);
   const options = [
-    ["core-20", "BUILD A CORE POSITION", "Start with GMD CORE", "A rules-based foundation for broad digital-asset exposure."],
-    ["digital-income", "REDUCE VOLATILITY", "Start with GMD YIELD", "A lower-risk stabilizer designed for steadier participation."],
-    ["tech-leaders", "TARGET INFRASTRUCTURE GROWTH", "Start with GMD TECH", "Focused exposure to networks building digital infrastructure."],
-    ["next-frontier", "EXPLORE EMERGING NETWORKS", "Start with GMD ALPHA", "A higher-risk strategy for early-stage network growth."],
+    ["core-20", "BUILD A CORE POSITION", "Start with GRB CORE", "A rules-based foundation for broad digital-asset exposure."],
+    ["digital-income", "REDUCE VOLATILITY", "Start with GRB YIELD", "A lower-risk stabilizer designed for steadier participation."],
+    ["tech-leaders", "TARGET INFRASTRUCTURE GROWTH", "Start with GRB TECH", "Focused exposure to networks building digital infrastructure."],
+    ["next-frontier", "EXPLORE EMERGING NETWORKS", "Start with GRB ALPHA", "A higher-risk strategy for early-stage network growth."],
   ];
   return (
     <div className="confirm-backdrop choice-guide-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>

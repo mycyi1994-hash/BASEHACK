@@ -10,7 +10,7 @@ async function deploy() {
   const publicClient = await hre.viem.getPublicClient();
   const share = await hre.viem.deployContract(
     "GrabitFundShare",
-    ["Grabit Core 20", "GMDCORE", admin.account.address],
+    ["Grabit Core 20", "GRBCORE", admin.account.address],
     { client: { wallet: admin } },
   );
   // Production wiring: issuance moves to the relayer, allowlisting stays on admin.

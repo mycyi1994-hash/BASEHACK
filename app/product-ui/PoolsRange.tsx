@@ -51,14 +51,14 @@ export function RangePositions({ positions, pool, disabled, onClose }: { positio
   if (!positions.length) return null;
   const nav = pool.navMicros ?? pool.priceMicros;
   const priceUsd = Number(pool.priceMicros) / 1e6;
-  return <div className="gmd-liquidity-position gmd-range-positions">
+  return <div className="grb-liquidity-position grb-range-positions">
     <span>Your own positions</span>
     <ul>{positions.map(position => {
       const fees = rangeValueMicros(position.fees, nav);
       return <li key={String(position.id)}>
         <div><b>{SHAPE_LABELS[position.shape]} #{String(position.id)}</b><small>{reach(position, priceUsd)} · {position.binsBelow + position.binsAbove} bins</small></div>
         <div><strong>{formatUsdRounded(rangeValueMicros(position.amounts, nav))}</strong><small>{formatSharesShort(position.amounts.sharesMicros, 4)} MAG7 · {formatUsdRounded(position.amounts.dollarsMicros)}{fees > 0n ? ` · fees ${formatUsdRounded(fees)}` : ""}</small></div>
-        <button type="button" className="gmd-small-button" disabled={disabled} onClick={() => onClose(position)}>Close</button>
+        <button type="button" className="grb-small-button" disabled={disabled} onClick={() => onClose(position)}>Close</button>
       </li>;
     })}</ul>
   </div>;

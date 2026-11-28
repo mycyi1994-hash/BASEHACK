@@ -83,9 +83,9 @@ export function useNotePoolRead(id: PoolGapId, block: number | null, priceMicros
 export function PoolGapsLine() {
   const gaps = usePoolGaps();
   if (!gaps?.length) return null;
-  return <p className="gmd-pool-gaps">
+  return <p className="grb-pool-gaps">
     <span>Pools against the NAV</span>
-    {gaps.map(gap => <span key={gap.id} className="gmd-pool-gap"><b>{gap.short}</b> <span title={gap.name}>{signedGap(gap.premiumPpm)}</span></span>)}
+    {gaps.map(gap => <span key={gap.id} className="grb-pool-gap"><b>{gap.short}</b> <span title={gap.name}>{signedGap(gap.premiumPpm)}</span></span>)}
     <Link prefetch={false} href="/pools">Pools <Icon name="arrow" size={14} /></Link>
   </p>;
 }

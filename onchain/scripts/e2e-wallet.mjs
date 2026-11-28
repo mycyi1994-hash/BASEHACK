@@ -136,17 +136,17 @@ const claimDemoDollars = async root => {
   if (!(await claim.isVisible().catch(() => false))) return;
   await step("claim demo dollars", async () => {
     await claim.click();
-    await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} .gmd-wallet-claim`)].every(row => !row.querySelector('button, [role="status"], [role="alert"]')), root, { timeout: 120000 });
+    await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} .grb-wallet-claim`)].every(row => !row.querySelector('button, [role="status"], [role="alert"]')), root, { timeout: 120000 });
   });
 };
 // Each action is a row's button on Borrow, which opens its dialog: the amount, the action, then Done.
 const lendingStep = async (label, amount, useMax = false) => {
   await page.locator("#borrow").getByRole("button", { name: label, exact: true }).first().click();
-  const dialog = page.locator(".gmd-lending-dialog");
-  if (useMax) { await dialog.locator(".gmd-lending-max").waitFor({ timeout: 60000 }); await dialog.locator(".gmd-lending-max").click(); }
+  const dialog = page.locator(".grb-lending-dialog");
+  if (useMax) { await dialog.locator(".grb-lending-max").waitFor({ timeout: 60000 }); await dialog.locator(".grb-lending-max").click(); }
   else await dialog.locator("#lending-amount").fill(String(amount));
-  await dialog.locator("button.gmd-lending-submit").click();
-  await dialog.locator(".gmd-lending-done").waitFor({ timeout: 180000 });
+  await dialog.locator("button.grb-lending-submit").click();
+  await dialog.locator(".grb-lending-done").waitFor({ timeout: 180000 });
   await dialog.getByRole("button", { name: "Done" }).click();
 };
 if (process.env.E2E_FLOW === "lending") {
@@ -162,7 +162,7 @@ if (process.env.E2E_FLOW === "lending") {
       await page.goto(SITE + "/borrow", { waitUntil: "domcontentloaded", timeout: 90000 });
       const connect = page.getByRole("button", { name: "Connect wallet" }).first();
       if (await connect.isVisible().catch(() => false)) await connect.click();
-      await page.locator("#borrow .gmd-lending-summary").getByText(/supplied ·/).waitFor({ timeout: 60000 });
+      await page.locator("#borrow .grb-lending-summary").getByText(/supplied ·/).waitFor({ timeout: 60000 });
     });
     await step("deposit 0.5 MAG7 as collateral", () => lendingStep("Deposit MAG7", "0.5"));
     await step("borrow $12", () => lendingStep("Borrow dUSD", "12"));
@@ -187,14 +187,14 @@ if (process.env.E2E_FLOW === "lending") {
       const provide = page.locator("#provide");
       if (process.env.E2E_STRATEGY) await provide.getByRole("radio", { name: new RegExp(`^${process.env.E2E_STRATEGY.replace("+", "\\+")}`) }).click();
       await provide.locator("#liquidity-simple").fill("40");
-      await page.waitForFunction(() => { const b = [...document.querySelectorAll("#provide button.gmd-button")].find(x => /Add liquidity/.test(x.textContent)); return b && !b.disabled; }, null, { timeout: WAIT });
+      await page.waitForFunction(() => { const b = [...document.querySelectorAll("#provide button.grb-button")].find(x => /Add liquidity/.test(x.textContent)); return b && !b.disabled; }, null, { timeout: WAIT });
       await provide.getByRole("button", { name: /Add liquidity/ }).click();
       await page.getByText(/Liquidity added|Position #\d+ opened/).first().waitFor({ timeout: WAIT });
       await page.getByRole("button", { name: "Done", exact: true }).first().click();
     });
     await step("withdraw all liquidity as demo dollars with one button", async () => {
       const provide = page.locator("#provide");
-      await page.waitForFunction(() => { const b = [...document.querySelectorAll("#provide button.gmd-button")].find(x => /Withdraw all as demo dollars/.test(x.textContent)); return b && !b.disabled; }, null, { timeout: WAIT });
+      await page.waitForFunction(() => { const b = [...document.querySelectorAll("#provide button.grb-button")].find(x => /Withdraw all as demo dollars/.test(x.textContent)); return b && !b.disabled; }, null, { timeout: WAIT });
       await provide.getByRole("button", { name: "Withdraw all as demo dollars" }).click();
       await page.getByText(/Liquidity withdrawn/).first().waitFor({ timeout: WAIT });
     });
@@ -222,7 +222,7 @@ if (process.env.E2E_FLOW === "lending") {
   }
   await step("sell all at the fund", async () => {
     await page.getByRole("button", { name: "Sell", exact: true }).click();
-    await page.locator(".gmd-order-presets").getByRole("button", { name: "All", exact: true }).click();
+    await page.locator(".grb-order-presets").getByRole("button", { name: "All", exact: true }).click();
     await page.waitForFunction(() => { const r = document.querySelector('input[name="wallet-venue"][value="fund"]'); return r && !r.disabled; }, null, { timeout: 60000 });
     await page.locator('input[name="wallet-venue"][value="fund"]').check({ force: true });
     await page.getByRole("button", { name: /Review order/ }).click();

@@ -7,7 +7,7 @@ export const LEDGER = {
   ...DEFAULT_SETTLEMENT_CHAIN,
   get address() { return requireDeployed("fundShare"); },
   name: "Grabit Core 20",
-  symbol: "GMDCORE",
+  symbol: "GRBCORE",
   decimals: 6,
   historyBlocks: 2000,
 } as const;

@@ -42,10 +42,10 @@ export const assetSymbols = Object.keys(assetNames);
 
 export function AssetMark({ symbol }: { symbol: string }) {
   const brand = ({ AAPLc: "apple", MSFTc: "microsoft", NVDAc: "nvidia", AMZNc: "amazon", METAc: "meta", TSLAc: "tesla", GOOGLc: "google" } as Record<string, string>)[symbol];
-  return <span className="gmd-asset-mark" aria-hidden="true">{brand === "microsoft" ? <span className="gmd-ms"><i /><i /><i /><i /></span> : brand ? <img src={`/brands/${brand}.svg`} alt="" width="24" height="24" /> : symbol.slice(0, 1)}</span>;
+  return <span className="grb-asset-mark" aria-hidden="true">{brand === "microsoft" ? <span className="grb-ms"><i /><i /><i /><i /></span> : brand ? <img src={`/brands/${brand}.svg`} alt="" width="24" height="24" /> : symbol.slice(0, 1)}</span>;
 }
 
 /** A placeholder bar while the first read is on its way; never shown over data already on the page. */
 export function Skeleton({ width, className = "" }: { width?: number | string; className?: string }) {
-  return <i className={`gmd-skeleton${className ? ` ${className}` : ""}`} style={width === undefined ? undefined : { width }} aria-hidden="true" />;
+  return <i className={`grb-skeleton${className ? ` ${className}` : ""}`} style={width === undefined ? undefined : { width }} aria-hidden="true" />;
 }

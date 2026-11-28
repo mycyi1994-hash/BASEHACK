@@ -123,7 +123,7 @@ function watchToken(provider: Provider, address: string, symbol: string) {
 }
 
 export function TxLink({ hash, children = "Basescan" }: { hash: string; children?: ReactNode }) {
-  return <a className="gmd-inline-tx" href={fundExplorer.tx(hash)} target="_blank" rel="noreferrer">{children}<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a>;
+  return <a className="grb-inline-tx" href={fundExplorer.tx(hash)} target="_blank" rel="noreferrer">{children}<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a>;
 }
 
 export function WalletInvest() {
@@ -304,36 +304,36 @@ export function WalletInvest() {
   }
 
   const heading = phase === "filled" ? "Order filled" : phase === "working" ? "Confirm in your wallet" : phase === "review" && venue ? REVIEW_HEADINGS[side][venue] : "Invest in MAG7";
-  const head = <div className="gmd-order-heading"><h2 id="invest-title">{heading}</h2><Icon name="wallet" /></div>;
+  const head = <div className="grb-order-heading"><h2 id="invest-title">{heading}</h2><Icon name="wallet" /></div>;
   // Before a wallet is connected, the panel already says when orders at the fund are waiting for a record.
   const closed = closedSessionNotice(session, delay);
-  const paused = delay ? <p className="gmd-inline-error" role="status">{closed && session && !session.open ? `The US stock market session is closed, so orders at the fund are closed until it reopens${session.nextOpenAt ? ` ${shortTime(session.nextOpenAt)}` : ""}; only the constant-product pool trades meanwhile.` : `The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</p> : null;
+  const paused = delay ? <p className="grb-inline-error" role="status">{closed && session && !session.open ? `The US stock market session is closed, so orders at the fund are closed until it reopens${session.nextOpenAt ? ` ${shortTime(session.nextOpenAt)}` : ""}; only the constant-product pool trades meanwhile.` : `The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</p> : null;
 
-  if (!provider) return <>{head}{paused}<div className="gmd-wallet-gate">
+  if (!provider) return <>{head}{paused}<div className="grb-wallet-gate">
     <p>Invest from your own wallet on Base Sepolia. Install a browser wallet extension, or open this page in your wallet app’s browser.</p>
-    <div className="gmd-wallet-gate-actions"><a className="gmd-button is-secondary" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={16} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></div>
+    <div className="grb-wallet-gate-actions"><a className="grb-button is-secondary" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={16} /><span className="grb-sr-only"> (opens in a new tab)</span></a></div>
   </div></>;
-  if (!connected) return <>{head}{paused}<div className="gmd-wallet-gate">
+  if (!connected) return <>{head}{paused}<div className="grb-wallet-gate">
     <p>Connect wallet to invest on Base Sepolia. You pay with demo dollars, which have no value, and your MAG7 goes straight to your wallet.</p>
-    <button type="button" className="gmd-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
-    {message && <p className="gmd-caption" role="status">{message}</p>}
+    <button type="button" className="grb-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
+    {message && <p className="grb-caption" role="status">{message}</p>}
   </div></>;
-  if (!onTestnet) return <>{head}<div className="gmd-wallet-gate">
+  if (!onTestnet) return <>{head}<div className="grb-wallet-gate">
     <p>{chain ? "Your wallet is on another network. MAG7 lives on Base Sepolia." : "Checking your wallet’s network…"}</p>
-    <button type="button" className="gmd-button" disabled={switching || !chain} onClick={() => void switchNetwork()}>{switching ? "Switching…" : "Switch to Base Sepolia"}</button>
-    {switchFailure && <p className="gmd-inline-error" role="alert">{switchFailure}</p>}
+    <button type="button" className="grb-button" disabled={switching || !chain} onClick={() => void switchNetwork()}>{switching ? "Switching…" : "Switch to Base Sepolia"}</button>
+    {switchFailure && <p className="grb-inline-error" role="alert">{switchFailure}</p>}
   </div></>;
   if (!account) return <>{head}{readFailure?.owner === address
-    ? <div className="gmd-inline-error" role="alert">{readFailure.message} <button type="button" className="gmd-text-button" onClick={() => setReload(value => value + 1)}>Try again</button></div>
-    : <p className="gmd-caption" role="status">Reading your wallet on Base Sepolia…</p>}</>;
+    ? <div className="grb-inline-error" role="alert">{readFailure.message} <button type="button" className="grb-text-button" onClick={() => setReload(value => value + 1)}>Try again</button></div>
+    : <p className="grb-caption" role="status">Reading your wallet on Base Sepolia…</p>}</>;
 
   if (phase === "filled" && filled) {
     const fill = filled;
     const { bought, hash, block } = fill;
-    return <>{head}<div className="gmd-order-review" role="status">
+    return <>{head}<div className="grb-order-review" role="status">
       <span>{bought ? "You bought" : fill.venue === "fund" ? "You redeemed" : "You sold"}</span>
       <strong>{formatShares(fill.sharesMicros)}</strong><span>MAG7</span>
-      <dl className="gmd-facts">
+      <dl className="grb-facts">
         <div><dt>{bought ? "Paid" : "Received"}</dt><dd>{formatUsdMicros(fill.dollarsMicros, 2)} dUSD</dd></div>
         {fill.navMicros !== null && fill.navEffectiveAt !== null ? <>
           <div><dt>NAV per share</dt><dd>{formatUsdMicros(fill.navMicros, 4)}</dd></div>
@@ -346,27 +346,27 @@ export function WalletInvest() {
         <div><dt>MAG7 in your wallet</dt><dd>{account.block >= block ? formatShares(account.sharesMicros) : "Updating…"}</dd></div>
         <div><dt>Transaction</dt><dd><TxLink hash={hash} /></dd></div>
       </dl>
-      {composition && <div className="gmd-order-basket">
+      {composition && <div className="grb-order-basket">
         <h3>{bought ? "Added to your basket" : "Taken out of your basket"}</h3>
         <BasketList composition={composition} sharesMicros={fill.sharesMicros} label={bought ? "Tokens this order added" : "Tokens this order removed"} />
-        <p className="gmd-caption">{holdingsHash && fill.navMicros !== null && composition.navPerShareMicros === fill.navMicros.toString() ? "At the prices in the record your order filled at." : "Token amounts per share are fixed until the next rebalance; values use the latest Coinbase NAV feed prices."}</p>
+        <p className="grb-caption">{holdingsHash && fill.navMicros !== null && composition.navPerShareMicros === fill.navMicros.toString() ? "At the prices in the record your order filled at." : "Token amounts per share are fixed until the next rebalance; values use the latest Coinbase NAV feed prices."}</p>
       </div>}
-      {bought && <button type="button" className="gmd-text-button" onClick={() => watchToken(provider, FUND_DEPLOYMENT.fund, "MAG7")}>Show MAG7 in my wallet</button>}
-      <Link prefetch={false} className="gmd-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
-      {bought && <Link prefetch={false} className="gmd-text-button" href="/pools#provide">Earn the pool’s fees with your MAG7</Link>}
-      <button type="button" className="gmd-text-button" onClick={() => { setFilled(null); setPhase("form"); }}>Place another order</button>
+      {bought && <button type="button" className="grb-text-button" onClick={() => watchToken(provider, FUND_DEPLOYMENT.fund, "MAG7")}>Show MAG7 in my wallet</button>}
+      <Link prefetch={false} className="grb-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
+      {bought && <Link prefetch={false} className="grb-text-button" href="/pools#provide">Earn the pool’s fees with your MAG7</Link>}
+      <button type="button" className="grb-text-button" onClick={() => { setFilled(null); setPhase("form"); }}>Place another order</button>
     </div></>;
   }
 
-  if (phase === "working") return <>{head}<ol className="gmd-tx-steps" aria-live="polite">{steps.map((step, index) => <li key={step.key} className={`is-${step.state}`}>
+  if (phase === "working") return <>{head}<ol className="grb-tx-steps" aria-live="polite">{steps.map((step, index) => <li key={step.key} className={`is-${step.state}`}>
     <span aria-hidden="true">{step.state === "done" ? <Icon name="check" size={14} /> : index + 1}</span>
     <div><b>{step.label}</b><small>{({ idle: "Next", wallet: "Confirm in your wallet", chain: "Confirming on Base Sepolia…", done: "Done" })[step.state]}</small>{step.hash && <TxLink hash={step.hash}>View transaction</TxLink>}</div>
-  </li>)}</ol><p className="gmd-caption">Keep this page open. Each step takes a few seconds on Base Sepolia.</p></>;
+  </li>)}</ol><p className="grb-caption">Keep this page open. Each step takes a few seconds on Base Sepolia.</p></>;
 
-  if (phase === "review" && quote !== null && venue !== null && amountIn !== null) return <>{head}<div className="gmd-order-review">
+  if (phase === "review" && quote !== null && venue !== null && amountIn !== null) return <>{head}<div className="grb-order-review">
     <span>{side === "buy" ? "You pay" : venue === "fund" ? "You redeem" : "You sell"}</span>
     <strong>{side === "buy" ? formatUsdMicros(amountIn, 2) : formatShares(amountIn)}</strong><span>{side === "buy" ? "demo dollars (dUSD)" : "MAG7"}</span>
-    <dl className="gmd-facts">
+    <dl className="grb-facts">
       <div><dt>Venue</dt><dd>{VENUE_NAMES[side][venue]}{route?.best === venue && route.count > 1 ? " · best price" : ""}</dd></div>
       {venue === "fund" && nav !== null ? <>
         <div><dt>NAV per share</dt><dd>{formatUsdMicros(nav, 4)}{navAt ? ` · ${shortTime(navAt)}` : ""}</dd></div>
@@ -377,10 +377,10 @@ export function WalletInvest() {
       <div><dt>Network</dt><dd>Base Sepolia, fee in test ETH</dd></div>
       <div><dt>Wallet confirmations</dt><dd>{needsApproval ? `2: approve, then ${side === "buy" ? (venue === "fund" ? "invest" : "buy") : "sell"}` : "1"}</dd></div>
     </dl>
-    {failure && <p className="gmd-inline-error" role="alert">{failure}</p>}
-    <button type="button" className="gmd-button" onClick={() => void run()}>Confirm in wallet <Icon name="arrow" size={17} /></button>
-    <button type="button" className="gmd-text-button" onClick={() => { setPhase("form"); setFailure(null); }}>Edit order</button>
-    <p className="gmd-caption">{venue === "fund"
+    {failure && <p className="grb-inline-error" role="alert">{failure}</p>}
+    <button type="button" className="grb-button" onClick={() => void run()}>Confirm in wallet <Icon name="arrow" size={17} /></button>
+    <button type="button" className="grb-text-button" onClick={() => { setPhase("form"); setFailure(null); }}>Edit order</button>
+    <p className="grb-caption">{venue === "fund"
       ? "The order fills at the NAV recorded on Base Sepolia when it is mined. If the NAV moves more than 1% first, it does not fill."
       : venue === "v4"
         ? "The order fills in the v4 pool when it is mined; the pool moves to a new NAV record before trading. If the price moves more than 1% first, or 10 minutes pass, it does not fill."
@@ -391,52 +391,52 @@ export function WalletInvest() {
 
   const unavailable = account.nav.navMicros === null ? account.nav.reason : null;
   return <>{head}
-    <div className="gmd-wallet-balances">
+    <div className="grb-wallet-balances">
       <div><span>Demo dollars</span><b>{formatUsdMicros(dollars, 2)}</b><small>dUSD, no value</small></div>
       <div><span>MAG7 in wallet</span><b>{formatShares(held)}</b><small>{nav !== null && held > 0n ? formatUsdRounded(dollarsFor(held, nav)) : "Base Sepolia"}</small></div>
     </div>
-    <div className="gmd-wallet-claim">{claim?.state === "wallet" ? <span role="status">Confirm in your wallet…</span>
+    <div className="grb-wallet-claim">{claim?.state === "wallet" ? <span role="status">Confirm in your wallet…</span>
       : claim?.state === "chain" ? <span role="status">Sending demo dollars on Base Sepolia…</span>
-      : claimable ? <button type="button" className="gmd-small-button" disabled={!fresh} onClick={() => void claimDollars()}>Get {formatUsdRounded(FUND_CLAIM_MICROS)} demo dollars</button>
+      : claimable ? <button type="button" className="grb-small-button" disabled={!fresh} onClick={() => void claimDollars()}>Get {formatUsdRounded(FUND_CLAIM_MICROS)} demo dollars</button>
       : <span>More demo dollars in {waitLabel(account.nextClaimAt, now)}</span>}
-      {claim?.state === "failed" && <p className="gmd-inline-error" role="alert">{claim.message}</p>}</div>
+      {claim?.state === "failed" && <p className="grb-inline-error" role="alert">{claim.message}</p>}</div>
     <GasNotice address={address} gasWei={account.gasWei} onFunded={() => setReload(value => value + 1)} />
-    {unavailable && <p className="gmd-inline-error" role="status">{unavailable}</p>}
-    <div className="gmd-segmented" role="group" aria-label="Order type">
+    {unavailable && <p className="grb-inline-error" role="status">{unavailable}</p>}
+    <div className="grb-segmented" role="group" aria-label="Order type">
       <button type="button" aria-pressed={side === "buy"} onClick={() => choose("buy")}>Buy</button>
       <button type="button" aria-pressed={side === "sell"} onClick={() => choose("sell")}>Sell</button>
     </div>
-    <div className="gmd-order-input">
+    <div className="grb-order-input">
       <label htmlFor="wallet-amount">{side === "buy" ? "You pay" : "Shares to sell"}</label>
       <div><input id="wallet-amount" inputMode="decimal" autoComplete="off" value={amount} onChange={event => { setAmount(event.target.value); setFailure(null); }} aria-invalid={Boolean(problem)} aria-describedby="wallet-help" /><span>{side === "buy" ? "dUSD" : "MAG7"}</span></div>
       <p id="wallet-help">{problem ?? (side === "buy" ? `In your wallet: ${formatUsdMicros(dollars, 2)} dUSD` : `In your wallet: ${formatShares(held)} MAG7`)}</p>
     </div>
-    <div className="gmd-order-presets" aria-label={side === "buy" ? "Investment amounts" : "Amounts to sell"}>
+    <div className="grb-order-presets" aria-label={side === "buy" ? "Investment amounts" : "Amounts to sell"}>
       {side === "buy"
         ? [["$250", "250"], ["$1,000", "1,000"], ["Max", (dollars / 1_000_000n).toLocaleString("en-US")]].map(([label, value]) => <button type="button" key={label} aria-pressed={amount === value} onClick={() => setAmount(value)}>{label}</button>)
         : [["Half", held / 2n], ["All", held]].map(([label, value]) => <button type="button" key={String(label)} disabled={held === 0n} aria-pressed={amount === formatShares(value as bigint).replace(/,/g, "")} onClick={() => setAmount(formatShares(value as bigint).replace(/,/g, ""))}>{String(label)}</button>)}
     </div>
-    <div className="gmd-order-estimate"><span>{side === "buy" ? "Estimated shares" : "Estimated proceeds"}</span><strong>{quote === null ? "—" : outText(quote)}</strong></div>
-    {route && <fieldset className="gmd-route">
+    <div className="grb-order-estimate"><span>{side === "buy" ? "Estimated shares" : "Estimated proceeds"}</span><strong>{quote === null ? "—" : outText(quote)}</strong></div>
+    {route && <fieldset className="grb-route">
       <legend>Where the order fills</legend>
       {PLACES.map(at => {
         const out = route[at];
         return <label key={at} className={venue === at ? "is-selected" : undefined}>
           <input type="radio" name="wallet-venue" value={at} checked={venue === at} disabled={out === null} onChange={() => setVenueChoice(at)} />
-          <span className="gmd-route-name"><b>{VENUE_NAMES[side][at]}</b><small>{out === null
+          <span className="grb-route-name"><b>{VENUE_NAMES[side][at]}</b><small>{out === null
             ? (at === "fund" ? (account.nav.navMicros === null ? "Waiting for the next NAV record" : "Unavailable") : at === "v4" || at === "range" ? (quotes[at].pending ? "Getting a quote…" : quotes[at].quote?.reason ?? "Unavailable") : "No liquidity")
             : `${formatUsdMicros(priceOf(at, out), 2)} per share, ${feeText(at)}`}</small></span>
-          <span className="gmd-route-out">{out === null ? "—" : outText(out)}{route.best === at && route.count > 1 && <em>Best price</em>}</span>
+          <span className="grb-route-out">{out === null ? "—" : outText(out)}{route.best === at && route.count > 1 && <em>Best price</em>}</span>
         </label>;
       })}
     </fieldset>}
-    {route?.best && drift !== null && Math.abs(drift) > 2 && lastNav !== null && <p className="gmd-inline-error" role="status">{`${VENUE_NAMES[side][route.best]}: ${Math.abs(drift).toFixed(1)}% ${drift > 0 ? "above" : "below"} the last NAV of ${formatUsdMicros(lastNav, 2)}. Prices drift while the fund waits for the next record.`}</p>}
-    <dl className="gmd-facts">
+    {route?.best && drift !== null && Math.abs(drift) > 2 && lastNav !== null && <p className="grb-inline-error" role="status">{`${VENUE_NAMES[side][route.best]}: ${Math.abs(drift).toFixed(1)}% ${drift > 0 ? "above" : "below"} the last NAV of ${formatUsdMicros(lastNav, 2)}. Prices drift while the fund waits for the next record.`}</p>}
+    <dl className="grb-facts">
       <div><dt>NAV per share</dt><dd>{nav === null ? "—" : formatUsdMicros(nav, 4)}</dd></div>
       <div><dt>Recorded on Base Sepolia</dt><dd>{navAt ? shortTime(navAt) : "—"}</dd></div>
-      <div><dt>Shares issued by</dt><dd><a className="gmd-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">MAG7 contract<Icon name="external" size={12} /><span className="gmd-sr-only"> (opens in a new tab)</span></a></dd></div>
+      <div><dt>Shares issued by</dt><dd><a className="grb-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">MAG7 contract<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a></dd></div>
     </dl>
-    <button type="button" className="gmd-button" disabled={Boolean(problem) || quote === null} onClick={() => { setFailure(null); setPhase("review"); }}>Review order <Icon name="arrow" size={17} /></button>
-    <p className="gmd-caption">On Base Sepolia with demo dollars, which have no value. Network fees are paid in test ETH.</p>
+    <button type="button" className="grb-button" disabled={Boolean(problem) || quote === null} onClick={() => { setFailure(null); setPhase("review"); }}>Review order <Icon name="arrow" size={17} /></button>
+    <p className="grb-caption">On Base Sepolia with demo dollars, which have no value. Network fees are paid in test ETH.</p>
   </>;
 }

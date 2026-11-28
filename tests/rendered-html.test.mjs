@@ -109,7 +109,7 @@ test("Pools says the pools are not deployed on Base Sepolia yet, and shows no fi
 });
 
 test("legacy URLs, the retired paper Lab's among them, route to the dollar product", async () => {
-  for (const [path, target] of [["/?app=select", "/products/mag7"], ["/?app=portfolio", "/portfolio"], ["/proof", "/products/mag7/transparency"], ["/etfs/gmd-core", "/products/mag7"], ["/lab", "/portfolio"], ["/lab/strategies/gmd-core", "/products/mag7"], ["/lab/verification", "/developers"], ["/activity", "/products/mag7"], [`/activity/0x${"a".repeat(64)}`, "/products/mag7"]]) {
+  for (const [path, target] of [["/?app=select", "/products/mag7"], ["/?app=portfolio", "/portfolio"], ["/proof", "/products/mag7/transparency"], ["/etfs/grb-core", "/products/mag7"], ["/lab", "/portfolio"], ["/lab/strategies/grb-core", "/products/mag7"], ["/lab/verification", "/developers"], ["/activity", "/products/mag7"], [`/activity/0x${"a".repeat(64)}`, "/products/mag7"]]) {
     const response = await render(path);
     assert.ok([307, 308].includes(response.status), `${path}: ${response.status}`);
     assert.equal(new URL(response.headers.get("location"), "http://localhost").pathname, target);
@@ -147,7 +147,7 @@ test("transparency is a customer proof page that starts unverified and states it
   assert.match(html, /do not confirm asset backing/);
   assert.doesNotMatch(html, /Price checks complete|Record matches|Calculation matches/, "no success before browser checks complete");
   assert.doesNotMatch(html, /Try to break it|npm run|Who controls the contracts|SHA-256|Public RPC|JavaScript|fingerprint|The technical checks/);
-  const prices = [...html.matchAll(/class="gmd-price-source[^"]*"[^>]*>([\s\S]*?)<\/article>/g)];
+  const prices = [...html.matchAll(/class="grb-price-source[^"]*"[^>]*>([\s\S]*?)<\/article>/g)];
   assert.equal(prices.length, 3);
   assert.ok(prices.every(([, card]) => !/\$\d/.test(card)), "no fabricated price before data arrives");
 });
@@ -173,7 +173,7 @@ test("the developer page keeps the checks, the experiment on a local copy and th
 test("public pages are in US dollars and say nothing of paper portfolios", async () => {
   for (const path of ["/", "/pools", "/borrow", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
     const html = visible(await (await render(path)).text());
-    assert.doesNotMatch(html, /\bKRW\b|₩|paper portfolio|paper strateg|Strategy Lab|GMDCORE|share ledger|earlier work/i, path);
+    assert.doesNotMatch(html, /\bKRW\b|₩|paper portfolio|paper strateg|Strategy Lab|GRBCORE|share ledger|earlier work/i, path);
     if (!["/developers", "/issuers"].includes(path)) {
       assert.doesNotMatch(html, /SHA-256|canonical JSON|npm run|Public RPC|product key|database budget|arbitrage keeper|unitsWad|priceMicros|Try to break it|Who controls the contracts/i, path);
     }
@@ -184,6 +184,19 @@ test("public pages and llms.txt name no earlier network, wallet or token family"
   const earlier = /okx|onchainos|x[ -]?layer|\bokb\b|giwa|xstock|dojang/i;
   for (const path of ["/", "/pools", "/borrow", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
     assert.doesNotMatch(visible(await (await render(path)).text()), earlier, path);
+  }
+  const { readFile } = await import("node:fs/promises");
+  assert.doesNotMatch(await readFile(new URL("../public/llms.txt", import.meta.url), "utf8"), earlier, "llms.txt");
+});
+
+test("public pages and llms.txt carry no earlier project or fund name", async () => {
+  // The project and the fund were renamed to Grabit and MAG7. The old names are spelled with a
+  // character class here so that a repository-wide search for them finds nothing.
+  const earlier = /gan[y]mede|us[ ]tech[ ]basket|us-tech[-]x|\bU[S]TX\b|\bg[m]d-|\bG[M]D\b/i;
+  for (const path of ["/", "/pools", "/borrow", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+    const html = await (await render(path)).text();
+    assert.doesNotMatch(html, earlier, path);
+    if (path !== "/proof") assert.match(visible(html), /Grabit|MAG7/, path); // /proof redirects
   }
   const { readFile } = await import("node:fs/promises");
   assert.doesNotMatch(await readFile(new URL("../public/llms.txt", import.meta.url), "utf8"), earlier, "llms.txt");
@@ -200,7 +213,7 @@ test("Portfolio reads real tokenized stocks read-only and offers the basket calc
   assert.match(html, /does not request a payment or signature/);
   assert.match(html, /<h2>Your wallet<\/h2>/);
   assert.doesNotMatch(html, /Size a MAG7-weighted basket/);
-  assert.doesNotMatch(html, /GMDCORE|testnet share records|Invest in MAG7/);
+  assert.doesNotMatch(html, /GRBCORE|testnet share records|Invest in MAG7/);
 });
 
 test("the product page shows fund figures and Markets shows the price source and Base Sepolia", async () => {
@@ -218,14 +231,14 @@ test("the product page shows fund figures and Markets shows the price source and
   const markets = visible(await (await render("/")).text());
   assert.match(markets, /Coinbase Chainlink NAV feeds on Base/);
   // The cross-check sits on Markets; the MAG7 page links to Transparency instead of repeating it.
-  assert.doesNotMatch(product, /gmd-price-confidence/);
+  assert.doesNotMatch(product, /grb-price-confidence/);
   for (const html of [markets]) {
-    assert.match(html, /gmd-price-confidence is-compact/);
+    assert.match(html, /grb-price-confidence is-compact/);
     assert.match(html, /Two price sources/);
     assert.doesNotMatch(html, /Price checks complete/, "price comparison starts unchecked");
   }
   // Markets shows the latest activity in brief and links to the full list on the MAG7 page.
-  assert.match(markets, /<section class="gmd-market-pulse" aria-labelledby="pulse-title">/);
+  assert.match(markets, /<section class="grb-market-pulse" aria-labelledby="pulse-title">/);
   assert.match(markets, /href="\/products\/mag7#activity"/);
   assert.match(markets, /href="\/issuers"/);
   assert.match(markets, /href="\/developers"/);

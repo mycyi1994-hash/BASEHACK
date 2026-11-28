@@ -24,5 +24,5 @@ export default function TokenContractsCheck({ canonical }: { canonical: string |
   const matching = facts?.filter(fact => fact.matches && held.includes(fact.symbol)).length ?? 0;
   const label = failed ? "Not read" : !facts || documentMatches === null ? "Checking…" : documentMatches && matching === held.length ? `${matching} of ${held.length} match` : "Mismatch";
   const detail = failed ? "Base mainnet could not be read from this browser." : documentMatches === false ? "The document's token addresses differ from the pinned token contracts." : "Each address in the document is a pinned Coinbase tokenized-stock contract. Its code, symbol and 8 decimals are read from Base mainnet.";
-  return <div className="gmd-record-condition" aria-live="polite"><span>Token contracts</span><b>{label}</b><p>{detail}</p></div>;
+  return <div className="grb-record-condition" aria-live="polite"><span>Token contracts</span><b>{label}</b><p>{detail}</p></div>;
 }

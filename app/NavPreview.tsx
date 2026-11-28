@@ -46,7 +46,7 @@ export default function NavPreview({ compact = false }: { compact?: boolean }) {
   const publication = publicationStatus(record, snapshot?.latest ?? null, now, unavailable || Boolean(snapshot?.onchainError));
 
   return (
-    <section className={`launch-proof-panel${compact ? " is-compact" : ""}`} aria-label="GMD MAG7 published value">
+    <section className={`launch-proof-panel${compact ? " is-compact" : ""}`} aria-label="MAG7 published value">
       <div className="preview-reading" aria-live="polite" aria-atomic="true">
         <div><span>Last published NAV <small>/ USD</small></span><strong>{nav}</strong></div>
         <span className={`preview-state${record && !unavailable && !snapshot?.onchainError ? " is-published" : ""}`}><i />{status}</span>

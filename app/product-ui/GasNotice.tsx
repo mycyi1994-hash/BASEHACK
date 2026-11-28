@@ -14,7 +14,7 @@ type Drip = { state: "sending" } | { state: "sent"; hash: string } | { state: "f
 export default function GasNotice({ address, gasWei, onFunded }: { address: string; gasWei: bigint; onFunded: () => void }) {
   const [drip, setDrip] = useState<Drip | null>(null);
   if (gasWei >= FAUCET_TERMS.lowWei && drip?.state !== "sent") return null;
-  const faucet = <a href={FUND_DEPLOYMENT.faucetUrl} target="_blank" rel="noreferrer">Base Sepolia faucet<span className="gmd-sr-only"> (opens in a new tab)</span></a>;
+  const faucet = <a href={FUND_DEPLOYMENT.faucetUrl} target="_blank" rel="noreferrer">Base Sepolia faucet<span className="grb-sr-only"> (opens in a new tab)</span></a>;
   async function ask() {
     setDrip({ state: "sending" });
     try {
@@ -28,13 +28,13 @@ export default function GasNotice({ address, gasWei, onFunded }: { address: stri
       setDrip({ state: "failed", message: error instanceof Error ? error.message : "Test ETH could not be sent just now." });
     }
   }
-  if (drip?.state === "sent") return <p className="gmd-wallet-gas is-done" role="status"><Icon name="check" size={16} /><span>{formatTestEth(FAUCET_TERMS.dripWei)} is on its way for network fees. <a href={fundExplorer.tx(drip.hash)} target="_blank" rel="noreferrer">View transaction<span className="gmd-sr-only"> (opens in a new tab)</span></a></span></p>;
-  return <div className="gmd-wallet-gas" role="status"><Icon name="info" size={16} /><div>
+  if (drip?.state === "sent") return <p className="grb-wallet-gas is-done" role="status"><Icon name="check" size={16} /><span>{formatTestEth(FAUCET_TERMS.dripWei)} is on its way for network fees. <a href={fundExplorer.tx(drip.hash)} target="_blank" rel="noreferrer">View transaction<span className="grb-sr-only"> (opens in a new tab)</span></a></span></p>;
+  return <div className="grb-wallet-gas" role="status"><Icon name="info" size={16} /><div>
     <span>{gasWei === 0n ? "You need test ETH to pay network fees." : "Your test ETH for network fees is running low."}</span>
-    <div className="gmd-wallet-gas-actions">
-      <button type="button" className="gmd-small-button" disabled={drip?.state === "sending"} onClick={() => void ask()}>{drip?.state === "sending" ? "Sending test ETH…" : "Get free test ETH"}</button>
+    <div className="grb-wallet-gas-actions">
+      <button type="button" className="grb-small-button" disabled={drip?.state === "sending"} onClick={() => void ask()}>{drip?.state === "sending" ? "Sending test ETH…" : "Get free test ETH"}</button>
       <span>or use the {faucet}</span>
     </div>
-    {drip?.state === "failed" && <p className="gmd-inline-error" role="alert">{drip.message}</p>}
+    {drip?.state === "failed" && <p className="grb-inline-error" role="alert">{drip.message}</p>}
   </div></div>;
 }

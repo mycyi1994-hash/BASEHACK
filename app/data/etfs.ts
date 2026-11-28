@@ -65,8 +65,8 @@ const asset = (
 export const etfs: Etf[] = [
   {
     id: "core-20",
-    slug: "gmd-core",
-    ticker: "GMD CORE",
+    slug: "grb-core",
+    ticker: "GRB CORE",
     name: "GRABIT CORE 20",
     strategyStyle: "passive",
     tagline: "Balanced exposure to leading digital assets.",
@@ -115,8 +115,8 @@ export const etfs: Etf[] = [
   },
   {
     id: "tech-leaders",
-    slug: "gmd-tech",
-    ticker: "GMD TECH",
+    slug: "grb-tech",
+    ticker: "GRB TECH",
     name: "TECH LEADERS",
     strategyStyle: "active",
     tagline: "Growth-focused leaders in blockchain infrastructure.",
@@ -163,8 +163,8 @@ export const etfs: Etf[] = [
   },
   {
     id: "digital-income",
-    slug: "gmd-yield",
-    ticker: "GMD YIELD",
+    slug: "grb-yield",
+    ticker: "GRB YIELD",
     name: "DIGITAL INCOME",
     strategyStyle: "passive",
     tagline: "A diversified strategy designed for steady income.",
@@ -209,8 +209,8 @@ export const etfs: Etf[] = [
   },
   {
     id: "next-frontier",
-    slug: "gmd-alpha",
-    ticker: "GMD ALPHA",
+    slug: "grb-alpha",
+    ticker: "GRB ALPHA",
     name: "NEXT FRONTIER",
     strategyStyle: "active",
     tagline: "Emerging networks selected for long-term growth.",
