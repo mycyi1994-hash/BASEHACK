@@ -1,0 +1,214 @@
+{
+  "chainId": 8453,
+  "network": "base",
+  "explorer": "https://basescan.org",
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "deployedAt": "2026-11-28T13:39:44.950Z",
+  "source": {
+    "commit": "e821d3a01782d96da6190efb6bec947f19caaeec",
+    "dirty": true
+  },
+  "steps": {
+    "feedNav": {
+      "status": "done",
+      "label": "deploy GrabitFeedNav",
+      "hash": "0xff996c68a24b502bfa8c64557f18dc380858c8dc79fbbee16fdff50a7db2c041",
+      "block": 63287576,
+      "blockTime": "2026-11-28T06:38:13.000Z",
+      "gasUsed": "1182929",
+      "gasLimit": "1537807",
+      "effectiveGasPrice": "1003876131",
+      "inputBytes": 7368,
+      "at": "2026-11-28T13:39:45.140Z",
+      "data": {
+        "address": "0x261cfCF1831Fa5873a6910C769d4976D845508E3"
+      }
+    },
+    "sessionGuard": {
+      "status": "done",
+      "label": "deploy GrabitSessionGuard",
+      "hash": "0x5a716ffc242263d25e4088631f5b4d3c5bc698d459f15c582220ee1c433d852a",
+      "block": 63287577,
+      "blockTime": "2026-11-28T06:38:14.000Z",
+      "gasUsed": "994226",
+      "gasLimit": "1365000",
+      "effectiveGasPrice": "1003410720",
+      "inputBytes": 4710,
+      "at": "2026-11-28T13:39:45.202Z",
+      "data": {
+        "address": "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8"
+      }
+    },
+    "indexFactory": {
+      "status": "done",
+      "label": "deploy GrabitIndexFactory",
+      "hash": "0xe9cff076986a012e7561a4aeaca69a17a195ff4447557a851323ebbadf1b4bbe",
+      "block": 63287578,
+      "blockTime": "2026-11-28T06:38:15.000Z",
+      "gasUsed": "3985439",
+      "gasLimit": "5181070",
+      "effectiveGasPrice": "1002998510",
+      "inputBytes": 17838,
+      "at": "2026-11-28T13:39:45.214Z",
+      "data": {
+        "address": "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae"
+      }
+    }
+  },
+  "contracts": {
+    "GrabitFeedNav": {
+      "address": "0x261cfCF1831Fa5873a6910C769d4976D845508E3",
+      "block": 63287576,
+      "deploymentTransaction": "0xff996c68a24b502bfa8c64557f18dc380858c8dc79fbbee16fdff50a7db2c041",
+      "constructorArgs": [
+        [
+          "0x787f13dEa48Db0897CbCDD985de77809D837F988",
+          "0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c",
+          "0x04689a41629776563E6822F76f2e57D148d28513",
+          "0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295",
+          "0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D",
+          "0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4",
+          "0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2"
+        ],
+        [
+          "39879583861649446",
+          "28874520105071731",
+          "95514087632791819",
+          "56159463007066110",
+          "22709300458510317",
+          "35809487508055880",
+          "51733684152439372"
+        ],
+        [
+          "Coinbase AAPL",
+          "Coinbase MSFT",
+          "Coinbase NVDA",
+          "Coinbase AMZN",
+          "Coinbase META",
+          "Coinbase TSLA",
+          "Coinbase GOOGL"
+        ],
+        "Grabit MAG7 / USD",
+        "87300"
+      ]
+    },
+    "GrabitSessionGuard": {
+      "address": "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8",
+      "block": 63287577,
+      "deploymentTransaction": "0x5a716ffc242263d25e4088631f5b4d3c5bc698d459f15c582220ee1c433d852a",
+      "constructorArgs": [
+        "0x261cfCF1831Fa5873a6910C769d4976D845508E3"
+      ]
+    },
+    "GrabitIndexFactory": {
+      "address": "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae",
+      "block": 63287578,
+      "deploymentTransaction": "0xe9cff076986a012e7561a4aeaca69a17a195ff4447557a851323ebbadf1b4bbe",
+      "constructorArgs": [
+        [
+          "0x787f13dEa48Db0897CbCDD985de77809D837F988",
+          "0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c",
+          "0x04689a41629776563E6822F76f2e57D148d28513",
+          "0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295",
+          "0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D",
+          "0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4",
+          "0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2",
+          "0xeEDc7412E991a3F2BD693eb2aC7fB0F27d4660dA",
+          "0x0231cF2635D1E17bB5c2462cc7504Ba1fBd61f33",
+          "0xAB657C39bac0D5886250D70849e2E3E008F2EECB",
+          "0xB3cE282CD188b35DA0E38D8Bc7d58e33173D202a",
+          "0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA",
+          "0x6A634B235903C4ad6376892180d6fF8612e3Fa68"
+        ],
+        [
+          "Coinbase AAPL",
+          "Coinbase MSFT",
+          "Coinbase NVDA",
+          "Coinbase AMZN",
+          "Coinbase META",
+          "Coinbase TSLA",
+          "Coinbase GOOGL",
+          "Coinbase ANT / USD",
+          "Coinbase CRCL",
+          "Coinbase INTC",
+          "Coinbase MSTR",
+          "Coinbase SNDK",
+          "Coinbase SPCX"
+        ]
+      ]
+    }
+  },
+  "fixing": {
+    "block": 63287575,
+    "blockTime": "2026-11-28T06:38:12.000Z",
+    "inceptionNavMicros": "100000000",
+    "navPerShareMicros": "99999993",
+    "holdingsHash": "0x10024c8b7609ba953157938d730a142d3ebac26d9eb7d44ac209490fe04a6e0a",
+    "holdings": [
+      {
+        "symbol": "AAPLc",
+        "feed": "0x787f13dea48db0897cbcdd985de77809d837f988",
+        "description": "Coinbase AAPL",
+        "answer": "35832871417",
+        "updatedAt": "2026-11-27T15:17:49.000Z",
+        "unitsWad": "39879583861649446",
+        "weightBps": 1429
+      },
+      {
+        "symbol": "MSFTc",
+        "feed": "0xeb10a6c9aa7e537aed766c08c35dae35b321b18c",
+        "description": "Coinbase MSFT",
+        "answer": "49490000000",
+        "updatedAt": "2026-11-27T19:27:40.000Z",
+        "unitsWad": "28874520105071731",
+        "weightBps": 1429
+      },
+      {
+        "symbol": "NVDAc",
+        "feed": "0x04689a41629776563e6822f76f2e57d148d28513",
+        "description": "Coinbase NVDA",
+        "answer": "14961143864",
+        "updatedAt": "2026-11-27T18:35:16.000Z",
+        "unitsWad": "95514087632791819",
+        "weightBps": 1429
+      },
+      {
+        "symbol": "AMZNc",
+        "feed": "0x06a8e4b3abb3b7543d8396fb2b763d22820cb295",
+        "description": "Coinbase AMZN",
+        "answer": "25445400000",
+        "updatedAt": "2026-11-27T16:04:11.000Z",
+        "unitsWad": "56159463007066110",
+        "weightBps": 1429
+      },
+      {
+        "symbol": "METAc",
+        "feed": "0x6526ae6797a76123638b863aee4dd27ba4e4b27d",
+        "description": "Coinbase META",
+        "answer": "62881725610",
+        "updatedAt": "2026-11-27T17:03:12.000Z",
+        "unitsWad": "22709300458510317",
+        "weightBps": 1428
+      },
+      {
+        "symbol": "TSLAc",
+        "feed": "0xfaf869185383a24f8cb00e27bda6b63b9905dcb4",
+        "description": "Coinbase TSLA",
+        "answer": "39877700000",
+        "updatedAt": "2026-11-27T18:41:08.000Z",
+        "unitsWad": "35809487508055880",
+        "weightBps": 1428
+      },
+      {
+        "symbol": "GOOGLc",
+        "feed": "0x5bf49e0ffa937ce2fff033c739ad7c634c4d34f2",
+        "description": "Coinbase GOOGL",
+        "answer": "27602905646",
+        "updatedAt": "2026-11-27T18:02:55.000Z",
+        "unitsWad": "51733684152439372",
+        "weightBps": 1428
+      }
+    ]
+  },
+  "completedAt": "2026-11-28T13:39:45.233Z"
+}

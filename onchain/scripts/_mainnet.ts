@@ -1,0 +1,260 @@
+/**
+ * The Base mainnet read-only set, shared by `npm run deploy:mainnet-readonly` (Base) and the
+ * rehearsal on a Base mainnet fork:
+ *
+ *   GrabitFeedNav       the MAG7 NAV on chain from the seven Coinbase NAV feeds, with the units of a
+ *                       fresh fixing: the app's own evaluateBasket (fixBasket at the $100 inception
+ *                       NAV, equal weight, no earlier basket) over the feeds read through the same RPC
+ *                       at the latest block when the run starts; that block, every answer and the
+ *                       units are recorded under `fixing`
+ *   GrabitSessionGuard  around that GrabitFeedNav (BASE_MAINNET_DEPLOYMENT.sessionGuard)
+ *   GrabitIndexFactory  with the 13-feed universe of lib/stocks/index-universe.ts as its allowlist
+ *
+ * None has an owner or holds anything; the deployer gets no role. Pre-flight before anything is
+ * sent: chain id 8453; every universe feed's description and decimals as pinned and its answer
+ * fresh; the fixing publishable by the app's rules; Chainlink ETH/USD on Base checked on chain; the
+ * cost in ETH and USD (eth_estimateGas for each deployment plus the L1 data fee upper bound); the
+ * deployer's balance; then the caller's confirmation. Every transaction is a resumable step (the
+ * Runner of scripts/_stack.ts).
+ */
+import type { HardhatRuntimeEnvironment } from "hardhat/types";
+import { encodeDeployData, formatEther, getAddress, getContractAddress, parseAbi, type Abi, type Address, type Hex, type PublicClient, type WalletClient } from "viem";
+import { STOCKS_PRODUCT, WAD, basketNavMicros, constituentsWithAddresses, evaluateBasket, type Basket } from "../../lib/stocks/basket";
+import { FEED_MAX_AGE_MS, readChainlinkPrices } from "../../lib/stocks/chainlink-prices";
+import { COINBASE_STOCKS } from "../../lib/stocks/constituents";
+import { INDEX_UNIVERSE } from "../../lib/stocks/index-universe";
+import { feedQuotes } from "../../lib/stocks/prices";
+import type { Deployment, StepRecord } from "./_deployment";
+import type { MainnetRecord } from "./_pins";
+import { Runner, gitSource, type StackOptions } from "./_stack";
+import { estimateCost, eth, readEthUsd, usdOf, type EthUsd, type PlannedTx } from "./_gas";
+
+export const FEED_NAV_DESCRIPTION = "Grabit MAG7 / USD";
+export const MAX_FEED_AGE_SECONDS = BigInt(FEED_MAX_AGE_MS / 1000);
+/** The guard's deployment cost on the Sepolia rehearsal, with headroom: it cannot be estimated before the GrabitFeedNav it wraps exists. */
+const GUARD_GAS_ESTIMATE = 1_050_000n;
+const FEED_ABI = parseAbi([
+  "function description() view returns (string)",
+  "function decimals() view returns (uint8)",
+  "function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)",
+]);
+
+export interface MainnetOptions {
+  hre: HardhatRuntimeEnvironment;
+  publicClient: PublicClient;
+  deployer: WalletClient;
+  record: MainnetRecord;
+  save: (record: MainnetRecord) => void;
+  log: (line: string) => void;
+  live: boolean;
+  /** The JSON-RPC fetch the app's feed reader uses: through the same node as the deploy. */
+  fetcher: typeof fetch;
+  /** Shown the pre-flight summary; throws to stop before anything is sent. */
+  confirm: (summary: PreflightSummary) => Promise<void>;
+  stopAfter?: string;
+}
+
+export interface PreflightSummary {
+  block: number;
+  feeds: Array<{ symbol: string; feed: string; description: string; decimals: number; answer: string; ageSeconds: number }>;
+  fixing: NonNullable<MainnetRecord["fixing"]>;
+  ethUsd: EthUsd;
+  estimate: { gas: string; maxFeePerGasWei: string; l2Wei: string; l1Wei: string | null; totalWei: string; requiredWei: string; eth: string; usd: number; requiredUsd: number; byStep: Record<string, string> };
+  balanceWei: string;
+}
+
+export function newMainnetRecord(deployer: Address): MainnetRecord {
+  return { chainId: 8453, network: "base", explorer: "https://basescan.org", deployer: getAddress(deployer), deployedAt: new Date().toISOString(), source: gitSource(), steps: {}, contracts: {} };
+}
+
+/** The JSON-RPC batches the app's readers send, answered by `provider` (a fork or the live node behind Hardhat). */
+export function providerFetch(provider: { request(args: { method: string; params?: unknown[] }): Promise<unknown> }): typeof fetch {
+  return (async (_url: unknown, init?: { body?: unknown }) => {
+    const body = JSON.parse(String(init?.body)) as { id: number; method: string; params: unknown[] } | Array<{ id: number; method: string; params: unknown[] }>;
+    const requests = Array.isArray(body) ? body : [body];
+    const answers = [];
+    for (const request of requests) {
+      try {
+        answers.push({ jsonrpc: "2.0", id: request.id, result: await provider.request({ method: request.method, params: request.params }) });
+      } catch (error) {
+        answers.push({ jsonrpc: "2.0", id: request.id, error: { code: -32000, message: error instanceof Error ? error.message : String(error) } });
+      }
+    }
+    return new Response(JSON.stringify(Array.isArray(body) ? answers : answers[0]), { status: 200, headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+}
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Runs (or resumes) the read-only set. */
+export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: MainnetRecord; runner: Runner; preflight: PreflightSummary | null }> {
+  const { publicClient, record, log } = o;
+  const runner = new Runner({
+    hre: o.hre, publicClient, admin: o.deployer, record: record as unknown as Deployment, save: value => o.save(value as unknown as MainnetRecord), log, live: o.live,
+    poolManager: { mode: "deploy", owner: o.deployer.account!.address }, freshNav: async () => undefined, stopAfter: o.stopAfter,
+  } satisfies StackOptions);
+  const deployer = getAddress(o.deployer.account!.address);
+  if (deployer !== getAddress(record.deployer)) throw new Error(`The record was started by ${record.deployer}; DEPLOYER_PRIVATE_KEY is ${deployer}.`);
+  const chainId = await publicClient.getChainId();
+  if (chainId !== 8453) throw new Error(`The RPC reports chain ${chainId}, not Base (8453).`);
+  log(`  ok    chain ${chainId} (Base)`);
+
+  let preflight: PreflightSummary | null = null;
+  /** eth_estimateGas per deployment from the pre-flight; each is sent with 30% more. */
+  const estimates: Record<string, bigint> = {};
+  const limit = (id: string, fallback: bigint) => ((estimates[id] ?? fallback) * 13n) / 10n;
+  const c = record.contracts;
+  if (!c.GrabitFeedNav || !c.GrabitSessionGuard || !c.GrabitIndexFactory) {
+    // Every feed of the universe (MAG7's seven are among them): description, decimals and a fresh answer.
+    const head = await publicClient.getBlock();
+    const feeds: PreflightSummary["feeds"] = [];
+    for (const stock of INDEX_UNIVERSE) {
+      const feed = getAddress(stock.feed);
+      const description = await publicClient.readContract({ address: feed, abi: FEED_ABI, functionName: "description", blockNumber: head.number });
+      const decimals = await publicClient.readContract({ address: feed, abi: FEED_ABI, functionName: "decimals", blockNumber: head.number });
+      const [, answer, , updatedAt] = await publicClient.readContract({ address: feed, abi: FEED_ABI, functionName: "latestRoundData", blockNumber: head.number });
+      if (description !== stock.description) throw new Error(`${stock.symbol}: ${feed} describes itself as "${description}", not "${stock.description}".`);
+      if (decimals !== 8) throw new Error(`${stock.symbol}: ${feed} has ${decimals} decimals, not 8.`);
+      const age = Number(head.timestamp - updatedAt);
+      if (answer <= 0n || age > Number(MAX_FEED_AGE_SECONDS)) throw new Error(`${stock.symbol}: ${feed} answers ${answer}, updated ${age} s ago (the factory and GrabitFeedNav refuse more than ${MAX_FEED_AGE_SECONDS} s). Deploy on a weekday, while the feeds are fresh.`);
+      feeds.push({ symbol: stock.symbol, feed, description, decimals, answer: answer.toString(), ageSeconds: age });
+      if (o.live) await sleep(150); // mainnet.base.org allows 25 calls a second
+    }
+    log(`  ok    ${feeds.length} Coinbase NAV feeds at block ${head.number}: descriptions and 8 decimals as pinned, oldest answer ${Math.max(...feeds.map(feed => feed.ageSeconds))} s old`);
+
+    // The fixing, unless an earlier run already recorded the units it deployed with.
+    if (!record.fixing) record.fixing = await fixFromFeeds(o.fetcher);
+    const fixing = record.fixing;
+    log(`  ok    fixing at block ${fixing.block} (${fixing.blockTime}): $${Number(fixing.inceptionNavMicros) / 1e6} equal weight, NAV $${(Number(fixing.navPerShareMicros) / 1e6).toFixed(6)}`);
+
+    const ethUsd = await readEthUsd(publicClient);
+    log(`  ok    ETH/USD ${ethUsd.feed}: ${ethUsd.checks.join("; ")}`);
+
+    // Cost: eth_estimateGas for what can be estimated now, the guard from the rehearsal, plus L1 data.
+    const nonce = await publicClient.getTransactionCount({ address: deployer, blockTag: "pending" });
+    const feedNavArgs = feedNavArguments(fixing);
+    const plan: PlannedTx[] = [];
+    const byStep: Record<string, string> = {};
+    const add = async (id: string, name: string, args: readonly unknown[], estimate: boolean) => {
+      const artifact = await o.hre.artifacts.readArtifact(name);
+      const data = encodeDeployData({ abi: artifact.abi as Abi, bytecode: artifact.bytecode as Hex, args: args as never });
+      const gas = estimate ? await publicClient.estimateGas({ account: deployer, data }) : GUARD_GAS_ESTIMATE;
+      byStep[id] = gas.toString();
+      estimates[id] = gas;
+      plan.push({ id, label: `deploy ${name}`, gasLimit: gas, inputBytes: (data.length - 2) / 2 });
+    };
+    if (!c.GrabitFeedNav) await add("feedNav", "GrabitFeedNav", feedNavArgs, true);
+    const predictedFeedNav = c.GrabitFeedNav?.address ?? getContractAddress({ from: deployer, nonce: BigInt(nonce) });
+    if (!c.GrabitSessionGuard) await add("sessionGuard", "GrabitSessionGuard", [predictedFeedNav], Boolean(c.GrabitFeedNav));
+    if (!c.GrabitIndexFactory) await add("indexFactory", "GrabitIndexFactory", factoryArguments(), true);
+    const cost = await estimateCost(publicClient, plan);
+    const balance = await publicClient.getBalance({ address: deployer });
+    preflight = {
+      block: Number(head.number), feeds, fixing, ethUsd,
+      estimate: {
+        gas: cost.gas.toString(), maxFeePerGasWei: cost.maxFeePerGas.toString(), l2Wei: cost.l2Wei.toString(), l1Wei: cost.l1Wei?.toString() ?? null, totalWei: cost.totalWei.toString(), requiredWei: cost.requiredWei.toString(),
+        eth: formatEther(cost.totalWei), usd: usdOf(cost.totalWei, ethUsd.answer), requiredUsd: usdOf(cost.requiredWei, ethUsd.answer), byStep,
+      },
+      balanceWei: balance.toString(),
+    };
+    log(`  ok    ${plan.length} deployments, ${cost.gas} gas at ${Number(cost.maxFeePerGas) / 1e9} gwei: ${eth(cost.l2Wei, 8)} + L1 data ${cost.l1Wei === null ? "unknown" : eth(cost.l1Wei, 8)} = ${eth(cost.totalWei, 8)} ≈ $${preflight.estimate.usd.toFixed(4)} (with a 50% margin $${preflight.estimate.requiredUsd.toFixed(4)})`);
+    if (balance < cost.requiredWei) throw new Error(`The deployer ${deployer} holds ${formatEther(balance)} ETH; the deploy needs ${formatEther(cost.requiredWei)} ETH with the margin.`);
+    log(`  ok    deployer balance ${formatEther(balance)} ETH`);
+    o.save(record);
+    await o.confirm(preflight);
+  }
+
+  log("contracts");
+  const fixing = record.fixing!;
+  const at = (step: StepRecord) => ({ block: step.block!, deploymentTransaction: step.hash! });
+  if (!c.GrabitFeedNav) {
+    const args = feedNavArguments(fixing);
+    const { address, step } = await runner.deploy("feedNav", "GrabitFeedNav", args, limit("feedNav", 400_000n));
+    c.GrabitFeedNav = { address, ...at(step), constructorArgs: args.map(value => (Array.isArray(value) ? value.map(String) : String(value))) };
+    o.save(record);
+  }
+  const feedNav = getAddress(c.GrabitFeedNav.address);
+  if (!c.GrabitSessionGuard) {
+    const { address, step } = await runner.deploy("sessionGuard", "GrabitSessionGuard", [feedNav], limit("sessionGuard", GUARD_GAS_ESTIMATE));
+    c.GrabitSessionGuard = { address, ...at(step), constructorArgs: [feedNav] };
+    o.save(record);
+  }
+  if (!c.GrabitIndexFactory) {
+    const args = factoryArguments();
+    const { address, step } = await runner.deploy("indexFactory", "GrabitIndexFactory", args, limit("indexFactory", 4_000_000n));
+    c.GrabitIndexFactory = { address, ...at(step), constructorArgs: [...args] };
+    o.save(record);
+  }
+
+  log("read back from the chain");
+  for (const line of await checkMainnet(runner, record, publicClient)) log(`  ok    ${line}`);
+  record.completedAt ??= new Date().toISOString();
+  o.save(record);
+  return { record, runner, preflight };
+}
+
+/** The app's fixing from the seven feeds at the latest block, as evaluateBasket makes the first one. */
+export async function fixFromFeeds(fetcher: typeof fetch): Promise<NonNullable<MainnetRecord["fixing"]>> {
+  const read = await readChainlinkPrices(fetcher);
+  const constituents = constituentsWithAddresses();
+  const evaluation = await evaluateBasket({ constituents, quotes: feedQuotes(read, constituents), previous: null, now: read.blockTime, maxQuoteAgeMinutes: 10, maxFeedAgeMs: FEED_MAX_AGE_MS });
+  if (!evaluation.publishable || !evaluation.basket || !evaluation.composition || !evaluation.holdingsHash) throw new Error(`The app would not fix the basket at block ${read.blockNumber}: ${evaluation.blockers.join("; ")}`);
+  const basket: Basket = evaluation.basket;
+  return {
+    block: read.blockNumber,
+    blockTime: read.blockTime,
+    inceptionNavMicros: STOCKS_PRODUCT.inceptionNavMicros.toString(),
+    navPerShareMicros: evaluation.composition.navPerShareMicros,
+    holdingsHash: evaluation.holdingsHash,
+    holdings: basket.holdings.map(holding => {
+      const stock = COINBASE_STOCKS.find(item => item.symbol === holding.symbol)!;
+      const price = read.prices.find(item => item.symbol === holding.symbol)!;
+      return { symbol: holding.symbol, feed: stock.feed, description: stock.description, answer: price.answer, updatedAt: price.updatedAt, unitsWad: holding.unitsWad.toString(), weightBps: holding.weightBps };
+    }),
+  };
+}
+
+const feedNavArguments = (fixing: NonNullable<MainnetRecord["fixing"]>) =>
+  [fixing.holdings.map(holding => getAddress(holding.feed)), fixing.holdings.map(holding => BigInt(holding.unitsWad)), fixing.holdings.map(holding => holding.description), FEED_NAV_DESCRIPTION, MAX_FEED_AGE_SECONDS] as const;
+const factoryArguments = () => [INDEX_UNIVERSE.map(stock => getAddress(stock.feed)), INDEX_UNIVERSE.map(stock => stock.description)] as const;
+
+/** Reads the three contracts back and compares GrabitFeedNav with the app's arithmetic at the same block. */
+export async function checkMainnet(runner: Runner, record: MainnetRecord, publicClient: PublicClient): Promise<string[]> {
+  const c = record.contracts;
+  const fixing = record.fixing!;
+  const feedNav = getAddress(c.GrabitFeedNav!.address), guard = getAddress(c.GrabitSessionGuard!.address), factory = getAddress(c.GrabitIndexFactory!.address);
+  const lines: string[] = [];
+  const block = (await publicClient.getBlock()).number;
+  const description = await runner.read<string>(feedNav, "GrabitFeedNav", "description", [], { blockNumber: block });
+  if (description !== FEED_NAV_DESCRIPTION) throw new Error(`GrabitFeedNav describes itself as "${description}"`);
+  const [, , status] = await runner.read<readonly [bigint, bigint, number, bigint, bigint]>(feedNav, "GrabitFeedNav", "navStatus", [], { blockNumber: block });
+  // The NAV against the app's basketNavMicros over the same units and the feeds' answers at the same block.
+  const answers = new Map<string, bigint>();
+  for (const holding of fixing.holdings) {
+    const [, answer] = await publicClient.readContract({ address: getAddress(holding.feed), abi: FEED_ABI, functionName: "latestRoundData", blockNumber: block });
+    answers.set(holding.symbol, answer);
+  }
+  const basket = { holdings: fixing.holdings.map(holding => ({ symbol: holding.symbol, unitsWad: BigInt(holding.unitsWad) })) } as unknown as Basket;
+  const app = basketNavMicros(basket, answers);
+  if (status === 0) {
+    const [, answer] = await runner.read<readonly [bigint, bigint, bigint, bigint, bigint]>(feedNav, "GrabitFeedNav", "latestRoundData", [], { blockNumber: block });
+    if (answer !== app) throw new Error(`GrabitFeedNav answers ${answer}; the app's arithmetic over the same answers gives ${app}`);
+    lines.push(`GrabitFeedNav ${feedNav} answers ${answer} ($${(Number(answer) / 1e8).toFixed(8)}), identical to the app's basketNavMicros at block ${block}`);
+  } else {
+    lines.push(`GrabitFeedNav ${feedNav} navStatus ${status} at block ${block} (a feed past its maximum age); the app's arithmetic gives ${app}`);
+  }
+  const units = await Promise.all(fixing.holdings.map((_, index) => runner.read<readonly [Address, bigint]>(feedNav, "GrabitFeedNav", "constituent", [BigInt(index)])));
+  units.forEach(([feed, unitsWad], index) => {
+    if (getAddress(feed) !== getAddress(fixing.holdings[index].feed) || unitsWad !== BigInt(fixing.holdings[index].unitsWad)) throw new Error(`GrabitFeedNav constituent ${index} is ${feed} × ${unitsWad}`);
+  });
+  lines.push(`GrabitFeedNav holds the fixing's ${units.length} feeds and units (Σ units × answer / ${WAD} at 8 decimals)`);
+  const wrapped = await runner.read<Address>(guard, "GrabitSessionGuard", "feed");
+  if (getAddress(wrapped) !== feedNav) throw new Error(`GrabitSessionGuard wraps ${wrapped}`);
+  const [state, nextOpen] = await runner.read<readonly [number, bigint, bigint]>(guard, "GrabitSessionGuard", "sessionStatus");
+  lines.push(`GrabitSessionGuard ${guard} wraps GrabitFeedNav; session state ${state}${nextOpen ? `, next open ${new Date(Number(nextOpen) * 1000).toISOString()}` : ""}`);
+  const allowed = await runner.read<readonly Address[]>(factory, "GrabitIndexFactory", "allowedFeeds");
+  const expected = INDEX_UNIVERSE.map(stock => getAddress(stock.feed));
+  if (allowed.length !== expected.length || allowed.some((feed, index) => getAddress(feed) !== expected[index])) throw new Error(`GrabitIndexFactory allows ${allowed.join(", ")}`);
+  lines.push(`GrabitIndexFactory ${factory} allows the ${allowed.length} universe feeds`);
+  return lines;
+}

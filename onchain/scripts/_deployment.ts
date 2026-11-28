@@ -35,6 +35,26 @@ export function railFor(network: string): Rail {
   return rail;
 }
 
+/** One transaction of an orchestrated deployment (scripts/_stack.ts), recorded as it is sent and when it lands. */
+export interface StepRecord {
+  status: "sent" | "done";
+  label: string;
+  hash?: string;
+  block?: number;
+  /** The block's time, ISO 8601. */
+  blockTime?: string;
+  gasUsed?: string;
+  gasLimit?: string;
+  effectiveGasPrice?: string;
+  /** The OP-stack L1 data fee the receipt reports, in wei. */
+  l1Fee?: string;
+  /** Bytes of the transaction's input (calldata or init code). */
+  inputBytes?: number;
+  at: string;
+  /** What later steps need from this one (a contract address, shares issued). */
+  data?: Record<string, string>;
+}
+
 export interface Deployment {
   chainId: number;
   network: string;
@@ -42,8 +62,16 @@ export interface Deployment {
   deployedAt: string;
   admin: string;
   relayer: string;
+  /** The keeper and faucet wallets: no role on any contract, recorded for the app's pins. */
+  keeper?: string | null;
+  faucet?: string | null;
+  /** The orchestrated deployment's transactions by step id (`npm run deploy:sepolia`). */
+  steps?: Record<string, StepRecord>;
+  /** The commit the contracts were compiled from, and whether the tree had changes. */
+  source?: { commit: string; dirty: boolean };
+  completedAt?: string;
   contracts: {
-    GrabitNavRegistry: { address: string; constructorArgs: unknown[] };
+    GrabitNavRegistry: { address: string; constructorArgs: unknown[]; block?: number; deploymentTransaction?: string };
     // Wallet investing on Base Sepolia (scripts/deploy-fund.ts), deployed later.
     GrabitDemoDollar?: { address: string; deployedAt: string; constructorArgs: unknown[] };
     GrabitBasketFund?: {
@@ -79,7 +107,7 @@ export interface Deployment {
     // MAG7 liquidity on Uniswap v4 (scripts/deploy-v4.ts): Uniswap's pool manager, the hook that
     // runs the pool around the NAV and holds its liquidity, and a router. Written and tested on a
     // fork; not deployed.
-    UniswapV4PoolManager?: { address: string; deployedAt: string; deploymentTransaction: string; source: string; constructorArgs: unknown[] };
+    UniswapV4PoolManager?: { address: string; deployedAt: string; deploymentTransaction?: string; source: string; constructorArgs: unknown[]; codeMatchesV4Core?: boolean; checkedAt?: string };
     GrabitRwaLiquidityHook?: {
       address: string;
       deployedAt: string;

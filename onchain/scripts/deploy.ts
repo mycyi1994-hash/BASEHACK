@@ -11,12 +11,15 @@
  * Run: npm run deploy          (Base Sepolia)
  */
 import hre from "hardhat";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { deploymentPath, railFor } from "./_deployment";
 
 async function main() {
   const rail = railFor(hre.network.name);
+  // `npm run deploy:sepolia` deploys the whole stack and resumes its own record; this single step
+  // would start a new record over it.
+  if (existsSync(deploymentPath(rail))) throw new Error(`${deploymentPath(rail)} exists. Use \`npm run deploy:sepolia\`, which resumes it; move the record aside to start a new stack.`);
   const clients = await hre.viem.getWalletClients();
   if (clients.length < 2) {
     throw new Error(

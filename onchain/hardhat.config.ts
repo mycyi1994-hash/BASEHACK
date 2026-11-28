@@ -2,7 +2,7 @@ import "@nomicfoundation/hardhat-toolbox-viem";
 import "dotenv/config";
 import type { HardhatUserConfig } from "hardhat/config";
 import { Resolver } from "hardhat/internal/solidity/resolver";
-import { RAILS } from "./scripts/_deployment";
+import { BASE_MAINNET, RAILS } from "./scripts/_deployment";
 
 // Solidity imports of packages resolve from `paths.root` below, the repository root, whose
 // node_modules hold the app's packages. The Uniswap v4 sources are a dependency of this package, so
@@ -31,6 +31,12 @@ const RELAYER_PRIVATE_KEY = process.env.RELAYER_PRIVATE_KEY ?? "";
 const accounts = [ADMIN_PRIVATE_KEY, RELAYER_PRIVATE_KEY].filter(
   (key): key is string => /^0x[0-9a-fA-F]{64}$/.test(key),
 );
+/**
+ * Base mainnet, for the read-only set only (scripts/deploy-mainnet-readonly.ts): a deployer key of
+ * its own, holding a few dollars of ETH and no role on anything it deploys. Never the testnet keys.
+ */
+const DEPLOYER_PRIVATE_KEY = process.env.DEPLOYER_PRIVATE_KEY ?? "";
+const mainnetAccounts = /^0x[0-9a-fA-F]{64}$/.test(DEPLOYER_PRIVATE_KEY) ? [DEPLOYER_PRIVATE_KEY] : [];
 
 const SOLC_SETTINGS = {
   optimizer: { enabled: true, runs: 200 },
@@ -69,6 +75,11 @@ const config: HardhatUserConfig = {
       url: process.env.BASE_SEPOLIA_RPC_URL || RAILS.baseSepolia.rpcUrl,
       chainId: RAILS.baseSepolia.chainId,
       accounts,
+    },
+    base: {
+      url: process.env.BASE_MAINNET_RPC_URL || BASE_MAINNET.rpcUrl,
+      chainId: BASE_MAINNET.chainId,
+      accounts: mainnetAccounts,
     },
   },
   // Basescan verifies sources through the Etherscan v2 API, one key for every chain

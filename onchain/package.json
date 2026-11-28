@@ -6,6 +6,13 @@
   "scripts": {
     "build": "hardhat compile",
     "test": "hardhat test",
+    "deploy:sepolia": "node scripts/run.mjs deploy-sepolia.ts --network baseSepolia",
+    "deploy:mainnet-readonly": "node scripts/run.mjs deploy-mainnet-readonly.ts --network base",
+    "rehearse": "npm run rehearse:sepolia && npm run rehearse:mainnet && npm run rehearse:fork",
+    "rehearse:sepolia": "node scripts/run.mjs rehearse-sepolia.ts --chain-id 84532",
+    "rehearse:mainnet": "node scripts/run.mjs rehearse-mainnet.ts --chain-id 8453",
+    "rehearse:fork": "node scripts/dress-rehearsal.mjs",
+    "pins": "hardhat run scripts/write-pins.ts",
     "deploy": "hardhat run scripts/deploy.ts --network baseSepolia",
     "deploy:fund": "hardhat run scripts/deploy-fund.ts --network baseSepolia",
     "deploy:feed": "hardhat run scripts/deploy-feed.ts --network baseSepolia",
@@ -26,7 +33,10 @@
     "fork:range": "hardhat run scripts/deploy-range.ts",
     "fork:range-arbitrage": "hardhat run scripts/deploy-range-arbitrage.ts",
     "status": "hardhat run scripts/status.ts --network baseSepolia",
-    "verify:export": "hardhat run scripts/export-verification.ts --network baseSepolia"
+    "verify:export": "hardhat run scripts/export-verification.ts --network baseSepolia",
+    "verify:export:mainnet": "hardhat run scripts/export-verification.ts --network base",
+    "verify:sepolia": "hardhat run scripts/verify-deployment.ts --network baseSepolia",
+    "verify:mainnet": "hardhat run scripts/verify-deployment.ts --network base"
   },
   "dependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^3.0.0",
