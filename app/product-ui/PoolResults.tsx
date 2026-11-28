@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { Skeleton } from "./Icons";
+import { fetchWhenDeployed, poolsApiDeployed } from "./deployedFetch";
 
 // The two MAG7/dUSD pools side by side over the same blocks: what each pool's trades made or lost for
 // its liquidity providers at the NAV, read from GET /api/v1/mag7/pools, which serves the totals the
@@ -26,7 +27,7 @@ function useServedResults() {
   const [state, setState] = useState<{ value: Served | null; loaded: boolean }>({ value: null, loaded: false });
   useEffect(() => {
     let cancelled = false;
-    const load = () => fetch("/api/v1/mag7/pools", { cache: "no-store" })
+    const load = () => fetchWhenDeployed(poolsApiDeployed(), "/api/v1/mag7/pools", { cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
       .then(body => { if (!cancelled) setState(previous => ({ value: servedResults(body) ?? previous.value, loaded: true })); })
       .catch(() => { if (!cancelled) setState(previous => ({ ...previous, loaded: true })); });

@@ -8,6 +8,7 @@ import { PageGuide, ProductShell } from "./ProductShell";
 import { DocumentBar, DocumentMenu } from "./DocumentMenu";
 import { Icon } from "./Icons";
 import VerifyYourself from "./VerifyYourself";
+import { BasePrimitives } from "./BasePrimitives";
 
 const REPOSITORY = "https://github.com/mycyi1994-hash/BASEHACK";
 const CHAIN = PROOF_DEPLOYMENT;
@@ -160,6 +161,7 @@ export function DevelopersPage({ site }: { site: string }) {
   return <ProductShell><DocumentBar current="developers" parent={{ href: "/", label: "Markets" }} /><PageGuide />
     <div className="grb-document-layout"><DocumentMenu current="developers" />
       <article className="grb-document"><header><h1>Build with a NAV anyone can verify.</h1><p>Every MAG7 NAV is priced from Coinbase Chainlink NAV feeds on Base and recorded on {CHAIN.name} with a fingerprint of its composition. Read it from our API, read it straight from the chain, or embed a badge that checks it in your visitor’s browser.</p></header>
+        <BasePrimitives />
         <section id="api"><h2>Public NAV API</h2><p>The latest MAG7 record, read from the registry on {CHAIN.name} within the last 90 seconds (<code>readAt</code> says when). No key, no cookies, CORS open to every origin, cacheable for 30 seconds.</p>
           <Code label="Request">{`curl ${site}/api/v1/mag7`}</Code>
           <Code label="Response (abridged)">{apiExample(site)}</Code>

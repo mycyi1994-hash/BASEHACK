@@ -33,9 +33,11 @@ const RELOAD_ON_STALE_BUILD = `(function(){var target=null;addEventListener("cli
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // The page's script nonce, set by the Worker for every request (worker/index.ts).
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Browsers hide a script's nonce from the DOM once parsed (it reads ""), so React would report a
+  // hydration mismatch on every page; the attribute is right in the HTML the browser ran.
   return (
     <html lang="en">
-      <head><script nonce={nonce} dangerouslySetInnerHTML={{ __html: RELOAD_ON_STALE_BUILD }} /></head>
+      <head><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: RELOAD_ON_STALE_BUILD }} /></head>
       <body>{children}</body>
     </html>
   );

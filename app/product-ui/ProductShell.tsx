@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BrandMark } from "../DesignElements";
 import { Icon, type IconName } from "./Icons";
 import { AskGuide, AskProvider } from "./AskGrabit";
@@ -11,7 +11,7 @@ import { WalletAccountProvider, useWalletAccount } from "./WalletAccount";
 import { ClientConfigProvider } from "./ClientConfig";
 import { NavDelayNotice } from "./NavDelay";
 
-export type ProductSection = "markets" | "pools" | "borrow" | "calls" | "verify" | "portfolio" | "activity" | "indexes";
+export type ProductSection = "markets" | "pools" | "borrow" | "calls" | "verify" | "portfolio" | "activity" | "indexes" | "start";
 export type DesignScreen = "markets" | "product" | "order" | "portfolio" | "holding" | "activity" | "transaction";
 export function designLink(screen: DesignScreen, scenario?: string) { return `/design-preview?screen=${screen}${scenario ? `&scenario=${scenario}` : ""}`; }
 
@@ -27,19 +27,43 @@ function HeaderWallet() {
 
 export function ProductHeader({ section = "markets", preview }: { section?: ProductSection | null; preview?: DesignScreen }) {
   const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "pools", label: "Pools", href: "/pools", icon: "pool" }, { section: "borrow", label: "Borrow", href: "/borrow", icon: "coins" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Transparency", href: "/products/mag7/transparency", icon: "check" }] as const;
-  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Grabit markets"><BrandMark /><span>Grabit</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={section === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /></>}</div></div></header>;
+  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Grabit markets"><BrandMark /><span>Grabit</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={section === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /><MobileMenu /></>}</div></div></header>;
 }
 
 const SIDEBAR: { label: string; links: { href: string; label: string; icon: IconName }[] }[] = [
+  { label: "Start", links: [{ href: "/start", label: "Try it in 3 minutes", icon: "flag" }] },
   { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/calls", label: "Covered calls", icon: "activity" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
   { label: "Verify", links: [{ href: "/products/mag7/transparency", label: "Transparency", icon: "check" }, { href: "/methodology", label: "Methodology", icon: "book" }, { href: "/limitations", label: "Risks", icon: "shield" }] },
   { label: "Build", links: [{ href: "/indexes", label: "Indexes", icon: "spark" }, { href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
 ];
 
+/** Below 931px the sidebar is hidden: every page of it, in the same groups, behind a menu button in the header. */
+function MobileMenu() {
+  const path = usePathname() ?? "/";
+  const [open, setOpen] = useState<string | null>(null);
+  const isOpen = open === path;
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [isOpen]);
+  return <div className="grb-mobile-menu">
+    <button type="button" className="grb-mobile-menu-button" aria-expanded={isOpen} aria-controls="grb-mobile-menu-panel" onClick={() => setOpen(isOpen ? null : path)}><Icon name={isOpen ? "close" : "menu"} size={20} /><span className="grb-sr-only">{isOpen ? "Close menu" : "All pages"}</span></button>
+    <nav id="grb-mobile-menu-panel" className="grb-mobile-menu-panel" aria-label="All pages" hidden={!isOpen}>
+      {SIDEBAR.map(group => <div key={group.label} className="grb-sidebar-group"><span className="grb-sidebar-label">{group.label}</span>
+        {group.links.map(link => <Link prefetch={false} key={link.href} href={link.href} onClick={() => setOpen(null)} aria-current={sidebarCurrent(path, link.href) ? "page" : undefined}><Icon name={link.icon} size={16} /><span>{link.label}</span></Link>)}
+      </div>)}
+    </nav>
+  </div>;
+}
+
+const sidebarCurrent = (path: string, href: string) => href === "/" ? path === "/" || path.startsWith("/products/mag7") && !path.endsWith("/transparency") : path === href || path.startsWith(`${href}/`);
+
 /** The workspace's sidebar on a wide screen, grouped as a console groups its pages; on a phone the bottom bar stands in. */
 function ProductSidebar({ preview }: { preview?: DesignScreen }) {
   const path = usePathname() ?? "/";
-  const current = (href: string) => href === "/" ? path === "/" || path.startsWith("/products/mag7") && !path.endsWith("/transparency") : path === href || path.startsWith(`${href}/`);
+  const current = (href: string) => sidebarCurrent(path, href);
   return <nav className="grb-sidebar" aria-label="Workspace">
     {SIDEBAR.map(group => <div key={group.label} className="grb-sidebar-group">
       <span className="grb-sidebar-label">{group.label}</span>
@@ -53,7 +77,7 @@ function ProductSidebar({ preview }: { preview?: DesignScreen }) {
 export function PageGuide() { return <><NavDelayNotice /><AskGuide /></>; }
 
 export function ProductShell({ children, section = "markets", preview }: { children: ReactNode; section?: ProductSection; preview?: DesignScreen }) {
-  return <ClientConfigProvider><WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "verify" || section === "portfolio" || section === "calls"}><div className="grb-app"><AskProvider launcher={!preview}>
+  return <ClientConfigProvider><WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "verify" || section === "portfolio" || section === "calls" || section === "start"}><div className="grb-app"><AskProvider launcher={!preview}>
     <a className="grb-skip" href="#product-main">Skip to content</a>
     {preview && <div className="grb-design-toolbar"><span><b>Design preview</b> Example account data. No transactions.</span><nav aria-label="Design screens">{(["markets", "product", "order", "portfolio", "transaction"] as const).map(screen => <Link prefetch={false} key={screen} href={designLink(screen)} aria-current={preview === screen ? "page" : undefined}>{({ markets: "Markets", product: "Product", order: "Order", portfolio: "Portfolio", transaction: "Transaction" })[screen]}</Link>)}</nav></div>}
     <ProductHeader section={section} preview={preview} />

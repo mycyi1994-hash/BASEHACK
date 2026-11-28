@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { DEMO_ORDER_EVENT } from "@/lib/demo/format";
 import { gapsOf, newestReads, poolRead, poolReads, signedGap, withPoolRead, type PoolGap, type PoolGapId, type PoolRead } from "@/lib/stocks/pool-gaps";
 import { Icon } from "./Icons";
+import { fetchWhenDeployed, poolsApiDeployed } from "./deployedFetch";
 
 /**
  * One read of GET /api/v1/mag7/pools for the whole page, so the MAG7 card on Markets, the gauge on
@@ -26,7 +27,7 @@ function publish(next: Pools) {
 
 function load(force = false) {
   if (loading || (!force && Date.now() - loadedAt < 30_000)) return;
-  loading = fetch("/api/v1/mag7/pools", { cache: "no-store" })
+  loading = fetchWhenDeployed(poolsApiDeployed(), "/api/v1/mag7/pools", { cache: "no-store" })
     .then(response => response.ok ? response.json() as Promise<unknown> : null)
     .catch(() => null)
     .then(body => {

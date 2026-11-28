@@ -6,7 +6,7 @@ import { formatUsdMicros } from "@/lib/nav-display";
 import { formatRecordTime } from "@/lib/nav-status";
 import { formatDifference } from "@/lib/stocks/pool-prices";
 import { PROOF_DEPLOYMENT } from "@/lib/stocks/proof";
-import { explorerUrlOf } from "@/lib/deployment";
+import { NOT_DEPLOYED, explorerUrlOf, isDeployed } from "@/lib/deployment";
 import { useMarket } from "./MarketProvider";
 import { useRecordCheck, type RecordCheck, type RecordCheckState } from "./useRecordCheck";
 import { usePoolCheck, type PoolCheckResult } from "./PoolCheck";
@@ -50,15 +50,17 @@ export function PriceConfidenceView({ checks, state, pools, now, onRefresh, comp
   const failed = state === "failed" || pools.state === "failed";
   const unavailable = state === "unavailable" || pools.state === "unavailable";
   const tone: Tone = complete ? "matched" : failed ? "failed" : "waiting";
-  const title = state === "failed" ? "Price verification needs attention" : pools.state === "failed" ? "Market prices have diverged" : delayed || oldPool ? "Waiting for a fresh price" : complete ? "Price checks complete" : unavailable ? "Some checks are unavailable" : "Checking the MAG7 price";
-  const explanation = state === "failed" ? "The published price and its supporting holdings do not match. Treat this price as unverified."
+  // With no registry pinned there is no record to check, which is not a source that failed to answer.
+  const noRecord = !isDeployed("registry");
+  const title = noRecord ? "No NAV record to check yet" : state === "failed" ? "Price verification needs attention" : pools.state === "failed" ? "Market prices have diverged" : delayed || oldPool ? "Waiting for a fresh price" : complete ? "Price checks complete" : unavailable ? "Some checks are unavailable" : "Checking the MAG7 price";
+  const explanation = noRecord ? `The MAG7 NAV registry: ${NOT_DEPLOYED}. The feeds and pools are on Base mainnet now; the comparison starts with the first record.` : state === "failed" ? "The published price and its supporting holdings do not match. Treat this price as unverified."
     : pools.state === "failed" ? "The pool-based basket value is outside the 1% comparison range. Review the difference below."
     : delayed || oldPool ? "A price in this comparison is over 15 minutes old. A matching record does not mean the price is current."
     : complete ? "The basket calculation matches its Base Sepolia record, and pool prices are within 1%."
     : unavailable ? "A price source could not be reached. Full confirmation is not available yet."
     : "Comparing market prices and checking the calculation on your device.";
   const proofTone: Tone = state === "matched" ? "matched" : state === "failed" ? "failed" : "waiting";
-  const proofLabel = state === "matched" ? "Record matches" : state === "failed" ? "Record mismatch" : state === "unavailable" ? "Record unavailable" : "Checking record";
+  const proofLabel = state === "matched" ? "Record matches" : state === "failed" ? "Record mismatch" : noRecord ? "No record yet" : state === "unavailable" ? "Record unavailable" : "Checking record";
   const poolTone: Tone = pools.state === "matched" ? "matched" : pools.state === "failed" ? "failed" : "waiting";
   const poolLabel = pools.state === "matched" ? "Within 1%" : pools.state === "failed" ? "Outside 1%" : pools.state === "unavailable" ? "Comparison unavailable" : "Comparing prices";
   const calculationTone: Tone = checks?.nav.state === "pass" ? "matched" : checks?.nav.state === "fail" ? "failed" : "waiting";

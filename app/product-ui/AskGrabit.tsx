@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { gapsOf, signedGap, type PoolGap } from "@/lib/stocks/pool-gaps";
 import { Icon } from "./Icons";
 import { usePools } from "./PoolGaps";
+import { fetchWhenDeployed, navApiDeployed } from "./deployedFetch";
 
 // Ask Grabit: an AI guide at the top of every product screen, with what is happening now and the next
 // questions and steps for that screen, and a chat in the bottom-right corner, opened from its button
@@ -207,7 +208,7 @@ function useFacts(): Facts | null {
   const pools = usePools();
   useEffect(() => {
     let cancelled = false;
-    const load = () => fetch("/api/v1/mag7")
+    const load = () => fetchWhenDeployed(navApiDeployed(), "/api/v1/mag7")
       .then(response => response.ok ? response.json() as Promise<{ nav?: { perShareUsd?: string; recordedAt?: string } }> : null)
       .then(nav => { if (!cancelled && nav) setRecord({ navUsd: nav.nav?.perShareUsd ? Number(nav.nav.perShareUsd) : null, recordedAt: nav.nav?.recordedAt ?? null }); })
       .catch(() => { /* The guide then shows its questions without the NAV. */ });

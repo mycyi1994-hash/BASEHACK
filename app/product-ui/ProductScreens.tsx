@@ -7,7 +7,7 @@ import { publicationStatus } from "@/lib/nav-status";
 import { compositionForRecord, formatCountdown, nextRecordAt, publicationHistory, shortTime } from "@/lib/product-market";
 import type { OnchainNav } from "@/lib/stocks/onchain";
 import { PROOF_DEPLOYMENT } from "@/lib/stocks/proof";
-import { isDeployed } from "@/lib/deployment";
+import { NOT_DEPLOYED, isDeployed } from "@/lib/deployment";
 import { useMarket } from "./MarketProvider";
 import { Icon } from "./Icons";
 import { delayText, useNavDelay } from "./NavDelay";
@@ -22,12 +22,15 @@ import { useRecordCheck } from "./useRecordCheck";
 import { PriceSource } from "./PriceSource";
 import PriceConfidence from "./PriceConfidence";
 import { DexNavGaugeView } from "./DexNavGauge";
+import { UsageSinceLaunch } from "./Usage";
 
 const VERIFY = "/products/mag7/transparency";
 
 export function DataState() {
   const { error, data, loading, reload } = useMarket();
   if (!error && !data?.onchainError) return null;
+  // With no registry pinned there is no record to confirm; the NAV line already says it is not deployed.
+  if (!error && !isDeployed("registry")) return null;
   return <div className="grb-data-notice" role="status"><Icon name="info" /><span>{error ? data ? "Refresh unavailable. Showing the last loaded record." : "Market data could not be loaded." : "Price confirmation is unavailable. Showing the last available price."}</span><button disabled={loading} onClick={reload}>{loading ? "Refreshing…" : "Try again"}</button></div>;
 }
 
@@ -76,12 +79,12 @@ function NavValue() {
     if (seen) { const change = BigInt(record.navPerShareMicros) - BigInt(seen.nav); setFlash({ at: record.effectiveAt, tone: change > 0n ? "up" : change < 0n ? "down" : "same" }); }
   }
   // Customers see when the price was recorded; an older record reads "last recorded", not an error.
-  const state = !data && loading ? "Loading…" : !record ? "Confirming the price…" : record === unconfirmed ? "Price confirmation unavailable" : status.tone === "ready" ? `Recorded on ${PROOF_DEPLOYMENT.name}` : delay ? `Delayed ${delayText(delay.lateMs)}: last recorded on ${PROOF_DEPLOYMENT.name}` : `Last recorded on ${PROOF_DEPLOYMENT.name}`;
+  const state = !isDeployed("registry") ? `NAV record: ${NOT_DEPLOYED}` : !data && loading ? "Loading…" : !record ? "Confirming the price…" : record === unconfirmed ? "Price confirmation unavailable" : status.tone === "ready" ? `Recorded on ${PROOF_DEPLOYMENT.name}` : delay ? `Delayed ${delayText(delay.lateMs)}: last recorded on ${PROOF_DEPLOYMENT.name}` : `Last recorded on ${PROOF_DEPLOYMENT.name}`;
   return <div className="grb-nav-summary"><div><span className="grb-label"><abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV</abbr> per share <span>/ USD</span></span>{!data && loading ? <strong className="grb-value"><i className="grb-skeleton is-hero" aria-hidden="true" /><span className="grb-sr-only">Loading</span></strong> : <strong key={flash?.at ?? "value"} className={`grb-value${flash ? ` is-${flash.tone}` : ""}`}>{record ? formatUsdMicros(record.navPerShareMicros, 4) : "—"}</strong>}</div><div className="grb-nav-meta"><PriceSource>Priced by Coinbase Chainlink NAV feeds on Base</PriceSource><span className={`grb-status ${status.tone === "ready" && record !== unconfirmed ? "is-neutral" : "is-waiting"}`}><i />{state}</span><time dateTime={record?.effectiveAt ?? undefined}>{record ? shortTime(record.effectiveAt) : ""}</time>{next && <span className="grb-live"><i aria-hidden="true" />{next}</span>}</div></div>;
 }
 
 function ProductIdentity({ compact = false }: { compact?: boolean }) {
-  return <div className={`grb-product-identity${compact ? " is-compact" : ""}`}><div className="grb-product-monogram" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><div><span className="grb-ticker">MAG7 <span>Equity basket</span></span>{compact ? <h2>Magnificent 7 Basket</h2> : <h1>Magnificent 7 Basket</h1>}<p>Apple, Microsoft, NVIDIA, Alphabet, Amazon, Meta, Tesla, Oracle and Palantir.</p></div></div>;
+  return <div className={`grb-product-identity${compact ? " is-compact" : ""}`}><div className="grb-product-monogram" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><div><span className="grb-ticker">MAG7 <span>Equity basket</span></span>{compact ? <h2>Magnificent 7 Basket</h2> : <h1>Magnificent 7 Basket</h1>}<p>Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet.</p></div></div>;
 }
 
 export function MarketScreen({ preview = false }: { preview?: boolean }) {
@@ -89,12 +92,13 @@ export function MarketScreen({ preview = false }: { preview?: boolean }) {
   const composition = data ? compositionForRecord(data) : null;
   const points = data ? publicationHistory(data) : [];
   const detail = preview ? designLink("product") : "/products/mag7";
-  const screen = <><div className="grb-page-heading"><div><h1>Markets</h1><p>A basket of tokenized US tech stocks, recorded on {PROOF_DEPLOYMENT.name}.</p></div>{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="grb-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
+  const screen = <><div className="grb-page-heading"><div><h1>Markets</h1><p>A basket of tokenized US tech stocks, recorded on {PROOF_DEPLOYMENT.name}.</p></div>{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill is-start" href="/start"><Icon name="flag" size={15} />Try it in 3 minutes</Link><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="grb-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
     {!preview && <PageGuide />}
     <DataState />
     <section id="market-fund-preview" tabIndex={-1} className="grb-market-feature" aria-label="Magnificent 7 Basket"><div className="grb-market-primary"><div className="grb-feature-title"><ProductIdentity compact /><Link prefetch={false} className="grb-button" href={preview ? detail : `${detail}#investment`}>Invest <Icon name="arrow" size={18} /></Link></div><NavValue />{!preview && <FundStats />}{!preview && <PoolGapsLine />}<MarketChart points={points} loading={loading} /><div className="grb-feature-bottom"><span>Equal weight <i /> Rebalanced quarterly <i /> Min. $10</span><span className="grb-badge">Demo fund</span></div></div><div className="grb-market-composition"><Holdings composition={composition} compact loading={loading} /></div></section>
     {!preview && <PriceConfidence compact />}
     {!preview && <MarketPulse />}
+    {!preview && <UsageSinceLaunch compact />}
   </>;
   return preview ? screen : <ActivityProvider>{screen}</ActivityProvider>;
 }
