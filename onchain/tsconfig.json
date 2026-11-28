@@ -25,6 +25,16 @@
       "../lib/stocks/lp-markout.ts": "cjs",
       "../lib/stocks/range-liquidity.ts": "cjs",
       "../lib/stocks/lp-strategy.ts": "cjs",
+      // The app's basket arithmetic and feed reader, compared with GanymedeFeedNav in
+      // test/GanymedeFeedNav.test.ts and scripts/fork-feed-nav.ts.
+      "../lib/stocks/basket.ts": "cjs",
+      "../lib/stocks/constituents.ts": "cjs",
+      "../lib/stocks/chainlink-prices.ts": "cjs",
+      "../lib/stocks/mainnet.ts": "cjs",
+      "../lib/stocks/pool-prices.ts": "cjs",
+      "../lib/stocks/prices.ts": "cjs",
+      "../lib/stocks/coinbase-api.ts": "cjs",
+      "../lib/engine/fixed.ts": "cjs",
       "../lib/chains.ts": "cjs",
       "../lib/deployment.ts": "cjs"
     }
@@ -39,6 +49,9 @@
     "../lib/stocks/lending.ts",
     "../lib/stocks/liquidity.ts",
     "../lib/stocks/v4-liquidity.ts",
+    "../lib/stocks/basket.ts",
+    "../lib/stocks/chainlink-prices.ts",
+    "../lib/stocks/prices.ts",
     // hardhat-viem writes contract types here on `npm run build`.
     "./artifacts/**/*.d.ts"
   ]
