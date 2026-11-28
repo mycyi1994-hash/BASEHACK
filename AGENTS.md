@@ -124,6 +124,20 @@ an address that would receive real funds, and keep the demo, testnet and simulat
 subscriptions. `GanymedeBasketVault` (in-kind creation and redemption) runs only on a fork
 (`npm run fork:vault` in `onchain/`).
 
+### On-chain basket NAV (`contracts/GanymedeFeedNav.sol`)
+
+`GanymedeFeedNav` is the read-only contract proposed for Base mainnet (`docs/BASE_PLAN.md` §3
+item 1): it computes the USTX NAV on chain from the seven Coinbase NAV feeds and the units of a
+basket fixing, as Σ units × answer / 1e18 in 8 decimals with the app's rounding, and serves it as a
+Chainlink `AggregatorV3Interface` feed (round ID = sum of the feeds' round IDs, `updatedAt` = the
+oldest feed update; `navStatus()` gives a reason code instead of reverting). It refuses a feed past
+24 h 15 min (`FEED_MAX_AGE_MS`), a non-positive answer, wrong decimals or an incomplete round. It has
+no owner and no setters; a rebalance is a new deployment with the new units. It is tested in
+`onchain/test/GanymedeFeedNav.test.ts` against the app's `basketNavMicros`, and
+`npm run fork:feed-nav` in `onchain/` deploys it on a Base mainnet fork and matches the app's NAV
+from the same feed reads (`fixtures/base-tokenized-stocks/feed-nav-fork-run.json`). It is **not
+deployed**; deploying it to Base mainnet needs the user's approval, like any deployment.
+
 ## What needs the user's approval
 
 - **Any deployment**: of a contract (Base Sepolia or Base mainnet, including `npm run deploy*`

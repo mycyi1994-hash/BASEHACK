@@ -16,3 +16,7 @@ Added in phase 2 (28 Nov 2026, ~06:30 UTC):
 - `list-page-size-2.json`, `list-page-size-2-page-2.json`: `GET /v1/tokenized-stocks?page_size=2`, then the same with `page_token=<next_page_token>`. The request parameter is `page_token`; the response field is `next_page_token`, absent on the last page (`page_size=500` returns all 435 tokens with no `next_page_token`). No token in any response carries a `paused_features` field.
 - `nyse-holidays.json`: the 2026 and 2027 NYSE holiday table and early-close footnotes from `https://www.nyse.com/trade/hours-calendars`.
 - Rate limit seen on `https://mainnet.base.org` (28 Nov 2026, ~06:40 UTC): with feed and pool reads sent in parallel, calls in a batch past 25 a second came back as `{"code":-32007,"message":"25/second request limit reached"}` inside an HTTP 200 batch response. `lib/stocks/mainnet.ts` now sends batches one at a time and retries a refused batch after a pause.
+
+Added for `GanymedeFeedNav` (28 Nov 2026, ~07:45 UTC):
+
+- `feed-nav-fork-run.json`: `npm run fork:feed-nav` in `onchain/` on a Hardhat fork of Base mainnet at block 63287574 (06:38:10 UTC): each feed's round, answer and update time as the app's reader and the contract saw them, the app's $100 fixing (units per holding), the contract's `latestRoundData()` and gas estimate, the app's NAV, the per-holding rounding gap between the app's micro-dollar NAV and the contract's 8-decimal NAV, and the stale-feed check one second past the oldest feed's limit. Only `eth_call` reads of the public RPC; nothing was sent.

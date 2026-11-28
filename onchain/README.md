@@ -87,6 +87,11 @@ need no key and broadcast nothing.
   `deployments/base-sepolia.json`, so they need a deployment first.
   `fork:v4` also checks that the PoolManager it deploys runs the same code as
   Uniswap's PoolManager on Base mainnet.
+- `npm run fork:feed-nav` deploys `GanymedeFeedNav` on a Base mainnet fork at a
+  pinned block (`FORK_BLOCK` overrides it) with the seven Coinbase NAV feeds and
+  the app's $100 fixing, and checks its `latestRoundData()` against the app's NAV
+  from the same feed reads. It writes
+  `../fixtures/base-tokenized-stocks/feed-nav-fork-run.json`.
 - `npm run fork:vault` runs `GanymedeBasketVault` (in-kind creation and
   redemption, not deployed anywhere) against real tokenized stocks on a mainnet
   fork.
