@@ -85,3 +85,56 @@ export async function sendWalletTransaction(provider: WalletProvider, from: stri
   if (typeof hash !== "string") throw new Error("The wallet did not return a transaction.");
   return hash;
 }
+
+/** A chain as wallet_addEthereumChain takes it (EIP-3085). */
+export type WalletChain = { chainId: string; chainName: string; rpcUrls: string[]; nativeCurrency: { name: string; symbol: string; decimals: number }; blockExplorerUrls: string[] };
+
+/** Base mainnet, for the one call the app asks a wallet to send there: creating an index (GrabitIndexFactory). */
+export const BASE_WALLET_CHAIN: WalletChain = {
+  chainId: "0x2105",
+  chainName: "Base",
+  rpcUrls: ["https://mainnet.base.org"],
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  blockExplorerUrls: ["https://basescan.org"],
+};
+
+/**
+ * Asks the wallet to switch to `chain` (wallet_switchEthereumChain), and to add it first when it does
+ * not know it. Every switch the app asks for goes through here: Base Sepolia for the fund and pools,
+ * Base for creating an index. Base Account switches only to the chains it was created with
+ * (lib/wallet/providers.ts, baseAccountOptions), which are both.
+ */
+export async function switchWalletChain(provider: WalletProvider, chain: WalletChain): Promise<void> {
+  try {
+    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: chain.chainId }] });
+  } catch (error) {
+    const code = (error as { code?: number }).code;
+    const message = String((error as { message?: unknown }).message ?? "");
+    if (code !== 4902 && !/unrecognized|not been added|not added|unknown chain/i.test(message)) throw error;
+    await provider.request({ method: "wallet_addEthereumChain", params: [chain] });
+  }
+}
+
+/**
+ * Makes sure the wallet is on `chain` right before a transaction: when it is elsewhere, asks it to
+ * switch through switchWalletChain, then reads the chain again, so a refused or ignored switch can
+ * never send the call to another network.
+ */
+export async function ensureWalletChain(provider: WalletProvider, chain: WalletChain, refusal: string): Promise<void> {
+  const current = async () => String(await provider.request({ method: "eth_chainId" })).toLowerCase();
+  if (await current() === chain.chainId) return;
+  try { await switchWalletChain(provider, chain); } catch { throw new Error(refusal); }
+  if (await current() !== chain.chainId) throw new Error(refusal);
+}
+
+/**
+ * Sends one call on Base mainnet from any wallet, injected or Base Account, after ensureWalletChain:
+ * no value, and the wallet chooses the fee and nonce (Base mainnet has none of the testnet's dropped
+ * transactions that sendWalletTransaction works around). The caller has applied its gates.
+ */
+export async function sendOnBase(provider: WalletProvider, from: string, request: TransactionCall): Promise<string> {
+  await ensureWalletChain(provider, BASE_WALLET_CHAIN, "Switch your wallet to Base, then try again.");
+  const hash = await provider.request({ method: "eth_sendTransaction", params: [{ from, to: request.to, data: request.data, value: "0x0", chainId: BASE_WALLET_CHAIN.chainId }] });
+  if (typeof hash !== "string") throw new Error("The wallet did not return a transaction.");
+  return hash;
+}

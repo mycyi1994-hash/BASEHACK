@@ -72,8 +72,10 @@ test("the remembered choice is restored only while that wallet is on offer, and 
   assert.equal(readChoice(null), null);
 });
 
-test("Base Account is created from the SDK on first use, for Base Sepolia, once per page, and marked a smart wallet", async () => {
-  assert.deepEqual(baseAccountOptions("https://grabit.test", 84532, null), { appName: "Grabit", appLogoUrl: "https://grabit.test/favicon.svg", appChainIds: [84532], preference: { telemetry: false } });
+test("Base Account is created from the SDK on first use, for Base Sepolia and Base, once per page, and marked a smart wallet", async () => {
+  // Base Sepolia first (the default chain), then Base mainnet, where the Index Builder sends createIndex.
+  assert.deepEqual(baseAccountOptions("https://grabit.test", 84532, null), { appName: "Grabit", appLogoUrl: "https://grabit.test/favicon.svg", appChainIds: [84532, 8453], preference: { telemetry: false } });
+  assert.deepEqual(baseAccountOptions("https://grabit.test", 8453, null).appChainIds, [8453]);
   const suffix = "0x6263010080218021802180218021802180218021";
   assert.deepEqual(baseAccountOptions("https://grabit.test", 84532, suffix).preference, { telemetry: false, attribution: { dataSuffix: suffix } });
   // A failed download is not kept: the next pick loads again.
@@ -86,7 +88,7 @@ test("Base Account is created from the SDK on first use, for Base Sepolia, once 
   assert.equal(first, sdkProvider);
   assert.equal(second, first);
   assert.equal(created.length, 1);
-  assert.deepEqual(created[0].appChainIds, [84532]);
+  assert.deepEqual(created[0].appChainIds, [84532, 8453]);
   assert.equal(isSmartWallet(first), true);
   assert.equal(isSmartWallet(provider("injected")), false);
   assert.equal(isSmartWallet(null), false);

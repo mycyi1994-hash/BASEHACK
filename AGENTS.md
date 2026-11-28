@@ -103,7 +103,13 @@ lending, liquidity, portfolio): `useWalletAccount().provider` / `useWalletProvid
 wallets found with EIP-6963 (name and data-URI icon), a legacy `window.ethereum` that announces
 nothing, and **Base Account**, Coinbase's smart wallet, from `@base-org/account` 2.6.0 (pinned;
 published 29 Oct 2026), created with `createBaseAccountSDK({ appName, appLogoUrl, appChainIds:
-[84532] }).getProvider()`. The SDK (about 1.1 MB) is loaded only when Base Account is picked, or on a
+[84532, 8453] }).getProvider()`: Base Sepolia first (the default chain), then Base mainnet, since the
+SDK switches only to the chains it was created with and the Index Builder sends `createIndex` on Base.
+Every chain switch goes through `switchWalletChain` (`lib/stocks/wallet-send.ts`): "Switch to Base
+Sepolia", "Switch wallet to Base", and `sendFromWalletOnBase`, which (through `sendOnBase`) asks the
+wallet to switch to Base when it is elsewhere and reads the chain again before sending. **Untested
+with a real Base Account:** the switch to 8453 and `createIndex` through it are checked only against
+mocked providers (`tests/wallet-send.test.mjs`, `tests/wallet-providers.test.mjs`). The SDK (about 1.1 MB) is loaded only when Base Account is picked, or on a
 later visit that picked it. It needs no app id or key (docs.cdp.coinbase.com, "createBaseAccountSDK":
 the only input is the options object). The choice is kept in localStorage (`grabit-wallet-choice`).
 A smart wallet cannot sign a raw transaction, so `sendWalletTransaction` asks it to send the call
@@ -215,7 +221,7 @@ are in the Coinbase API's list (`lib/stocks/index-universe.ts`; the COIN feed's 
 so it is left out). The builder (`app/product-ui/Indexes.tsx`, Build in the sidebar) reads every feed
 live from Base mainnet and previews units per share and the index value with `lib/stocks/index-builder.ts`,
 the same arithmetic the factory runs on chain (`fixBasket` with weights). "Create on Base" asks the
-connected wallet to call `createIndex` on Base **mainnet** (`sendFromWalletOnBase`: chain check,
+connected wallet to call `createIndex` on Base **mainnet** (`sendFromWalletOnBase`: switch to Base if needed and chain check,
 geoblock, attestation, Builder Code suffix; the user pays gas, no value moves) only once the factory
 is pinned in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.indexFactory`, `null` now): until then the
 button is replaced by "Index factory not deployed on Base yet" and the preview still works. Created
