@@ -24,9 +24,9 @@ them, but they update only during US market hours and freeze off-hours, while th
 week. Grabit adds the pieces a protocol needs to use those feeds safely. `GrabitFeedNav` computes a
 basket's NAV on chain from the feeds and serves it as a standard Chainlink feed. `GrabitSessionGuard`
 computes the US session on chain and refuses a frozen price. `GrabitIndexFactory` lets anyone create
-an index of up to ten stocks with its own on-chain price. On Base Sepolia, a MAG7 basket fund, a
+an index of up to ten stocks with its own on-chain price. Built for Base Sepolia with demo dollars and not yet deployed: a demo MAG7 basket fund, a
 covered call desk priced by on-chain Black–Scholes, and Uniswap v4 pools that charge a closed-market
-fee on weekends run with demo dollars. The browser re-checks every price against Base mainnet. No US
+fee on weekends. The browser re-checks every price against Base mainnet. No US
 users, no real money.
 
 ## Description (≤ 300 words)
@@ -45,7 +45,7 @@ Grabit builds on that gap.
   holidays for 2026–2027. Its strict read reverts `MarketClosed(state, nextOpen)`.
 - `GrabitIndexFactory` lets anyone create an index of 1 to 10 of 13 Coinbase tokenized stocks, with
   chosen weights, starting at $100.00. Each index is its own on-chain price feed.
-- On Base Sepolia, with demo dollars: the MAG7 basket fund (seven Magnificent 7 stocks), Uniswap v4
+- Built for Base Sepolia with demo dollars (not deployed yet): the demo MAG7 basket fund (seven Magnificent 7 stocks), Uniswap v4
   pools that keep trading on weekends but charge 1% rising to 5% to swaps that move away from the
   last NAV, and a weekly covered call desk priced by Black–Scholes on chain and settled on the first
   NAV record after expiry.
@@ -145,5 +145,10 @@ geoblock existed in it.
   `GrabitSessionGuard`, `GrabitIndexFactory` and the index feeds it creates). They hold no funds and
   issue no tokens. The app reads Coinbase's feeds and the Aerodrome pools on Base mainnet and sends
   nothing there, except a user's own `createIndex` once the factory is deployed.
-- MAG7 and user-created indexes give no shareholder rights in any company.
+- MAG7 and user-created indexes give no shareholder rights in any company: no claim on the
+  underlying shares, no voting and no dividends.
+- Grabit is independent. It reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
+  Aerodrome pools as public data, and is not affiliated with or endorsed by Coinbase, Base,
+  Chainlink, Aerodrome, Uniswap or any listed company.
+- Nothing is an offer of a security or a fund, and no return is promised.
 - The contracts are not audited. Nothing on the site is investment advice.

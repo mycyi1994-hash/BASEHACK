@@ -27,7 +27,7 @@
 - [Pools](/pools): liquidity in the three pools from a wallet, including a range position drawn bin by bin.
 - [MAG7](/products/mag7): invest, holdings and terms.
 - [Borrow](/borrow): post MAG7 as collateral and borrow demo dollars at the recorded NAV, or lend them.
-- [Options](/options): covered calls (deposit MAG7 for a weekly epoch and earn the premiums of calls sold on it, or buy those calls) and [cash-secured puts](/options/puts) (deposit demo dollars as collateral and earn the premiums of puts sold against it, or buy those puts), all with demo dollars; every premium is recomputed in your browser.
+- [Options](/options): covered calls (deposit MAG7 for a weekly epoch and receive the premiums of calls sold on it, or buy those calls) and [cash-secured puts](/options/puts) (deposit demo dollars as collateral and receive the premiums of puts sold against it, or buy those puts), all with demo dollars; every premium is recomputed in your browser.
 - [Transparency](/products/mag7/transparency): the record checked in your browser. Who controls each contract is read on the [developer page](/developers#proof-controls).
 - [Indexes](/indexes): build your own index of Coinbase tokenized stocks with a live preview, and see the indexes others created.
 - [Methodology](/methodology) and [Risks](/limitations).

@@ -1,0 +1,123 @@
+// Compliance copy checks (Official Rules §6 and the FAQ; docs/COMPLIANCE.md lists what was audited).
+// Public copy must not imply an affiliation, shareholder rights, a real-money product or a promised
+// return, every page carries the "Not an offer" note, and every wallet transaction passes the geoblock.
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import test from "node:test";
+import { MCP_INSTRUCTIONS } from "../lib/mcp/server.ts";
+import { mag7Tools } from "../app/mcp/tools.ts";
+import { OPENAPI } from "../app/api/v1/openapi.json/route.ts";
+
+async function render(pathname) {
+  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
+  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}-compliance-${pathname}`);
+  const { default: worker } = await import(workerUrl.href);
+  return worker.fetch(
+    new Request(`http://localhost${pathname}`, { headers: { accept: "text/html" } }),
+    { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+    { waitUntil() {}, passThroughOnException() {} },
+  );
+}
+// What a reader sees: text without tags or scripts, entities and typographic quotes made plain.
+const text = html => html
+  .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+  .replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;|’/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ");
+
+const PAGES = ["/", "/start", "/products/mag7", "/products/mag7/transparency", "/pools", "/borrow", "/options", "/options/puts", "/indexes", "/portfolio", "/methodology", "/limitations", "/developers", "/issuers"];
+const COMPANIES = "coinbase|base|chainlink|aerodrome|uniswap|apple|microsoft|nvidia|amazon|meta|tesla|alphabet|google";
+
+/** Phrases public copy must never contain. Each is a claim the Rules or the FAQ forbid. */
+// A claim that follows a negation in the same sentence ("not affiliated with, endorsed by or sponsored
+// by Coinbase") is the disclaimer, not the claim.
+const UNNEGATED = String.raw`(?<!\b(?:not|no|nor|never|neither|without)\b[^.;]{0,60})`;
+const BANNED = [
+  [new RegExp(`${UNNEGATED}\\b(partnered|in partnership|partnering|affiliated) with (${COMPANIES})\\b`, "i"), "a partnership"],
+  [new RegExp(`${UNNEGATED}\\b(${COMPANIES})('s)? (official )?partner\\b`, "i"), "a partnership"],
+  [new RegExp(`${UNNEGATED}\\b(powered|backed|sponsored|endorsed) by (${COMPANIES})\\b`, "i"), "an affiliation"],
+  [new RegExp(`\\bofficial (${COMPANIES}) (product|app|fund|partner)`, "i"), "an affiliation"],
+  [/\b(get|gets|give|gives|grant|grants|with|include|includes|carry|carries|have|has) (full )?(voting|shareholder) rights\b|\bright to vote\b/i, "shareholder rights"],
+  [/\b(receive|earn|get|paid) (cash )?dividends\b|\bcash dividends\b/i, "dividends"],
+  [/\b(own|owns|ownership of) (the )?(underlying|real) (shares|stocks)\b/i, "a claim on the shares"],
+  [/\bguaranteed? (return|yield|profit|income)s?\b|\breturns? (are )?guaranteed\b|\brisk[- ]free\b|\bpassive income\b/i, "a promised return"],
+  [/\b(real|actual) money (product|fund|investment)\b|\binvest real money\b/i, "a real-money product"],
+  [/\b(registered|regulated) (fund|security|investment product)\b/i, "a regulated offering"],
+];
+
+function assertClean(label, value) {
+  for (const [pattern, claim] of BANNED) {
+    const found = value.match(pattern);
+    assert.equal(found, null, `${label} implies ${claim}: "${found?.[0]}"`);
+  }
+}
+
+test("the banned-phrase scan catches each kind of claim it exists for", () => {
+  for (const phrase of [
+    "Grabit is partnered with Coinbase", "Powered by Chainlink", "endorsed by Base", "an official Coinbase product",
+    "holders get voting rights", "earn dividends every quarter", "you own the underlying shares", "a guaranteed return",
+    "a risk-free yield", "a real money fund",
+  ]) assert.ok(BANNED.some(([pattern]) => pattern.test(phrase)), phrase);
+  // The disclaimers themselves must pass.
+  for (const phrase of ["It is not affiliated with, endorsed by or sponsored by Coinbase", "not affiliated with or endorsed by Coinbase, Base", "no shareholder, voting or dividend rights", "It has no partnership with, endorsement by or sponsorship from Coinbase"]) {
+    assert.ok(!BANNED.some(([pattern]) => pattern.test(phrase)), phrase);
+  }
+});
+
+test("rendered pages imply no partnership, shareholder rights, real-money product or promised return", async () => {
+  for (const path of PAGES) {
+    const response = await render(path);
+    assert.equal(response.status, 200, path);
+    assertClean(path, text(await response.text()));
+  }
+});
+
+test("every product page carries the Not an offer note: no value, no rights, no affiliation, not for U.S. persons", async () => {
+  for (const path of PAGES) {
+    const page = text(await (await render(path)).text());
+    assert.match(page, /Not an offer\./, path);
+    assert.match(page, /have no value/, path);
+    assert.match(page, /nothing here is an offer or solicitation to buy or sell any security/, path);
+    assert.match(page, /No return is promised\./, path);
+    assert.match(page, /no shareholder, voting or dividend rights/, path);
+    assert.match(page, /not affiliated with, endorsed by or sponsored by Coinbase, Base, Chainlink, Aerodrome, Uniswap or any company named here/, path);
+    assert.match(page, /Not available to U\.S\. persons/, path);
+  }
+});
+
+test("llms.txt, the OpenAPI document, the MCP instructions and every tool description pass the same scan", async () => {
+  const llms = await readFile(new URL("../public/llms.txt", import.meta.url), "utf8");
+  assertClean("llms.txt", llms);
+  assert.match(llms, /no value/);
+  assertClean("openapi", JSON.stringify(OPENAPI));
+  assert.match(OPENAPI.info.description, /nothing here is an offer or investment advice/);
+  assertClean("MCP instructions", String(MCP_INSTRUCTIONS));
+  for (const tool of mag7Tools("https://grabit.example")) assertClean(`MCP ${tool.name}`, `${tool.title ?? ""} ${tool.description} ${JSON.stringify(tool.inputSchema)}`);
+});
+
+test("the README and the submission documents pass the same scan", async () => {
+  const files = ["../README.md", ...(await readdir(new URL("../docs/submission/", import.meta.url))).filter(name => name.endsWith(".md")).map(name => `../docs/submission/${name}`)];
+  for (const file of files) assertClean(file, (await readFile(new URL(file, import.meta.url), "utf8")).replace(/\s+/g, " "));
+});
+
+test("every wallet transaction in the app goes through a send that checks the US geoblock and the attestation first", async () => {
+  const dir = new URL("../app/product-ui/", import.meta.url);
+  const sources = Object.fromEntries(await Promise.all((await readdir(dir)).filter(name => name.endsWith(".tsx")).map(async name => [name, await readFile(new URL(name, dir), "utf8")])));
+  // Only WalletInvest reaches the wallet send primitives; everything else calls its two gated sends.
+  for (const [name, source] of Object.entries(sources)) {
+    if (name === "WalletInvest.tsx") continue;
+    assert.doesNotMatch(source, /\b(sendWalletTransaction|sendOnBase)\(|eth_sendTransaction|eth_sendRawTransaction|wallet_sendCalls/, name);
+  }
+  const invest = sources["WalletInvest.tsx"];
+  for (const send of ["sendFromWallet", "sendFromWalletOnBase"]) {
+    const body = invest.match(new RegExp(`export async function ${send}\\([^)]*\\)[^{]*\\{([\\s\\S]*?)\\n\\}`))?.[1];
+    assert.ok(body, send);
+    const gate = body.search(/walletMayTransact\(from\)/);
+    const blocked = body.search(/=== "blocked"\) throw new Error\(GEOBLOCK_MESSAGE\)/);
+    const sent = body.search(/sendWalletTransaction\(|sendOnBase\(/);
+    assert.ok(gate >= 0 && blocked > gate && sent > blocked, `${send} checks the geoblock before it sends`);
+  }
+  // Each page with transacting controls replaces them with the region notice for a blocked visitor.
+  for (const name of ["CoveredCalls.tsx", "Indexes.tsx", "Lending.tsx", "LiquidityParts.tsx", "InvestPanel.tsx", "WalletInvest.tsx", "GasNotice.tsx"]) {
+    assert.match(sources[name], /RegionNotice|useRegionBlocked/, name);
+  }
+  assert.match(sources["Start.tsx"], /eligibility\?\.canTransact === false/, "the quick start marks the transacting steps unavailable");
+});

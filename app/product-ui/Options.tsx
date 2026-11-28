@@ -20,8 +20,8 @@ const TABS: Array<{ tab: OptionsTab; href: string; label: string }> = [
 export function OptionsScreen({ tab, callsDeployed, putsDeployed }: { tab: OptionsTab; callsDeployed: boolean; putsDeployed: boolean }) {
   return <>
     <div className="grb-page-heading"><div><h1>Options</h1><p>{tab === "calls"
-      ? "Deposit MAG7 for a week and earn the premium of a call sold on it, or buy that call with demo dollars."
-      : "Deposit demo dollars for a week and earn the premium of a put sold against them, or buy that put to cover a fall in MAG7."}</p></div>
+      ? "Deposit MAG7 for a week and receive the premium of a call sold on it, or buy that call with demo dollars. Neither has any value."
+      : "Deposit demo dollars for a week and receive the premium of a put sold against them, or buy that put to cover a fall in MAG7. Neither has any value."}</p></div>
       <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href="/products/mag7#investment"><Icon name="wallet" size={15} />{tab === "calls" ? "Get MAG7" : "Get demo dollars"}</Link></div></div>
     <nav className="grb-options-tabs" aria-label="Options desk">
       {TABS.map(item => <Link prefetch={false} key={item.tab} href={item.href} aria-current={item.tab === tab ? "page" : undefined}>{item.label}</Link>)}

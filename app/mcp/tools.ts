@@ -159,7 +159,7 @@ export function mag7Tools(origin: string): McpTool[] {
     {
       name: "get_mag7_holdings",
       title: "What one MAG7 share holds",
-      description: "The Coinbase tokenized stocks behind one MAG7 share in the latest verified record: each token's Base mainnet address, units per share, NAV-feed price (with the feed, its last update and the token multiplier it includes), value per share and weight, and the live gap between each token's deepest Aerodrome pool on Base and its NAV feed, with the basket valued at the pools against the NAV.",
+      description: "The Coinbase tokenized stocks one MAG7 share tracks in the latest verified record (the demo fund on Base Sepolia holds none of them): each token's Base mainnet address, units per share, NAV-feed price (with the feed, its last update and the token multiplier it includes), value per share and weight, and the live gap between each token's deepest Aerodrome pool on Base and its NAV feed, with the basket valued at the pools against the NAV.",
       inputSchema: NO_INPUT,
       run: async () => {
         const { record, checks } = await verifiedRecord();
@@ -387,7 +387,7 @@ export function mag7Tools(origin: string): McpTool[] {
     {
       name: "get_mag7_calls",
       title: "MAG7 covered call desk",
-      description: "The covered call desk on Base Sepolia (GrabitCallDesk): MAG7 holders deposit shares for a weekly epoch and earn the premiums of one-week calls the desk sells on them for demo dollars. Returns the fixed terms (strike above the starting NAV, volatility, rate), the current epoch (strike, expiry, MAG7 deposited and sold, premiums), the price of one call now as the contract computes it by Black–Scholes with this server's recomputation beside it, the next epoch's deposits, and settled epochs. Calls settle in MAG7 against the first NAV record at or after expiry.",
+      description: "The covered call desk on Base Sepolia (GrabitCallDesk): MAG7 holders deposit shares for a weekly epoch and receive the premiums of one-week calls the desk sells on them for demo dollars. Returns the fixed terms (strike above the starting NAV, volatility, rate), the current epoch (strike, expiry, MAG7 deposited and sold, premiums), the price of one call now as the contract computes it by Black–Scholes with this server's recomputation beside it, the next epoch's deposits, and settled epochs. Calls settle in MAG7 against the first NAV record at or after expiry.",
       inputSchema: NO_INPUT,
       run: async () => {
         const body = await json(await readCallsApi());
@@ -415,7 +415,7 @@ export function mag7Tools(origin: string): McpTool[] {
     {
       name: "get_mag7_puts",
       title: "MAG7 cash-secured put desk",
-      description: "The cash-secured put desk on Base Sepolia (GrabitPutDesk): writers deposit demo dollars as collateral for a weekly epoch and earn the premiums of one-week puts on MAG7 the desk sells against it. Returns the fixed terms (strike below the starting NAV, volatility, rate), the current epoch (strike, expiry, collateral, the MAG7 it secures and the puts sold, premiums), the price of one put now as the contract computes it by Black–Scholes with this server's recomputation beside it, the next epoch's collateral, and settled epochs. Puts settle in demo dollars against the first NAV record at or after expiry and never pay more than the collateral.",
+      description: "The cash-secured put desk on Base Sepolia (GrabitPutDesk): writers deposit demo dollars as collateral for a weekly epoch and receive the premiums of one-week puts on MAG7 the desk sells against it. Returns the fixed terms (strike below the starting NAV, volatility, rate), the current epoch (strike, expiry, collateral, the MAG7 it secures and the puts sold, premiums), the price of one put now as the contract computes it by Black–Scholes with this server's recomputation beside it, the next epoch's collateral, and settled epochs. Puts settle in demo dollars against the first NAV record at or after expiry and never pay more than the collateral.",
       inputSchema: NO_INPUT,
       run: async () => {
         const body = await json(await readPutsApi());

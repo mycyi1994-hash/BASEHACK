@@ -23,7 +23,7 @@
 import hre from "hardhat";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatUnits, parseAbi, type Address } from "viem";
+import { formatUnits, parseAbi, zeroAddress, type Address } from "viem";
 import { BASE_MAINNET } from "./_deployment";
 import { STOCKS_PRODUCT, WAD, basketNavMicros, constituentsWithAddresses, evaluateBasket } from "../../lib/stocks/basket";
 import { FEED_MAX_AGE_MS, readChainlinkPrices } from "../../lib/stocks/chainlink-prices";
@@ -34,7 +34,7 @@ const FORK_RPC = process.env.FORK_RPC_URL || BASE_MAINNET.rpcUrl;
 const FORK_BLOCK = BigInt(process.env.FORK_BLOCK || "63287574");
 const DESCRIPTION = "Grabit MAG7 / USD";
 const MAX_FEED_AGE = BigInt(FEED_MAX_AGE_MS / 1000);
-const STATUS = ["Ok", "FeedCallFailed", "WrongDecimals", "NonPositiveAnswer", "NoUpdateTime", "UpdateInFuture", "StaleFeed", "IncompleteRound", "AnswerTooLarge", "RoundIdOverflow"];
+const STATUS = ["Ok", "FeedCallFailed", "WrongDecimals", "NonPositiveAnswer", "NoUpdateTime", "UpdateInFuture", "StaleFeed", "IncompleteRound", "AnswerTooLarge", "RoundIdOverflow", "ConstituentPaused", "RegistryCallFailed"];
 const feedAbi = parseAbi(["function latestRoundData() view returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)"]);
 const usd8 = (value: bigint) => `$${formatUnits(value, 8)}`;
 const iso = (seconds: bigint) => new Date(Number(seconds) * 1000).toISOString();
@@ -78,6 +78,8 @@ async function main() {
   const stocks = basket.holdings.map(holding => COINBASE_STOCKS.find(stock => stock.symbol === holding.symbol)!);
   const nav = await hre.viem.deployContract("GrabitFeedNav", [
     stocks.map(stock => stock.feed as Address), basket.holdings.map(holding => holding.unitsWad), stocks.map(stock => stock.description), DESCRIPTION, MAX_FEED_AGE,
+    // No registry here: B20 tokens do not run on a Hardhat fork; npm run fork:oracle-registry checks the registry.
+    zeroAddress, [],
   ]);
   console.log(`2. deployed GrabitFeedNav on the fork at ${nav.address} ("${await nav.read.description()}", ${await nav.read.constituentCount()} feeds, max age ${await nav.read.maxFeedAge()} s)`);
 

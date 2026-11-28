@@ -93,7 +93,7 @@ on 28 Nov 2026:
 | Network | Transactions | Gas | At the fees of 28 Nov 2026 | Fund with |
 | --- | --- | --- | --- | --- |
 | Base Sepolia (`deploy:sepolia`) | 34 | 32,449,296 | 0.00028 ETH (0.007 gwei + at most 0.000057 ETH L1 data) | administrator 0.01 test ETH; relayer, keeper 0.01 each; faucet 0.05 (0.0005 per new wallet) |
-| Base mainnet (`deploy:mainnet-readonly`) | 3 | 6,162,594 | 0.000043 ETH ≈ $0.07 (ETH $1,646) | deployer 0.001 ETH (≈ $1.65) |
+| Base mainnet (`deploy:mainnet-readonly`) | 3 | 7,023,507 | 0.000049 ETH ≈ $0.08 (ETH $1,644) | deployer 0.001 ETH (≈ $1.65) |
 
 The pre-flight of each script re-estimates from the live fee and refuses to start without 1.5× the
 estimate. What the user provides: the keys above; test ETH from a Base Sepolia faucet
@@ -186,6 +186,13 @@ These fork a chain into Hardhat's in-process network, need no key and broadcast 
 - `npm run fork:feed-nav` and `npm run fork:index-factory`: `GrabitFeedNav` and `GrabitIndexFactory`
   on a Base mainnet fork at a pinned block, against the app's arithmetic
   (`../fixtures/base-tokenized-stocks/*-fork-run.json`).
+- `npm run fork:oracle-registry`: `GrabitFeedNav` with Coinbase's real OracleRegistry on a Base
+  mainnet fork at block 63287574. The B20 tokens do not run on a Hardhat fork, so each MAG7 token is
+  replaced by a stand-in answering `multiplier()` with the live token's value at that block
+  (`scripts/_b20-stub.ts`); the registry's code and storage are Base's. It checks the registry answers
+  as Base does, pauses NVDAc in the registry's storage and sees `ConstituentPaused` on chain and the
+  app's gate block (`../fixtures/base-tokenized-stocks/oracle-registry-fork-run.json`).
+  `npm run rehearse:mainnet` uses the same stand-ins.
 - `npm run fork:vault`: `GrabitBasketVault` against real tokenized stocks (stops: Hardhat cannot run
   B20 tokens).
 - `npm run fork:lending`, `fork:v4`, `fork:range`, `fork:range-arbitrage`: against the contracts

@@ -34,6 +34,8 @@
       "../lib/stocks/pool-prices.ts": "cjs",
       "../lib/stocks/prices.ts": "cjs",
       "../lib/stocks/coinbase-api.ts": "cjs",
+      // Coinbase's OracleRegistry reader, run against the real registry in scripts/fork-oracle-registry.ts.
+      "../lib/stocks/oracle-registry.ts": "cjs",
       // The US session calendar, compared with GrabitSessionGuard in test/GrabitSessionGuard.test.ts.
       "../lib/stocks/market-session.ts": "cjs",
       "../lib/stocks/session-guard.ts": "cjs",

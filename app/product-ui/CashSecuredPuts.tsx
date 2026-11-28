@@ -22,7 +22,7 @@ import { ChartHead, useWidth } from "./ChartParts";
 import { newYork, parseUsdInput, plain, useNavPreview } from "./CoveredCalls";
 
 // Cash-secured puts on MAG7 (contracts/GrabitPutDesk.sol): writers deposit demo dollars as collateral
-// for a weekly epoch and earn the premiums of the puts the desk sells against it; anyone buys those
+// for a weekly epoch and receive the premiums of the puts the desk sells against it; anyone buys those
 // puts with demo dollars at the Black–Scholes price the contract computes, which the page recomputes.
 // Demo dollars and MAG7 have no value.
 

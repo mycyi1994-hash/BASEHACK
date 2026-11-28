@@ -2,7 +2,24 @@
 
 `npm run analyze` in `onchain/` runs Slither on every contract in `contracts/` (`onchain/scripts/slither.sh`).
 This page records the triage of the High and Medium findings on the contracts added since the script
-was written; a finding fixed in the code is not listed.
+was written, and of every High finding; a finding fixed in the code is not listed.
+
+## CI gate
+
+CI (`.github/workflows/ci.yml`, job `slither`) runs Slither 0.11.6 with solc 0.8.28 and then
+`onchain/scripts/slither-gate.py`, which fails on any High finding that is not in
+`onchain/slither-triage.json`. Each entry there names one detector, one file and one function, so a
+new High of the same detector elsewhere still fails; nothing is disabled by detector. Medium and lower
+findings are not gated: they are triaged below by hand.
+
+Run on 28 Nov 2026: 295 findings (287 before the OracleRegistry check in `GrabitFeedNav`), 10 High, all triaged:
+
+| Detector | File | Function | Triage |
+| --- | --- | --- | --- |
+| `weak-prng` | `GrabitSessionGuard.sol` | `_stateAt`, `_newYork`, `_nextOpen`, `_nthSunday` (5 results) | False positive: calendar arithmetic (`(day + 4) % 7` is the weekday, `local % DAY` the time of day, `(7 − weekday) % 7` the days to Sunday). Nothing is drawn from `block.timestamp`; see the guard's section below. |
+| `reentrancy-balance` | `GrabitBasketVault.sol` | `create` (3 results) | False positive. The balance read before `transferFrom` and compared after it is the deliberate fee-on-transfer check (the vault must receive what it is owed). `create` and `redeem` are `nonReentrant`, the tokens are the fixed constituents set at construction, and the vault runs only on a fork (`npm run fork:vault`). |
+| `reentrancy-balance` | `GrabitRangeArbitrage.sol` | `arbitrage` | False positive. The balance read is the amount of MAG7 left over, sent to the caller in the same line; nothing reads it after the transfer, and the contract keeps no balance between calls. |
+| `arbitrary-send-erc20` | `GrabitRangeArbitrage.sol` | `_draw` | False positive. `caller` is the `msg.sender` of `arbitrage()`, encoded into `PoolManager.unlock`; the PoolManager calls back only the contract that unlocked it, and `unlockCallback` refuses any caller but the PoolManager, so no one can name another account to draw from. |
 
 ## GrabitSessionGuard
 
@@ -71,3 +88,12 @@ the session guard was added. No High finding in either hook.
 | Medium | `unused-return` | Both constructors: `isSessionOpen()`; `_navWithin`, `_slot0`, `_swapFee`, `afterSwap`: `latestRoundData()`, `getSlot0()` | Intended. The constructor calls `isSessionOpen()` only to refuse an address that is not a guard; the reads destructure the fields they need, as before (the findings moved with the code into `_navWithin` and `_slot0`). |
 
 Informational: `assembly` (the `tstore`/`tload` of the NAV price a closed-market swap toward the NAV may not pass; it is cleared in `afterSwap`, which runs in every swap, and a revert discards it) and `too-many-digits` (the transient slot constants, `keccak256("grabit.rwa-hook.toward-nav")` and `keccak256("grabit.range-hook.toward-nav")`). Low: `timestamp` (the NAV's age and the session are about the time).
+
+## GrabitFeedNav with Coinbase's OracleRegistry
+
+Slither 0.11.6 on 28 Nov 2026, same settings, after the optional registry check. No High or Medium
+finding in `GrabitFeedNav`. New Low and informational results: `calls-loop` (one `staticcall` of the
+immutable registry per constituent, at most 32, in `navStatus()` and the constructor; a registry that
+reverts is the wanted `RegistryCallFailed`, not a stuck loop) and `low-level-calls` (`_pauseStatus`
+uses `staticcall` so a failing registry becomes a status instead of reverting `navStatus()`, as
+`_readFeed` does for the feeds).
