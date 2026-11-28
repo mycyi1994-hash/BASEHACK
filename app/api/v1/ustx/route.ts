@@ -1,9 +1,12 @@
 import { engineEnv } from "@/lib/engine/api-helpers";
 import { SettlementClient } from "@/lib/engine/settlement";
 import { cachedRead } from "@/lib/read-cache";
-import { POOL_FACTORY, POOL_FEE, POOL_TOLERANCE, XSTOCK_POOLS } from "@/lib/xstocks/pool-prices";
-import { CHAINLINK_CHAIN, CHAINLINK_FEEDS } from "@/lib/xstocks/chainlink-prices";
+import { POOL_FACTORY, POOL_TICK_SPACING, POOL_TOLERANCE, XSTOCK_POOLS } from "@/lib/xstocks/pool-prices";
+import { FEED_MAX_AGE_MS } from "@/lib/xstocks/chainlink-prices";
 import { XSTOCKS_CHAIN, XSTOCKS_CONSTITUENTS, XSTOCKS_PRODUCT } from "@/lib/xstocks/basket";
+import { COINBASE_API_URL } from "@/lib/xstocks/coinbase-api";
+import { COINBASE_STOCKS } from "@/lib/xstocks/constituents";
+import { marketSession, SESSION_TIME_ZONE } from "@/lib/xstocks/market-session";
 import { FUND_DEPLOYMENT } from "@/lib/xstocks/fund";
 import { navForRequest } from "@/lib/xstocks/nav-api";
 import { isDeployed, isFundDeployed, notDeployedBody } from "@/lib/deployment";
@@ -50,7 +53,7 @@ export async function GET(request: Request) {
         calculatedAt,
         validUntil: new Date(Date.parse(record.effectiveAt) + NAV_VALIDITY_MS).toISOString(),
         usableForOrders: Date.now() < Date.parse(record.effectiveAt) + NAV_VALIDITY_MS,
-        timeRule: "effectiveAt is the time of the record's oldest price, never later than calculatedAt. The fund and the lending market accept the NAV until validUntil, one hour after effectiveAt; usableForOrders says whether that is still so. stale describes this read, not the record.",
+        timeRule: "effectiveAt is the time of the Base block the NAV feeds were read at, never later than calculatedAt; each feed's own last update is in the composition document as feedUpdatedAt. The fund and the lending market accept the NAV until validUntil, one hour after effectiveAt; usableForOrders says whether that is still so. stale describes this read, not the record.",
         recordedAt: record.publishedAt,
         holdingsHash: record.holdingsHash,
       },
@@ -62,18 +65,25 @@ export async function GET(request: Request) {
         explorerUrl: transactionHash ? `${settlement.chain.explorerUrl}/tx/${transactionHash}` : `${settlement.chain.explorerUrl}/address/${registry.toLowerCase()}`,
       },
       pricing: {
-        source: "OKX OnchainOS", chain: XSTOCKS_CHAIN.name, chainIndex: XSTOCKS_CHAIN.chainIndex, interval: "5 minutes",
+        source: "Coinbase Chainlink NAV feeds", chain: XSTOCKS_CHAIN.name, chainIndex: XSTOCKS_CHAIN.chainIndex, rpcUrl: XSTOCKS_CHAIN.rpcUrl, interval: "5 minutes, during the US equity session",
+        priceRule: "Each token's price is its feed's latestRoundData() answer (8 decimals), which already includes the token's multiplier; the multiplier is recorded beside it and never applied again.",
+        feeds: COINBASE_STOCKS.map((stock) => ({ symbol: stock.symbol, token: stock.token, feed: stock.feed, description: stock.description, multiplier: stock.multiplier })),
+        staleness: { maxFeedAgeSeconds: FEED_MAX_AGE_MS / 1000, rule: "A NAV is not recorded if any feed's updatedAt is more than 24 hours and 15 minutes old: the feeds update on a 0.5% move or a 24-hour heartbeat." },
+        session: {
+          ...marketSession(Date.now()),
+          timeZone: SESSION_TIME_ZONE,
+          rule: "A NAV is recorded only Monday to Friday, 04:00 to 20:00 New York time, except NYSE full-day holidays. Outside it the feeds freeze and nothing is recorded, so once the last record is an hour old the fund closes cash orders until the session reopens.",
+        },
+        listingCheck: {
+          source: "Coinbase Tokenized Stocks API", url: COINBASE_API_URL,
+          rule: "Every cycle, each constituent must be listed with empty paused_features, its pinned multiplier and 8 decimals, and /nav-feeds must map it to its pinned feed. Otherwise, or if the API cannot be read, nothing is recorded.",
+        },
         // The second source every record is compared with, so a partner can repeat the comparison from the chain.
         crossCheck: {
-          source: "Uniswap V3 pools on X Layer mainnet", factory: POOL_FACTORY, feeTier: POOL_FEE,
+          source: "Aerodrome Slipstream c-token/USDC pools on Base mainnet", factory: POOL_FACTORY, tickSpacing: POOL_TICK_SPACING,
           toleranceBps: { nav: POOL_TOLERANCE.navBps },
-          rule: "A NAV is not recorded if its value at the pool prices differs by more than toleranceBps.nav; the limit applies to the NAV only, and when the pools cannot be read the record goes ahead with a warning. feeTier is the Uniswap V3 fee tier in hundredths of a basis point (500 = 0.05%).",
-          pools: XSTOCK_POOLS.map((entry) => ({ symbol: entry.symbol, pool: entry.pool, wrapper: entry.wrapper, quote: entry.stable.symbol })),
-        },
-        stockReference: {
-          source: "Chainlink US equity feeds (24/5)", network: CHAINLINK_CHAIN.name, chainId: CHAINLINK_CHAIN.chainId, toleranceBps: { nav: POOL_TOLERANCE.navBps },
-          rule: "The browser values the holdings that have a feed at these share prices and compares them with the recorded prices. It informs and does not stop a record. Chainlink has no US equity feed on Base Sepolia and none for ORCL or PLTR.",
-          feeds: CHAINLINK_FEEDS.map((entry) => ({ symbol: entry.symbol, feed: entry.feed, description: entry.description })),
+          rule: "A NAV is not recorded if its value at the pool prices differs by more than toleranceBps.nav; the limit applies to the NAV only, and when the pools cannot be read the record goes ahead with a warning. Pools trade around the clock; the comparison applies when a record is taken, which is only during the US session.",
+          pools: XSTOCK_POOLS.map((entry) => ({ symbol: entry.symbol, pool: entry.pool, token: entry.token, quote: entry.stable.symbol })),
         },
       },
       shares: {

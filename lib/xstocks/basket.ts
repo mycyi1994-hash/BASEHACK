@@ -1,6 +1,7 @@
 /**
- * GMD US TECH x — an equal-weight basket of tokenized US large-cap tech stocks
- * (xStocks) that trade on X Layer mainnet.
+ * GMD US TECH x — an equal-weight basket of seven Coinbase tokenized US large-cap tech stocks
+ * (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc) on Base mainnet, priced from Coinbase's
+ * Chainlink NAV feeds.
  *
  * The basket works like an ETF's portfolio composition file: a fixed number of
  * token units per fund share. NAV per share is Σ units × live price. Units are
@@ -16,6 +17,7 @@
  * so rounding never costs more than a micro-dollar per holding.
  */
 import { sha256Hex, stableJson } from "../engine/fixed";
+import { BASE_MAINNET, COINBASE_STOCKS } from "./constituents";
 
 export const MICROS = 1_000_000n;
 export const WAD = 10n ** 18n;
@@ -33,10 +35,10 @@ export const XSTOCKS_PRODUCT = {
 
 /** Where the constituents live and are priced. The NAV registry may sit on another chain (SETTLEMENT_CHAIN). */
 export const XSTOCKS_CHAIN = {
-  chainIndex: "196",
-  name: "X Layer",
-  rpcUrl: "https://rpc.xlayer.tech",
-  explorerUrl: "https://www.okx.com/web3/explorer/xlayer",
+  chainIndex: String(BASE_MAINNET.chainId),
+  name: BASE_MAINNET.name,
+  rpcUrl: BASE_MAINNET.rpcUrl,
+  explorerUrl: BASE_MAINNET.explorerUrl,
 } as const;
 
 export type ConstituentDefinition = {
@@ -45,43 +47,22 @@ export type ConstituentDefinition = {
   name: string;
 };
 
-export const XSTOCKS_CONSTITUENTS: ConstituentDefinition[] = [
-  { symbol: "AAPLx", underlying: "AAPL", name: "Apple" },
-  { symbol: "MSFTx", underlying: "MSFT", name: "Microsoft" },
-  { symbol: "NVDAx", underlying: "NVDA", name: "NVIDIA" },
-  { symbol: "AMZNx", underlying: "AMZN", name: "Amazon" },
-  { symbol: "METAx", underlying: "META", name: "Meta Platforms" },
-  { symbol: "TSLAx", underlying: "TSLA", name: "Tesla" },
-  // Added 4 October 2026, re-fixed at the prevailing NAV: each has a Uniswap V3 pool on X Layer about
-  // as deep as AAPLx's, and its token is the same xStocks proxy and implementation as the six above.
-  { symbol: "GOOGLx", underlying: "GOOGL", name: "Alphabet" },
-  { symbol: "ORCLx", underlying: "ORCL", name: "Oracle" },
-  { symbol: "PLTRx", underlying: "PLTR", name: "Palantir" },
-];
+export const XSTOCKS_CONSTITUENTS: ConstituentDefinition[] = COINBASE_STOCKS.map(({ symbol, underlying, name }) => ({ symbol, underlying, name }));
 
-/**
- * The xStocks token contracts on X Layer, pinned here so a constituent added in code is priced
- * without a configuration change. XSTOCKS_ADDRESSES may still override any of them.
- */
-export const XSTOCKS_PINNED_ADDRESSES: Record<string, string> = {
-  AAPLx: "0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a",
-  MSFTx: "0x5621737f42dae558b81269fcb9e9e70c19aa6b35",
-  NVDAx: "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
-  AMZNx: "0x3557ba345b01efa20a1bddc61f573bfd87195081",
-  METAx: "0x96702be57cd9777f835117a809c7124fe4ec989a",
-  TSLAx: "0x8ad3c73f833d3f9a523ab01476625f269aeb7cf0",
-  GOOGLx: "0xe92f673ca36c5e2efd2de7628f815f84807e803f",
-  ORCLx: "0x548308e91ec9f285c7bff05295badbd56a6e4971",
-  PLTRx: "0x6d482cec5f9dd1f05ccee9fd3ff79b246170f8e2",
-};
+/** The c-token contracts on Base mainnet, pinned in lib/xstocks/constituents.ts with their feeds. */
+export const XSTOCKS_PINNED_ADDRESSES: Record<string, string> = Object.fromEntries(COINBASE_STOCKS.map(stock => [stock.symbol, stock.token]));
 
 export type Quote = {
   symbol: string;
   address: string;
   priceMicros: bigint;
-  /** ISO-8601 time the price source attached to the quote. */
+  /** ISO-8601 time the price was read: for a NAV feed, the time of the Base block it was read at. */
   time: string;
   source: string;
+  /** The NAV feed the price was read from, its last update and the token multiplier it includes. */
+  feed?: string;
+  feedUpdatedAt?: string;
+  multiplier?: string;
 };
 
 export type BasketHolding = {
@@ -179,6 +160,11 @@ export type CompositionHolding = {
   valueMicros: string;
   priceTime: string;
   priceSource: string;
+  /** For a NAV-feed price: the feed, when it last updated (often hours before priceTime) and the
+   *  token multiplier its answer already includes, shown for transparency and never applied again. */
+  feed?: string;
+  feedUpdatedAt?: string;
+  multiplier?: string;
 };
 
 /** The document whose sha256 is published on chain as holdingsHash. */
@@ -209,6 +195,8 @@ export type EvaluateInput = {
   previous: Basket | null;
   now: string;
   maxQuoteAgeMinutes: number;
+  /** How old a quote's feedUpdatedAt may be, in milliseconds; unchecked when absent. */
+  maxFeedAgeMs?: number;
   /** The fund being priced; USTX when absent. */
   product?: { id: string; inceptionNavMicros: bigint };
 };
@@ -222,7 +210,7 @@ export async function evaluateBasket(input: EvaluateInput): Promise<Evaluation> 
   const blockers: string[] = [];
   const unconfigured = input.constituents.filter((constituent) => !constituent.address);
   if (unconfigured.length > 0) {
-    blockers.push(`No X Layer address configured for ${unconfigured.map((constituent) => constituent.symbol).join(", ")}`);
+    blockers.push(`No Base address configured for ${unconfigured.map((constituent) => constituent.symbol).join(", ")}`);
     return { status: "awaiting_configuration", basket: input.previous, rebalanced: false, composition: null, canonical: null, holdingsHash: null, publishable: false, blockers };
   }
 
@@ -242,6 +230,11 @@ export async function evaluateBasket(input: EvaluateInput): Promise<Evaluation> 
     else if (!Number.isFinite(Date.parse(quote.time)) || Date.parse(quote.time) > Date.parse(input.now) + 60_000) blockers.push(`Invalid price timestamp for ${constituent.symbol}`);
     else if (quoteAgeMinutes(quote, input.now) > input.maxQuoteAgeMinutes) {
       blockers.push(`${constituent.symbol} price is ${Math.round(quoteAgeMinutes(quote, input.now))} minutes old`);
+    } else if (quote.feedUpdatedAt !== undefined && input.maxFeedAgeMs !== undefined) {
+      // A feed updates on a 0.5% move or a 24-hour heartbeat; one silent for longer is not live.
+      const updated = Date.parse(quote.feedUpdatedAt);
+      if (!Number.isFinite(updated) || updated > Date.parse(quote.time) + 60_000) blockers.push(`Invalid NAV feed update time for ${constituent.symbol}`);
+      else if (Date.parse(input.now) - updated > input.maxFeedAgeMs) blockers.push(`${constituent.symbol} NAV feed last updated ${((Date.parse(input.now) - updated) / 3_600_000).toFixed(1)} hours ago, past its heartbeat`);
     }
   }
   // The record carries its oldest price's time and the verifier accepts prices up to a minute newer
@@ -257,6 +250,8 @@ export async function evaluateBasket(input: EvaluateInput): Promise<Evaluation> 
   const prices = new Map(constituents.map((constituent) => [constituent.symbol, input.quotes.get(constituent.symbol)!.priceMicros]));
   // A record carries the time of its oldest price, never later than the calculation, so the fund and
   // the lending market count their one-hour limit from the prices rather than from the arithmetic.
+  // For NAV-feed prices that is the time of the block they were read at, not the feeds' last update
+  // (lib/xstocks/prices.ts says why); each feed's update time is in the document beside its price.
   const asOf = new Date(Math.min(Date.parse(input.now), ...constituents.map((constituent) => Date.parse(input.quotes.get(constituent.symbol)!.time)))).toISOString();
   const addressesChanged = input.previous !== null && input.previous.holdings.some((holding) => {
     const current = constituents.find((constituent) => constituent.symbol === holding.symbol);
@@ -299,6 +294,9 @@ export async function evaluateBasket(input: EvaluateInput): Promise<Evaluation> 
       valueMicros: ((holding.unitsWad * quote.priceMicros) / WAD).toString(),
       priceTime: quote.time,
       priceSource: quote.source,
+      ...(quote.feed ? { feed: quote.feed.toLowerCase() } : {}),
+      ...(quote.feedUpdatedAt ? { feedUpdatedAt: quote.feedUpdatedAt } : {}),
+      ...(quote.multiplier ? { multiplier: quote.multiplier } : {}),
     };
   });
   const composition: Composition = {
@@ -357,11 +355,11 @@ export function deserializeBasket(raw: string | null | undefined): Basket | null
 }
 
 /**
- * Constituent addresses on X Layer mainnet. None are hardcoded: set
- * XSTOCKS_ADDRESSES="AAPLx=0x…,MSFTx=0x…" after confirming each with
- * `npm run xstocks:check -- verify`.
+ * Constituent addresses on Base mainnet: the pinned c-tokens. `raw` ("AAPLc=0x…,MSFTc=0x…")
+ * overrides them and exists for tests of the pure basket arithmetic; the pricing cycle passes
+ * nothing, and a quote from a pinned feed never matches an overridden address.
  */
-export function constituentsWithAddresses(raw: string | undefined): Array<ConstituentDefinition & { address: string | null }> {
+export function constituentsWithAddresses(raw?: string): Array<ConstituentDefinition & { address: string | null }> {
   const configured = new Map<string, string>();
   for (const entry of (raw ?? "").split(",")) {
     const [symbol, address] = entry.split("=").map((part) => part?.trim());

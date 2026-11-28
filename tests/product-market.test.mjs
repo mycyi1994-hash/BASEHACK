@@ -1,14 +1,14 @@
 import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateBasket, constituentsWithAddresses, XSTOCKS_CONSTITUENTS } from "../lib/xstocks/basket.ts";
+import { evaluateBasket, constituentsWithAddresses } from "../lib/xstocks/basket.ts";
+import { ustxQuotes } from "./fixtures/base-market.mjs";
 import { compositionForRecord, constituentFigures, currentWeights, formatCountdown, navAtFixing, nextRecordAt, publicationHistory, decodeMarketSnapshot, waitLabel } from "../lib/product-market.ts";
 
 async function fixture() {
   const now = "2026-09-24T07:00:00.456Z";
-  const assets = XSTOCKS_CONSTITUENTS.map((asset, i) => ({ ...asset, address: `0x${String(i + 1).repeat(40)}` }));
-  const constituents = constituentsWithAddresses(assets.map(a => `${a.symbol}=${a.address}`).join(","));
-  const quotes = new Map(assets.map((a, i) => [a.symbol, { ...a, priceMicros: 250_000_000n + BigInt(i), time: now, source: "test" }]));
+  const constituents = constituentsWithAddresses();
+  const quotes = ustxQuotes(now, (i) => 250_000_000n + BigInt(i));
   const evaluated = await evaluateBasket({ constituents, quotes, previous: null, now, maxQuoteAgeMinutes: 60 });
   const publication = { asOf: now, navPerShareMicros: evaluated.composition.navPerShareMicros, holdingsHash: evaluated.holdingsHash, canonical: evaluated.canonical, status: "confirmed", txHash: null };
   return { product: { id: "us-tech-x" }, pricing: { constituents }, registry: {}, latest: { evaluatedAt: now, status: "ready", warnings: [], blockers: [], composition: evaluated.composition, canonical: evaluated.canonical, publication }, history: [publication], onchainError: null, onchain: { effectiveAt: "2026-09-24T07:00:00Z", navPerShareMicros: publication.navPerShareMicros, holdingsHash: publication.holdingsHash } };
@@ -46,8 +46,8 @@ test("composition weight is actual recorded value weight, not the target fixing 
   const composition = structuredClone(data.latest.composition);
   composition.holdings[0].valueMicros = "500000000";
   const weights = currentWeights(composition);
-  assert.ok(weights.get("AAPLx") > 80);
-  assert.notEqual(weights.get("AAPLx"), composition.holdings[0].weightBps / 100);
+  assert.ok(weights.get("AAPLc") > 80);
+  assert.notEqual(weights.get("AAPLc"), composition.holdings[0].weightBps / 100);
   assert.equal(currentWeights(null).size, 0);
 });
 

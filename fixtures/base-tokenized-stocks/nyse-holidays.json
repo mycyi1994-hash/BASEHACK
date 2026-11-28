@@ -1,0 +1,35 @@
+{
+  "source": "https://www.nyse.com/trade/hours-calendars",
+  "readAt": "2026-11-28T06:30:00Z",
+  "note": "Holiday table and footnotes as shown on the page (HTML table text, transcribed). All times are Eastern Time.",
+  "holidays": {
+    "2026": {
+      "New Year's Day": "Thursday, January 1",
+      "Martin Luther King, Jr. Day": "Monday, January 19",
+      "Washington's Birthday": "Monday, February 16",
+      "Good Friday": "Friday, April 3",
+      "Memorial Day": "Monday, May 25",
+      "Juneteenth National Independence Day": "Friday, June 19",
+      "Independence Day": "Friday, July 3 (Independence Day observed)",
+      "Labor Day": "Monday, September 7",
+      "Thanksgiving Day": "Thursday, November 26***",
+      "Christmas Day": "Friday, December 25****"
+    },
+    "2027": {
+      "New Year's Day": "Friday, January 1",
+      "Martin Luther King, Jr. Day": "Monday, January 18",
+      "Washington's Birthday": "Monday, February 15",
+      "Good Friday": "Friday, March 26",
+      "Memorial Day": "Monday, May 31",
+      "Juneteenth National Independence Day": "Friday, June 18 (Juneteenth National Independence Day observed)",
+      "Independence Day": "Monday, July 5 (Independence Day observed)",
+      "Labor Day": "Monday, September 6",
+      "Thanksgiving Day": "Thursday, November 25***",
+      "Christmas Day": "Friday, December 24 (Christmas Day observed)"
+    }
+  },
+  "footnotes": {
+    "***": "Each market will close early at 1:00 p.m. (1:15 p.m. for eligible options) on Friday, November 27, 2026, Friday, November 26, 2027, and Friday, November 24, 2028 (the day after Thanksgiving). NYSE American Equities, NYSE Arca Equities, NYSE National, and NYSE Texas late trading sessions will close at 5:00 p.m.",
+    "****": "Each market will close early at 1:00 p.m. (1:15 p.m. for eligible options) on Thursday, December 24, 2026. NYSE American Equities, NYSE Arca Equities, NYSE National, and NYSE Texas late trading sessions will close at 5:00 p.m."
+  }
+}

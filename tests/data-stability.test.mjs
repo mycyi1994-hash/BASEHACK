@@ -8,9 +8,10 @@ import { EngineRepository } from "../lib/engine/repository.ts";
 import { runEngineCycle } from "../lib/engine/runner.ts";
 import { jsonError } from "../lib/engine/api-helpers.ts";
 import { fetchXStockQuotes } from "../lib/xstocks/prices.ts";
+import { constituentsWithAddresses } from "../lib/xstocks/basket.ts";
+import { baseMarket } from "./fixtures/base-market.mjs";
 import { runXStocksCycle, STATE_BASKET, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST } from "../lib/xstocks/cycle.ts";
 import { STATE_SERIES } from "../lib/xstocks/series.ts";
-import { XSTOCKS_CONSTITUENTS } from "../lib/xstocks/basket.ts";
 import { GET as marketGET } from "../app/api/market/route.ts";
 import { GET as portfolioGET } from "../app/api/portfolio/route.ts";
 import { GET as healthGET } from "../app/api/health/route.ts";
@@ -162,72 +163,60 @@ test("quota, transient D1 and missing schema errors stay distinct", async () => 
   assert.equal((await jsonError(new Error("D1_ERROR: no such table: products")).json()).code, "DATABASE_SCHEMA_MISSING");
 });
 
-const credentials = { apiKey: "test", secret: "test", passphrase: "test", baseUrl: "https://prices.example" };
-test("a non-JSON rate limit response is not retried and respects Retry-After", async () => {
-  let calls = 0;
-  const start = Date.now();
-  const result = await fetchXStockQuotes(credentials, [{ symbol: "AAPLx", address: "0x" + "1".repeat(40) }], async () => {
-    calls += 1;
-    return new Response("error code: 1015", { status: 429, headers: { "Retry-After": "3600" } });
+test("feed and API timeouts are bounded and reported, never thrown", async () => {
+  const signals = [];
+  const timeout = await fetchXStockQuotes(constituentsWithAddresses(), async (_url, init) => {
+    signals.push(init.signal);
+    throw new DOMException("Timed out", "TimeoutError");
   });
-  assert.equal(calls, 1);
-  assert.match(result.warnings[0], /HTTP 429/);
-  assert.ok(Date.parse(result.retryAt) >= start + 3600_000);
+  assert.ok(signals.length >= 2 && signals.every((signal) => signal instanceof AbortSignal), "every request carries a timeout");
+  assert.equal(timeout.quotes.size, 0);
+  assert.match(timeout.warnings.join(" "), /NAV feeds on Base unreadable: Timed out/);
+  assert.match(timeout.blockers.join(" "), /API unavailable \(Timed out\)/);
+  const serverError = await fetchXStockQuotes(constituentsWithAddresses(), baseMarket({ rpc: () => { throw new Error("boom"); }, api: () => new Response("unavailable", { status: 503 }) }).fetcher).catch((error) => error);
+  assert.ok(!(serverError instanceof Error), "a failing RPC answer is a warning, not an exception");
 });
 
-test("price timeouts and transient retries are bounded", async () => {
-  const constituents = [{ symbol: "AAPLx", address: "0x" + "1".repeat(40) }];
-  let calls = 0;
-  const result = await fetchXStockQuotes(credentials, constituents, async (_url, init) => {
-    calls += 1;
-    assert.ok(init.signal instanceof AbortSignal);
-    return new Response("unavailable", { status: 503 });
-  });
-  assert.equal(calls, 2);
-  assert.equal(result.quotes.size, 0);
-  const timeout = await fetchXStockQuotes(credentials, constituents, async () => { throw new DOMException("Timed out", "TimeoutError"); });
-  assert.match(timeout.warnings[0], /Timed out/);
-});
-
-test("repeated failed publications retain the last confirmed composition", async (t) => {
+test("repeated failed publications retain the last confirmed composition, and an API rate limit pauses pricing", async (t) => {
   const rows = new Map();
   const repo = { async getState(key) { return rows.has(key) ? { value: rows.get(key) } : null; }, async setState(key, value) { rows.set(key, value); }, async saveSettlement() {}, async deleteStatesWithPrefix(prefix, keep) { for (const key of [...rows.keys()]) if (key.startsWith(prefix) && !keep.includes(key)) rows.delete(key); } };
-  const addresses = XSTOCKS_CONSTITUENTS.map((item, i) => ({ ...item, address: "0x" + String(i + 1).repeat(40) }));
-  const configured = { OKX_API_KEY: "test", OKX_API_SECRET: "test", OKX_API_PASSPHRASE: "test", XSTOCKS_ADDRESSES: addresses.map((item) => item.symbol + "=" + item.address).join(",") };
-  const now = new Date().toISOString();
-  t.mock.method(globalThis, "fetch", async () => Response.json({ code: "0", data: addresses.map((item) => ({ chainIndex: "196", tokenContractAddress: item.address, price: "100", time: now })) }));
+  // Monday 30 Nov 2026, 10:00 New York, on a mocked clock so the provider's wait and the cycle agree.
+  const now = "2026-11-30T15:00:00.000Z";
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
+  let blockTime = now;
+  const market = (options = {}) => baseMarket({ blockTime: () => blockTime, updatedAt: "2026-11-30T14:30:00.000Z", ...options });
+  t.mock.method(globalThis, "fetch", market().fetcher);
   let confirmed = true;
   const settlement = { async settle() { assert.ok(rows.has(STATE_HISTORY), "document must exist before NAV broadcast"); return { status: confirmed ? "confirmed" : "failed", txHash: confirmed ? "0xabc" : null, error: confirmed ? null : "unavailable" }; } };
-  const first = await runXStocksCycle(configured, repo, settlement, now);
+  const first = await runXStocksCycle({}, repo, settlement, now);
   assert.equal(first.navsPublished, 1);
   const lastGood = rows.get(STATE_CONFIRMED);
   const basket = rows.get(STATE_BASKET);
   confirmed = false;
   for (let i = 1; i <= 14; i++) {
-    const result = await runXStocksCycle(configured, repo, settlement, new Date(Date.parse(now) + i * 1000).toISOString());
+    blockTime = new Date(Date.parse(now) + i * 1000).toISOString();
+    const result = await runXStocksCycle({}, repo, settlement, blockTime);
     assert.equal(result.navsPublished, 0);
   }
   assert.equal(rows.get(STATE_CONFIRMED), lastGood);
   assert.equal(rows.get(STATE_BASKET), basket);
-  let limitedAsks = 0;
-  t.mock.method(globalThis, "fetch", async () => { limitedAsks += 1; return new Response("rate limited", { status: 429 }); });
-  const waits = [];
-  await runXStocksCycle(configured, repo, settlement, now, { wait: async (ms) => { waits.push(ms); } });
-  // A rate limit is asked again twice, 30 and 90 seconds apart, before the cycle gives up.
-  assert.equal(limitedAsks, 3);
-  assert.deepEqual(waits, [30_000, 90_000]);
-  assert.equal(JSON.parse(rows.get(STATE_LATEST)).status, "awaiting_prices");
+  const limited = market({ api: () => new Response("rate limited", { status: 429 }) });
+  t.mock.method(globalThis, "fetch", limited.fetcher);
+  await runXStocksCycle({}, repo, settlement, now);
+  assert.equal(JSON.parse(rows.get(STATE_LATEST)).status, "priced");
+  assert.match(JSON.parse(rows.get(STATE_LATEST)).blockers.join(" "), /HTTP 429: rate limited; waiting 2 minutes/);
   assert.equal(rows.get(STATE_CONFIRMED), lastGood);
   assert.equal(rows.get(STATE_BASKET), basket);
   t.mock.method(globalThis, "fetch", () => { throw Error("Cooldown should prevent requests"); });
-  const cooldown = await runXStocksCycle(configured, repo, settlement, now);
+  const cooldown = await runXStocksCycle({}, repo, settlement, now);
   assert.match(cooldown.warnings[0], /cooldown/);
   const retryAt = Date.parse(JSON.parse(rows.get(STATE_LATEST)).retryAt);
-  assert.match((await runXStocksCycle(configured, repo, settlement, new Date(retryAt - 5 * 60_000).toISOString())).warnings[0], /cooldown/);
+  assert.equal(retryAt, Date.parse(now) + 2 * 60_000);
   // A cycle that starts within a minute of the retry time asks again instead of waiting another five minutes.
-  let asked = 0;
-  t.mock.method(globalThis, "fetch", async () => { asked += 1; return Response.json({ code: "0", data: addresses.map((item) => ({ chainIndex: "196", tokenContractAddress: item.address, price: "100", time: new Date(retryAt).toISOString() })) }); });
-  const resumed = await runXStocksCycle(configured, repo, settlement, new Date(retryAt - 30_000).toISOString());
-  assert.ok(asked > 0, "the price provider is asked again");
-  assert.ok(!resumed.warnings.some((warning) => /cooldown/.test(warning)));
+  const resumed = market();
+  t.mock.method(globalThis, "fetch", resumed.fetcher);
+  blockTime = new Date(retryAt - 30_000).toISOString();
+  const result = await runXStocksCycle({}, repo, settlement, blockTime);
+  assert.ok(resumed.calls.api > 0, "the API is asked again");
+  assert.ok(!result.warnings.some((warning) => /cooldown/.test(warning)));
 });

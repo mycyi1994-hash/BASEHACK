@@ -6,7 +6,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { evaluateBasket, constituentsWithAddresses, XSTOCKS_CONSTITUENTS } from "../lib/xstocks/basket.ts";
+import { evaluateBasket, constituentsWithAddresses } from "../lib/xstocks/basket.ts";
+import { ustxQuotes } from "./fixtures/base-market.mjs";
 import { buildEvidence, decodeNavPublished, NAV_PUBLISHED_TOPIC, parseEvidence, verifyEvidence } from "../lib/xstocks/evidence.ts";
 import { XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
 import { PROOF_DEPLOYMENT } from "../lib/xstocks/proof.ts";
@@ -16,9 +17,8 @@ const now = "2026-09-23T12:26:11.456Z";
 const pass = { state: "pass", detail: "" };
 
 async function fixture() {
-  const addresses = XSTOCKS_CONSTITUENTS.map((item, i) => ({ ...item, address: "0x" + String(i + 1).repeat(40) }));
-  const constituents = constituentsWithAddresses(addresses.map((item) => `${item.symbol}=${item.address}`).join(","));
-  const quotes = new Map(addresses.map((item, i) => [item.symbol, { ...item, priceMicros: 231250001n + BigInt(i), time: now, source: "test" }]));
+  const constituents = constituentsWithAddresses();
+  const quotes = ustxQuotes(now);
   const evaluation = await evaluateBasket({ constituents, quotes, previous: null, now, maxQuoteAgeMinutes: 60 });
   const record = { navPerShareMicros: evaluation.composition.navPerShareMicros, holdingsHash: evaluation.holdingsHash, effectiveAt: "2026-09-23T12:26:11.000Z", publishedAt: now, sharesOutstandingMicros: "0" };
   return { canonical: evaluation.canonical, record };

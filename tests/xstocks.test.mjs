@@ -7,11 +7,14 @@ import {
 } from "../lib/xstocks/basket.ts";
 import { sha256Hex } from "../lib/engine/fixed.ts";
 import { decodeLatestNav, XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
-import { fetchXStockQuotes, normalizeQuoteTime, signedHeaders } from "../lib/xstocks/prices.ts";
+import { fetchXStockQuotes, PRICE_SOURCE } from "../lib/xstocks/prices.ts";
+import { COINBASE_STOCKS } from "../lib/xstocks/constituents.ts";
+import { FEED_MAX_AGE_MS } from "../lib/xstocks/chainlink-prices.ts";
+import { ANSWERS, baseMarket } from "./fixtures/base-market.mjs";
 
 const NOW = "2026-09-23T09:00:00.000Z";
-const FIRST_SIX = { AAPLx: "231.25", MSFTx: "512.4", NVDAx: "187.431234", AMZNx: "228.9", METAx: "742.05", TSLAx: "402.117" };
-const PRICES = { ...FIRST_SIX, GOOGLx: "343.52", ORCLx: "142.36", PLTRx: "189.04" };
+const FIRST_SIX = { AAPLc: "231.25", MSFTc: "512.4", NVDAc: "187.431234", AMZNc: "228.9", METAc: "742.05", TSLAc: "402.117" };
+const PRICES = { ...FIRST_SIX, GOOGLc: "343.52" };
 const address = (index) => `0x${String(index + 1).padStart(40, "a")}`;
 const ADDRESSES = XSTOCKS_CONSTITUENTS.map((constituent, index) => `${constituent.symbol}=${address(index)}`).join(",");
 
@@ -59,10 +62,10 @@ test("NAV follows prices once units are fixed", () => {
 test("a missing or stale price blocks publication", async () => {
   const constituents = constituentsWithAddresses(ADDRESSES);
   const missing = quotes();
-  missing.delete("TSLAx");
+  missing.delete("TSLAc");
   const blocked = await evaluateBasket({ constituents, quotes: missing, previous: null, now: NOW, maxQuoteAgeMinutes: 60 });
   assert.equal(blocked.publishable, false);
-  assert.match(blocked.blockers.join(" "), /TSLAx/);
+  assert.match(blocked.blockers.join(" "), /TSLAc/);
 
   const stale = await evaluateBasket({ constituents, quotes: quotes(PRICES, "2026-09-23T06:00:00.000Z"), previous: null, now: NOW, maxQuoteAgeMinutes: 60 });
   assert.equal(stale.publishable, false);
@@ -88,7 +91,7 @@ test("a record carries the time of its oldest price, never later than the calcul
   const older = await evaluateBasket({ constituents, quotes: quotes(PRICES, "2026-09-25T15:57:00.000Z"), previous: null, now, maxQuoteAgeMinutes: 10 });
   assert.equal(older.composition.asOf, "2026-09-25T15:57:00.000Z");
   assert.equal(older.basket.fixedAt, "2026-09-25T15:57:00.000Z");
-  // OnchainOS stamps the response a moment after the request, so a fresh record keeps the calculation time.
+  // A block read a moment after the cycle started keeps the calculation time.
   const fresh = await evaluateBasket({ constituents, quotes: quotes(PRICES, "2026-09-25T16:00:00.900Z"), previous: null, now, maxQuoteAgeMinutes: 10 });
   assert.equal(fresh.composition.asOf, now);
 });
@@ -100,13 +103,14 @@ test("unconfigured addresses block publication instead of guessing", async () =>
   assert.equal(evaluation.publishable, false);
 });
 
-test("the pinned xStock addresses fill any constituent the configuration leaves out", () => {
-  const constituents = constituentsWithAddresses(`AAPLx=${address(0)}`);
-  assert.equal(constituents.length, 9);
+test("the pinned c-token addresses fill any constituent the configuration leaves out", () => {
+  const constituents = constituentsWithAddresses(`AAPLc=${address(0)}`);
+  assert.equal(constituents.length, 7);
   assert.equal(constituents[0].address, address(0));
-  assert.deepEqual(constituents.slice(6).map((constituent) => [constituent.symbol, constituent.address]), [
-    ["GOOGLx", "0xe92f673ca36c5e2efd2de7628f815f84807e803f"], ["ORCLx", "0x548308e91ec9f285c7bff05295badbd56a6e4971"], ["PLTRx", "0x6d482cec5f9dd1f05ccee9fd3ff79b246170f8e2"],
+  assert.deepEqual(constituents.slice(5).map((constituent) => [constituent.symbol, constituent.address]), [
+    ["TSLAc", "0xb2000000000000000000001e800a7f5189430cd0"], ["GOOGLc", "0xb2000000000000000000002d0ba3164cc74f58b7"],
   ]);
+  assert.deepEqual(constituentsWithAddresses().map((constituent) => constituent.address), COINBASE_STOCKS.map((stock) => stock.token));
 });
 
 test("adding constituents re-fixes at the prevailing NAV, and waits rather than restart at US$100", async () => {
@@ -116,20 +120,20 @@ test("adding constituents re-fixes at the prevailing NAV, and waits rather than 
   const later = "2026-09-29T09:00:00.000Z";
   const risen = Object.fromEntries(Object.entries(PRICES).map(([symbol, price]) => [symbol, (Number(price) * 1.07).toFixed(4)]));
   const kept = await evaluateBasket({ constituents: six, quotes: quotes(risen, later), previous: first.basket, now: later, maxQuoteAgeMinutes: 60 });
-  const nine = await evaluateBasket({ constituents, quotes: quotes(risen, later), previous: first.basket, now: later, maxQuoteAgeMinutes: 60 });
-  assert.equal(nine.publishable, true);
-  assert.equal(nine.rebalanced, true);
-  assert.equal(nine.basket.holdings.length, 9);
-  assert.deepEqual(nine.basket.holdings.map((holding) => holding.weightBps), [1112, 1111, 1111, 1111, 1111, 1111, 1111, 1111, 1111]);
-  // Continuity: the nine-stock basket is worth what the six-stock one was at that moment, not US$100.
-  const drift = BigInt(nine.composition.navPerShareMicros) - BigInt(kept.composition.navPerShareMicros);
+  const seven = await evaluateBasket({ constituents, quotes: quotes(risen, later), previous: first.basket, now: later, maxQuoteAgeMinutes: 60 });
+  assert.equal(seven.publishable, true);
+  assert.equal(seven.rebalanced, true);
+  assert.equal(seven.basket.holdings.length, 7);
+  assert.deepEqual(seven.basket.holdings.map((holding) => holding.weightBps), [1429, 1429, 1429, 1429, 1428, 1428, 1428]);
+  // Continuity: the seven-stock basket is worth what the six-stock one was at that moment, not US$100.
+  const drift = BigInt(seven.composition.navPerShareMicros) - BigInt(kept.composition.navPerShareMicros);
   assert.ok(drift <= 0n && drift > -10n, `NAV jumped by ${drift} micros when constituents were added`);
   // Without a price for a holding being replaced, the record waits.
   const missing = quotes(risen, later);
-  missing.delete("AAPLx");
+  missing.delete("AAPLc");
   const waiting = await evaluateBasket({ constituents: constituents.slice(1), quotes: missing, previous: first.basket, now: later, maxQuoteAgeMinutes: 60 });
   assert.equal(waiting.publishable, false);
-  assert.match(waiting.blockers.join(" "), /re-fix without a live price for AAPLx/);
+  assert.match(waiting.blockers.join(" "), /re-fix without a live price for AAPLc/);
 });
 
 test("the published holdings hash is sha256 of the canonical composition", async () => {
@@ -170,56 +174,48 @@ test("latestNav decoding matches the registry's struct layout", () => {
   assert.match(XSTOCKS_PRODUCT_KEY, /^0x[0-9a-f]{64}$/);
 });
 
-test("OnchainOS requests are signed over timestamp + method + path + body", async () => {
-  const headers = await signedHeaders({ apiKey: "k", secret: "s", passphrase: "p", baseUrl: "https://web3.okx.com" }, "POST", "/api/v6/dex/market/price", "[]", "2026-09-23T09:00:00.000Z");
-  const { createHmac } = await import("node:crypto");
-  const expected = createHmac("sha256", "s").update("2026-09-23T09:00:00.000Z" + "POST" + "/api/v6/dex/market/price" + "[]").digest("base64");
-  assert.equal(headers["OK-ACCESS-SIGN"], expected);
-  assert.equal(headers["OK-ACCESS-PROJECT"], undefined);
-  assert.equal(normalizeQuoteTime("1790000000000"), new Date(1_790_000_000_000).toISOString());
+test("a NAV feed silent for longer than its heartbeat blocks the record, and one within it does not", async () => {
+  const constituents = constituentsWithAddresses(ADDRESSES);
+  const now = "2026-11-30T15:00:00.000Z";
+  const withFeed = (feedUpdatedAt) => new Map([...quotes(PRICES, now)].map(([symbol, quote]) => [symbol, { ...quote, feedUpdatedAt, feed: `0x${"f".repeat(40)}`, multiplier: "1" }]));
+  const justInside = new Date(Date.parse(now) - FEED_MAX_AGE_MS).toISOString();
+  const inside = await evaluateBasket({ constituents, quotes: withFeed(justInside), previous: null, now, maxQuoteAgeMinutes: 10, maxFeedAgeMs: FEED_MAX_AGE_MS });
+  assert.equal(inside.publishable, true);
+  // The record's time is the read, not the feed's last update, and the update time is in the document.
+  assert.equal(inside.composition.asOf, now);
+  assert.equal(inside.composition.holdings[0].feedUpdatedAt, justInside);
+  assert.equal(inside.composition.holdings[0].multiplier, "1");
+  const past = new Date(Date.parse(now) - FEED_MAX_AGE_MS - 60_000).toISOString();
+  const stale = await evaluateBasket({ constituents, quotes: withFeed(past), previous: null, now, maxQuoteAgeMinutes: 10, maxFeedAgeMs: FEED_MAX_AGE_MS });
+  assert.equal(stale.publishable, false);
+  assert.match(stale.blockers.join(" "), /AAPLc NAV feed last updated 24\.3 hours ago, past its heartbeat/);
+  const future = await evaluateBasket({ constituents, quotes: withFeed("2026-11-30T16:00:00.000Z"), previous: null, now, maxQuoteAgeMinutes: 10, maxFeedAgeMs: FEED_MAX_AGE_MS });
+  assert.match(future.blockers.join(" "), /Invalid NAV feed update time for AAPLc/);
 });
 
-const CREDENTIALS = { apiKey: "key", secret: "secret", passphrase: "pass", baseUrl: "https://onchainos.test" };
-const CONSTITUENTS = constituentsWithAddresses(ADDRESSES);
-
-function priceResponse() {
-  const data = CONSTITUENTS.map((constituent) => ({ chainIndex: "196", tokenContractAddress: constituent.address.toLowerCase(), time: String(Date.parse(NOW)), price: PRICES[constituent.symbol] }));
-  return new Response(JSON.stringify({ code: "0", msg: "", data }), { status: 200, headers: { "Content-Type": "application/json" } });
-}
-
-test("retries once when the price API answers with a transient server error", async () => {
-  const responses = [new Response("upstream unavailable", { status: 503 }), priceResponse()];
-  let calls = 0;
-  const fetcher = async () => { calls += 1; return responses.shift(); };
-  const { quotes, warnings, retryAt } = await fetchXStockQuotes(CREDENTIALS, CONSTITUENTS, fetcher);
-  assert.equal(calls, 2);
-  assert.deepEqual(warnings, []);
-  assert.equal(retryAt, undefined);
-  assert.equal(quotes.size, XSTOCKS_CONSTITUENTS.length);
-  assert.equal(quotes.get("AAPLx").priceMicros, parseDecimalMicros(PRICES.AAPLx));
+test("quotes come from the pinned NAV feeds at the block's time, the answer as is, with the multiplier beside it", async () => {
+  const blockTime = "2026-11-30T15:00:02.000Z";
+  const { fetcher } = baseMarket({ blockTime, updatedAt: "2026-11-30T14:31:00.000Z" });
+  const result = await fetchXStockQuotes(constituentsWithAddresses(), fetcher);
+  assert.deepEqual(result.blockers, []);
+  assert.deepEqual(result.warnings, []);
+  assert.equal(result.quotes.size, 7);
+  const aapl = result.quotes.get("AAPLc");
+  // 358.32871417 with 8 decimals → 358.328714 dollars, truncated; the 1.0005 multiplier is not applied again.
+  assert.equal(ANSWERS.AAPLc, 35832871417n);
+  assert.equal(aapl.priceMicros, 358_328_714n);
+  assert.equal(aapl.multiplier, "1.0005003893019802");
+  assert.equal(aapl.time, blockTime);
+  assert.equal(aapl.feedUpdatedAt, "2026-11-30T14:31:00.000Z");
+  assert.equal(aapl.feed, "0x787f13dea48db0897cbcdd985de77809d837f988");
+  assert.equal(aapl.address, "0xb200000000000000000000c2e324d24d7eecd1fb");
+  assert.equal(aapl.source, PRICE_SOURCE);
 });
 
-test("a rate limit is asked again twice, spaced out, then leaves the next cycle free to try", async () => {
-  let calls = 0;
-  const waits = [];
-  const fetcher = async () => { calls += 1; return new Response("error code: 1015", { status: 429 }); };
-  const before = Date.now();
-  const { quotes, warnings, retryAt } = await fetchXStockQuotes(CREDENTIALS, CONSTITUENTS, fetcher, async (ms) => { waits.push(ms); });
-  assert.equal(calls, 3);
-  assert.deepEqual(waits, [30_000, 90_000]);
-  assert.equal(quotes.size, 0);
-  assert.match(warnings[0], /429/);
-  assert.match(warnings[0], /rate limited on 3 tries/);
-  const pause = Date.parse(retryAt) - before;
-  assert.ok(pause >= 2 * 60_000 && pause < 3 * 60_000, `pause until ${retryAt} should end before the next five-minute cycle`);
-});
-
-test("a rate limit that clears on the next try prices the basket in the same cycle", async () => {
-  const responses = [new Response("error code: 1015", { status: 429 }), priceResponse()];
-  let calls = 0;
-  const { quotes, warnings, retryAt } = await fetchXStockQuotes(CREDENTIALS, CONSTITUENTS, async () => { calls += 1; return responses.shift(); }, async () => {});
-  assert.equal(calls, 2);
-  assert.deepEqual(warnings, []);
-  assert.equal(retryAt, undefined);
-  assert.equal(quotes.size, XSTOCKS_CONSTITUENTS.length);
+test("an unreadable feed RPC leaves no quotes and says why; the API gate is reported separately", async () => {
+  const { fetcher } = baseMarket({ rpc: (call) => call.method === "eth_chainId" ? "0x1" : undefined, api: () => new Response("down", { status: 503 }) });
+  const result = await fetchXStockQuotes(constituentsWithAddresses(), fetcher);
+  assert.equal(result.quotes.size, 0);
+  assert.match(result.warnings.join(" "), /NAV feeds on Base unreadable: The RPC is not Base mainnet \(8453\)/);
+  assert.match(result.blockers.join(" "), /Coinbase Tokenized Stocks API unavailable \(HTTP 503\); nothing is recorded/);
 });

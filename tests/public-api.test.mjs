@@ -84,8 +84,15 @@ test("the public NAV API serves the Base Sepolia record to any origin and never 
     assert.equal(body.market.keeper, TEST_DEPLOYMENT.keeper);
     assert.equal(body.lending.market, TEST_DEPLOYMENT.lending);
     // The second price source is named with its pools, so a partner can repeat the comparison.
-    assert.equal(body.pricing.crossCheck.factory, "0x4b2ab38dbf28d31d467aa8993f6c2585981d6804");
-    assert.deepEqual(body.pricing.crossCheck.pools.map((pool) => pool.symbol), ["AAPLx", "MSFTx", "NVDAx", "AMZNx", "METAx", "TSLAx", "GOOGLx", "ORCLx", "PLTRx"]);
+    assert.equal(body.pricing.crossCheck.factory, "0x9cb220581b91b0c83223012fe69688b92ad07a76");
+    assert.deepEqual(body.pricing.crossCheck.pools.map((pool) => pool.symbol), ["AAPLc", "MSFTc", "NVDAc", "AMZNc", "METAc", "TSLAc", "GOOGLc"]);
+    // The primary price is named with every pinned feed and the rules that stop a record.
+    assert.equal(body.pricing.source, "Coinbase Chainlink NAV feeds");
+    assert.equal(body.pricing.chainIndex, "8453");
+    assert.deepEqual(body.pricing.feeds.map((feed) => feed.description), ["Coinbase AAPL", "Coinbase MSFT", "Coinbase NVDA", "Coinbase AMZN", "Coinbase META", "Coinbase TSLA", "Coinbase GOOGL"]);
+    assert.equal(body.pricing.staleness.maxFeedAgeSeconds, 87_300);
+    assert.equal(typeof body.pricing.session.open, "boolean");
+    assert.equal(body.pricing.session.timeZone, "America/New_York");
     assert.deepEqual(body.pricing.crossCheck.toleranceBps, { nav: 100 });
     assert.equal(body.stale, false);
     assert.ok(Math.abs(Date.now() - Date.parse(body.readAt)) < 60_000, "readAt is when Base Sepolia was read");
@@ -135,9 +142,9 @@ test("the NAV API serves the cron's snapshot without reading Base Sepolia while 
 });
 
 test("look-through holdings scale each row by the shares and keep the weights", () => {
-  const composition = { productId: "us-tech-x", asOf: "2026-09-24T18:05:17.000Z", pricingChainIndex: "196", basketFixedAt: "2026-09-23T11:15:53.000Z", navPerShareMicros: "30000000", holdings: [
-    { symbol: "AAPLx", address: "0x1", weightBps: 5000, unitsWad: "50000000000000000", priceMicros: "200000000", valueMicros: "10000000", priceTime: "", priceSource: "" },
-    { symbol: "MSFTx", address: "0x2", weightBps: 5000, unitsWad: "40000000000000000", priceMicros: "500000000", valueMicros: "20000000", priceTime: "", priceSource: "" },
+  const composition = { productId: "us-tech-x", asOf: "2026-09-24T18:05:17.000Z", pricingChainIndex: "8453", basketFixedAt: "2026-09-23T11:15:53.000Z", navPerShareMicros: "30000000", holdings: [
+    { symbol: "AAPLc", address: "0x1", weightBps: 5000, unitsWad: "50000000000000000", priceMicros: "200000000", valueMicros: "10000000", priceTime: "", priceSource: "" },
+    { symbol: "MSFTc", address: "0x2", weightBps: 5000, unitsWad: "40000000000000000", priceMicros: "500000000", valueMicros: "20000000", priceTime: "", priceSource: "" },
   ] };
   const view = lookThrough(composition, 2_500_000n); // 2.5 shares
   assert.deepEqual(view.rows.map((row) => row.units), ["125000000000000000", "100000000000000000"]);

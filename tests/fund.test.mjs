@@ -5,7 +5,7 @@ import {
   FUND_DEPLOYMENT, FUND_EVENTS, FUND_SELECTORS, POOL_EVENTS, POOL_SELECTORS, STATE_WALLET_SHARES, describePremium, dollarsFor, fundCalls, fundErrorMessage, fundFill, fundRpc, parseStoredWalletTotals, poolAmountOut, poolCalls, poolFill, pricePerShare, readChainTime, readFundAccount, readFundTotals, readPoolMarket, routeOrder, sharesFor, simulateFundCall, waitForFundReceipt, withSlippage,
 } from "../lib/xstocks/fund.ts";
 import { runXStocksCycle } from "../lib/xstocks/cycle.ts";
-import { XSTOCKS_CONSTITUENTS } from "../lib/xstocks/basket.ts";
+import { baseMarket } from "./fixtures/base-market.mjs";
 import { env } from "cloudflare:workers";
 import { ACTIVITY_KEEP, fundFlows, serializeActivityIndex } from "../lib/xstocks/activity.ts";
 import { STATE_MARKET_ACTIVITY } from "../lib/xstocks/activity-index.ts";
@@ -203,25 +203,23 @@ test("a stored read of the wallets' totals is validated", () => {
 test("each NAV record carries the shares in wallets, and the last wallet read when the chain is down", async (t) => {
   const rows = new Map();
   const repo = { async getState(key) { return rows.has(key) ? { value: rows.get(key) } : null; }, async setState(key, value) { rows.set(key, value); }, async saveSettlement() {}, async deleteStatesWithPrefix() {} };
-  const addresses = XSTOCKS_CONSTITUENTS.map((item, i) => ({ ...item, address: "0x" + String(i + 1).repeat(40) }));
-  const configured = { OKX_API_KEY: "k", OKX_API_SECRET: "s", OKX_API_PASSPHRASE: "p", XSTOCKS_ADDRESSES: addresses.map((item) => `${item.symbol}=${item.address}`).join(",") };
-  const at = new Date().toISOString();
-  // Each cycle gets prices stamped at its own time, as OnchainOS stamps the response.
+  // Monday 30 Nov 2026, in the US session; each cycle reads a block stamped at its own time.
+  const at = "2026-11-30T15:00:00.000Z";
   let quoteTime = at;
-  const prices = async () => Response.json({ code: "0", data: addresses.map((item) => ({ chainIndex: "196", tokenContractAddress: item.address, price: "100", time: quoteTime })) });
+  const prices = baseMarket({ blockTime: () => quoteTime, updatedAt: "2026-11-30T14:30:00.000Z" }).fetcher;
   let rpcUp = true;
   const { fetcher } = chain({ block: 50, supply: 2_005_480n, investors: 1n });
-  t.mock.method(globalThis, "fetch", async (url, init) => url === FUND_DEPLOYMENT.rpcUrl ? (rpcUp ? fetcher(url, init) : Promise.reject(new TypeError("fetch failed"))) : prices());
+  t.mock.method(globalThis, "fetch", async (url, init) => url === FUND_DEPLOYMENT.rpcUrl ? (rpcUp ? fetcher(url, init) : Promise.reject(new TypeError("fetch failed"))) : prices(url, init));
   const sent = [];
   const settlement = { async settle(request) { sent.push(request); return { status: "confirmed", txHash: `0x${String(sent.length).padStart(64, "0")}`, error: null }; } };
 
-  await runXStocksCycle(configured, repo, settlement, at);
+  await runXStocksCycle({}, repo, settlement, at);
   assert.equal(sent.at(-1).sharesOutstandingMicros, "2005480", "the shares the fund contract has issued");
   assert.equal(JSON.parse(rows.get(STATE_WALLET_SHARES)).sharesMicros, "2005480");
 
   rpcUp = false;
   quoteTime = new Date(Date.parse(at) + 300_000).toISOString();
-  const result = await runXStocksCycle(configured, repo, settlement, quoteTime);
+  const result = await runXStocksCycle({}, repo, settlement, quoteTime);
   assert.equal(sent.at(-1).sharesOutstandingMicros, "2005480", "the last value read stands in");
   assert.ok(result.warnings.some((warning) => /wallet shares could not be read/.test(warning)));
 });

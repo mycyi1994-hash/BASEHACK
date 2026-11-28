@@ -1,7 +1,9 @@
 import { engineEnv, jsonError, noStoreJson } from "@/lib/engine/api-helpers";
 import { EngineRepository } from "@/lib/engine/repository";
 import { SettlementClient } from "@/lib/engine/settlement";
-import { constituentsWithAddresses, XSTOCKS_CHAIN, XSTOCKS_PRODUCT } from "@/lib/xstocks/basket";
+import { XSTOCKS_CHAIN, XSTOCKS_PRODUCT } from "@/lib/xstocks/basket";
+import { COINBASE_STOCKS } from "@/lib/xstocks/constituents";
+import { marketSession } from "@/lib/xstocks/market-session";
 import { maxQuoteAgeMinutes, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST, STATE_REBALANCE, type LatestState, type Publication, type RebalanceEvidence } from "@/lib/xstocks/cycle";
 import { readLatestNav, type OnchainNav } from "@/lib/xstocks/onchain";
 import { downsampleSeries, parseSeries, STATE_SERIES } from "@/lib/xstocks/series";
@@ -49,7 +51,13 @@ export async function GET() {
         methodology: XSTOCKS_PRODUCT.methodology,
         inceptionNavMicros: XSTOCKS_PRODUCT.inceptionNavMicros.toString(),
       },
-      pricing: { ...XSTOCKS_CHAIN, maxQuoteAgeMinutes: maxQuoteAgeMinutes(env), constituents: constituentsWithAddresses(env.XSTOCKS_ADDRESSES) },
+      pricing: {
+        ...XSTOCKS_CHAIN,
+        source: "Coinbase Chainlink NAV feeds",
+        maxQuoteAgeMinutes: maxQuoteAgeMinutes(env),
+        session: marketSession(Date.now()),
+        constituents: COINBASE_STOCKS.map(({ symbol, underlying, name, token, feed, description, multiplier }) => ({ symbol, underlying, name, address: token, feed, description, multiplier })),
+      },
       registry: {
         chain: settlement.chain.key,
         chainName: settlement.chain.name,

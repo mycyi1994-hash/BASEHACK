@@ -9,7 +9,7 @@ import { XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
 import { decodeMarketSnapshot, publicationHistory, publishedRecordCount } from "../lib/product-market.ts";
 import { appendSeries, downsampleSeries, mergeSeries, parseSeries, SERIES_LIMIT, STATE_SERIES, STATE_SERIES_CURSOR, updateNavSeries } from "../lib/xstocks/series.ts";
 import { runXStocksCycle, STATE_HISTORY } from "../lib/xstocks/cycle.ts";
-import { XSTOCKS_CONSTITUENTS } from "../lib/xstocks/basket.ts";
+import { baseMarket } from "./fixtures/base-market.mjs";
 
 const REGISTRY = "0x" + "b".repeat(40);
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
@@ -107,13 +107,11 @@ test("an unreadable receipt stops the walk so it is retried, without losing poin
 });
 
 test("a series failure never stops a NAV publication", async (t) => {
-  const addresses = XSTOCKS_CONSTITUENTS.map((item, index) => ({ ...item, address: `0x${String(index + 1).repeat(40)}` }));
-  t.mock.method(globalThis, "fetch", async () => Response.json({ code: "0", data: addresses.map((item) => ({ chainIndex: "196", tokenContractAddress: item.address, price: "100", time: "2026-09-24T09:59:00.000Z" })) }));
+  t.mock.method(globalThis, "fetch", baseMarket({ blockTime: "2026-11-30T15:00:00.000Z", updatedAt: "2026-11-30T14:30:00.000Z" }).fetcher);
   const repo = memoryRepo();
   repo.confirmedNavSettlements = async () => { throw new Error("D1 unavailable"); };
   const settlement = { rpcUrl: "https://rpc.test", async settle() { return { id: "stl", payloadHash: "0x", blockNumber: null, status: "confirmed", txHash: "0x" + "ab".repeat(32), error: null }; } };
-  const env = { OKX_API_KEY: "k", OKX_API_SECRET: "s", OKX_API_PASSPHRASE: "p", NAV_REGISTRY_ADDRESS: REGISTRY, XSTOCKS_ADDRESSES: addresses.map((item) => `${item.symbol}=${item.address}`).join(",") };
-  const result = await runXStocksCycle(env, repo, settlement, "2026-09-24T10:00:00.000Z");
+  const result = await runXStocksCycle({ NAV_REGISTRY_ADDRESS: REGISTRY }, repo, settlement, "2026-11-30T15:00:00.000Z");
   assert.equal(result.navsPublished, 1);
   assert.ok(result.warnings.some((warning) => warning.startsWith("NAV series not updated")));
   assert.equal(JSON.parse(repo.rows.get(STATE_HISTORY))[0].status, "confirmed");
