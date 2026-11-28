@@ -2100,13 +2100,14 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 .grb-label abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 
 /* Wallet picker (app/product-ui/WalletAccount.tsx): EIP-6963 wallets and Base Account. */
-.grb-wallet-picker-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(6, 28, 33, 0.42); }
+.grb-app.grb-wallet-picker-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; min-height: 0; padding: 16px; background: rgba(6, 28, 33, 0.42); }
 .grb-wallet-picker { display: grid; gap: 12px; width: min(420px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border-radius: 12px; background: #fff; color: var(--grb-ink); box-shadow: 0 18px 40px rgba(6, 28, 33, 0.22); }
-.grb-wallet-picker header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.grb-app .grb-wallet-picker > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; }
+.grb-app .grb-wallet-picker > header h2 { white-space: nowrap; }
 .grb-app .grb-wallet-picker h2 { font-size: 20px; margin: 0; }
 .grb-wallet-picker ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.grb-wallet-picker li button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 1px solid var(--grb-line); border-radius: 10px; background: var(--grb-surface, #fff); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.grb-wallet-picker li button:hover, .grb-wallet-picker li button:focus-visible { border-color: var(--grb-accent); }
+.grb-app .grb-wallet-picker li button { display: flex; justify-content: flex-start; align-items: center; gap: 12px; min-height: 0; width: 100%; padding: 12px; border: 1px solid var(--grb-line); border-radius: 10px; background: var(--grb-surface, #fff); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.grb-app .grb-wallet-picker li button:hover, .grb-app .grb-wallet-picker li button:focus-visible { border-color: var(--grb-accent); }
 .grb-wallet-picker li button > span:last-child { display: grid; gap: 2px; }
 .grb-wallet-picker li small { color: var(--grb-copy); font-size: 14px; }
 .grb-wallet-picker-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 8px; background: #f6f8f9; }

@@ -47,22 +47,6 @@ The header carries one testnet notice ("You are on Base Sepolia. Balances are de
 real value.") and "Connect wallet". The sidebar groups pages as Invest, Verify and Build
 (`app/product-ui/ProductShell.tsx`).
 
-### Wallets (`lib/wallet/providers.ts`, `app/product-ui/WalletAccount.tsx`)
-
-One provider abstraction serves every wallet flow (connect, switch/add Base Sepolia, invest, redeem,
-lending, liquidity, portfolio): `useWalletAccount().provider` / `useWalletProvider()`. Nothing reads
-`window.ethereum` directly except discovery. "Connect wallet" opens a picker listing the injected
-wallets found with EIP-6963 (name and data-URI icon), a legacy `window.ethereum` that announces
-nothing, and **Base Account**, Coinbase's smart wallet, from `@base-org/account` 2.6.0 (pinned;
-published 29 Oct 2026), created with `createBaseAccountSDK({ appName, appLogoUrl, appChainIds:
-[84532] }).getProvider()`. The SDK (about 1.1 MB) is loaded only when Base Account is picked, or on a
-later visit that picked it. It needs no app id or key (docs.cdp.coinbase.com, "createBaseAccountSDK":
-the only input is the options object). The choice is kept in localStorage (`grabit-wallet-choice`).
-A smart wallet cannot sign a raw transaction, so `sendWalletTransaction` asks it to send the call
-with no fee or nonce of the app's; injected wallets keep the sign-then-broadcast path.
-`app/WalletConnect.tsx`, `app/HomeClient.tsx` and `app/etfs/[slug]/EtfDetailClient.tsx` are
-unreferenced leftovers and are not rendered.
-
 - **Markets** (`/`): MAG7 with its NAV, the price source, the two-source price comparison, the
   market's latest activity and a detail panel for each constituent.
 - **MAG7** (`/products/mag7`): order panel (wallet only; routed to the fund or the pools at the
@@ -103,6 +87,22 @@ advice, and is limited to 30 questions per visitor and 400 per site a day.
 `POST /api/faucet` (`lib/faucet.ts`) sends a first-time wallet holding under 0.0001 test ETH a
 single 0.0005 test ETH on Base Sepolia from the Worker secret `FAUCET_PRIVATE_KEY`, a key used for
 nothing else with no role on any contract.
+
+### Wallets (`lib/wallet/providers.ts`, `app/product-ui/WalletAccount.tsx`)
+
+One provider abstraction serves every wallet flow (connect, switch/add Base Sepolia, invest, redeem,
+lending, liquidity, portfolio): `useWalletAccount().provider` / `useWalletProvider()`. Nothing reads
+`window.ethereum` directly except discovery. "Connect wallet" opens a picker listing the injected
+wallets found with EIP-6963 (name and data-URI icon), a legacy `window.ethereum` that announces
+nothing, and **Base Account**, Coinbase's smart wallet, from `@base-org/account` 2.6.0 (pinned;
+published 29 Oct 2026), created with `createBaseAccountSDK({ appName, appLogoUrl, appChainIds:
+[84532] }).getProvider()`. The SDK (about 1.1 MB) is loaded only when Base Account is picked, or on a
+later visit that picked it. It needs no app id or key (docs.cdp.coinbase.com, "createBaseAccountSDK":
+the only input is the options object). The choice is kept in localStorage (`grabit-wallet-choice`).
+A smart wallet cannot sign a raw transaction, so `sendWalletTransaction` asks it to send the call
+with no fee or nonce of the app's; injected wallets keep the sign-then-broadcast path.
+`app/WalletConnect.tsx`, `app/HomeClient.tsx` and `app/etfs/[slug]/EtfDetailClient.tsx` are
+unreferenced leftovers and are not rendered.
 
 ### Builder Codes (`lib/builder-code.ts`)
 

@@ -161,7 +161,8 @@ function WalletPicker({ options, onPick, onClose }: { options: WalletOption[]; o
     return () => document.removeEventListener("keydown", escape);
   }, [onClose]);
   const injected = options.filter(option => option.kind === "injected");
-  return <div className="grb-wallet-picker-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  // Rendered beside the page's .grb-app frame, so it takes the app's tokens and type itself.
+  return <div className="grb-app grb-wallet-picker-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="grb-wallet-picker" role="dialog" aria-modal="true" aria-labelledby="wallet-picker-title">
       <header><h2 id="wallet-picker-title">Connect a wallet</h2><button type="button" className="grb-text-button" onClick={onClose}>Close</button></header>
       <ul>
