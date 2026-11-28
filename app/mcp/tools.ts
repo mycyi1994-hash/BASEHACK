@@ -10,6 +10,8 @@ import {
 import { readLiquidity } from "@/lib/stocks/liquidity";
 import { readLatestNav, type OnchainNav } from "@/lib/stocks/onchain";
 import { verifyComposition } from "@/lib/stocks/proof";
+import { frozenLabel, gaugeUnitsOf, readDexNavGauge } from "@/lib/stocks/dex-nav-gauge";
+import type { Composition } from "@/lib/stocks/basket";
 import { formatFeePips, readV4Quote, v4PoolDeployment, v4SwapCalls, type V4Deployment } from "@/lib/stocks/v4-liquidity";
 import { rangeErrorMessage, rangePoolDeployment } from "@/lib/stocks/range-liquidity";
 import { NotDeployedError, isDeployed, isFundDeployed } from "@/lib/deployment";
@@ -65,6 +67,17 @@ async function verifiedRecord(): Promise<{ record: OnchainNav; publication: Publ
   ];
   const publication = entries.find(entry => entry.holdingsHash.toLowerCase() === record.holdingsHash.toLowerCase() && typeof entry.canonical === "string") ?? null;
   return { record, publication, checks: publication ? await verifyComposition(publication.canonical, record) : null, registry };
+}
+
+/** The DEX-vs-NAV gauge for a record's units, read from Base mainnet now; its reason when it cannot be read. */
+async function dexVsNav(composition: Composition) {
+  const gauge = await readDexNavGauge(gaugeUnitsOf(composition));
+  if (gauge.state === "unavailable") return gauge;
+  return {
+    state: gauge.state, label: gauge.frozenSince ? frozenLabel(gauge.frozenSince) : null, poolsReadAt: gauge.pools.blockTime,
+    constituents: gauge.rows.map(row => ({ symbol: row.symbol, poolUsd: usd(row.poolMicros), navFeedUsd: usd(row.navMicros), gapPercent: (row.gapBps / 100).toFixed(2), feedUpdatedAt: row.feedUpdatedAt })),
+    basket: gauge.basket.state === "unavailable" ? gauge.basket : { state: gauge.basket.state, dexUsd: usd(gauge.basket.dexMicros), navUsd: usd(gauge.basket.navMicros), gapPercent: (gauge.basket.gapBps / 100).toFixed(2) },
+  };
 }
 
 /** An amount argument: a positive number of at most six decimals, as micros. */
@@ -141,7 +154,7 @@ export function mag7Tools(origin: string): McpTool[] {
     {
       name: "get_mag7_holdings",
       title: "What one MAG7 share holds",
-      description: "The Coinbase tokenized stocks behind one MAG7 share in the latest verified record: each token's Base mainnet address, units per share, NAV-feed price (with the feed, its last update and the token multiplier it includes), value per share and weight.",
+      description: "The Coinbase tokenized stocks behind one MAG7 share in the latest verified record: each token's Base mainnet address, units per share, NAV-feed price (with the feed, its last update and the token multiplier it includes), value per share and weight, and the live gap between each token's deepest Aerodrome pool on Base and its NAV feed, with the basket valued at the pools against the NAV.",
       inputSchema: NO_INPUT,
       run: async () => {
         const { record, checks } = await verifiedRecord();
@@ -155,7 +168,8 @@ export function mag7Tools(origin: string): McpTool[] {
             weightPercent: (Number(BigInt(holding.valueMicros) * 10_000n / BigInt(composition.navPerShareMicros)) / 100).toFixed(2), priceTime: holding.priceTime, priceSource: holding.priceSource, feed: holding.feed ?? null, feedUpdatedAt: holding.feedUpdatedAt ?? null, multiplier: holding.multiplier ?? null,
           })),
           holdingsHash: record.holdingsHash,
-          note: "The testnet fund issues MAG7 at this NAV but holds no tokenized stocks; the units say what a share tracks.",
+          dexVsNav: await dexVsNav(composition),
+          note: "The testnet fund issues MAG7 at this NAV but holds no tokenized stocks; the units say what a share tracks. dexVsNav compares each token's deepest Aerodrome pool on Base with its NAV feed now, and these units at the pools with the same units at the feeds; outside the US session the feeds are frozen while the pools trade.",
           environment: DEMO,
         };
       },

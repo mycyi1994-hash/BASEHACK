@@ -1,0 +1,74 @@
+import { engineEnv } from "@/lib/engine/api-helpers";
+import { EngineRepository } from "@/lib/engine/repository";
+import { cachedRead } from "@/lib/read-cache";
+import { deserializeBasket } from "@/lib/stocks/basket";
+import { STATE_BASKET } from "@/lib/stocks/cycle";
+import { frozenLabel, gaugeUnitsOf, readDexNavGauge, type DexNavGauge, type GaugeUnits } from "@/lib/stocks/dex-nav-gauge";
+import { POOL_FACTORY, POOL_TICK_SPACING } from "@/lib/stocks/pool-prices";
+
+export const dynamic = "force-dynamic";
+
+// Any site or app may read this: public Base mainnet state, no cookies, no credentials.
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Max-Age": "86400" };
+
+function json(value: unknown, status: number, cache: string): Response {
+  return new Response(JSON.stringify(value, null, 2), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": cache } });
+}
+
+/** Each Worker isolate keeps a read for 30 seconds; when Base cannot be read, one up to 10 minutes old is served, marked stale. */
+export const GAUGE_FRESH_MS = 30_000;
+export const GAUGE_STALE_MS = 10 * 60_000;
+
+const usd = (micros: string) => { const value = BigInt(micros); const size = value < 0n ? -value : value; return `${value < 0n ? "-" : ""}${size / 1_000_000n}.${(size % 1_000_000n).toString().padStart(6, "0")}`; };
+
+class GaugeUnavailable extends Error {}
+
+/** The basket's current fixing, kept by the NAV cycle; none before its first priced run. Reads only. */
+async function basketUnits(): Promise<GaugeUnits | null> {
+  try {
+    const db = engineEnv().DB;
+    if (!db) return null;
+    const basket = deserializeBasket((await new EngineRepository(db).getState(STATE_BASKET))?.value);
+    return gaugeUnitsOf(basket);
+  } catch {
+    return null;
+  }
+}
+
+async function readGauge(): Promise<DexNavGauge> {
+  const read = await readDexNavGauge(await basketUnits(), { fetcher: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8_000) }) });
+  if (read.state === "unavailable") throw new GaugeUnavailable(read.reason);
+  return read;
+}
+
+/**
+ * Each constituent's deepest Base pool against its Coinbase NAV feed, and the basket's units valued at
+ * the pools against the same units at the feeds, read from Base mainnet at readAt. Reads only.
+ */
+export async function GET() {
+  try {
+    const { value: gauge, readAt, stale } = await cachedRead("mag7-dex-gauge", readGauge, { freshMs: GAUGE_FRESH_MS, staleMs: GAUGE_STALE_MS });
+    const basket = gauge.basket.state === "unavailable" ? gauge.basket : { ...gauge.basket, navUsd: usd(gauge.basket.navMicros), dexUsd: usd(gauge.basket.dexMicros) };
+    return json({
+      state: gauge.state,
+      label: gauge.frozenSince ? frozenLabel(gauge.frozenSince) : null,
+      frozenSince: gauge.frozenSince,
+      session: gauge.session,
+      feeds: { source: "Coinbase Chainlink NAV feeds on Base mainnet", ...gauge.feeds },
+      pools: { source: "Aerodrome Slipstream c-token/USDC pools on Base mainnet", factory: POOL_FACTORY, tickSpacing: POOL_TICK_SPACING, ...gauge.pools },
+      constituents: gauge.rows.map(row => ({ ...row, navUsd: usd(row.navMicros), poolUsd: usd(row.poolMicros) })),
+      basket,
+      rule: "gapBps is (pool − feed) / feed in basis points, positive when the pool is above. The basket's dexMicros is Σ units × pool price and navMicros Σ units × feed answer, with the units of the current basket fixing and the NAV's rounding. USDC counts as $1. The pools trade around the clock; outside the US session the feeds hold their last answer, so state is frozen and frozenSince is the latest feed update. This informs; the publisher's own check is the 1% NAV tolerance in /api/v1/mag7.",
+      readAt: new Date(readAt).toISOString(),
+      stale,
+    }, 200, stale ? "public, max-age=15" : "public, max-age=30");
+  } catch (error) {
+    const reason = error instanceof GaugeUnavailable ? error.message : "The gauge could not be read.";
+    console.error("DEX gauge read failed", reason.replace(/https?:\/\/\S+/g, "[rpc]"));
+    return json({ error: reason.replace(/https?:\/\/\S+/g, "[rpc]"), code: "gauge_unavailable", state: "unavailable" }, 503, "no-store");
+  }
+}
+
+export function OPTIONS() {
+  return new Response(null, { status: 204, headers: CORS });
+}

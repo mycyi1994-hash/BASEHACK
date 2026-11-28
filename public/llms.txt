@@ -13,6 +13,7 @@
 
 - [Latest NAV record](/api/v1/mag7): NAV per share, validity window (nav.usableForOrders says whether orders accept it now), contracts and how to verify it.
 - [Pools](/api/v1/mag7/pools): the three MAG7/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins, shaped like Meteora's DLMM) and their results for liquidity providers.
+- [DEX vs NAV gauge](/api/v1/mag7/dex-gauge): each constituent's deepest Aerodrome pool on Base against its Coinbase NAV feed, and the basket valued at the pools against the NAV; read from Base mainnet, frozen-labelled outside the US session.
 - [Market activity](/api/v1/mag7/activity): the latest orders, trades, arbitrage and loans, with 24-hour figures.
 - [Usage](/api/v1/mag7/usage): usage since launch, with the team's wallets counted apart.
 

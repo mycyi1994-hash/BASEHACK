@@ -21,6 +21,7 @@ import Holdings from "./Holdings";
 import { useRecordCheck } from "./useRecordCheck";
 import { PriceSource } from "./PriceSource";
 import PriceConfidence from "./PriceConfidence";
+import { DexNavGaugeView } from "./DexNavGauge";
 
 const VERIFY = "/products/mag7/transparency";
 
@@ -105,7 +106,7 @@ export function ProductScreen({ preview = false, orderPanel, holding = false }: 
   const screen = <><Link prefetch={false} className="grb-breadcrumb" href={holding ? designLink("portfolio") : preview ? designLink("markets") : "/"}><Icon name="back" size={16} />{holding ? "Your portfolio" : "All markets"}</Link><div className="grb-product-heading"><ProductIdentity />{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Transparency</Link><a className="grb-button" href="#investment">Invest<Icon name="arrow" size={16} /></a></div>}</div>
     <nav className="grb-product-sections" aria-label="Product sections">{!preview && <a href="#overview">Overview</a>}{!preview && <a href="#activity">Activity</a>}{!preview && <Link prefetch={false} href="/borrow">Borrow <Icon name="arrow" size={14} /></Link>}<a href="#holdings">Holdings</a>{!preview && <Link prefetch={false} href="/pools">Pools <Icon name="arrow" size={14} /></Link>}<Link prefetch={false} href={VERIFY}>Transparency <Icon name="external" size={14} /></Link></nav>
     {!preview && <PageGuide />}{preview && <div className={`grb-mobile-entry${holding ? " is-holding" : ""}`}><a className="grb-button" href="#investment">View investment panel<Icon name="arrow" size={16} /></a></div>}<DataState />
-    <div className={`grb-detail-layout${holding ? " is-holding" : ""}`}><div className="grb-detail-content"><section className="grb-price-surface" aria-label="Basket value"><NavValue /><MarketChart points={points} loading={loading} /></section>{!preview && <FundOverview />}{!preview && <MarketActivitySection />}<div id="holdings" className="grb-composition-surface">{preview ? <Holdings composition={composition} loading={loading} /> : <FundHoldings />}</div>
+    <div className={`grb-detail-layout${holding ? " is-holding" : ""}`}><div className="grb-detail-content"><section className="grb-price-surface" aria-label="Basket value"><NavValue /><MarketChart points={points} loading={loading} /></section>{!preview && <FundOverview />}{!preview && <DexNavGaugeView />}{!preview && <MarketActivitySection />}<div id="holdings" className="grb-composition-surface">{preview ? <Holdings composition={composition} loading={loading} /> : <FundHoldings />}</div>
     </div><div className="grb-detail-aside" id="investment">{orderPanel ?? <InvestPanel />}</div></div>
   </>;
   return preview ? screen : <ActivityProvider>{screen}</ActivityProvider>;

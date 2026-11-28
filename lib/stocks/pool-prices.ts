@@ -114,8 +114,9 @@ export type PriceComparison = {
 };
 
 const WAD = 10n ** 18n;
-/** Hundredths of a percent, signed: positive when the pool is above the record. */
-const bps = (pool: bigint, recorded: bigint) => Number(((pool - recorded) * 1_000_000n) / recorded) / 100;
+/** Basis points to two decimals (hundredths of a percent), signed: positive when the pool is above the record. */
+export const differenceBps = (pool: bigint, recorded: bigint) => Number(((pool - recorded) * 1_000_000n) / recorded) / 100;
+const bps = differenceBps;
 
 /**
  * Compares a composition with pool prices. Returns null unless every holding is one of the pinned

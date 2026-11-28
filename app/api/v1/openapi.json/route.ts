@@ -71,6 +71,32 @@ export const OPENAPI = {
         },
       },
     },
+    "/api/v1/mag7/dex-gauge": {
+      get: {
+        operationId: "getMag7DexGauge",
+        summary: "Each constituent's Base pool price against its NAV feed, and the basket at pool prices",
+        description: "Read from Base mainnet (8453) at readAt: for each c-token, its deepest Aerodrome Slipstream USDC pool's mid price beside its Coinbase Chainlink NAV feed answer and the gap; for the basket, the units of the current fixing valued at the pools (dexMicros) against the same units at the feeds (navMicros). Outside the US session the feeds hold their last answer while the pools keep trading: state is frozen and frozenSince is the latest feed update. Needs no Base Sepolia deployment.",
+        responses: {
+          200: { description: "The gauge", content: { "application/json": { schema: { type: "object", required: ["state", "constituents", "basket"], properties: {
+            state: { enum: ["live", "frozen"] }, label: { type: ["string", "null"] }, frozenSince: { type: ["string", "null"], format: "date-time" },
+            session: { type: "object", properties: { open: { type: "boolean" } } },
+            feeds: { type: "object", properties: { blockNumber: { type: "integer" }, blockTime: iso } },
+            pools: { type: "object", properties: { factory: address, tickSpacing: { type: "integer" }, blockNumber: { type: "integer" }, blockTime: iso } },
+            constituents: { type: "array", items: { type: "object", required: ["symbol", "navMicros", "poolMicros", "gapBps"], properties: {
+              symbol: { type: "string" }, token: address, pool: address, feed: address, navMicros: micros, poolMicros: micros, navUsd: { type: "string" }, poolUsd: { type: "string" },
+              gapBps: { type: "number", description: "(pool − feed) / feed in basis points, two decimals; positive when the pool is above." }, feedUpdatedAt: iso,
+            } } },
+            basket: { type: "object", required: ["state"], properties: {
+              state: { enum: ["live", "frozen", "unavailable"] }, reason: { type: "string" }, unitsFixedAt: iso, navMicros: micros, dexMicros: micros, gapBps: { type: "number" },
+            } },
+            rule: { type: "string" },
+            readAt: { ...iso, description: "When Base mainnet was read for this answer." },
+            stale: { type: "boolean", description: "True when Base could not be read and an earlier read (at most 10 minutes old) is served." },
+          } } } } },
+          503: { description: "The NAV feeds or the pools on Base could not be read (code gauge_unavailable; error gives the reason)", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
     "/api/v1/mag7/activity": {
       get: {
         operationId: "getMag7Activity",

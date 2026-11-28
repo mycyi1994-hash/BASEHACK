@@ -14,6 +14,7 @@ import Holdings from "./Holdings";
 import { useRecordCheck } from "./useRecordCheck";
 import { usePoolCheck } from "./PoolCheck";
 import ChainlinkCheck from "./ChainlinkCheck";
+import { DexNavGaugeView } from "./DexNavGauge";
 import { PriceConfidenceView } from "./PriceConfidence";
 import { PageGuide } from "./ProductShell";
 
@@ -45,6 +46,7 @@ export default function Transparency() {
   return <><Link className="grb-breadcrumb" prefetch={false} href="/products/mag7"><Icon name="back" size={16} />Magnificent 7 Basket</Link><div className="grb-page-heading"><div><h1>Transparency</h1><p>See where the MAG7 price comes from and how it compares.</p></div></div><PageGuide /><DataState />
     <PriceConfidenceView checks={checks} state={state} pools={poolCheck} now={now} onRefresh={reload} />
     <ChainlinkCheck composition={composition} />
+    <DexNavGaugeView composition={composition} />
     <div className="grb-transparency-layout"><section className="grb-transparency-composition" id="proof-holdings"><Holdings composition={composition} loading={loading} /></section><aside className="grb-record-aside" id="proof-record"><h2>Latest record</h2><dl className="grb-facts" aria-busy={reading}>
       <div><dt>NAV per share</dt><dd>{record?.effectiveAt ? formatUsdMicros(record.navPerShareMicros, 4) : wait(84)}</dd></div>
       <div><dt>Prices as of</dt><dd>{reading ? wait(112) : shortTime(record?.effectiveAt)}</dd></div>

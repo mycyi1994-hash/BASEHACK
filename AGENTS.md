@@ -62,6 +62,13 @@ and Build (`app/product-ui/ProductShell.tsx`).
   deployed.
 - **Transparency** (`/products/mag7/transparency`): the latest record recomputed and checked in the
   browser against the Base feeds and pools.
+- **DEX-vs-NAV gauge** (MAG7 page and Transparency, `app/product-ui/DexNavGauge.tsx`,
+  `lib/stocks/dex-nav-gauge.ts`): each constituent's pinned Aerodrome pool against its NAV feed now,
+  and the basket's units valued at the pools against the feeds (`comparePrices`, the publisher's
+  own comparison; no second pool reader). Outside the US session it still shows the gaps, labelled
+  "NAV feed frozen since <time> (US market closed)"; an unreadable feed or pool makes it
+  UNAVAILABLE with the reason; with no basket fixing yet only the basket line is unavailable. The
+  fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged.
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
   by `npm run verify:evidence`), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
@@ -84,12 +91,13 @@ nothing else with no role on any contract.
 ### Partner surface
 
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
-  (latest NAV record), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
+  (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
+  units of the stored basket fixing; needs no Base Sepolia deployment), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
   `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
   minute per address. Seven tools, none signs or sends: `get_mag7_nav`, `verify_mag7_nav`,
-  `get_mag7_holdings`, `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
+  `get_mag7_holdings` (with `dexVsNav`, the gauge for the record's units), `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
   user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`.
 - Internal JSON behind the pages: `/api/stocks` (records, history and the basket document),
   `/api/fund`, `/api/market`, `/api/health`.
