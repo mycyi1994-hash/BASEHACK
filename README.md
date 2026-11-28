@@ -1,16 +1,298 @@
 # Grabit on Base
 
-Entry for **Base Builder Quest: Stocks Maxxing Season** (Programmable Stock Markets track).
+Grabit turns Coinbase tokenized stocks on Base into programmable baskets: a MAG7 basket fund, indexes
+anyone can create, a covered call desk and Uniswap v4 pools, all priced from Coinbase's Chainlink NAV
+feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
+
+Entry for **Base Builder Quest: Stocks Maxxing Season**, Programmable Stock Markets track.
 Quest period: 5 November – 12 December 2026.
+
+> Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. Nothing is deployed yet
+> (every pin in [`lib/deployment.ts`](lib/deployment.ts) is `null`). Not available to US persons.
 
 ## Where this code comes from
 
-- The first commit (`Baseline: Grabit codebase imported ...`) is the pre-existing Grabit codebase,
-  built before the quest period. Nothing in it was built during the quest period.
-- Every commit after it is quest-period work.
+- The first commit (`399c530`, the baseline import) is the pre-existing Grabit
+  codebase, built before the quest period. Nothing in it was built during the quest period.
+- Every commit after it is quest-period work. `git log --date=short 399c530..HEAD` lists them.
+- The pre-existing codebase already had the NAV registry, the NAV feed, the basket fund, the demo
+  dollar, the in-kind vault, the lending market, the constant-product pool and its arbitrage, the two
+  Uniswap v4 hooks (without session awareness) and their router, browser verification, the MCP
+  server and the public API. It ran on another testnet with another price source and other tokens.
 
-## Status
+## Why it matters on Base
 
-MAG7 is priced from Coinbase's Chainlink NAV feeds on Base mainnet for seven Coinbase tokenized
-stocks, gated by the US market session, feed staleness and the Coinbase Tokenized Stocks API, with
-Base pool prices as a second check. The contracts are not deployed on Base Sepolia yet.
+Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase, with a
+Chainlink NAV feed for 14 of them on Base mainnet (`fixtures/base-tokenized-stocks/nav-feeds.json`).
+The feeds update on a 0.5% move or a 24-hour heartbeat, during US market hours only. Off-hours they
+hold the last value, and Base's docs say never to settle or liquidate against a frozen feed. The
+tokens and their Aerodrome pools trade around the clock.
+
+Grabit adds what a protocol needs to build on those feeds:
+
+- a basket price on chain, in the shape every Chainlink consumer already reads;
+- the US session on chain, so a contract can refuse a frozen price;
+- pools and a call desk that keep working on weekends without letting traders pick off providers;
+- a factory so anyone can create their own index with its own on-chain price.
+
+## Built during the quest period
+
+| Primitive | What it does | Code |
+| --- | --- | --- |
+| `GrabitFeedNav` | Basket NAV computed on chain from the Coinbase NAV feeds, served as a Chainlink `AggregatorV3Interface`. No owner, no setters. | [`contracts/GrabitFeedNav.sol`](contracts/GrabitFeedNav.sol) |
+| `GrabitSessionGuard` | Wraps any Chainlink feed and computes the US equity session on chain (NYSE holidays 2026–2027). Strict read reverts `MarketClosed`. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol) |
+| `GrabitIndexFactory` | Anyone creates an index of 1 to 10 of 13 Coinbase tokenized stocks; each index is its own `GrabitFeedNav`. | [`contracts/GrabitIndexFactory.sol`](contracts/GrabitIndexFactory.sol), [`app/product-ui/Indexes.tsx`](app/product-ui/Indexes.tsx) |
+| Weekend-aware v4 hooks | While the session guard says closed, swaps away from the last NAV pay 1% rising to 5%; swaps toward it pay 0.30%. | [`contracts/GrabitRwaLiquidityHook.sol`](contracts/GrabitRwaLiquidityHook.sol), [`contracts/GrabitRangeLiquidityHook.sol`](contracts/GrabitRangeLiquidityHook.sol), [`lib/stocks/closed-market.ts`](lib/stocks/closed-market.ts) |
+| `GrabitCallDesk` | Weekly covered calls on MAG7, priced by Black–Scholes on chain, settled on the first NAV record at or after expiry. No administrator. | [`contracts/GrabitCallDesk.sol`](contracts/GrabitCallDesk.sol), [`contracts/GrabitBlackScholes.sol`](contracts/GrabitBlackScholes.sol), [`lib/calls/`](lib/calls/) |
+| Base pricing gates | A NAV record is taken only in the US session, with fresh feeds, the Coinbase Tokenized Stocks API agreeing, and the Base pools within 1%. | [`lib/stocks/cycle.ts`](lib/stocks/cycle.ts), [`lib/stocks/coinbase-api.ts`](lib/stocks/coinbase-api.ts) |
+| DEX-vs-NAV gauge | Each constituent's Aerodrome pool against its NAV feed, and the basket at the pools against the feeds. Labels frozen feeds off-hours. | [`lib/stocks/dex-nav-gauge.ts`](lib/stocks/dex-nav-gauge.ts), [`app/product-ui/DexNavGauge.tsx`](app/product-ui/DexNavGauge.tsx) |
+| Base Account and EIP-6963 wallets | One wallet picker: injected wallets found with EIP-6963, plus Base Account (`@base-org/account` 2.6.0). | [`lib/wallet/providers.ts`](lib/wallet/providers.ts), [`app/product-ui/WalletAccount.tsx`](app/product-ui/WalletAccount.tsx) |
+| Builder Codes | When `BASE_BUILDER_CODE` is set, every wallet transaction and every MCP-prepared transaction ends with the ERC-8021 suffix. | [`lib/builder-code.ts`](lib/builder-code.ts) |
+| US geoblock | HTTP 451 on transacting paths from the US and its territories, plus a one-time attestation before a wallet's first transaction. | [`lib/geoblock.ts`](lib/geoblock.ts), [`lib/attestation.ts`](lib/attestation.ts) |
+| MCP tools | Nine read-only tools at `/mcp`, including `get_index` and `get_mag7_calls`. None signs or sends. | [`app/mcp/tools.ts`](app/mcp/tools.ts) |
+
+The Base port itself is also quest-period work: Base Sepolia as the settlement rail, the Coinbase
+NAV feeds as the price source, the seven c-token constituents, and the removal of the previous price
+source, products and testnet. `docs/submission/FORM.md` lists each item with its commits.
+
+## Try it in 3 minutes
+
+Open **`/start`**, the judge quick start, on the live app:
+<!-- FILL AFTER DEPLOY: public app URL + /start -->
+
+1. See MAG7's NAV and where each price comes from (Markets, `/`).
+2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
+   says "NAV feed frozen since <time> (US market closed)".
+3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.
+4. Build an index (`/indexes`): pick stocks and weights, and see units per share and the value from
+   live Base mainnet feeds.
+5. Open Covered calls (`/calls`) to see how a week's call is priced from the latest NAV.
+6. Open Transparency (`/products/mag7/transparency`) and let the browser re-check the latest record.
+
+No wallet is needed for any of these. A wallet on Base Sepolia, and test ETH from the in-app faucet,
+are needed only to invest with demo dollars.
+
+## Verify it yourself
+
+- **In the browser.** Transparency recomputes the latest NAV record and checks it against the Base
+  feeds and pools. Each `/indexes/<address>` page compares the index's on-chain `navStatus()` with
+  the NAV recomputed from the feeds at the same block.
+- **Evidence file.** Download the evidence file from Integrations (`/developers`), then:
+
+  ```sh
+  npm run verify:evidence -- mag7-evidence.json            # document checks + Base Sepolia receipt
+  npm run verify:evidence -- mag7-evidence.json --offline  # document checks only
+  ```
+
+- **Live Base mainnet reads.** `npm run stocks:check` reads the pinned tokens, feeds and pools.
+- **Base mainnet fork runs** (in `onchain/`, no key, nothing sent):
+
+  ```sh
+  npm run fork:feed-nav        # GrabitFeedNav vs the app's NAV from the same feed reads
+  npm run fork:index-factory   # GrabitIndexFactory: two indexes, units vs the app's preview
+  ```
+
+  Recorded results: [`feed-nav-fork-run.json`](fixtures/base-tokenized-stocks/feed-nav-fork-run.json)
+  (block 63287574: `latestRoundData()` answered `10000000005`, identical to the app's arithmetic,
+  gas estimate 195,016) and
+  [`index-factory-fork-run.json`](fixtures/base-tokenized-stocks/index-factory-fork-run.json)
+  (two indexes, units identical to the app's preview, `createIndex` gas 1,296,565 for four
+  constituents and 1,112,096 for two).
+
+## For integrators
+
+`GrabitFeedNav` is a Chainlink `AggregatorV3Interface` with 8 decimals. `navStatus()` reports
+without reverting.
+
+```solidity
+interface IGrabitFeedNav {
+    function decimals() external view returns (uint8); // 8
+    function latestRoundData()
+        external view
+        returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound);
+    // status: 0 Ok, 1 FeedCallFailed, 2 WrongDecimals, 3 NonPositiveAnswer, 4 NoUpdateTime,
+    //         5 UpdateInFuture, 6 StaleFeed, 7 IncompleteRound, 8 AnswerTooLarge, 9 RoundIdOverflow
+    function navStatus()
+        external view
+        returns (int256 nav, uint256 oldestUpdatedAt, uint8 status, uint256 index, uint80 roundId);
+}
+
+contract BasketReader {
+    IGrabitFeedNav public immutable nav;
+    constructor(address nav_) { nav = IGrabitFeedNav(nav_); }
+
+    /// Reverts with the feed's own error if any constituent is stale or bad.
+    function price() external view returns (int256 answer, uint256 updatedAt) {
+        (, answer,, updatedAt,) = nav.latestRoundData();
+    }
+
+    /// For UIs and keepers: never reverts.
+    function priceOrReason() external view returns (int256 value, uint8 status, uint256 failingFeed) {
+        (value,, status, failingFeed,) = nav.navStatus();
+    }
+}
+```
+
+`GrabitSessionGuard` wraps any feed (a Coinbase NAV feed or a `GrabitFeedNav`). Its
+`latestRoundData()` reverts `MarketClosed(state, nextOpen)` outside Mon–Fri 04:00–20:00 New York
+and on NYSE holidays, so a settlement never uses a frozen price.
+
+```solidity
+interface IGrabitSessionGuard {
+    // state: 0 Open, 1 Weekend, 2 Holiday, 3 BeforeOpen, 4 AfterClose, 5 CalendarExpired
+    error MarketClosed(uint8 state, uint256 nextOpen);
+    function isSessionOpen() external view returns (bool);
+    function sessionStatus() external view returns (uint8 state, uint256 nextOpen, uint256 closesAt);
+    function latestRoundData() // reverts MarketClosed while closed
+        external view
+        returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound);
+    function latestRoundDataUnchecked() // never checks the session
+        external view
+        returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound);
+}
+
+contract Settler {
+    IGrabitSessionGuard public immutable guard;
+    constructor(address guard_) { guard = IGrabitSessionGuard(guard_); }
+
+    function settlementPrice() external view returns (int256 answer) {
+        // Outside the session this reverts MarketClosed(state, nextOpen); the caller learns when to retry.
+        (, answer,,,) = guard.latestRoundData();
+    }
+
+    function canSettleNow() external view returns (bool) {
+        return guard.isSessionOpen(); // about 8,600 gas with the call
+    }
+}
+```
+
+A full example with a staleness check is in
+[`contracts/examples/SessionAwareConsumer.sol`](contracts/examples/SessionAwareConsumer.sol).
+From 2028-01-01 00:00 New York the guard reports `CalendarExpired` and stays closed; a later calendar
+is a new deployment.
+
+Off chain: the read-only REST API is described at `/api/v1/openapi.json` (`GET /api/v1/mag7`,
+`/api/v1/mag7/dex-gauge`, `/api/v1/mag7/pools`, `/api/v1/mag7/calls`, `/api/v1/indexes`, …), the MCP
+server is at `/mcp`, and `/llms.txt` describes the site for agents.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Mainnet["Base mainnet (8453), reads only"]
+    Feeds["Coinbase Chainlink NAV feeds"]
+    Pools["Aerodrome Slipstream c-token/USDC pools"]
+    MainC["GrabitFeedNav, GrabitSessionGuard,<br/>GrabitIndexFactory (not deployed)"]
+  end
+  API["Coinbase Tokenized Stocks API"]
+  subgraph Worker["App Worker (Cloudflare)"]
+    Cron["Crons: NAV record every 5 min,<br/>activity, snapshots"]
+    Web["Pages, REST API, MCP"]
+    D1[("D1")]
+  end
+  Relayer["Settlement relayer<br/>(only key holder)"]
+  Keeper["Keeper"]
+  subgraph Sepolia["Base Sepolia (84532), demo funds"]
+    Reg["GrabitNavRegistry"]
+    Fund["GrabitBasketFund (MAG7), dUSD"]
+    Hooks["v4 hooks + GrabitSessionGuard"]
+    Desk["GrabitCallDesk, lending, pools"]
+  end
+  Browser["Browser verification"]
+
+  Feeds --> Cron
+  Pools --> Cron
+  API --> Cron
+  Cron --> D1
+  Cron -->|"signed record request"| Relayer
+  Relayer -->|"NAV record"| Reg
+  Reg --> Fund
+  Reg --> Hooks
+  Reg --> Desk
+  Keeper --> Hooks
+  MainC -. reads .-> Feeds
+  Web --> Browser
+  Browser -->|"re-reads"| Feeds
+  Browser -->|"re-reads"| Pools
+  Browser -->|"re-reads"| Reg
+  Browser -->|"user's own createIndex"| MainC
+```
+
+## Deployments
+
+Nothing is deployed yet. Addresses are recorded from the deployment, never by hand.
+
+| Contract or service | Network | Address or URL |
+| --- | --- | --- |
+| App | Cloudflare Worker | <!-- FILL AFTER DEPLOY: public app URL --> |
+| `GrabitNavRegistry` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia registry address --> |
+| `GrabitDemoDollar` (dUSD) | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia dUSD address --> |
+| `GrabitBasketFund` (MAG7) | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia fund address --> |
+| `GrabitNavFeed` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia NAV feed address --> |
+| `GrabitMag7Pool` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia pool address --> |
+| `GrabitNavArbitrage` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia arbitrage address --> |
+| `GrabitLendingMarket` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia lending address --> |
+| `GrabitSessionGuard` (around `GrabitNavFeed`) | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia session guard address --> |
+| `GrabitRwaLiquidityHook` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia v4 hook address --> |
+| `GrabitRangeLiquidityHook` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia range hook address --> |
+| `GrabitCallDesk` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia call desk address --> |
+| `GrabitFeedNav` (MAG7) | Base mainnet | <!-- FILL AFTER DEPLOY: Base mainnet GrabitFeedNav address, if approved --> |
+| `GrabitSessionGuard` | Base mainnet | <!-- FILL AFTER DEPLOY: Base mainnet session guard address, if approved --> |
+| `GrabitIndexFactory` | Base mainnet | <!-- FILL AFTER DEPLOY: Base mainnet index factory address and block, if approved --> |
+
+Mainnet contracts are read-only: they hold no funds and issue nothing. Deploying them costs real gas
+and needs the owner's approval.
+
+## Tests and security
+
+| Suite | Command | Result (28 Nov 2026) |
+| --- | --- | --- |
+| App (typecheck, clean build, tests) | `npm test` | 296 passing, 0 failing |
+| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 182 passing, 0 failing |
+| Relayer | `cd relayer && npm test` | 43 passing, 0 failing |
+
+- Static analysis: Slither 0.11 over every contract (`npm run analyze` in `onchain/`). No High
+  finding is open; the two High results on `GrabitSessionGuard` are `weak-prng` false positives on
+  calendar arithmetic. Each Medium finding is triaged in [`docs/STATIC_ANALYSIS.md`](docs/STATIC_ANALYSIS.md).
+- The session guard is tested against the app's calendar at every hour boundary from 30 Dec 2025 to
+  2 Jan 2028 and one second either side of every open and close.
+- The call desk's on-chain premium is within 1 micro of the app's function over 1,620 inputs.
+- **The contracts are not audited.** See [`SECURITY.md`](SECURITY.md) for roles, trust and how to
+  report a problem.
+
+### Compliance (Official Rules §6)
+
+- No trading for US users. Transacting paths answer HTTP 451 to the US, PR, GU, VI, AS, MP and UM,
+  and every visitor confirms "I am not a U.S. person and I am not in the United States" before a
+  wallet's first transaction. The country check is a network location; a VPN changes it.
+- Demo funds only. MAG7, dUSD and the call desk run on Base Sepolia with demo dollars that have no
+  value. No real deposits, withdrawals or custody.
+- No shareholder rights. Neither MAG7 nor a user-created index is a share of any company, and neither
+  gives voting, dividend or other shareholder rights. A user-created index is a price, not a token.
+- Base mainnet use is read-only: the app reads Coinbase's feeds and the Aerodrome pools, and the only
+  mainnet transaction it ever asks a wallet to send is a user's own `createIndex`, once the factory
+  is deployed.
+- Not investment advice.
+
+## Reproduce locally
+
+Requires Node.js and npm.
+
+```sh
+npm ci
+npm run dev                          # the app, with nothing deployed: views say "Not deployed on Base Sepolia yet"
+npm run stocks:check                 # live reads of the Base mainnet tokens, feeds and pools
+npm test                             # typecheck, clean build, full suite
+
+cd onchain && npm ci && npx hardhat test
+npm run fork:feed-nav                # Base mainnet fork runs; no key needed
+npm run fork:index-factory
+
+cd ../relayer && npm ci && npm test
+```
+
+Configuration is documented in `.env.example`. Never commit a `.env` file or a key.
+
+## License
+
+The repository has no LICENSE file. The Solidity contracts carry `SPDX-License-Identifier: MIT`.
