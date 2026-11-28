@@ -1,6 +1,6 @@
 # Ganymede on Base: design plan
 
-Status: **draft for review** (28 Nov 2026). Nothing below is built yet.
+Status: **in progress** (28 Nov 2026). Phase 1 (Base Sepolia rail, unpinned deployments) and phase 2 (Base price source and constituents) are built; nothing is deployed.
 Quest: Base Builder Quest, Stocks Maxxing Season. Track: **Programmable Stock Markets**.
 Deadline: **12 Dec 2026 23:59 UTC**. Internal target: **11 Dec**.
 
@@ -20,8 +20,21 @@ All of this was read live. Raw responses are in `fixtures/base-tokenized-stocks/
 | **No Base Sepolia tokens or feeds are documented.** The API lists chain 8453 only. | `chains.json` |
 | The tokens are for "persons in eligible jurisdictions outside of the U.S." The quest FAQ says "projects that enable trading for US users are not eligible". | docs and quest FAQ |
 
+Also verified on 28 Nov 2026 (phase 2, fixtures in the same folder):
+
+| Fact | Evidence |
+| --- | --- |
+| The deepest c-token/USDC pool of each of the seven is an Aerodrome Slipstream (`aero`) pool with USDC as token0, tick spacing 10, all from factory `0x9cb2…7a76`, whose `getPool(token0, token1, 10)` returns each pool. USDC has 6 decimals, every c-token 8. | DexScreener for all seven; `pools-onchain-read.json` |
+| B20 tokens answer `eth_getCode` with `0xef` and standard ERC-20 `balanceOf`/`decimals`/`symbol` calls. Hardhat's EVM cannot execute them on a fork. | `b20-balance-and-feed-batch.json`; a Hardhat fork of Base mainnet |
+| The Coinbase API paginates with `page_size` (≤ 500) and `page_token`; responses carry `next_page_token` until the last page. No token carries a `paused_features` field today. | `list-page-size-2*.json` |
+| `https://mainnet.base.org` limits calls to 25 a second, counted per call inside a batch, answering error -32007. | seen live; `fixtures/base-tokenized-stocks/README.md` |
+| NYSE full-day holidays 2026–27 (Thanksgiving 26 Nov, Christmas 25 Dec 2026, …) and early closes. | nyse.com, `nyse-holidays.json` |
+
+**Decision (price):** a token's price is its feed's answer as it stands. The feed is a total-return reference value that already includes the multiplier ("Token Price = Underlying Equity Market Price × Multiplier"), so the multiplier is never applied again; it is pinned, checked against the API each cycle, and recorded in each holding. The data cannot settle it: feeds and pools differ by more (AAPLc 358.33 feed vs 358.81 pool, +0.13%) than a second application of AAPLc's 1.0005 would add, so this rests on the docs.
+
+**Decision (time):** a record's time is the Base block the feeds were read at, not the feeds' `updatedAt`. Feeds update only on a 0.5% move or a 24-hour heartbeat, so the oldest `updatedAt` is routinely hours old and would put almost every record past the fund's one-hour limit. Each holding carries `feedUpdatedAt`; the publisher refuses a record if any is more than 24 h 15 min old and the browser verifier checks the same against the record's time. Records are taken only in the US session (Mon–Fri 04:00–20:00 New York, except NYSE holidays), so the one-hour limit closes cash orders off-session.
+
 ⚠️VERIFY before relying on it:
-- Whether `nav_price × multiplier` would double-count. Our reading is that the feed already includes the multiplier.
 - The Uniswap v4 PoolManager address on Base Sepolia.
 - Builder Codes integration details.
 - Whether there are rate limits on the Coinbase API.
@@ -41,11 +54,11 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 ## 3. What is new in the quest period (for the submission form, Rules §6(2))
 
 1. **On-chain basket NAV from Coinbase Chainlink feeds** (`GanymedeFeedNav`, new contract, Base mainnet). Each constituent's units × feed answer gives the NAV, on-chain, with per-feed staleness and pause checks. It is Chainlink `AggregatorV3Interface`-compatible, so any Base protocol can read a basket price.
-2. **Market-session-aware rules.** The feeds freeze off-hours. Cash invest/redeem, lending borrows and liquidations close when any feed is frozen. **In-kind create/redeem stays open 24/7**, because it needs no price. That is the "programmable" angle: the basket is always redeemable for the stocks themselves.
+2. **Market-session-aware rules.** The feeds freeze off-hours. Built in the publisher (phase 2): records only in the US session with every feed inside its heartbeat, so cash orders close an hour after the session ends; the UI says so. See the decisions in §1. Cash invest/redeem, lending borrows and liquidations close when any feed is frozen. **In-kind create/redeem stays open 24/7**, because it needs no price. That is the "programmable" angle: the basket is always redeemable for the stocks themselves.
 3. **Aerodrome vs NAV gauge.** The live gap between each c-token's Aerodrome/Uniswap price and its NAV feed, and the basket's DEX-implied price against its NAV. This replaces the X Layer Uniswap V3 comparison.
-4. **Coinbase Tokenized Stocks API integration.** Token list, multipliers, `paused_features` and the NAV-feed mapping are pinned and re-checked each cycle. A changed multiplier or a pause stops the record.
+4. **Coinbase Tokenized Stocks API integration.** Token list, multipliers, `paused_features` and the NAV-feed mapping are pinned and re-checked each cycle. A changed multiplier, a pause, a missing token or a re-mapped feed stops the record, and so does an unreachable API (`COINBASE_API_FAIL_CLOSED` in `lib/xstocks/coinbase-api.ts`). Both endpoints are read every cycle.
 5. **Base port.** Base Sepolia deployment, Basescan verification, a generic EIP-1193 wallet plus Coinbase Wallet / Base Account, a US geoblock, and Builder Codes attribution.
-6. **Mainnet-fork in-kind vault run** with real c-tokens on Base (`fork:vault` re-targeted at Base).
+6. **Mainnet-fork in-kind vault run** with real c-tokens on Base (`fork:vault` re-targeted at Base). Blocked on Hardhat: B20 tokens are native precompiles its EVM cannot execute, so the script stops at its first check with exit code 2 and says why. It needs a fork whose EVM runs B20 tokens.
 
 ## 4. What gets replaced
 
