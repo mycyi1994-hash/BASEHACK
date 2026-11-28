@@ -19,8 +19,12 @@ Two chains are involved:
   (dUSD), fund, NAV feed, pools, arbitrage, lending market and Uniswap v4 hooks run here once
   deployed. **Nothing is deployed yet:** every pin in `lib/deployment.ts` is `null`, and every
   view, API, cron and MCP tool that needs a contract says "Not deployed on Base Sepolia yet"
-  (`NOT_DEPLOYED`, code `not_deployed`) instead of a figure. Never fill in a pin by hand; it is
-  recorded from a deployment.
+  (`NOT_DEPLOYED`, code `not_deployed`) instead of a figure. Never fill in a pin by hand: the
+  deploy scripts write the records in `onchain/deployments/` and regenerate
+  `lib/deployment-generated.ts` from them, which `lib/deployment.ts` reads (`npm run pins` in
+  `onchain/` regenerates it; `onchain/test/DeployTooling.test.ts` fails if it differs from the
+  records). Tests that need the undeployed state pass `UNDEPLOYED_DEPLOYMENT` /
+  `UNDEPLOYED_MAINNET` to `setTestDeployment` / `setTestMainnetDeployment`.
 
 ### Pricing gates (`lib/stocks/cycle.ts`)
 
@@ -234,8 +238,9 @@ indexes are listed, and each `/indexes/<address>` page checked in the browser (o
 against the NAV recomputed from the feeds at the same block), from the factory's and the index's
 views: the public RPC refuses `eth_getLogs`. Public API: `GET /api/v1/indexes` and
 `GET /api/v1/indexes/{address}` (503 `not_deployed` now); MCP tool `get_index`. The factory is
-**not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval, then its
-address and block are pinned in `lib/deployment.ts`. `npm run fork:index-factory` in `onchain/` runs
+**not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval
+(`npm run deploy:mainnet-readonly` in `onchain/`, which also pins its address and block).
+`npm run fork:index-factory` in `onchain/` runs
 it on a Base mainnet fork (`fixtures/base-tokenized-stocks/index-factory-fork-run.json`).
 
 ### On-chain US session (`contracts/GrabitSessionGuard.sol`)
@@ -274,7 +279,7 @@ Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata 
 (`claim` or `claimAndDeposit`), all rounded down. With no record 14 days after expiry anyone can
 `voidEpoch`: premiums back, MAG7 back. No owner, administrator, pause or setter. The app pins it as
 `callDesk` (and `blocks.callDesk`) in `lib/deployment.ts`, `null` now;
-`npm run deploy:call-desk` in `onchain/` deploys it (with the user's approval).
+`npm run deploy:sepolia` in `onchain/` deploys it with the rest of the stack (with the user's approval).
 
 ### Weekend-aware v4 pools (`lib/stocks/closed-market.ts`)
 
@@ -291,13 +296,13 @@ the rule exactly (`poolSwapFee`), reads each pool's session and per-side fees (`
 `readSideFees`; `session`/`sideFees` on the pool, `feePipsBySide`/`marketSession` in
 `/api/v1/mag7/pools`), and quotes each order with its own direction's fee (`readV4Quote`:
 `swapFee`, `marketClosed`); the router's dry run already includes the fee, so the order router's
-best venue is honest. `onchain/test/ClosedMarketPools.test.ts` checks a Saturday, Christmas Day 2026,
-after 20:00 and before 04:00, toward and away, the fee values, crossing, the four-day limit,
+best venue is honest. `onchain/test/ClosedMarketPools.test.ts` checks a Saturday, the next weekday NYSE
+holiday, after 20:00 and before 04:00 (all chosen after the chain's time, `onchain/scripts/_calendar.ts`), toward and away, the fee values, crossing, the four-day limit,
 re-centring at the open, no guard on a Saturday and the app's mirror against the fee each hook
 charged; the guard adds about 11,500 gas to a swap in session. The hooks keep the NAV price from
 `beforeSwap` to `afterSwap` in transient storage, so `onchain/hardhat.config.ts` compiles those two
-files for Cancun. `npm run deploy:v4` / `deploy:range` deploy one guard around `GrabitNavFeed` on
-Base Sepolia (recorded as `GrabitSessionGuard`) and pass it to both hooks; the app's pin is
+files for Cancun. `npm run deploy:sepolia` deploys one guard around `GrabitNavFeed` on Base Sepolia
+(recorded as `GrabitSessionGuard`) and passes it to both hooks; the app's pin is
 `BASE_SEPOLIA_DEPLOYMENT.sessionGuard` (`null`). Nothing is deployed.
 
 ## What needs the user's approval
@@ -324,6 +329,41 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
 `db/schema.ts`, run `npm run db:generate` and commit the migration.
 
 ## Deploying (with the user's approval)
+
+### Contracts: one command each, rehearsed
+
+`onchain/README.md` ("Deploy day") is the runbook; in short:
+
+1. `npm run rehearse` in `onchain/` (no keys, nothing broadcast): the whole Base Sepolia stack and a
+   user's journey on a local chain (deploy interrupted and resumed; claim, invest, redeem, v4
+   liquidity, swaps, collateral and a loan, the call desk through a weekend expiry settled on
+   Monday's record), the Base mainnet read-only set on a fork, and the live `deploy:sepolia` script
+   against a fork of Base Sepolia with Uniswap's real PoolManager. The report is
+   `onchain/rehearsal/last-run.json`.
+2. `npm run deploy:sepolia` in `onchain/` (keys in `onchain/.env`, see `.env.example`): pre-flight
+   (chain 84532, distinct keys, Uniswap's PoolManager `0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408`
+   checked on chain against v4-core 1.0.2, Multicall3, the CREATE2 proxy, gas estimate against the
+   balance), a typed confirmation, then every contract in order, resumable from
+   `onchain/deployments/base-sepolia.json`. The pools need a NAV record under 30 minutes old: the run
+   stops there (exit 2) until the relayer publishes one, or `-- --publish-first-record` publishes it
+   from the relayer key in the US session. It writes the pins (`lib/deployment-generated.ts`), the
+   keeper's addresses (`relayer/wrangler.keeper.jsonc`) and the Basescan files, verifies with
+   `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 30M gas, 0.00023 test ETH at
+   the fees of 28 Nov 2026.
+3. `npm run deploy:mainnet-readonly` in `onchain/` (`DEPLOYER_PRIVATE_KEY`, a key of its own):
+   `GrabitFeedNav` with a fresh MAG7 fixing from the app's `evaluateBasket` at the deploy block,
+   `GrabitSessionGuard` around it and `GrabitIndexFactory` with the 13-feed allowlist, after checking
+   every feed, ETH/USD and the cost in ETH and USD, and a typed confirmation. About 6.2M gas, $0.07 at
+   the fees of 28 Nov 2026. Weekdays only: the feeds must be under 24 h 15 min old.
+4. `npm run deploy:check` at the root (`-- --remote` to list the deployed Workers' secrets): every
+   var and secret name of the app, relayer and keeper Workers, and every pin against the records.
+   Names only; it never prints a value.
+
+Commit the records, `lib/deployment-generated.ts`, the keeper config and
+`onchain/deployments/verification/` after each deploy, then rebuild and deploy the app: the pins are
+compiled in.
+
+### The app Worker
 
 The app Worker has not been deployed for Base. Build from a clean tree (`rm -rf .vinext dist`) with
 `CLOUDFLARE_WORKER_NAME`, `CLOUDFLARE_D1_DATABASE_NAME` and `CLOUDFLARE_D1_DATABASE_ID` set

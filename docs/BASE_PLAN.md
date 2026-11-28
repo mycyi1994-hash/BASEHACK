@@ -1,6 +1,6 @@
 # Grabit on Base: design plan
 
-Status: **in progress** (28 Nov 2026). Phase 1 (Base Sepolia rail, unpinned deployments) and phase 2 (Base price source and constituents) are built; nothing is deployed.
+Status: **in progress** (28 Nov 2026). Phase 1 (Base Sepolia rail, unpinned deployments) and phase 2 (Base price source and constituents) are built, and both deployments are one rehearsed command each (§9); nothing is deployed.
 Quest: Base Builder Quest, Stocks Maxxing Season. Track: **Programmable Stock Markets**.
 Deadline: **12 Dec 2026 23:59 UTC**. Internal target: **11 Dec**.
 
@@ -46,8 +46,16 @@ Verified on 28 Nov 2026 (wallets and Builder Codes; read with a browser fetch, s
 | ERC-8021 schema 0 layout, read backwards from the end: `codes ∥ codesLength (1 byte) ∥ schemaId 0x00 ∥ ercMarker`, the marker being `0x80218021802180218021802180218021`; test vector `0xdddddddd62617365617070070080218021802180218021802180218021` ("baseapp"). ox's `Attribution.toDataSuffix({ codes })` encodes the same (checked in `tests/builder-code.test.mjs`). | eip.tools/eip/8021; `node_modules/ox/erc8021/Attribution.ts` |
 | Discrepancy: the example suffix on Base's wallet-developer page, `0x07626173656170700080218021…`, puts the length before the code, which does not parse as ERC-8021 schema 0; the app refuses such a value. | docs.base.org/apps/builder-codes/builder-codes.md |
 
+Verified on 28 Nov 2026 (deployment tooling, §9):
+
+| Fact | Evidence |
+| --- | --- |
+| Uniswap's v4 PoolManager on Base Sepolia is `0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408`. Its runtime code matches v4-core 1.0.2's PoolManager (the build the hooks compile against) apart from its immutable, so `npm run deploy:sepolia` uses it instead of deploying one; it checks the code again at run time and refuses without it. | docs.uniswap.org/contracts/v4/deployments, section "Base Sepolia: 84532"; `eth_getCode` over sepolia.base.org compared by `isPoolManagerCode` (`onchain/scripts/_v4.ts`) |
+| Multicall3 (`0xcA11…CA11`), Arachnid's CREATE2 proxy (`0x4e59…956c`) and the OP-stack GasPriceOracle (`0x4200…000F`) have code on Base Sepolia. | `eth_getCode` over sepolia.base.org |
+| Chainlink ETH / USD on Base is `0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70` (8 decimals). Over mainnet.base.org its `description()` **reverts** (at the latest block and at block 63287574; its aggregator reports `typeAndVersion` "DualAggregator 1.0.0"), while Hardhat's fork of the same block answers "ETH / USD". The mainnet deploy accepts "ETH / USD" when it answers and otherwise checks decimals, the aggregator type and a fresh, plausible answer. | docs.chain.link price feed addresses (Base); `eth_call` over mainnet.base.org; `npm run rehearse:mainnet` |
+| Base Sepolia's fee was 0.006–0.007 gwei and Base's about 0.006 gwei; ETH/USD $1,646.86. | `eth_gasPrice`, `estimateFeesPerGas`, the ETH/USD feed |
+
 ⚠️VERIFY before relying on it:
-- The Uniswap v4 PoolManager address on Base Sepolia.
 - Whether there are rate limits on the Coinbase API.
 - That Base Account's `eth_sendTransaction` returns the transaction hash on Base Sepolia (assumed by `sendWalletTransaction`; not tried with a real account, since no transaction is sent from here).
 
@@ -79,7 +87,7 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 7. **Covered call desk on MAG7** (`GrabitCallDesk`, new contract, Base Sepolia; track idea "Covered call and put desks"). Weekly epochs: holders deposit MAG7, the desk sells one-week calls struck 2% above the starting NAV for dUSD at a Black–Scholes price computed on chain (`GrabitBlackScholes`, fixed 30% volatility and 4% rate, no administrator), and settles them in MAG7 against the first NAV record at or after expiry, so a weekend or holiday expiry settles on the next session's first record, never on the frozen feed.
    Status: built and tested (`onchain/test/GrabitCallDesk.test.ts`: the on-chain premium is within 1 micro of the app's function over 1,620 inputs; lifecycle, weekend expiry, stale NAV, void and rounding invariants). The page (`/calls`), `GET /api/v1/mag7/calls` and the MCP tool `get_mag7_calls` say "Not deployed on Base Sepolia yet" until `npm run deploy:call-desk` runs with the user's approval. Cash-secured puts are not built.
 8. **Weekend-aware NAV pools.** The Coinbase NAV feeds, and so MAG7's NAV record, stop outside the US session while the Uniswap v4 pools trade around the clock; a pool pinned to a frozen NAV lets traders who know the weekend's news trade against its providers (a Monday gap). Both v4 hooks (`GrabitRwaLiquidityHook`, `GrabitRangeLiquidityHook`) now take an optional `GrabitSessionGuard` at construction (immutable; address zero keeps the old rules) and, while it says the market is closed, keep trading on the last record for up to four days under a closed-market rule: a swap that moves the price away from that NAV pays 1% at the record rising evenly to 5% after 24 hours; a swap back toward it pays 0.30% and reverts `CrossedNav` if it would go past it; liquidity stays open; the first record after the open re-centres the v4 pool as before. Before, the pools simply stopped an hour after the close.
-   Status: built and tested on Hardhat with time travel (`onchain/test/ClosedMarketPools.test.ts`: a Saturday, Christmas Day 2026, after 20:00 and before 04:00 on a weekday, toward and away, the fee values, crossing, the four-day limit, re-centring at the open, and no guard on a Saturday), with the app's mirror (`lib/stocks/closed-market.ts`) checked against the fee each hook charged. The guard adds about 11,500 gas to a swap in session (158,453 against 146,994). The deploy scripts deploy a guard around `GrabitNavFeed` on Base Sepolia and pass it to both hooks; nothing is deployed. Pools shows the session and the rule (`app/product-ui/PoolSession.tsx`).
+   Status: built and tested on Hardhat with time travel (`onchain/test/ClosedMarketPools.test.ts`: a Saturday, the next weekday NYSE holiday, after 20:00 and before 04:00 on a weekday, toward and away, the fee values, crossing, the four-day limit, re-centring at the open, and no guard on a Saturday), with the app's mirror (`lib/stocks/closed-market.ts`) checked against the fee each hook charged. The guard adds about 11,500 gas to a swap in session (158,453 against 146,994). The deploy scripts deploy a guard around `GrabitNavFeed` on Base Sepolia and pass it to both hooks; nothing is deployed. Pools shows the session and the rule (`app/product-ui/PoolSession.tsx`).
 
 ## 4. What gets replaced
 
@@ -124,7 +132,7 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 | --- | --- |
 | 28–29 Nov | This plan. Chain config to Base. A Base price module (feeds + Coinbase API) with fixtures and tests. Remove the previous price API code. |
 | 30 Nov – 2 Dec | `GrabitFeedNav` contract with tests (staleness, pause, multiplier change). Market-session rules in the fund and lending. Base mainnet fork tests, including the in-kind vault with real c-tokens. |
-| 3–4 Dec | Deploy to Base Sepolia (registry, demo dollar, fund, lending, pool, v4 hook) and verify on Basescan. Deploy `GrabitFeedNav` to Base mainnet **with the user's approval**. |
+| 3–4 Dec | Deploy day (§9): `npm run rehearse`, then `npm run deploy:sepolia` (the whole stack, verified on Basescan) and the three Workers, then `npm run deploy:mainnet-readonly` (`GrabitFeedNav`, `GrabitSessionGuard`, `GrabitIndexFactory`), all **with the user's approval**, on a weekday in the US session. Tooling ready 28 Nov. |
 | 5–7 Dec | App port: wallet, copy, explorer links, the Aerodrome-vs-NAV gauge, the market-hours state, the US geoblock, Builder Codes. Workers cron re-pointed at Base. |
 | 8–9 Dec | Hardening and load test. README rewritten. Public API and `llms.txt` updated. |
 | 10 Dec | Demo video, X post, submission form draft. |
@@ -146,3 +154,28 @@ Build in public: post progress on X during 30 Nov – 10 Dec for the community-v
 - **No testnet c-tokens.** The Sepolia basket is demo-only and relays a mainnet NAV. The in-kind path with real tokens runs only on a mainnet fork.
 - **Legal and compliance (Rules §6).** No US users, no claim of shareholder rights, demo dollars only, no fund shares on mainnet.
 - **Feed coverage.** If Coinbase pauses a feed or changes a multiplier, the NAV must stop rather than guess. This needs tests.
+
+## 9. Deployment readiness (28 Nov 2026)
+
+Both deployments are one command, rehearsed end to end; the runbook is `onchain/README.md`
+("Deploy day") and `AGENTS.md` ("Deploying").
+
+| | Base Sepolia stack | Base mainnet read-only set |
+| --- | --- | --- |
+| Command (`onchain/`) | `npm run deploy:sepolia` | `npm run deploy:mainnet-readonly` |
+| Contracts | registry, dUSD, MAG7 fund, NAV feed, session guard, lending (activated, $1,000 supplied), call desk, MAG7/dUSD pool + arbitrage, v4 hook + router, range hook + arbitrage, all seeded at the NAV; Uniswap's PoolManager | `GrabitFeedNav` (MAG7, fresh fixing), `GrabitSessionGuard`, `GrabitIndexFactory` (13 feeds) |
+| Transactions, gas | 33, 29,964,161 | 3, 6,162,594 |
+| Cost at the fees of 28 Nov 2026 | 0.00023 test ETH | 0.000043 ETH ≈ $0.07 |
+| Rehearsal | local chain (17 checks, journey through a weekend call-desk expiry) and the live script on a Base Sepolia fork | Base mainnet fork at block 63287574 (5 checks) |
+| Writes | `onchain/deployments/base-sepolia.json`, `lib/deployment-generated.ts`, `relayer/wrangler.keeper.jsonc`, Basescan files | `onchain/deployments/base-mainnet.json`, `lib/deployment-generated.ts`, Basescan files |
+
+The user provides: fresh keys (administrator, relayer, keeper and faucet on Base Sepolia; a separate
+mainnet deployer), test ETH and about $1 of ETH on Base, a Cloudflare account with two D1 databases,
+`OPERATOR_TOKEN` and `RELAYER_API_TOKEN`, the Builder Code from the Base Dashboard, and optionally an
+Etherscan v2 key (Basescan verification) and an OpenAI key. `npm run deploy:check` at the root lists
+every Worker setting still missing, by name.
+
+Deploy on a weekday in the US session: the pools are seeded at a NAV record under 30 minutes old
+(the relayer's, or `--publish-first-record` from the relayer key), and the feeds are refused after
+24 h 15 min, which on Monday lasts until their first update after the open.
+
