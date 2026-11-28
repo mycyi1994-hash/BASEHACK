@@ -7,15 +7,12 @@ RELAYER_API_TOKEN=local-dev-relayer-token
 # Hot key holding issuer + publisher. NEVER the administrator key.
 RELAYER_PRIVATE_KEY=
 
-# xlayer-testnet (default) or giwa-sepolia.
-SETTLEMENT_CHAIN=xlayer-testnet
+# base-sepolia (the default and only rail).
+SETTLEMENT_CHAIN=base-sepolia
 # Optional. Defaults to the chain's public RPC.
 SETTLEMENT_RPC_URL=
 
 # Written by `cd onchain && npm run deploy`.
 FUND_SHARE_ADDRESS=
 NAV_REGISTRY_ADDRESS=
-
-# GIWA Sepolia only: wallets treated as Dojang-verified, comma separated.
-# On X Layer eligibility is read from the share ledger's on-chain allowlist.
-DOJANG_TESTNET_ALLOWLIST=
+# Eligibility is read from the share ledger's on-chain allowlist.

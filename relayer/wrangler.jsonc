@@ -8,8 +8,8 @@
   // Deployed separately from the application on purpose: this is the only
   // component that holds an EVM private key.
   "vars": {
-    // xlayer-testnet (default) or giwa-sepolia. See src/chain.ts.
-    "SETTLEMENT_CHAIN": "xlayer-testnet"
+    // base-sepolia (the default and only rail). See src/chain.ts.
+    "SETTLEMENT_CHAIN": "base-sepolia"
     // SETTLEMENT_RPC_URL overrides the chain's public RPC when set.
     // FUND_SHARE_ADDRESS / NAV_REGISTRY_ADDRESS are set after deploy:
     //   npx wrangler secret put FUND_SHARE_ADDRESS
@@ -19,7 +19,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      // Its own ledger: the GIWA relayer keeps the older `ganymede-relayer` database.
+      // The relayer's own ledger, apart from the application's database.
       "database_name": "ganymede-settlement-relayer",
       "database_id": "e90fecd3-0e90-4a03-b52f-d9c05cc16ab5"
     }

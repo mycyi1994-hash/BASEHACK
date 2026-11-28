@@ -84,21 +84,21 @@ test("a failed send whose nonce resync also fails does not leave a nonce gap", a
 });
 
 test("health reports an RPC on the wrong network as not ready and never echoes the RPC URL", async (t) => {
-  const env = { SETTLEMENT_CHAIN: "xlayer-testnet", SETTLEMENT_RPC_URL: "https://rpc.provider.test/v2/SECRET-KEY" };
+  const env = { SETTLEMENT_CHAIN: "base-sepolia", SETTLEMENT_RPC_URL: "https://rpc.provider.test/v2/SECRET-KEY" };
   t.mock.method(globalThis, "fetch", async (_url, init) => {
     const { id, method } = JSON.parse(init.body);
     return Response.json({ jsonrpc: "2.0", id, result: method === "eth_chainId" ? "0x1" : "0x10" });
   });
   const wrong = await (await worker.fetch(new Request("https://relayer.test/v1/health"), env)).json();
   assert.equal(wrong.ready, false);
-  assert.match(wrong.error, /chain 1, expected 1952/);
+  assert.match(wrong.error, /chain 1, expected 84532/);
   t.mock.method(globalThis, "fetch", async () => { throw new Error("connect ECONNREFUSED https://rpc.provider.test/v2/SECRET-KEY"); });
   const down = await worker.fetch(new Request("https://relayer.test/v1/health"), env);
   assert.equal(down.status, 503);
   assert.doesNotMatch(await down.text(), /SECRET|https?:/);
 });
 
-// On 6 October 2026 X Layer Testnet stalled; the transactions sent meanwhile never reached the chain,
+// A testnet stall: the transactions sent meanwhile never reached the chain,
 // some nodes kept counting them, and every later send waited behind the gap (nonce 9751, nodes at 10701).
 const NETWORK_FEES = { maxFeePerGas: 24_000_001n, maxPriorityFeePerGas: 1n };
 

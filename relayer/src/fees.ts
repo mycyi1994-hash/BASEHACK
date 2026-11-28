@@ -1,14 +1,14 @@
 import type { Address } from "viem";
 
 /**
- * Sending again at a nonce some node may already hold a transaction for. On 6 October 2026 X Layer
- * Testnet stopped producing blocks for 87 minutes; the transactions sent meanwhile never reached the
- * chain, while some RPC nodes kept counting them, so every later send waited behind the gap. A node
+ * Sending again at a nonce some node may already hold a transaction for. A test network can stop
+ * producing blocks for over an hour; the transactions sent meanwhile may never reach the chain,
+ * while some RPC nodes keep counting them, so every later send waits behind the gap. A node
  * replaces a transaction it holds only for fees more than 10% higher, so a send at such a nonce pays
  * at least double the network's estimate, and double again for each earlier try at the same nonce.
  */
 
-/** The least tip such a send offers: 0.001 gwei, where X Layer's own estimate is 1 wei. */
+/** The least tip such a send offers: 0.001 gwei, where a network's own estimate can be 1 wei. */
 const MIN_TIP = 1_000_000n;
 
 export type Fees = { maxFeePerGas?: bigint; maxPriorityFeePerGas?: bigint };

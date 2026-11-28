@@ -3,7 +3,7 @@ import {
   type Address, type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { xlayerTestnet } from "./chain";
+import { baseSepolia } from "./chain";
 import { nonceCounts, outbidFees, type Fees } from "./fees";
 
 /**
@@ -17,7 +17,7 @@ import { nonceCounts, outbidFees, type Fees } from "./fees";
  * that would revert. With V4_HOOK_ADDRESS set, it also moves the Uniswap v4 pool to each new NAV
  * record, which turns the deposits waiting for that record into LP tokens; with RANGE_ARBITRAGE_ADDRESS
  * set, it brings the pool of one's own positions to the NAV through the fund, which needs no money
- * beyond, at times, the rest of the fund's $10 minimum investment, repaid in USTX. Its key (KEEPER_PRIVATE_KEY, a Worker secret) holds testnet OKB for gas and
+ * beyond, at times, the rest of the fund's $10 minimum investment, repaid in USTX. Its key (KEEPER_PRIVATE_KEY, a Worker secret) holds test ETH for gas and
  * no-value demo dollars, claimed from the demo dollar when it runs low. It has no role on any
  * contract, and a trade that is no longer profitable when it lands reverts in the arbitrage contract.
  */
@@ -32,6 +32,9 @@ export interface KeeperEnv {
   /** GanymedeRangeArbitrage once the pool of one's own positions is deployed: the keeper then brings that pool to the NAV. */
   RANGE_ARBITRAGE_ADDRESS?: string;
 }
+
+/** What a run logs while ARBITRAGE_ADDRESS is unset: the contracts are not on the chain yet. */
+export const NOT_DEPLOYED = "Not deployed on Base Sepolia yet";
 
 /** The least a trade must earn to be worth sending, in demo-dollar micros: a cent. */
 export const MIN_PROFIT_MICROS = 10_000n;
@@ -130,7 +133,7 @@ export async function runRepeg(chain: RepegChain): Promise<RepegOutcome> {
   return { action: "repeg", navUpdatedAt: navUpdatedAt.toString(), hash: sent.hash, success: sent.success };
 }
 
-/** What the keeper reads and sends. The Worker binds it to X Layer Testnet; tests use a fake. */
+/** What the keeper reads and sends. The Worker binds it to Base Sepolia; tests use a fake. */
 export interface KeeperChain {
   quote(): Promise<Quote>;
   dollarBalance(): Promise<bigint>;
@@ -297,8 +300,8 @@ function address(value: string | undefined, name: string): Address {
   return value;
 }
 
-/** The keeper's chain on X Layer Testnet, signing with KEEPER_PRIVATE_KEY. */
-export function xlayerKeeperChain(env: KeeperEnv): KeeperChain {
+/** The keeper's chain on Base Sepolia, signing with KEEPER_PRIVATE_KEY. */
+export function settlementKeeperChain(env: KeeperEnv): KeeperChain {
   const key = env.KEEPER_PRIVATE_KEY;
   if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error("KEEPER_PRIVATE_KEY is not set.");
   const arbitrage = address(env.ARBITRAGE_ADDRESS, "ARBITRAGE_ADDRESS");
@@ -309,9 +312,9 @@ export function xlayerKeeperChain(env: KeeperEnv): KeeperChain {
   const rangeArbitrage = isAddress(env.RANGE_ARBITRAGE_ADDRESS) ? env.RANGE_ARBITRAGE_ADDRESS : null;
   if (env.RANGE_ARBITRAGE_ADDRESS && !rangeArbitrage) console.error("RANGE_ARBITRAGE_ADDRESS is not an address; the range pool is not arbitraged.");
   const account = privateKeyToAccount(key as Hex);
-  const transport = http(env.SETTLEMENT_RPC_URL || xlayerTestnet.rpcUrls.default.http[0]);
-  const publicClient = createPublicClient({ chain: xlayerTestnet, transport });
-  const walletClient = createWalletClient({ chain: xlayerTestnet, transport, account });
+  const transport = http(env.SETTLEMENT_RPC_URL || baseSepolia.rpcUrls.default.http[0]);
+  const publicClient = createPublicClient({ chain: baseSepolia, transport });
+  const walletClient = createWalletClient({ chain: baseSepolia, transport, account });
   const send = nonceSender(publicClient, account.address);
 
   return {
@@ -484,9 +487,14 @@ function describe(error: unknown): string {
 export default {
   async scheduled(_controller: ScheduledController, env: KeeperEnv, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil((async () => {
+      // Nothing to keep before the contracts are deployed: say so and stop, without an error.
+      if (!env.ARBITRAGE_ADDRESS) {
+        console.log(JSON.stringify({ action: "none", reason: NOT_DEPLOYED }));
+        return;
+      }
       let chain: KeeperChain;
       try {
-        chain = xlayerKeeperChain(env);
+        chain = settlementKeeperChain(env);
       } catch (error) {
         console.error(`keeper run failed: ${describe(error)}`);
         return;
