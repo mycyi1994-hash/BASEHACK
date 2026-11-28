@@ -201,7 +201,7 @@ export const subscriptions = sqliteTable("subscriptions", {
   issuedSharesMicros: text("issued_shares_micros").notNull().default("0"),
   status: text("status", { enum: ["requested", "kyc_review", "funding", "executing", "settled", "rejected", "cancelled"] }).notNull(),
   clientReference: text("client_reference").notNull().unique(),
-  giwaTxHash: text("giwa_tx_hash"),
+  settlementTxHash: text("settlement_tx_hash"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   settledAt: text("settled_at"),
 });
@@ -214,7 +214,7 @@ export const redemptions = sqliteTable("redemptions", {
   proceedsKrw: text("proceeds_krw").notNull().default("0"),
   status: text("status", { enum: ["requested", "locked", "executing", "settled", "rejected", "cancelled"] }).notNull(),
   clientReference: text("client_reference").notNull().unique(),
-  giwaTxHash: text("giwa_tx_hash"),
+  settlementTxHash: text("settlement_tx_hash"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   settledAt: text("settled_at"),
 });
@@ -228,7 +228,7 @@ export const investorPositions = sqliteTable("investor_positions", {
   updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [primaryKey({ columns: [table.investorId, table.productId] })]);
 
-export const giwaSettlements = sqliteTable("giwa_settlements", {
+export const settlements = sqliteTable("settlements", {
   id: text("id").primaryKey(),
   entityType: text("entity_type", { enum: ["nav", "subscription", "redemption", "rebalance"] }).notNull(),
   entityId: text("entity_id").notNull(),
@@ -239,7 +239,7 @@ export const giwaSettlements = sqliteTable("giwa_settlements", {
   blockNumber: text("block_number"),
   error: text("error"),
   ...timestamps,
-}, (table) => [uniqueIndex("giwa_entity_action_idx").on(table.entityType, table.entityId, table.action)]);
+}, (table) => [uniqueIndex("settlement_entity_action_idx").on(table.entityType, table.entityId, table.action)]);
 
 export const auditEvents = sqliteTable("audit_events", {
   id: text("id").primaryKey(),

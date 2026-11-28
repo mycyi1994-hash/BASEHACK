@@ -423,8 +423,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "giwa_settlements": {
-      "name": "giwa_settlements",
+    "settlements": {
+      "name": "settlements",
       "columns": {
         "id": {
           "name": "id",
@@ -507,8 +507,8 @@
         }
       },
       "indexes": {
-        "giwa_entity_action_idx": {
-          "name": "giwa_entity_action_idx",
+        "settlement_entity_action_idx": {
+          "name": "settlement_entity_action_idx",
           "columns": [
             "entity_type",
             "entity_id",
@@ -1529,8 +1529,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "giwa_tx_hash": {
-          "name": "giwa_tx_hash",
+        "settlement_tx_hash": {
+          "name": "settlement_tx_hash",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1870,8 +1870,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "giwa_tx_hash": {
-          "name": "giwa_tx_hash",
+        "settlement_tx_hash": {
+          "name": "settlement_tx_hash",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

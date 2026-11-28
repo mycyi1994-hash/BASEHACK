@@ -121,7 +121,7 @@ test("the settlement query returns confirmed USTX publications newest first", as
   const sql = new DatabaseSync(":memory:");
   sql.exec(readFileSync(new URL("../drizzle/0000_giant_speedball.sql", import.meta.url), "utf8"));
   const db = { prepare(query) { const prepared = sql.prepare(query); let args = []; return { bind(...values) { args = values; return this; }, async all() { return { results: prepared.all(...args) }; }, async first() { return prepared.get(...args) ?? null; }, async run() { prepared.run(...args); return { success: true }; } }; } };
-  const insert = sql.prepare("INSERT INTO giwa_settlements (id, entity_type, entity_id, action, payload_hash, status, tx_hash) VALUES (?, ?, ?, ?, '0x', ?, ?)");
+  const insert = sql.prepare("INSERT INTO settlements (id, entity_type, entity_id, action, payload_hash, status, tx_hash) VALUES (?, ?, ?, ?, '0x', ?, ?)");
   insert.run("1", "nav", "us-tech-x:2026-09-23T11:15:00.000Z", "publish_nav", "confirmed", "0x01");
   insert.run("2", "nav", "us-tech-x:2026-09-23T11:20:00.000Z", "publish_nav", "confirmed", "0x02");
   insert.run("3", "nav", "us-tech-x:2026-09-23T11:25:00.000Z", "publish_nav", "queued", null);

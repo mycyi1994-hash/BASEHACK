@@ -440,14 +440,14 @@ export class EngineRepository {
 
   async saveSettlement(request: SettlementRequest, result: SettlementResult): Promise<void> {
     await this.db.prepare(`
-      INSERT INTO giwa_settlements (
+      INSERT INTO settlements (
         id, entity_type, entity_id, action, payload_hash, status,
         tx_hash, block_number, error
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(entity_type, entity_id, action) DO UPDATE SET
         status = excluded.status,
-        tx_hash = COALESCE(excluded.tx_hash, giwa_settlements.tx_hash),
-        block_number = COALESCE(excluded.block_number, giwa_settlements.block_number),
+        tx_hash = COALESCE(excluded.tx_hash, settlements.tx_hash),
+        block_number = COALESCE(excluded.block_number, settlements.block_number),
         error = excluded.error,
         updated_at = CURRENT_TIMESTAMP
     `).bind(result.id, request.entityType, request.entityId, request.action, result.payloadHash, result.status, result.txHash, result.blockNumber, result.error).run();
@@ -545,7 +545,7 @@ export class EngineRepository {
   async settleSubscription(row: SubscriptionRow, settlement: SettlementResult | null, paperMode: boolean, shares: bigint, navPerShareMicros: bigint): Promise<{ status: "settled" | "rejected" | "pending"; reason: string | null }> {
     const decision = settlementDecision(settlement, paperMode);
     if (decision === "wait") {
-      await this.db.prepare(`UPDATE subscriptions SET status = 'executing', expected_shares_micros = ?, giwa_tx_hash = COALESCE(?, giwa_tx_hash) WHERE id = ? AND status IN ${PENDING_SUBSCRIPTION_SQL}`)
+      await this.db.prepare(`UPDATE subscriptions SET status = 'executing', expected_shares_micros = ?, settlement_tx_hash = COALESCE(?, settlement_tx_hash) WHERE id = ? AND status IN ${PENDING_SUBSCRIPTION_SQL}`)
         .bind(shares.toString(), settlement?.txHash ?? null, row.id).run();
       return { status: "pending", reason: settlement?.error ?? null };
     }
@@ -554,7 +554,7 @@ export class EngineRepository {
     const overflow = !product || asBigInt(product.shares_outstanding_micros) + shares >= LEDGER_LIMIT || asBigInt(product.cash_balance_krw) + amount >= LEDGER_LIMIT;
     if (decision === "reject" || overflow) {
       const reason = overflow ? "The subscription would exceed the ledger's numeric range" : settlement?.error ?? "Settlement was rejected";
-      const result = await this.db.prepare(`UPDATE subscriptions SET status = 'rejected', giwa_tx_hash = COALESCE(?, giwa_tx_hash) WHERE id = ? AND status IN ${PENDING_SUBSCRIPTION_SQL}`)
+      const result = await this.db.prepare(`UPDATE subscriptions SET status = 'rejected', settlement_tx_hash = COALESCE(?, settlement_tx_hash) WHERE id = ? AND status IN ${PENDING_SUBSCRIPTION_SQL}`)
         .bind(settlement?.txHash ?? null, row.id).run();
       if (changedRows(result)) await this.audit("subscription.rejected", "subscription", row.id, "ENGINE", { reason });
       return { status: "rejected", reason };
@@ -562,7 +562,7 @@ export class EngineRepository {
     const results = await this.db.batch([
       this.db.prepare(`
         UPDATE subscriptions SET status = 'settled', expected_shares_micros = ?, issued_shares_micros = ?,
-          giwa_tx_hash = COALESCE(?, giwa_tx_hash), settled_at = CURRENT_TIMESTAMP
+          settlement_tx_hash = COALESCE(?, settlement_tx_hash), settled_at = CURRENT_TIMESTAMP
         WHERE id = ? AND status IN ${PENDING_SUBSCRIPTION_SQL}
       `).bind(shares.toString(), shares.toString(), settlement?.txHash ?? null, row.id),
       // The next two statements apply only if the status change above happened (changes() = 1),
@@ -628,7 +628,7 @@ export class EngineRepository {
   async settleRedemption(row: RedemptionRow, settlement: SettlementResult | null, paperMode: boolean, proceeds: bigint): Promise<{ status: "settled" | "rejected" | "pending"; reason: string | null }> {
     const decision = settlementDecision(settlement, paperMode);
     if (decision === "wait") {
-      await this.db.prepare(`UPDATE redemptions SET status = 'executing', giwa_tx_hash = COALESCE(?, giwa_tx_hash) WHERE id = ? AND status IN ${PENDING_REDEMPTION_SQL}`)
+      await this.db.prepare(`UPDATE redemptions SET status = 'executing', settlement_tx_hash = COALESCE(?, settlement_tx_hash) WHERE id = ? AND status IN ${PENDING_REDEMPTION_SQL}`)
         .bind(settlement?.txHash ?? null, row.id).run();
       return { status: "pending", reason: settlement?.error ?? null };
     }
@@ -637,7 +637,7 @@ export class EngineRepository {
       .bind(row.investor_id, row.product_id).first<{ shares_micros: string; cost_basis_krw: string; realized_pnl_krw: string }>();
     if (decision === "reject" || !position || asBigInt(position.shares_micros) < shares) {
       const reason = decision === "reject" ? settlement?.error ?? "Settlement was rejected" : "Insufficient ETF shares at settlement";
-      const result = await this.db.prepare(`UPDATE redemptions SET status = 'rejected', giwa_tx_hash = COALESCE(?, giwa_tx_hash) WHERE id = ? AND status IN ${PENDING_REDEMPTION_SQL}`)
+      const result = await this.db.prepare(`UPDATE redemptions SET status = 'rejected', settlement_tx_hash = COALESCE(?, settlement_tx_hash) WHERE id = ? AND status IN ${PENDING_REDEMPTION_SQL}`)
         .bind(settlement?.txHash ?? null, row.id).run();
       if (changedRows(result)) await this.audit("redemption.rejected", "redemption", row.id, "ENGINE", { reason });
       return { status: "rejected", reason };
@@ -661,7 +661,7 @@ export class EngineRepository {
         row.id, row.product_id, proceeds.toString(), row.product_id, shares.toString(),
       ),
       this.db.prepare(`
-        UPDATE redemptions SET status = 'settled', proceeds_krw = ?, giwa_tx_hash = COALESCE(?, giwa_tx_hash), settled_at = CURRENT_TIMESTAMP
+        UPDATE redemptions SET status = 'settled', proceeds_krw = ?, settlement_tx_hash = COALESCE(?, settlement_tx_hash), settled_at = CURRENT_TIMESTAMP
         WHERE id = ? AND status IN ${PENDING_REDEMPTION_SQL} AND changes() = 1
       `).bind(proceeds.toString(), settlement?.txHash ?? null, row.id),
       this.db.prepare(`
@@ -759,11 +759,11 @@ export class EngineRepository {
           (SELECT COUNT(*) FROM orders WHERE status IN ('pending','submitted','partially_filled')) AS open_orders,
           (SELECT COUNT(*) FROM subscriptions WHERE status NOT IN ('settled','rejected','cancelled')) AS open_subscriptions,
           (SELECT COUNT(*) FROM redemptions WHERE status NOT IN ('settled','rejected','cancelled')) AS open_redemptions,
-          (SELECT COUNT(*) FROM giwa_settlements WHERE status IN ('queued','submitted')) AS pending_settlements
+          (SELECT COUNT(*) FROM settlements WHERE status IN ('queued','submitted')) AS pending_settlements
       `).first<Record<string, number>>(),
       this.db.prepare("SELECT id, product_id, symbol, side, requested_notional_krw, status, venue, venue_order_id, error, created_at FROM orders ORDER BY created_at DESC LIMIT 20").all<Record<string, unknown>>(),
       this.db.prepare("SELECT id, product_id, strategy_style, status, turnover_bps, trigger, scheduled_for, completed_at, error FROM rebalance_runs ORDER BY created_at DESC LIMIT 20").all<Record<string, unknown>>(),
-      this.db.prepare("SELECT entity_type, entity_id, action, status, tx_hash, error, updated_at FROM giwa_settlements ORDER BY updated_at DESC LIMIT 20").all<Record<string, unknown>>(),
+      this.db.prepare("SELECT entity_type, entity_id, action, status, tx_hash, error, updated_at FROM settlements ORDER BY updated_at DESC LIMIT 20").all<Record<string, unknown>>(),
     ]);
     return {
       lastCycle: lastCycle ? JSON.parse(lastCycle.value) : null,
@@ -788,7 +788,7 @@ export class EngineRepository {
     const pattern = `${entityPrefix.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
     const olderThan = before ? " AND entity_id < ?" : "";
     const { results } = await this.db.prepare(`
-      SELECT entity_id, tx_hash FROM giwa_settlements
+      SELECT entity_id, tx_hash FROM settlements
       WHERE entity_type = 'nav' AND action = 'publish_nav' AND status = 'confirmed' AND tx_hash IS NOT NULL
         AND entity_id LIKE ? ESCAPE '\\'${olderThan}
       ORDER BY entity_id DESC LIMIT ?

@@ -60,7 +60,7 @@ CREATE TABLE `fund_positions` (
 	FOREIGN KEY (`symbol`) REFERENCES `assets`(`symbol`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE TABLE `giwa_settlements` (
+CREATE TABLE `settlements` (
 	`id` text PRIMARY KEY NOT NULL,
 	`entity_type` text NOT NULL,
 	`entity_id` text NOT NULL,
@@ -74,7 +74,7 @@ CREATE TABLE `giwa_settlements` (
 	`updated_at` text DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `giwa_entity_action_idx` ON `giwa_settlements` (`entity_type`,`entity_id`,`action`);--> statement-breakpoint
+CREATE UNIQUE INDEX `settlement_entity_action_idx` ON `settlements` (`entity_type`,`entity_id`,`action`);--> statement-breakpoint
 CREATE TABLE `investor_positions` (
 	`investor_id` text NOT NULL,
 	`product_id` text NOT NULL,
@@ -218,7 +218,7 @@ CREATE TABLE `redemptions` (
 	`proceeds_krw` text DEFAULT '0' NOT NULL,
 	`status` text NOT NULL,
 	`client_reference` text NOT NULL,
-	`giwa_tx_hash` text,
+	`settlement_tx_hash` text,
 	`created_at` text DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	`settled_at` text,
 	FOREIGN KEY (`investor_id`) REFERENCES `investors`(`id`) ON UPDATE no action ON DELETE cascade,
@@ -265,7 +265,7 @@ CREATE TABLE `subscriptions` (
 	`issued_shares_micros` text DEFAULT '0' NOT NULL,
 	`status` text NOT NULL,
 	`client_reference` text NOT NULL,
-	`giwa_tx_hash` text,
+	`settlement_tx_hash` text,
 	`created_at` text DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	`settled_at` text,
 	FOREIGN KEY (`investor_id`) REFERENCES `investors`(`id`) ON UPDATE no action ON DELETE cascade,
