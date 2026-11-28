@@ -131,11 +131,37 @@ export const OPENAPI = {
         },
       },
     },
+    "/api/v1/mag7/calls": {
+      get: {
+        operationId: "getMag7Calls",
+        summary: "The MAG7 covered call desk: terms, the current epoch, the price of a call now and settled epochs",
+        description: "GrabitCallDesk on Base Sepolia. MAG7 holders deposit shares for a weekly epoch; the desk sells one-week calls struck strikeBps above the epoch's starting NAV for demo dollars, priced by Black–Scholes computed in the contract at the latest NAV (at most an hour old), the time left, and a volatility and rate fixed at deployment. quote.recomputedPerShareMicros is the same price recomputed by this server in double precision; recomputationMatches says whether the two agree within 2 micros. Calls settle in MAG7 against the first NAV record at or after expiry, so an expiry outside the US session settles on the next session's first record. Amounts are micros (6 decimals).",
+        responses: {
+          200: { description: "The desk", content: { "application/json": { schema: { type: "object", required: ["desk", "terms", "pendingEpoch", "currentEpoch", "quote", "history"], properties: {
+            desk: { type: "object", properties: { address, chainId: { const: 84532 }, network: { type: "string" }, explorerUrl: { type: "string", format: "uri" } } },
+            terms: { type: "object", required: ["strikeBps", "volatility", "rate", "epochDays"], properties: { strikeBps: { type: "integer" }, volatility: { type: "number" }, rate: { type: "number" }, epochDays: { type: "integer" }, salesCloseHoursBeforeExpiry: { type: "integer" }, challengeHours: { type: "integer" }, voidAfterDays: { type: "integer" }, pricing: { type: "string" }, settlement: { type: "string" } } },
+            block: { type: "integer" }, blockTime: iso,
+            pendingEpoch: { type: "object", required: ["id", "depositedSharesMicros"], properties: { id: { type: "integer" }, depositedSharesMicros: micros } },
+            currentEpoch: { type: ["object", "null"], description: "The latest epoch that started, live or final; null before the first.", properties: {
+              id: { type: "integer" }, status: { enum: ["live", "settled", "voided"] }, startedAt: iso, expiry: iso, strikeMicros: micros, startPremiumPerShareMicros: micros,
+              depositedSharesMicros: micros, soldSharesMicros: micros, availableSharesMicros: micros, premiumsMicros: micros,
+              settlement: { type: ["object", "null"], properties: { navMicros: micros, effectiveAt: iso, submittedAt: iso, final: { type: "boolean" }, payoutSharesMicros: { type: ["string", "null"] } } },
+            } },
+            quote: { type: ["object", "null"], description: "The price of one call now while an epoch is live; perShareMicros is null with a reason when it cannot be bought (sales closed, a NAV over an hour old).", properties: {
+              perShareMicros: { type: ["string", "null"] }, navMicros: micros, navEffectiveAt: iso, secondsToExpiry: { type: "integer" }, recomputedPerShareMicros: { type: ["string", "null"] }, recomputationMatches: { type: ["boolean", "null"] }, reason: { type: "string" },
+            } },
+            history: { type: "array", items: { type: "object", properties: { id: { type: "integer" }, status: { enum: ["settled", "voided"] } } } },
+            ...readMeta,
+          } } } } },
+          503: { description: "Base Sepolia could not be read (code calls_unavailable), or the desk is not deployed (code not_deployed)", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
     "/mcp": {
       post: {
         operationId: "mcp",
         summary: "Model Context Protocol (Streamable HTTP, JSON responses)",
-        description: "JSON-RPC 2.0: initialize, ping, tools/list and tools/call. Tools: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order, get_mag7_pools, get_mag7_market_activity. All read only.",
+        description: "JSON-RPC 2.0: initialize, ping, tools/list and tools/call. Tools: get_mag7_nav, verify_mag7_nav, get_mag7_holdings, quote_mag7_order, get_mag7_pools, get_mag7_market_activity, get_mag7_calls. All read only.",
         requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["jsonrpc", "method"], properties: { jsonrpc: { const: "2.0" }, id: { type: ["string", "integer"] }, method: { type: "string" }, params: { type: "object" } } },
           examples: { quote: { value: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "quote_mag7_order", arguments: { side: "buy", amount: 500 } } } } } } } },
         responses: { 200: { description: "A JSON-RPC response" }, 202: { description: "Notifications accepted" } },

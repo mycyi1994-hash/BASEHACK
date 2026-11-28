@@ -76,6 +76,8 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
    US geoblock: built (`lib/geoblock.ts`): 451 on every transacting path from the US and its territories, a notice in place of transacting controls, and a one-time attestation before a wallet's first transaction.
    Wallets: built. EIP-6963 discovery of injected wallets plus Base Account (`@base-org/account` 2.6.0, lazy-loaded), behind one provider abstraction (`lib/wallet/providers.ts`).
 6. **Mainnet-fork in-kind vault run** with real c-tokens on Base (`fork:vault` re-targeted at Base). Blocked on Hardhat: B20 tokens are native precompiles its EVM cannot execute, so the script stops at its first check with exit code 2 and says why. It needs a fork whose EVM runs B20 tokens.
+7. **Covered call desk on MAG7** (`GrabitCallDesk`, new contract, Base Sepolia; track idea "Covered call and put desks"). Weekly epochs: holders deposit MAG7, the desk sells one-week calls struck 2% above the starting NAV for dUSD at a Black–Scholes price computed on chain (`GrabitBlackScholes`, fixed 30% volatility and 4% rate, no administrator), and settles them in MAG7 against the first NAV record at or after expiry, so a weekend or holiday expiry settles on the next session's first record, never on the frozen feed.
+   Status: built and tested (`onchain/test/GrabitCallDesk.test.ts`: the on-chain premium is within 1 micro of the app's function over 1,620 inputs; lifecycle, weekend expiry, stale NAV, void and rounding invariants). The page (`/calls`), `GET /api/v1/mag7/calls` and the MCP tool `get_mag7_calls` say "Not deployed on Base Sepolia yet" until `npm run deploy:call-desk` runs with the user's approval. Cash-secured puts are not built.
 
 ## 4. What gets replaced
 

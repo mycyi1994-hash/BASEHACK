@@ -1,0 +1,165 @@
+import { TEST_DEPLOYMENT } from "./fixtures/deployment.mjs";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { OPENAPI } from "../app/api/v1/openapi.json/route.ts";
+import { schemaErrors } from "./openapi-check.mjs";
+import { GET, OPTIONS } from "../app/api/v1/mag7/calls/route.ts";
+import { clearReadCache } from "../lib/read-cache.ts";
+import { NOT_DEPLOYED, NotDeployedError, notDeployedBody, setTestDeployment } from "../lib/deployment.ts";
+import { callPrice, normalCdf, YEAR_SECONDS } from "../lib/calls/black-scholes.ts";
+import {
+  CALL_DESK_SELECTORS, CALL_DESK_TERMS, PREMIUM_TOLERANCE_MICROS, callDeskCalls, callDeskErrorMessage, checkPremium, decodeEpoch, payoffCurve, payoutFor,
+  premiumCost, premiumPerShareMicros, premiumYield, strikeFor, withPremiumSlippage,
+} from "../lib/calls/desk.ts";
+import { isCallDeskDeployed } from "../lib/calls/api.ts";
+
+const USD = 1_000_000n;
+const DAY = 86_400;
+const DESK = "0x00000000000000000000000000000000000f0c77";
+const word = (value) => BigInt(value).toString(16).padStart(64, "0");
+const words = (...values) => `0x${values.map(word).join("")}`;
+
+test("the desk's strike, premium, cost and payout follow the contract's rounding", () => {
+  assert.equal(strikeFor(100n * USD, 200), 102n * USD);
+  assert.equal(strikeFor(99_648_746n, 200), 101_641_721n, "rounded up to the micro");
+  // The textbook call: S = K = 100, a year, 20% volatility, 5% rate.
+  assert.ok(Math.abs(callPrice(100, 100, 1, 0.2, 0.05) - 10.4506) < 1e-3);
+  assert.ok(Math.abs(normalCdf(0) - 0.5) < 1e-7 && Math.abs(normalCdf(1.96) - 0.975) < 1e-4);
+  assert.equal(callPrice(110, 100, 0, 0.3, 0.04), 10);
+  const week = premiumPerShareMicros(100n * USD, 102n * USD, 7 * DAY, CALL_DESK_TERMS);
+  assert.ok(week > 800_000n && week < 1_000_000n, `a week 2% out of the money at 30%: ${week}`);
+  assert.equal(premiumPerShareMicros(100n * USD, 102n * USD, 0, CALL_DESK_TERMS), 0n);
+  assert.equal(premiumPerShareMicros(110n * USD, 102n * USD, 0, CALL_DESK_TERMS), 8n * USD);
+  assert.equal(premiumCost(3_333_333n, 881_234n), 2_937_447n, "rounded up");
+  assert.equal(premiumCost(USD, 881_234n), 881_234n);
+  assert.equal(withPremiumSlippage(1_000_000n), 1_010_001n);
+  assert.equal(payoutFor(10n * USD, 102n * USD, 110n * USD), 727_272n, "rounded down");
+  assert.equal(payoutFor(10n * USD, 102n * USD, 102n * USD), 0n);
+  assert.equal(payoutFor(10n * USD, 102n * USD, 90n * USD), 0n);
+});
+
+test("the browser's check of a premium agrees within 2 micros and flags anything further", () => {
+  const recomputed = premiumPerShareMicros(100n * USD, 102n * USD, 7 * DAY, CALL_DESK_TERMS);
+  assert.equal(PREMIUM_TOLERANCE_MICROS, 2n);
+  assert.equal(checkPremium(recomputed + 1n, 100n * USD, 102n * USD, 7 * DAY, CALL_DESK_TERMS).matches, true);
+  assert.equal(checkPremium(recomputed + 2n, 100n * USD, 102n * USD, 7 * DAY, CALL_DESK_TERMS).matches, true);
+  const off = checkPremium(recomputed + 3n, 100n * USD, 102n * USD, 7 * DAY, CALL_DESK_TERMS);
+  assert.deepEqual([off.matches, off.differenceMicros], [false, 3n]);
+  // A different volatility than the desk's is a different price.
+  assert.equal(checkPremium(recomputed, 100n * USD, 102n * USD, 7 * DAY, { ...CALL_DESK_TERMS, volatility: 0.31 }).matches, false);
+});
+
+test("the payoff caps a deposit at the strike plus the premium, and a call loses at most its premium", () => {
+  const premium = premiumPerShareMicros(100n * USD, 102n * USD, 7 * DAY, CALL_DESK_TERMS);
+  const curve = payoffCurve(100n * USD, 102n * USD, premium);
+  assert.equal(curve.length, 41);
+  assert.deepEqual([curve[0].navMicros, curve[40].navMicros, curve[20].navMicros], [80n * USD, 120n * USD, 100n * USD]);
+  for (const point of curve) {
+    assert.ok(point.depositMicros <= 102n * USD + premium);
+    assert.ok(point.callMicros >= -premium);
+    assert.equal(point.depositMicros + point.callMicros, point.holdMicros, "what the depositor gives up is what the buyer gets");
+  }
+  assert.equal(curve[40].depositMicros, 102n * USD + premium);
+  const yieldNow = premiumYield(premium, 100n * USD);
+  assert.ok(Math.abs(yieldNow.week - Number(premium) / 1e8) < 1e-6);
+  assert.ok(Math.abs(yieldNow.annualized - yieldNow.week * 365 / 7) < 1e-9);
+});
+
+test("an epoch decodes from the 14 words the contract returns", () => {
+  const epoch = decodeEpoch(3, words(2, 1_765_000_000, 1_765_604_800, 1_764_999_900, 100n * USD, 102n * USD, 881_234, 40n * USD, 25n * USD, 22_030_850, 110n * USD, 1_765_604_900, 1_765_605_000, 1_818_181));
+  assert.deepEqual(epoch, {
+    id: 3, status: "settled", startedAt: 1_765_000_000, expiry: 1_765_604_800, startNavEffectiveAt: 1_764_999_900, startNavMicros: 100n * USD, strikeMicros: 102n * USD,
+    startPremiumMicros: 881_234n, depositedShares: 40n * USD, soldShares: 25n * USD, premiumsMicros: 22_030_850n, settlementNavMicros: 110n * USD,
+    settlementEffectiveAt: 1_765_604_900, settlementSubmittedAt: 1_765_605_000, payoutShares: 1_818_181n,
+  });
+  assert.throws(() => decodeEpoch(1, words(7, ...Array(13).fill(0))), /invalid/);
+  assert.throws(() => decodeEpoch(1, "0x00"), /invalid/);
+});
+
+test("desk errors read in plain words, and the fund's own come through", () => {
+  const revert = (data) => Object.assign(new Error("execution reverted"), { data });
+  assert.equal(callDeskErrorMessage(revert("0x0671dd5e")), "Sales of this epoch's calls have closed. They close a day before expiry.");
+  assert.match(callDeskErrorMessage(revert(`0xac235bb4${word(5n * USD)}`)), /more calls than the desk has left/);
+  assert.equal(callDeskErrorMessage(revert(`0x220d4d06${word(1)}`)), "The latest NAV record is over an hour old. Orders at the NAV reopen with the next record.");
+  assert.equal(callDeskErrorMessage({ code: 4001, message: "User rejected" }), "You cancelled the request in your wallet.");
+});
+
+test("while the desk is not deployed, the API answers 503 not_deployed, reads nothing, and no call can be built", async (t) => {
+  setTestDeployment(null);
+  try {
+    clearReadCache();
+    t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the desk is deployed"); });
+    assert.equal(isCallDeskDeployed(), false);
+    const response = await GET();
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("access-control-allow-origin"), "*");
+    assert.deepEqual(await response.json(), notDeployedBody());
+    assert.equal((await OPTIONS()).status, 204);
+    assert.throws(() => callDeskCalls.deposit(USD), (error) => error instanceof NotDeployedError && error.message === NOT_DEPLOYED);
+    assert.equal(globalThis.fetch.mock.callCount(), 0);
+  } finally {
+    setTestDeployment(TEST_DEPLOYMENT);
+  }
+  // The fixture's deployment pins no desk either: the page stays in its honest state.
+  assert.equal(isCallDeskDeployed(), false);
+});
+
+test("once deployed, the API serves the desk as the OpenAPI document describes it, with the premium recomputed beside the contract's", async (t) => {
+  setTestDeployment({ ...TEST_DEPLOYMENT, callDesk: DESK });
+  clearReadCache();
+  const now = 1_765_300_000;
+  const live = [1, now - 2 * DAY, now + 5 * DAY, now - 2 * DAY - 60, 100n * USD, 102n * USD, 881_234, 40n * USD, 10n * USD, 8_812_340, 0, 0, 0, 0];
+  const settled = [2, now - 9 * DAY, now - 2 * DAY, now - 9 * DAY - 60, 98n * USD, 99_960_000, 863_000, 30n * USD, 30n * USD, 25_890_000, 101n * USD, now - 2 * DAY + 300, now - 2 * DAY + 400, 1_029_702];
+  const premium = premiumPerShareMicros(101n * USD, 102n * USD, 5 * DAY, CALL_DESK_TERMS);
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
+    if (body.method === "eth_chainId") return answer("0x14a34");
+    if (body.method === "eth_blockNumber") return answer("0x100");
+    if (body.method === "eth_getBlockByNumber") return answer({ number: "0x100", timestamp: `0x${now.toString(16)}` });
+    if (body.method !== "eth_call") throw new Error(body.method);
+    const [{ to, data }] = body.params;
+    assert.equal(to, DESK);
+    const selector = data.slice(0, 10);
+    const id = data.length >= 74 ? Number(BigInt(`0x${data.slice(10, 74)}`)) : null;
+    switch (selector) {
+      case CALL_DESK_SELECTORS.strikeBps: return answer(words(200));
+      case CALL_DESK_SELECTORS.volatilityWad: return answer(words(300_000_000_000_000_000n));
+      case CALL_DESK_SELECTORS.rateWad: return answer(words(40_000_000_000_000_000n));
+      case CALL_DESK_SELECTORS.pendingEpoch: return answer(words(3));
+      case CALL_DESK_SELECTORS.lastStartedEpoch: return answer(words(2));
+      case CALL_DESK_SELECTORS.epoch: return answer(id === 3 ? words(0, 0, 0, 0, 0, 0, 0, 5n * USD, 0, 0, 0, 0, 0, 0) : id === 2 ? words(...live) : words(...settled));
+      case CALL_DESK_SELECTORS.quote: return answer(words(premium, premium, 101n * USD, now - 120));
+      default: throw new Error(`unexpected call ${selector}`);
+    }
+  });
+  try {
+    // Epoch 2 is live here and epoch 1 settled: the test's epochs are numbered by their position.
+    const response = await GET();
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.deepEqual(schemaErrors(body, OPENAPI.paths["/api/v1/mag7/calls"].get.responses[200].content["application/json"].schema), []);
+    assert.equal(body.desk.address, DESK);
+    assert.deepEqual(body.terms, { ...body.terms, strikeBps: 200, volatility: 0.3, rate: 0.04, epochDays: 7 });
+    assert.deepEqual(body.pendingEpoch, { id: 3, depositedSharesMicros: "5000000" });
+    assert.equal(body.currentEpoch.status, "live");
+    assert.equal(body.currentEpoch.availableSharesMicros, "30000000");
+    assert.deepEqual([body.quote.perShareMicros, body.quote.recomputedPerShareMicros, body.quote.recomputationMatches], [premium.toString(), premium.toString(), true]);
+    assert.deepEqual(body.history.map(epoch => [epoch.id, epoch.status, epoch.settlement.payoutSharesMicros]), [[1, "settled", "1029702"]]);
+    assert.equal(body.stale, false);
+  } finally {
+    setTestDeployment(TEST_DEPLOYMENT);
+    clearReadCache();
+  }
+});
+
+test("the explainer's terms are the ones the deploy script gives the contract", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const script = await readFile(new URL("../onchain/scripts/deploy-call-desk.ts", import.meta.url), "utf8");
+  assert.match(script, /STRIKE_BPS = 200n;/);
+  assert.match(script, /VOLATILITY_WAD = 300_000_000_000_000_000n;/);
+  assert.match(script, /RATE_WAD = 40_000_000_000_000_000n;/);
+  assert.deepEqual(CALL_DESK_TERMS, { strikeBps: 200, volatility: 0.3, rate: 0.04 });
+  assert.equal(YEAR_SECONDS, 365 * DAY);
+});

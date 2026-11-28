@@ -57,6 +57,10 @@ real value.") and "Connect wallet". The sidebar groups pages as Invest, Verify a
   (`lib/stocks/range-liquidity.ts`), with strategies in `lib/stocks/lp-strategy.ts`. Not deployed
   yet, so the page says so.
 - **Borrow** (`/borrow`, `lib/stocks/lending.ts`): dUSD loans against MAG7. Not deployed yet.
+- **Covered calls** (`/calls`, `app/product-ui/CoveredCalls.tsx`, `lib/calls/`): MAG7 deposits for a
+  weekly epoch and calls on them bought with dUSD (see "Covered call desk" below). While the desk is
+  not deployed the page says so and still explains the pricing from the latest MAG7 NAV the page
+  has (LIVE, STALE with its time, or UNAVAILABLE with the reason), or from a NAV the reader types.
 - **Portfolio** (`/portfolio`): a connected or any public address; values its Coinbase tokenized
   stocks on Base mainnet read-only, with no payment or signature, and its MAG7 once the fund is
   deployed.
@@ -143,12 +147,13 @@ security control; the country is a network location a VPN changes.
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
   (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
   units of the stored basket fixing; needs no Base Sepolia deployment), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
-  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart).
+  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart),
+  `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
-  minute per address. Seven tools, none signs or sends: `get_mag7_nav`, `verify_mag7_nav`,
+  minute per address. Eight tools, none signs or sends: `get_mag7_nav`, `verify_mag7_nav`,
   `get_mag7_holdings` (with `dexVsNav`, the gauge for the record's units), `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
-  user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`.
+  user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`, `get_mag7_calls`.
 - Internal JSON behind the pages: `/api/stocks` (records, history and the basket document),
   `/api/fund`, `/api/health`.
 
@@ -220,6 +225,25 @@ The app pins it for Base mainnet in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMEN
 `null` now); once pinned, the "US market closed" notice adds what the contract says
 (`lib/stocks/session-guard.ts`), or that it could not be read. While `null`, nothing extra is shown.
 It is **not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval.
+
+### Covered call desk (`contracts/GrabitCallDesk.sol`)
+
+`GrabitCallDesk` runs weekly covered calls on MAG7 on Base Sepolia. Holders `deposit` MAG7 for the
+pending epoch (withdrawable until it starts); anyone calls `startEpoch()` once the previous epoch is
+final, which sets the strike `strikeBps` (200) above the fund's `currentNav()` (refused past an hour)
+and expiry 7 days later. Anyone `buyCalls(size, maxPremium)` up to the deposited MAG7 until a day
+before expiry, paying dUSD at the Black–Scholes price of that moment, computed on chain by
+`contracts/GrabitBlackScholes.sol` (Abramowitz–Stegun normal CDF, 18-decimal ln/exp/sqrt, about 25k
+gas) at the fixed volatility (30%) and rate (4%) of the constructor; the app recomputes it with
+`lib/calls/black-scholes.ts` and flags a gap above 2 micros (`PREMIUM_TOLERANCE_MICROS`). After
+expiry anyone submits a NAV record at or after expiry, proved by the registry's `publishedPayload`
+hash; for two hours an earlier such record replaces it, so the first record at or after expiry wins
+(the app finds it from `NavPublished` events, `firstRecordAtOrAfter`), then anyone calls `settle()`.
+Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata with every premium
+(`claim` or `claimAndDeposit`), all rounded down. With no record 14 days after expiry anyone can
+`voidEpoch`: premiums back, MAG7 back. No owner, administrator, pause or setter. The app pins it as
+`callDesk` (and `blocks.callDesk`) in `lib/deployment.ts`, `null` now;
+`npm run deploy:call-desk` in `onchain/` deploys it (with the user's approval).
 
 ## What needs the user's approval
 

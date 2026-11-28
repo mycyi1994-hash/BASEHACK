@@ -355,11 +355,11 @@ export async function checkSettlement(epoch: CallEpoch, options: { rpc?: Rpc } =
   }
 }
 
-export type DeskAction = "deposit" | "withdrawDeposit" | "buyCalls" | "claim" | "claimAndDeposit" | "startEpoch" | "submitSettlement" | "settle";
+export type DeskAction = "deposit" | "withdrawDeposit" | "buyCalls" | "claim" | "claimAndDeposit" | "startEpoch" | "submitSettlement" | "settle" | "voidEpoch";
 const ACTION_EVENTS: Record<DeskAction, string> = {
   deposit: CALL_DESK_EVENTS.deposited, withdrawDeposit: CALL_DESK_EVENTS.depositWithdrawn, buyCalls: CALL_DESK_EVENTS.callsBought,
   claim: CALL_DESK_EVENTS.claimed, claimAndDeposit: CALL_DESK_EVENTS.claimed, startEpoch: CALL_DESK_EVENTS.epochStarted,
-  submitSettlement: CALL_DESK_EVENTS.settlementSubmitted, settle: CALL_DESK_EVENTS.epochSettled,
+  submitSettlement: CALL_DESK_EVENTS.settlementSubmitted, settle: CALL_DESK_EVENTS.epochSettled, voidEpoch: CALL_DESK_EVENTS.epochVoided,
 };
 
 /** Whether a receipt carries the desk's event for `action`. */

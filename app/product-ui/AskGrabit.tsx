@@ -22,6 +22,7 @@ const TOOL_LABELS: Record<string, string> = {
   quote_mag7_order: "fund and pool quotes",
   get_mag7_pools: "pools",
   get_mag7_market_activity: "market activity",
+  get_mag7_calls: "covered calls",
 };
 
 type AskApi = { ask: (question: string) => void };

@@ -141,7 +141,7 @@ test("the MCP tools say the contracts are not deployed rather than that the chai
       }))).json()).result;
       for (const [name, args] of [
         ["get_mag7_nav", {}], ["verify_mag7_nav", {}], ["quote_mag7_order", { side: "buy", amount: 100 }],
-        ["prepare_mag7_order", { side: "buy", amount: 100, wallet: `0x${"a".repeat(40)}` }], ["get_mag7_pools", {}], ["get_mag7_market_activity", {}],
+        ["prepare_mag7_order", { side: "buy", amount: 100, wallet: `0x${"a".repeat(40)}` }], ["get_mag7_pools", {}], ["get_mag7_market_activity", {}], ["get_mag7_calls", {}],
       ]) {
         const result = await call(name, args);
         assert.equal(result.isError, true, name);

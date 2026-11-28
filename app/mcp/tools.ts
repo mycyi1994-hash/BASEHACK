@@ -20,6 +20,7 @@ import { FAUCET_TERMS } from "@/lib/faucet-terms";
 import { GET as readNavApi } from "../api/v1/mag7/route";
 import { GET as readPoolsApi } from "../api/v1/mag7/pools/route";
 import { GET as readActivityApi } from "../api/v1/mag7/activity/route";
+import { GET as readCallsApi } from "../api/v1/mag7/calls/route";
 
 // The tools Grabit's MCP server offers (lib/mcp/server.ts): reads of MAG7 on Base Sepolia for AI
 // agents, built on the public APIs and the same checks the Transparency page runs. None signs or
@@ -362,6 +363,34 @@ export function mag7Tools(origin: string): McpTool[] {
         return {
           last24h: { trades: day.trades, volumeUsd: usd(day.volumeMicros as string), arbitrages: day.arbitrages, arbitrageEarnedUsd: usd(day.earnedMicros as string), loanActions: day.loans, complete: day.complete },
           rows, environment: DEMO,
+        };
+      },
+    },
+    {
+      name: "get_mag7_calls",
+      title: "MAG7 covered call desk",
+      description: "The covered call desk on Base Sepolia (GrabitCallDesk): MAG7 holders deposit shares for a weekly epoch and earn the premiums of one-week calls the desk sells on them for demo dollars. Returns the fixed terms (strike above the starting NAV, volatility, rate), the current epoch (strike, expiry, MAG7 deposited and sold, premiums), the price of one call now as the contract computes it by Black–Scholes with this server's recomputation beside it, the next epoch's deposits, and settled epochs. Calls settle in MAG7 against the first NAV record at or after expiry.",
+      inputSchema: NO_INPUT,
+      run: async () => {
+        const body = await json(await readCallsApi());
+        const epoch = (value: unknown) => {
+          if (!value) return null;
+          const e = value as Record<string, unknown> & { settlement: Record<string, unknown> | null };
+          return {
+            id: e.id, status: e.status, startedAt: e.startedAt, expiry: e.expiry, strikeUsd: usd(e.strikeMicros as string), startPremiumPerShareUsd: usd(e.startPremiumPerShareMicros as string),
+            depositedMag7: mag7(e.depositedSharesMicros as string), soldMag7: mag7(e.soldSharesMicros as string), availableMag7: mag7(e.availableSharesMicros as string), premiumsUsd: usd(e.premiumsMicros as string),
+            settlement: e.settlement && { navUsd: usd(e.settlement.navMicros as string), effectiveAt: e.settlement.effectiveAt, final: e.settlement.final, payoutMag7: e.settlement.payoutSharesMicros ? mag7(e.settlement.payoutSharesMicros as string) : null },
+          };
+        };
+        const quote = body.quote as Record<string, unknown> | null;
+        return {
+          terms: body.terms, currentEpoch: epoch(body.currentEpoch),
+          callPrice: !quote ? null : quote.perShareMicros === null ? { available: false, reason: quote.reason } : {
+            available: true, perShareUsd: usd(quote.perShareMicros as string), navUsd: usd(quote.navMicros as string), navEffectiveAt: quote.navEffectiveAt,
+            recomputedPerShareUsd: quote.recomputedPerShareMicros ? usd(quote.recomputedPerShareMicros as string) : null, recomputationMatches: quote.recomputationMatches,
+          },
+          nextEpoch: { id: (body.pendingEpoch as Record<string, unknown>).id, depositedMag7: mag7((body.pendingEpoch as Record<string, string>).depositedSharesMicros) },
+          settled: (body.history as unknown[]).map(epoch), readAt: body.readAt, stale: body.stale, page: page("/calls"), explorerUrl: (body.desk as Record<string, unknown>).explorerUrl, environment: DEMO,
         };
       },
     },

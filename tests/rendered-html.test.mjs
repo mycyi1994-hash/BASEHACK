@@ -174,7 +174,7 @@ test("the developer page keeps the checks, the experiment on a local copy and th
 });
 
 test("public pages are in US dollars and say nothing of paper portfolios", async () => {
-  for (const path of ["/", "/pools", "/borrow", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
+  for (const path of ["/", "/pools", "/borrow", "/calls", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
     const html = visible(await (await render(path)).text());
     assert.doesNotMatch(html, /\bKRW\b|₩|paper portfolio|paper strateg|Strategy Lab|GRBCORE|share ledger|earlier work/i, path);
     if (!["/developers", "/issuers"].includes(path)) {
@@ -185,7 +185,7 @@ test("public pages are in US dollars and say nothing of paper portfolios", async
 
 test("public pages and llms.txt name no earlier network, wallet or token family", async () => {
   const earlier = /okx|onchainos|x[ -]?layer|\bokb\b|giwa|xstock|dojang/i;
-  for (const path of ["/", "/pools", "/borrow", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/pools", "/borrow", "/calls", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
     assert.doesNotMatch(visible(await (await render(path)).text()), earlier, path);
   }
   const { readFile } = await import("node:fs/promises");
@@ -196,7 +196,7 @@ test("public pages and llms.txt carry no earlier project or fund name", async ()
   // The project and the fund were renamed to Grabit and MAG7. The old names are spelled with a
   // character class here so that a repository-wide search for them finds nothing.
   const earlier = /gan[y]mede|us[ ]tech[ ]basket|us-tech[-]x|\bU[S]TX\b|\bg[m]d-|\bG[M]D\b/i;
-  for (const path of ["/", "/pools", "/borrow", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/pools", "/borrow", "/calls", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
     const html = await (await render(path)).text();
     assert.doesNotMatch(html, earlier, path);
     if (path !== "/proof") assert.match(visible(html), /Grabit|MAG7/, path); // /proof redirects
@@ -267,7 +267,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /Trade MAG7 on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);
   assert.match(developers, /quotes the fund and the three pools for each order and routes it to the best price/);
-  assert.match(developers, /Its seven tools read and never sign/);
+  assert.match(developers, /Its eight tools read and never sign/);
   assert.match(developers, /Use MAG7 as collateral/);
   assert.match(developers, /Provide liquidity/);
   assert.match(developers, /\/api\/v1\/mag7\/pools/);
@@ -330,4 +330,18 @@ test("every script carries the response's own nonce for the reported script poli
     { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
   assert.notEqual(nonceOf(chosen), "chosen");
   assert.doesNotMatch(await chosen.text(), /nonce="chosen"/);
+});
+
+test("Covered calls says the desk is not deployed and still explains the pricing, with no figures of its own", async () => {
+  const response = await render("/calls");
+  assert.equal(response.status, 200);
+  const html = visible(await response.text());
+  assert.match(html, /<h1[^>]*>Covered calls<\/h1>/);
+  assert.match(html, /The MAG7 covered call desk: Not deployed on Base Sepolia yet\./);
+  assert.match(html, /How a week’s call is priced/);
+  assert.match(html, /How the desk works/);
+  assert.match(html, /first MAG7 NAV record at or after expiry/);
+  assert.doesNotMatch(html, /Your covered calls|Settled epochs|Ready to claim/, "no desk panel without the desk");
+  // The sidebar lists it under Invest, after Borrow, and marks it as the page shown.
+  assert.match(html, /href="\/borrow"[^>]*>[\s\S]*?Borrow[\s\S]*?href="\/calls" aria-current="page"[^>]*>[\s\S]*?Covered calls/);
 });
