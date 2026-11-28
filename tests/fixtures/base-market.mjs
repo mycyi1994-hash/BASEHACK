@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { COINBASE_STOCKS } from "../../lib/stocks/constituents.ts";
 import { USDC, STOCK_POOLS, POOL_FACTORY } from "../../lib/stocks/pool-prices.ts";
 import { COINBASE_API_URL } from "../../lib/stocks/coinbase-api.ts";
+import { ORACLE_REGISTRY, GET_ORACLE_PARAMS } from "../../lib/stocks/oracle-registry.ts";
 
 const dir = new URL("../../fixtures/base-tokenized-stocks/", import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(name, dir), "utf8"));
@@ -20,6 +21,9 @@ export const LIST = read("list.json");
 export const NAV_FEEDS = read("nav-feeds.json");
 export const FEEDS_READ = read("chainlink-feeds-read.json");
 export const POOLS_READ = read("pools-onchain-read.json");
+export const REGISTRY_READ = read("oracle-registry-read.json");
+/** Each constituent's multiplier as Coinbase's oracle registry returned it on Base (WAD). */
+export const REGISTRY_MULTIPLIERS = Object.fromEntries(REGISTRY_READ.calls.filter((call) => call.label.endsWith("registry.getOracleParams(token)")).map((call) => [call.label.split(" ")[0], BigInt(call.decoded.multiplierWad)]));
 
 /** Feed answers recorded on 28 Nov 2026, as 8-decimal integers. */
 export const ANSWERS = Object.fromEntries(FEEDS_READ.feeds.filter((feed) => COINBASE_STOCKS.some((stock) => stock.symbol === feed.symbol)).map((feed) => [feed.symbol, BigInt(Math.round(feed.answer * 1e8))]));
@@ -48,6 +52,7 @@ export function sqrtForPrice(micros) {
  * @param {Record<string, bigint>} [options.answers] feed answers by symbol (8 decimals)
  * @param {Record<string, string> | string} [options.updatedAt] each feed's updatedAt, or one for all
  * @param {Record<string, bigint>} [options.poolPrices] pool prices by symbol in micros (default: the feed answers)
+ * @param {string[]} [options.paused] symbols whose pause flag is set in Coinbase's oracle registry
  * @param {(call) => unknown} [options.rpc] override for one JSON-RPC call; return undefined to fall through
  * @param {(tokens) => tokens} [options.list] edits the token list the API serves
  * @param {(mappings) => mappings} [options.navFeeds] edits the NAV-feed mapping the API serves
@@ -74,6 +79,11 @@ export function baseMarket(options = {}) {
       if (data === "0x7284e416") return abiString(feed.description);
       if (data === "0x313ce567") return `0x${word(8)}`;
       if (data === "0xfeaf968c") { const round = (2n << 64n) + 647n; return `0x${word(round)}${word(answers[feed.symbol])}${word(Math.floor(Date.parse(updatedAt(feed.symbol)) / 1000))}${word(Math.floor(Date.parse(updatedAt(feed.symbol)) / 1000))}${word(round)}`; }
+    }
+    if (target === ORACLE_REGISTRY && data.startsWith(GET_ORACLE_PARAMS)) {
+      const stock = COINBASE_STOCKS.find((entry) => data.endsWith(entry.token.slice(2)));
+      if (!stock) throw new Error("execution reverted");
+      return `0x${word(REGISTRY_MULTIPLIERS[stock.symbol])}${word(options.paused?.includes(stock.symbol) ? 1 : 0)}`;
     }
     const token = COINBASE_STOCKS.find((stock) => stock.token === target);
     if (token) {

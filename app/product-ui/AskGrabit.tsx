@@ -172,7 +172,7 @@ const GUIDE: Record<Screen, { questions: string[]; action?: { label: string; hre
   },
   product: {
     questions: ["Where would $500 buy the most MAG7 right now?", "Is the latest NAV verified?", "How much could I borrow against 10 MAG7?"],
-    action: { label: "Earn fees in a pool", href: "/pools" },
+    action: { label: "Provide liquidity in a pool", href: "/pools" },
   },
   pools: {
     questions: ["How does a pool earn fees for me?", "What happens to a $1,000 deposit if the NAV moves 10%?", "How have the two pools done for providers?"],

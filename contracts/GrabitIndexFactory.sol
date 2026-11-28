@@ -165,13 +165,14 @@ contract GrabitIndexFactory {
         return nav;
     }
 
-    /// Deploys the index feed at the creator's next CREATE2 salt.
+    /// Deploys the index feed at the creator's next CREATE2 salt. Index feeds take no OracleRegistry
+    /// (see GrabitFeedNav): the allowlist names feeds, not tokens, and an index is a price, not a fund.
     function _deploy(address[] memory feeds, uint256[] memory unitsWad, string[] memory expected, string memory name)
         private
         returns (GrabitFeedNav)
     {
         bytes32 salt = keccak256(abi.encode(msg.sender, creatorNonce[msg.sender]++));
-        return new GrabitFeedNav{salt: salt}(feeds, unitsWad, expected, _feedDescription(name), MAX_FEED_AGE);
+        return new GrabitFeedNav{salt: salt}(feeds, unitsWad, expected, _feedDescription(name), MAX_FEED_AGE, address(0), new address[](0));
     }
 
     /// @notice The address `createIndex` deploys to for `creator`'s `nonce`-th index with these
@@ -187,7 +188,7 @@ contract GrabitIndexFactory {
             expected[i] = descriptionOf[feeds[i]];
         }
         bytes memory initCode = abi.encodePacked(
-            type(GrabitFeedNav).creationCode, abi.encode(feeds, unitsWad, expected, _feedDescription(name), MAX_FEED_AGE)
+            type(GrabitFeedNav).creationCode, abi.encode(feeds, unitsWad, expected, _feedDescription(name), MAX_FEED_AGE, address(0), new address[](0))
         );
         bytes32 salt = keccak256(abi.encode(creator, nonce));
         return address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, keccak256(initCode))))));

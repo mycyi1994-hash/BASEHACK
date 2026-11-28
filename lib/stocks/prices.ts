@@ -1,7 +1,8 @@
 /**
  * Live constituent prices for one pricing pass: the Coinbase Chainlink NAV feeds on Base mainnet
  * (lib/stocks/chainlink-prices.ts), gated by Coinbase's Tokenized Stocks API
- * (lib/stocks/coinbase-api.ts). No key and no signature: both are public.
+ * (lib/stocks/coinbase-api.ts) and by each token's pause flag in Coinbase's oracle registry on Base,
+ * read at the feeds' block (lib/stocks/oracle-registry.ts). No key and no signature: all are public.
  *
  * Time semantics. A feed updates only on a 0.5% move or a 24-hour heartbeat, so its `updatedAt` is
  * often hours old during a quiet session. Stamping each price with `updatedAt` would make the record
@@ -13,6 +14,7 @@
 import { CHAINLINK_FEEDS, readChainlinkPrices, type ChainlinkPrices } from "./chainlink-prices";
 import { coinbaseListingGate, MAX_COOLDOWN_MS } from "./coinbase-api";
 import { COINBASE_STOCKS } from "./constituents";
+import { oracleRegistryGate, type OracleRegistryRead } from "./oracle-registry";
 import type { Quote } from "./basket";
 
 export { MAX_COOLDOWN_MS };
@@ -20,11 +22,13 @@ export const PRICE_SOURCE = "coinbase-chainlink-nav-feed-base";
 
 export type QuoteResult = {
   quotes: Map<string, Quote>;
-  /** Reasons not to record that are not about a single price: the Coinbase API gate. */
+  /** Reasons not to record that are not about a single price: the Coinbase API gate and the oracle registry's pause flags. */
   blockers: string[];
   warnings: string[];
   retryAt?: string;
   feeds: ChainlinkPrices | null;
+  /** The registry's parameters at the feeds' block; null when the feeds or the registry could not be read. */
+  registry: OracleRegistryRead | null;
 };
 
 /** Turns a feed read into quotes for the pinned constituents among `constituents`. */
@@ -59,11 +63,15 @@ export async function fetchStockQuotes(constituents: Array<{ symbol: string; add
   const warnings = [...gate.warnings];
   if (unpinned.length) warnings.push(`No pinned NAV feed for ${unpinned.join(", ")}`);
   if (feeds.error) warnings.push(`Coinbase NAV feeds on Base unreadable: ${feeds.error}`);
+  // The on-chain pause flag of every pinned constituent, at the block the feeds were read at.
+  const pinned = COINBASE_STOCKS.filter(stock => constituents.some(constituent => constituent.symbol === stock.symbol));
+  const registry = feeds.read && pinned.length ? await oracleRegistryGate(feeds.read.blockNumber, fetcher, pinned) : { blockers: [], read: null };
   return {
     quotes: feeds.read ? feedQuotes(feeds.read, constituents) : new Map(),
-    blockers: gate.blockers,
+    blockers: [...gate.blockers, ...registry.blockers],
     warnings,
     ...(gate.retryAt ? { retryAt: gate.retryAt } : {}),
     feeds: feeds.read,
+    registry: registry.read,
   };
 }

@@ -8,6 +8,8 @@ import { runStocksCycle, STATE_BASKET, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, S
 import { constituentsWithAddresses, fixBasket, serializeBasket } from "../lib/stocks/basket.ts";
 import { parseComposition } from "../lib/stocks/proof.ts";
 import { ANSWERS, baseMarket } from "./fixtures/base-market.mjs";
+import { COINBASE_STOCKS } from "../lib/stocks/constituents.ts";
+import { GET_ORACLE_PARAMS, ORACLE_REGISTRY, decodeOracleParams } from "../lib/stocks/oracle-registry.ts";
 
 function memoryRepo() {
   const rows = new Map();
@@ -107,6 +109,36 @@ test("the Coinbase API gate stops the record on a pause, a changed multiplier, a
     assert.equal(repo.rows.has(STATE_BASKET), false, "the basket is not fixed from a blocked cycle");
     assert.match(JSON.parse(repo.rows.get(STATE_LATEST)).blockers.join(" "), reason);
   }
+});
+
+test("a constituent paused in Coinbase's oracle registry on Base, or a registry that cannot be read, stops the record", async (t) => {
+  const cases = [
+    [{ paused: ["NVDAc"] }, /NVDAc is paused in Coinbase's oracle registry on Base \(block 63284882\): the NAV feed holds its last value during a corporate action/],
+    [{ paused: ["AAPLc", "TSLAc"] }, /AAPLc, TSLAc are paused in Coinbase's oracle registry on Base/],
+    [{ rpc: (call) => call.method === "eth_call" && call.params[0].to === ORACLE_REGISTRY ? "0x01" : undefined }, /Coinbase's oracle registry on Base could not be read at block 63284882: Coinbase's oracle registry returned no parameters for AAPLc/],
+    [{ rpc: (call) => call.method === "eth_call" && call.params[0].to === ORACLE_REGISTRY ? `0x${"0".repeat(63)}1${"0".repeat(63)}2` : undefined }, /an invalid pause flag for AAPLc/],
+  ];
+  for (const [options, reason] of cases) {
+    const repo = memoryRepo();
+    t.mock.method(globalThis, "fetch", market(options).fetcher);
+    const settlement = confirmed();
+    const result = await runStocksCycle({}, repo, settlement, START);
+    assert.equal(result.navsPublished, 0);
+    assert.equal(settlement.requests.length, 0);
+    assert.equal(repo.rows.has(STATE_BASKET), false, "the basket is not fixed from a blocked cycle");
+    assert.match(JSON.parse(repo.rows.get(STATE_LATEST)).blockers.join(" "), reason);
+  }
+});
+
+test("the registry is read at the feeds' block for every constituent, and an unpaused basket is recorded", async (t) => {
+  const reads = [];
+  const base = market({ rpc: (call) => { if (call.method === "eth_call" && call.params[0].to === ORACLE_REGISTRY) reads.push(call); return undefined; } });
+  t.mock.method(globalThis, "fetch", base.fetcher);
+  const result = await runStocksCycle({}, memoryRepo(), confirmed(), START);
+  assert.equal(result.navsPublished, 1);
+  assert.equal(reads.length, 7);
+  assert.ok(reads.every((call) => call.params[1] === "0x3c5a692" && call.params[0].data.startsWith(GET_ORACLE_PARAMS)));
+  assert.deepEqual(reads.map((call) => `0x${call.params[0].data.slice(-40)}`), COINBASE_STOCKS.map((stock) => stock.token));
 });
 
 test("a publication whose outcome was unknown is asked about again with the same key and recorded as confirmed", async (t) => {
@@ -233,4 +265,30 @@ test("a cycle that loses its lease while waiting for prices stops before writing
   assert.equal(settlement.requests.length, 0);
   assert.match(result.warnings.join(" "), /lease lost while waiting for prices/);
   assert.equal(repo.rows.get(STATE_LATEST), undefined);
+});
+
+test("the oracle registry's answers decode as recorded on Base mainnet, and anything else is refused", async () => {
+  const { readFileSync } = await import("node:fs");
+  const recorded = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/oracle-registry-read.json", import.meta.url), "utf8"));
+  assert.equal(recorded.registry.toLowerCase(), ORACLE_REGISTRY);
+  const params = recorded.calls.filter((call) => call.label.endsWith("registry.getOracleParams(token)"));
+  assert.equal(params.length, 7);
+  for (const call of params) {
+    const [symbol] = call.label.split(" ");
+    const stock = COINBASE_STOCKS.find((entry) => entry.symbol === symbol);
+    assert.equal(call.request.params[0].data, `${GET_ORACLE_PARAMS}${stock.token.slice(2).padStart(64, "0")}`);
+    const decoded = decodeOracleParams(call.response.result, symbol);
+    assert.deepEqual(decoded, { multiplierWad: BigInt(call.decoded.multiplierWad), paused: false });
+    // The registry's multiplier is the token's own multiplier(), read at the same block.
+    assert.equal(recorded.calls.find((entry) => entry.label === `${symbol} token.multiplier()`).decoded.multiplierWad, call.decoded.multiplierWad);
+    // And the API's decimal multiplier pinned in code, which JSON gives to about 16 decimals.
+    const [whole, fraction = ""] = stock.multiplier.split(".");
+    const pinnedWad = BigInt(whole) * 10n ** 18n + BigInt(fraction.padEnd(18, "0").slice(0, 18));
+    const gap = decoded.multiplierWad - pinnedWad;
+    assert.ok(gap > -1000n && gap < 1000n, `${symbol}: registry ${decoded.multiplierWad}, pinned ${stock.multiplier}`);
+  }
+  assert.ok(recorded.calls.find((call) => call.label.includes("USDC")).response.error, "a token with no multiplier() reverts");
+  assert.throws(() => decodeOracleParams("0x01", "X"), /no parameters/);
+  assert.throws(() => decodeOracleParams(`0x${"0".repeat(64)}${"0".repeat(63)}2`, "X"), /invalid pause flag/);
+  assert.deepEqual(decodeOracleParams(`0x${"0".repeat(63)}1${"0".repeat(63)}1`, "X"), { multiplierWad: 1n, paused: true });
 });

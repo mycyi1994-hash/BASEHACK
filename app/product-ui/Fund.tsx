@@ -98,7 +98,7 @@ export function FundStats() {
   const wait = (width: number) => figures.pending ? <Skeleton width={width} /> : "—";
   return <dl className="grb-fund-stats" aria-label="MAG7 fund figures" aria-busy={figures.pending}>
     <div><dt>Fund size</dt><dd>{figures.size === null ? wait(76) : formatUsdRounded(figures.size)}</dd></div>
-    <div><dt>Investors</dt><dd>{figures.fund ? figures.fund.investors.toLocaleString("en-US") : wait(34)}</dd></div>
+    <div><dt>Holders</dt><dd>{figures.fund ? figures.fund.investors.toLocaleString("en-US") : wait(34)}</dd></div>
     <div><dt>Net flows, 24h</dt><dd className={net === null || net === 0n ? "" : net > 0n ? "grb-positive" : "grb-negative"}>{net === null ? wait(64) : `${net > 0n ? "+" : ""}${formatUsdRounded(net)}`}</dd></div>
   </dl>;
 }
@@ -164,14 +164,14 @@ export function FundOverview() {
     {unavailable && <p className="grb-inline-error" role="status">Fund figures are unavailable right now. The NAV and verification are not affected.</p>}
     <div className="grb-fund-grid" aria-busy={figures.pending}>
       <article><span>Fund size</span><strong>{figures.size === null ? figures.pending ? <Skeleton width={96} /> : "—" : formatUsdRounded(figures.size)}</strong><small>{figures.shares === null ? figures.pending ? <Skeleton width="80%" /> : "Unavailable" : `${formatSharesShort(figures.shares)} shares, recorded on Base Sepolia`}</small></article>
-      <article><span>Investors</span><strong>{fund ? fund.investors.toLocaleString("en-US") : figures.pending ? <Skeleton width={40} /> : "—"}</strong><small>{!fund ? figures.pending ? <Skeleton width="70%" /> : "Unavailable" : "Wallets holding MAG7 on Base Sepolia"}</small></article>
+      <article><span>Holders</span><strong>{fund ? fund.investors.toLocaleString("en-US") : figures.pending ? <Skeleton width={40} /> : "—"}</strong><small>{!fund ? figures.pending ? <Skeleton width="70%" /> : "Unavailable" : "Wallets holding MAG7 on Base Sepolia"}</small></article>
       <article><span>Net flows, 24h</span><strong className={net === null || net === 0n ? "" : net > 0n ? "grb-positive" : "grb-negative"}>{net === null ? figures.pending ? <Skeleton width={80} /> : "—" : `${net > 0n ? "+" : ""}${formatUsdRounded(net)}`}</strong><small>{flows ? `${formatUsdRounded(flows.investedMicros)} in · ${formatUsdRounded(flows.redeemedMicros)} out${flows.complete ? "" : ` since ${shortTime(flows.since)}`}` : figures.pending ? <Skeleton width="85%" /> : "Unavailable"}</small></article>
       <article><span>Since launch</span><strong className={tone(since?.percent)}>{since ? signedPercent(since.percent) : figures.marketPending ? <Skeleton width={72} /> : "—"}</strong><small>{since ? `From ${formatUsdRounded(since.first.micros)} on ${day(since.first.at)}` : figures.marketPending ? <Skeleton width="60%" /> : "Unavailable"}</small></article>
     </div>
     {(pool.market || pool.failed) && <PremiumGauge market={pool.market} />}
     <dl className="grb-fund-facts">
       <div><dt>Launch date</dt><dd>{since ? day(since.first.at) : "—"}</dd></div>
-      <div><dt>Minimum investment</dt><dd>$10</dd></div>
+      <div><dt>Minimum order</dt><dd>$10 in demo dollars</dd></div>
       <div><dt>Management fee</dt><dd>0.00%</dd></div>
       <div><dt>Rebalancing</dt><dd>Quarterly, back to equal weight</dd></div>
       <div><dt>Price source</dt><dd>Coinbase Chainlink NAV feeds on Base, every 5 minutes</dd></div>

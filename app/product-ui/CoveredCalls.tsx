@@ -436,7 +436,7 @@ export function CoveredCallsScreen({ deployed }: { deployed: boolean }) {
     return () => { cancelled = true; };
   }, [deployed]);
   return <>
-    <div className="grb-page-heading"><div><h1>Covered calls</h1><p>Deposit MAG7 for a week and earn the premium of a call sold on it, or buy that call with demo dollars.</p></div><div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href="/products/mag7#investment"><Icon name="wallet" size={15} />Get MAG7</Link></div></div>
+    <div className="grb-page-heading"><div><h1>Covered calls</h1><p>Deposit MAG7 for a week and receive the premium of a call sold on it, or buy that call with demo dollars. Neither has any value.</p></div><div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href="/products/mag7#investment"><Icon name="wallet" size={15} />Get MAG7</Link></div></div>
     <PageGuide />
     {deployed ? <CallDeskSection /> : <NotDeployedNotice what="The MAG7 covered call desk" />}
     <PricingExplainer terms={terms} live={live} />

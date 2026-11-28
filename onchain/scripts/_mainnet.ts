@@ -6,13 +6,15 @@
  *                       fresh fixing: the app's own evaluateBasket (fixBasket at the $100 inception
  *                       NAV, equal weight, no earlier basket) over the feeds read through the same RPC
  *                       at the latest block when the run starts; that block, every answer and the
- *                       units are recorded under `fixing`
+ *                       units are recorded under `fixing`. It reads each token's pause flag from
+ *                       Coinbase's OracleRegistry (lib/stocks/oracle-registry.ts)
  *   GrabitSessionGuard  around that GrabitFeedNav (BASE_MAINNET_DEPLOYMENT.sessionGuard)
  *   GrabitIndexFactory  with the 13-feed universe of lib/stocks/index-universe.ts as its allowlist
  *
  * None has an owner or holds anything; the deployer gets no role. Pre-flight before anything is
  * sent: chain id 8453; every universe feed's description and decimals as pinned and its answer
- * fresh; the fixing publishable by the app's rules; Chainlink ETH/USD on Base checked on chain; the
+ * fresh; the fixing publishable by the app's rules; Coinbase's OracleRegistry answering for each
+ * MAG7 token with no pause; Chainlink ETH/USD on Base checked on chain; the
  * cost in ETH and USD (eth_estimateGas for each deployment plus the L1 data fee upper bound); the
  * deployer's balance; then the caller's confirmation. Every transaction is a resumable step (the
  * Runner of scripts/_stack.ts).
@@ -23,6 +25,7 @@ import { STOCKS_PRODUCT, WAD, basketNavMicros, constituentsWithAddresses, evalua
 import { FEED_MAX_AGE_MS, readChainlinkPrices } from "../../lib/stocks/chainlink-prices";
 import { COINBASE_STOCKS } from "../../lib/stocks/constituents";
 import { INDEX_UNIVERSE } from "../../lib/stocks/index-universe";
+import { ORACLE_REGISTRY } from "../../lib/stocks/oracle-registry";
 import { feedQuotes } from "../../lib/stocks/prices";
 import type { Deployment, StepRecord } from "./_deployment";
 import type { MainnetRecord } from "./_pins";
@@ -38,6 +41,7 @@ const FEED_ABI = parseAbi([
   "function decimals() view returns (uint8)",
   "function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)",
 ]);
+const REGISTRY_ABI = parseAbi(["function getOracleParams(address token) view returns (uint256 multiplier, bool paused)"]);
 
 export interface MainnetOptions {
   hre: HardhatRuntimeEnvironment;
@@ -121,6 +125,19 @@ export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: M
       if (o.live) await sleep(150); // mainnet.base.org allows 25 calls a second
     }
     log(`  ok    ${feeds.length} Coinbase NAV feeds at block ${head.number}: descriptions and 8 decimals as pinned, oldest answer ${Math.max(...feeds.map(feed => feed.ageSeconds))} s old`);
+
+    // Coinbase's OracleRegistry, which GrabitFeedNav asks for each MAG7 token's pause flag.
+    const registry = getAddress(ORACLE_REGISTRY);
+    if (!(await publicClient.getCode({ address: registry, blockNumber: head.number }))) throw new Error(`Coinbase's OracleRegistry ${registry} has no code at block ${head.number}.`);
+    const multipliers: string[] = [];
+    for (const stock of COINBASE_STOCKS) {
+      const [multiplier, paused] = await publicClient.readContract({ address: registry, abi: REGISTRY_ABI, functionName: "getOracleParams", args: [getAddress(stock.token)], blockNumber: head.number });
+      if (paused) throw new Error(`${stock.symbol} is paused in Coinbase's OracleRegistry at block ${head.number}: its feed holds its last value during a corporate action. Deploy once it is lifted.`);
+      if (multiplier === 0n) throw new Error(`Coinbase's OracleRegistry returns a zero multiplier for ${stock.symbol}.`);
+      multipliers.push(`${stock.symbol} ${Number(multiplier) / 1e18}`);
+      if (o.live) await sleep(150);
+    }
+    log(`  ok    Coinbase OracleRegistry ${registry}: none of the seven paused; multipliers ${multipliers.join(", ")}`);
 
     // The fixing, unless an earlier run already recorded the units it deployed with.
     if (!record.fixing) record.fixing = await fixFromFeeds(o.fetcher);
@@ -214,8 +231,13 @@ export async function fixFromFeeds(fetcher: typeof fetch): Promise<NonNullable<M
   };
 }
 
+/** Each holding's token, pinned in code by symbol (lib/stocks/constituents.ts). */
+const tokenOf = (symbol: string) => getAddress(COINBASE_STOCKS.find(stock => stock.symbol === symbol)!.token);
 const feedNavArguments = (fixing: NonNullable<MainnetRecord["fixing"]>) =>
-  [fixing.holdings.map(holding => getAddress(holding.feed)), fixing.holdings.map(holding => BigInt(holding.unitsWad)), fixing.holdings.map(holding => holding.description), FEED_NAV_DESCRIPTION, MAX_FEED_AGE_SECONDS] as const;
+  [
+    fixing.holdings.map(holding => getAddress(holding.feed)), fixing.holdings.map(holding => BigInt(holding.unitsWad)), fixing.holdings.map(holding => holding.description), FEED_NAV_DESCRIPTION, MAX_FEED_AGE_SECONDS,
+    getAddress(ORACLE_REGISTRY), fixing.holdings.map(holding => tokenOf(holding.symbol)),
+  ] as const;
 const factoryArguments = () => [INDEX_UNIVERSE.map(stock => getAddress(stock.feed)), INDEX_UNIVERSE.map(stock => stock.description)] as const;
 
 /** Reads the three contracts back and compares GrabitFeedNav with the app's arithmetic at the same block. */
@@ -241,13 +263,20 @@ export async function checkMainnet(runner: Runner, record: MainnetRecord, public
     if (answer !== app) throw new Error(`GrabitFeedNav answers ${answer}; the app's arithmetic over the same answers gives ${app}`);
     lines.push(`GrabitFeedNav ${feedNav} answers ${answer} ($${(Number(answer) / 1e8).toFixed(8)}), identical to the app's basketNavMicros at block ${block}`);
   } else {
-    lines.push(`GrabitFeedNav ${feedNav} navStatus ${status} at block ${block} (a feed past its maximum age); the app's arithmetic gives ${app}`);
+    lines.push(`GrabitFeedNav ${feedNav} navStatus ${status} at block ${block} (${status === 10 ? "a constituent paused in the registry" : status === 11 ? "the registry unreadable" : "a feed past its maximum age"}); the app's arithmetic gives ${app}`);
   }
   const units = await Promise.all(fixing.holdings.map((_, index) => runner.read<readonly [Address, bigint]>(feedNav, "GrabitFeedNav", "constituent", [BigInt(index)])));
   units.forEach(([feed, unitsWad], index) => {
     if (getAddress(feed) !== getAddress(fixing.holdings[index].feed) || unitsWad !== BigInt(fixing.holdings[index].unitsWad)) throw new Error(`GrabitFeedNav constituent ${index} is ${feed} × ${unitsWad}`);
   });
   lines.push(`GrabitFeedNav holds the fixing's ${units.length} feeds and units (Σ units × answer / ${WAD} at 8 decimals)`);
+  const registry = await runner.read<Address>(feedNav, "GrabitFeedNav", "oracleRegistry");
+  if (getAddress(registry) !== getAddress(ORACLE_REGISTRY)) throw new Error(`GrabitFeedNav reads the registry ${registry}`);
+  const tokens = await Promise.all(fixing.holdings.map((_, index) => runner.read<Address>(feedNav, "GrabitFeedNav", "constituentToken", [BigInt(index)])));
+  tokens.forEach((token, index) => {
+    if (getAddress(token) !== tokenOf(fixing.holdings[index].symbol)) throw new Error(`GrabitFeedNav constituent ${index} asks the registry about ${token}`);
+  });
+  lines.push(`GrabitFeedNav asks Coinbase's OracleRegistry ${registry} for each of the ${tokens.length} tokens' pause flag`);
   const wrapped = await runner.read<Address>(guard, "GrabitSessionGuard", "feed");
   if (getAddress(wrapped) !== feedNav) throw new Error(`GrabitSessionGuard wraps ${wrapped}`);
   const [state, nextOpen] = await runner.read<readonly [number, bigint, bigint]>(guard, "GrabitSessionGuard", "sessionStatus");

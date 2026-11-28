@@ -1,14 +1,19 @@
 # Grabit on Base
 
-Grabit turns Coinbase tokenized stocks on Base into programmable baskets: a MAG7 basket fund, indexes
-anyone can create, a covered call desk and Uniswap v4 pools, all priced from Coinbase's Chainlink NAV
-feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
+[![CI](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml/badge.svg)](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml)
+
+Grabit turns Coinbase tokenized stocks on Base into programmable baskets: a demo MAG7 basket, indexes
+anyone can create, a covered call desk and Uniswap v4 pools, all priced by reading Coinbase's Chainlink
+NAV feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
 
 Entry for **Base Builder Quest: Stocks Maxxing Season**, Programmable Stock Markets track.
 Quest period: 5 November – 12 December 2026.
 
 > Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. Nothing is deployed yet
 > (every pin in [`lib/deployment.ts`](lib/deployment.ts) is `null`). Not available to US persons.
+> Not an offer of any security or fund and not investment advice; no return is promised. Grabit is an
+> independent project, not affiliated with or endorsed by Coinbase, Base, Chainlink, Aerodrome, Uniswap
+> or any company whose stock is named here.
 
 ## Where this code comes from
 
@@ -22,7 +27,7 @@ Quest period: 5 November – 12 December 2026.
 
 ## Why it matters on Base
 
-Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase, with a
+Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase Onchain SPV Ltd, with a
 Chainlink NAV feed for 14 of them on Base mainnet (`fixtures/base-tokenized-stocks/nav-feeds.json`).
 The feeds update on a 0.5% move or a 24-hour heartbeat, during US market hours only. Off-hours they
 hold the last value, and Base's docs say never to settle or liquidate against a frozen feed. The
@@ -39,12 +44,12 @@ Grabit adds what a protocol needs to build on those feeds:
 
 | Primitive | What it does | Code |
 | --- | --- | --- |
-| `GrabitFeedNav` | Basket NAV computed on chain from the Coinbase NAV feeds, served as a Chainlink `AggregatorV3Interface`. No owner, no setters. | [`contracts/GrabitFeedNav.sol`](contracts/GrabitFeedNav.sol) |
+| `GrabitFeedNav` | Basket NAV computed on chain from the Coinbase NAV feeds, served as a Chainlink `AggregatorV3Interface`; optionally refuses a constituent Coinbase's OracleRegistry marks paused (`ConstituentPaused`). No owner, no setters. | [`contracts/GrabitFeedNav.sol`](contracts/GrabitFeedNav.sol) |
 | `GrabitSessionGuard` | Wraps any Chainlink feed and computes the US equity session on chain (NYSE holidays 2026–2027). Strict read reverts `MarketClosed`. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol) |
 | `GrabitIndexFactory` | Anyone creates an index of 1 to 10 of 13 Coinbase tokenized stocks; each index is its own `GrabitFeedNav`. | [`contracts/GrabitIndexFactory.sol`](contracts/GrabitIndexFactory.sol), [`app/product-ui/Indexes.tsx`](app/product-ui/Indexes.tsx) |
 | Weekend-aware v4 hooks | While the session guard says closed, swaps away from the last NAV pay 1% rising to 5%; swaps toward it pay 0.30%. | [`contracts/GrabitRwaLiquidityHook.sol`](contracts/GrabitRwaLiquidityHook.sol), [`contracts/GrabitRangeLiquidityHook.sol`](contracts/GrabitRangeLiquidityHook.sol), [`lib/stocks/closed-market.ts`](lib/stocks/closed-market.ts) |
 | `GrabitCallDesk` | Weekly covered calls on MAG7, priced by Black–Scholes on chain, settled on the first NAV record at or after expiry. No administrator. | [`contracts/GrabitCallDesk.sol`](contracts/GrabitCallDesk.sol), [`contracts/GrabitBlackScholes.sol`](contracts/GrabitBlackScholes.sol), [`lib/calls/`](lib/calls/) |
-| Base pricing gates | A NAV record is taken only in the US session, with fresh feeds, the Coinbase Tokenized Stocks API agreeing, and the Base pools within 1%. | [`lib/stocks/cycle.ts`](lib/stocks/cycle.ts), [`lib/stocks/coinbase-api.ts`](lib/stocks/coinbase-api.ts) |
+| Base pricing gates | A NAV record is taken only in the US session, with fresh feeds, the Coinbase Tokenized Stocks API agreeing, no constituent paused in Coinbase's on-chain OracleRegistry, and the Base pools within 1%. | [`lib/stocks/cycle.ts`](lib/stocks/cycle.ts), [`lib/stocks/coinbase-api.ts`](lib/stocks/coinbase-api.ts), [`lib/stocks/oracle-registry.ts`](lib/stocks/oracle-registry.ts) |
 | DEX-vs-NAV gauge | Each constituent's Aerodrome pool against its NAV feed, and the basket at the pools against the feeds. Labels frozen feeds off-hours. | [`lib/stocks/dex-nav-gauge.ts`](lib/stocks/dex-nav-gauge.ts), [`app/product-ui/DexNavGauge.tsx`](app/product-ui/DexNavGauge.tsx) |
 | Base Account and EIP-6963 wallets | One wallet picker: injected wallets found with EIP-6963, plus Base Account (`@base-org/account` 2.6.0). | [`lib/wallet/providers.ts`](lib/wallet/providers.ts), [`app/product-ui/WalletAccount.tsx`](app/product-ui/WalletAccount.tsx) |
 | Builder Codes | When `BASE_BUILDER_CODE` is set, every wallet transaction and every MCP-prepared transaction ends with the ERC-8021 suffix. | [`lib/builder-code.ts`](lib/builder-code.ts) |
@@ -247,13 +252,18 @@ and needs the owner's approval.
 
 | Suite | Command | Result (28 Nov 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 296 passing, 0 failing |
-| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 182 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 311 passing, 0 failing |
+| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 195 passing, 0 failing |
 | Relayer | `cd relayer && npm test` | 43 passing, 0 failing |
 
-- Static analysis: Slither 0.11 over every contract (`npm run analyze` in `onchain/`). No High
-  finding is open; the two High results on `GrabitSessionGuard` are `weak-prng` false positives on
-  calendar arithmetic. Each Medium finding is triaged in [`docs/STATIC_ANALYSIS.md`](docs/STATIC_ANALYSIS.md).
+- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the three suites above and Slither
+  on every push and pull request. The tests need no network: Base reads come from recorded fixtures.
+- Static analysis: Slither 0.11.6 over every contract (`npm run analyze` in `onchain/`). No High
+  finding is open: the ten High results are triaged false positives (`weak-prng` on the session
+  guard's calendar arithmetic, `reentrancy-balance` and `arbitrary-send-erc20` on the fork-only vault
+  and the range arbitrage), each named by detector, file and function in
+  [`onchain/slither-triage.json`](onchain/slither-triage.json); CI fails on any other High. Each
+  finding is triaged in [`docs/STATIC_ANALYSIS.md`](docs/STATIC_ANALYSIS.md).
 - The session guard is tested against the app's calendar at every hour boundary from 30 Dec 2025 to
   2 Jan 2028 and one second either side of every open and close.
 - The call desk's on-chain premium is within 1 micro of the app's function over 1,620 inputs.
@@ -272,7 +282,13 @@ and needs the owner's approval.
 - Base mainnet use is read-only: the app reads Coinbase's feeds and the Aerodrome pools, and the only
   mainnet transaction it ever asks a wallet to send is a user's own `createIndex`, once the factory
   is deployed.
-- Not investment advice.
+- No affiliation. Grabit reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
+  Aerodrome pools as public data. It has no partnership with, endorsement by or sponsorship from
+  Coinbase, Base, Chainlink, Aerodrome, Uniswap or any listed company.
+- No offer and no promised return. Nothing here is an offer to buy or sell a security or a fund.
+  Pool fees, lending interest and call premiums are paid in demo dollars with no value.
+- Not investment advice. The audit of the public copy is in [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md),
+  and `tests/compliance.test.mjs` scans the rendered pages, llms.txt, OpenAPI, MCP and these docs.
 
 ## Reproduce locally
 

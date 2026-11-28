@@ -22,7 +22,7 @@ import { useTransactState } from "./ClientConfig";
 
 // Borrowing against MAG7 on Base Sepolia: post MAG7 as collateral in GrabitLendingMarket and
 // borrow demo dollars (no value) up to half of its value at the NAV recorded on Base Sepolia, or lend
-// demo dollars and earn what borrowers pay.
+// demo dollars and receive what borrowers pay.
 
 type Step = { key: "approve" | "action"; label: string; state: "idle" | "wallet" | "chain" | "done"; hash?: string };
 
@@ -434,7 +434,7 @@ export function LendingSection() {
 /** Borrow, a page of its own, laid out as Aave's and Venus's dashboards: the wallet's position, what it supplied and borrowed, what it can supply and borrow, then the market's terms. */
 export function BorrowScreen() {
   return <>
-    <div className="grb-page-heading"><div><h1>Borrow</h1><p>Post MAG7 as collateral and borrow demo dollars, or lend them and earn what borrowers pay.</p></div><div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href="/products/mag7#investment"><Icon name="wallet" size={15} />Get MAG7</Link></div></div>
+    <div className="grb-page-heading"><div><h1>Borrow</h1><p>Post MAG7 as collateral and borrow demo dollars, or lend them and receive the interest borrowers pay, in demo dollars.</p></div><div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href="/products/mag7#investment"><Icon name="wallet" size={15} />Get MAG7</Link></div></div>
     <PageGuide />
     <LendingSection />
   </>;

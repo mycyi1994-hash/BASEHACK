@@ -24,7 +24,7 @@ test("Markets renders the actual product path without fabricated values or the v
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
   assert.match(html, /Connect wallet/);
   assert.match(html, /<abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV<\/abbr> per share/);
-  assert.match(html, /Priced by Coinbase Chainlink NAV feeds on Base/);
+  assert.match(html, /Priced from Coinbase’s Chainlink NAV feeds on Base/);
   assert.doesNotMatch(html, /Try to break it|Recent investor activity|Built on Base|What you can do/, "no pitch or developer material on the customer page");
   assert.match(html, /href="\/products\/mag7#investment"/);
   assert.doesNotMatch(html, /Try verification|Try changing one price|<img\b[^>]*clearform-stack/);
@@ -107,7 +107,7 @@ test("Pools says the pools are not deployed on Base Sepolia yet, and shows no fi
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<h1>Pools<\/h1>/);
-  assert.match(html, /Provide liquidity to MAG7 and earn a fee on every trade\./);
+  assert.match(html, /Provide liquidity to MAG7 with demo dollars; providers receive a share of the fee on every trade\./);
   assert.match(html, /The MAG7\/dUSD pools: Not deployed on Base Sepolia yet\./);
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
   assert.doesNotMatch(html, /\$\d|Example account|\$12,454|Try to break it|npm run|viem|parseAbi|addLiquidity\(|coming soon/i, "no figure or promise without the pools");
@@ -230,7 +230,7 @@ test("the product page shows fund figures and Markets shows the price source and
   const product = visible(await (await render("/products/mag7")).text());
   assert.match(product, /Fund overview/);
   assert.match(product, /href="#overview"/);
-  assert.match(product, /Minimum investment/);
+  assert.match(product, /Minimum order/);
   assert.match(product, /Net flows, 24h/);
   assert.doesNotMatch(product, /Recent investor activity/);
   // Market activity is read in the browser, so the page arrives with the section and no rows.

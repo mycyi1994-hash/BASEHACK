@@ -201,6 +201,8 @@
 .grb-footer > div { display: flex; gap: 18px; align-items: center; }
 .grb-footer span { color: var(--grb-copy); }
 .grb-footer nav { display: flex; flex-wrap: wrap; gap: 24px; color: var(--grb-copy); }
+.grb-footer { flex-wrap: wrap; }
+.grb-footer .grb-disclaimer { flex: 1 0 100%; margin: 0; max-width: 72em; font-size: 13px; line-height: 1.5; color: var(--grb-copy); }
 .grb-breadcrumb { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; margin-bottom: 26px; color: var(--grb-copy) !important; }
 .grb-product-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 32px; }
 .grb-detail-layout { display: grid; grid-template-columns: minmax(0,1fr) 360px; gap: 28px; align-items: start; }

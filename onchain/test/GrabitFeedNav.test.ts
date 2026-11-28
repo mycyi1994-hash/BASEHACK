@@ -20,7 +20,7 @@ const AGGREGATOR_V3 = parseAbi([
 /** GrabitFeedNav.Status, in declaration order. */
 const STATUS = {
   Ok: 0, FeedCallFailed: 1, WrongDecimals: 2, NonPositiveAnswer: 3, NoUpdateTime: 4, UpdateInFuture: 5,
-  StaleFeed: 6, IncompleteRound: 7, AnswerTooLarge: 8, RoundIdOverflow: 9,
+  StaleFeed: 6, IncompleteRound: 7, AnswerTooLarge: 8, RoundIdOverflow: 9, ConstituentPaused: 10, RegistryCallFailed: 11,
 } as const;
 
 const MAX_AGE = BigInt(FEED_MAX_AGE_MS / 1000);
@@ -57,7 +57,7 @@ async function mag7() {
   const basket = fixBasket(COINBASE_STOCKS.map(stock => ({ symbol: stock.symbol, address: stock.token })), priceMicros, STOCKS_PRODUCT.inceptionNavMicros, "2026-11-28T00:00:00.000Z");
   const units = basket.holdings.map(holding => holding.unitsWad);
   const nav = await hre.viem.deployContract("GrabitFeedNav", [
-    feeds.map(feed => feed.address), units, COINBASE_STOCKS.map(stock => stock.description), "Grabit MAG7 / USD", MAX_AGE,
+    feeds.map(feed => feed.address), units, COINBASE_STOCKS.map(stock => stock.description), "Grabit MAG7 / USD", MAX_AGE, zeroAddress, [],
   ]);
   return { feeds, answers, basket, units, priceMicros, nav };
 }
@@ -66,7 +66,7 @@ async function mag7() {
 async function pair() {
   const feeds = await mocks(["Coinbase AAPL", "Coinbase MSFT"]);
   await setAll(feeds, [100n * 10n ** 8n, 200n * 10n ** 8n]);
-  const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [WAD, WAD], [], "Pair / USD", MAX_AGE]);
+  const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [WAD, WAD], [], "Pair / USD", MAX_AGE, zeroAddress, []]);
   return { feeds, nav };
 }
 
@@ -101,7 +101,7 @@ describe("GrabitFeedNav", () => {
   it("rounds down each holding, not the total", async () => {
     const feeds = await mocks(["A", "B"]);
     await setAll(feeds, [3n, 3n]);
-    const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [WAD / 2n, WAD / 2n], [], "Half / USD", MAX_AGE]);
+    const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [WAD / 2n, WAD / 2n], [], "Half / USD", MAX_AGE, zeroAddress, []]);
     // 1.5 + 1.5 base units: each rounds down to 1, so 2, not 3.
     expect((await nav.read.latestRoundData())[1]).to.equal(2n);
     // A holding worth less than one base unit counts as zero.
@@ -208,7 +208,7 @@ describe("GrabitFeedNav", () => {
     const feeds = await mocks(["A", "B"]);
     const max96 = (1n << 96n) - 1n;
     await setAll(feeds, [1n, 1n]);
-    const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [max96, max96], [], "Big / USD", MAX_AGE]);
+    const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), [max96, max96], [], "Big / USD", MAX_AGE, zeroAddress, []]);
     const now = BigInt(await time.latest());
     await feeds[1].write.setRound([1n, (1n << 255n) - 1n, now, 1n]);
     await expect(nav.read.latestRoundData()).to.be.rejectedWith("AnswerTooLarge");
@@ -224,7 +224,7 @@ describe("GrabitFeedNav", () => {
     const [right, wrongScale] = [...await mocks(["Coinbase AAPL"]), ...await mocks(["Coinbase MSFT"], 18)];
     await setAll([right, wrongScale], [1n, 1n]);
     const deploy = (feeds: Address[], units: bigint[], descriptions: string[], maxAge = MAX_AGE) =>
-      hre.viem.deployContract("GrabitFeedNav", [feeds, units, descriptions, "Test / USD", maxAge]);
+      hre.viem.deployContract("GrabitFeedNav", [feeds, units, descriptions, "Test / USD", maxAge, zeroAddress, []]);
     await expect(deploy([right.address, wrongScale.address], [WAD, WAD], [])).to.be.rejectedWith("WrongDecimals");
     await expect(deploy([right.address], [WAD], ["Coinbase MSFT"])).to.be.rejectedWith("WrongDescription");
     const deployed = await deploy([right.address], [WAD], ["Coinbase AAPL"]);
@@ -236,7 +236,7 @@ describe("GrabitFeedNav", () => {
     const [account] = await hre.viem.getWalletClients();
     const addresses = feeds.map(feed => feed.address);
     const deploy = (list: Address[], units: bigint[], descriptions: string[] = [], maxAge = MAX_AGE) =>
-      hre.viem.deployContract("GrabitFeedNav", [list, units, descriptions, "Test / USD", maxAge]);
+      hre.viem.deployContract("GrabitFeedNav", [list, units, descriptions, "Test / USD", maxAge, zeroAddress, []]);
     await expect(deploy([], [])).to.be.rejectedWith("InvalidConstituentCount");
     await expect(deploy(addresses, [WAD])).to.be.rejectedWith("LengthMismatch");
     await expect(deploy(addresses, [WAD, WAD], ["A"])).to.be.rejectedWith("LengthMismatch");
@@ -253,8 +253,8 @@ describe("GrabitFeedNav", () => {
     await setAll(feeds, feeds.map(() => 10n ** 8n), 1n);
     const addresses = feeds.map(feed => feed.address);
     const units = feeds.map(() => WAD);
-    await expect(hre.viem.deployContract("GrabitFeedNav", [addresses, units, [], "Wide / USD", MAX_AGE])).to.be.rejectedWith("InvalidConstituentCount");
-    const nav = await hre.viem.deployContract("GrabitFeedNav", [addresses.slice(0, 32), units.slice(0, 32), [], "Wide / USD", MAX_AGE]);
+    await expect(hre.viem.deployContract("GrabitFeedNav", [addresses, units, [], "Wide / USD", MAX_AGE, zeroAddress, []])).to.be.rejectedWith("InvalidConstituentCount");
+    const nav = await hre.viem.deployContract("GrabitFeedNav", [addresses.slice(0, 32), units.slice(0, 32), [], "Wide / USD", MAX_AGE, zeroAddress, []]);
     expect(await nav.read.constituentCount()).to.equal(32n);
     expect((await nav.read.latestRoundData())[1]).to.equal(32n * 10n ** 8n);
     expect(await nav.read.MAX_CONSTITUENTS()).to.equal(32n);
@@ -270,5 +270,107 @@ describe("GrabitFeedNav", () => {
     expect(functions.length).to.be.greaterThan(10);
     for (const item of functions) expect(["view", "pure"], item.name).to.include(item.stateMutability);
     expect(abi.some(item => item.type === "receive" || item.type === "fallback" || item.type === "event")).to.equal(false);
+  });
+});
+
+/** What Coinbase's OracleRegistry returned for the seven tokens on Base mainnet (getOracleParams, read live). */
+const REGISTRY_READ = JSON.parse(readFileSync(join(__dirname, "../../fixtures/base-tokenized-stocks/oracle-registry-read.json"), "utf8")) as {
+  registry: string; calls: { label: string; decoded?: { multiplierWad: string; paused?: boolean } }[];
+};
+const recordedParams = (symbol: string) => REGISTRY_READ.calls.find(call => call.label === `${symbol} registry.getOracleParams(token)`)!.decoded!;
+
+describe("GrabitFeedNav with Coinbase's OracleRegistry", () => {
+  /** MAG7 on mocks, its tokens registered in a mock registry with the multipliers recorded on Base. */
+  async function guarded() {
+    const { feeds, answers, units, nav: plain } = await mag7();
+    const registry = await hre.viem.deployContract("MockOracleRegistry", []);
+    const tokens = COINBASE_STOCKS.map(stock => getAddress(stock.token));
+    for (const [index, stock] of COINBASE_STOCKS.entries()) {
+      const recorded = recordedParams(stock.symbol);
+      expect(recorded.paused, stock.symbol).to.equal(false);
+      await registry.write.setParams([tokens[index], BigInt(recorded.multiplierWad), false]);
+    }
+    const nav = await hre.viem.deployContract("GrabitFeedNav", [
+      feeds.map(feed => feed.address), units, COINBASE_STOCKS.map(stock => stock.description), "Grabit MAG7 / USD", MAX_AGE, registry.address, tokens,
+    ]);
+    return { feeds, answers, units, plain, registry, tokens, nav };
+  }
+
+  it("answers exactly as without the registry while no constituent is paused", async () => {
+    const { plain, registry, tokens, nav } = await guarded();
+    expect(getAddress(await nav.read.oracleRegistry())).to.equal(getAddress(registry.address));
+    for (const [index, token] of tokens.entries()) expect(getAddress(await nav.read.constituentToken([BigInt(index)]))).to.equal(token);
+    await expect(nav.read.constituentToken([7n])).to.be.rejectedWith("IndexOutOfRange");
+    expect(await nav.read.latestRoundData()).to.deep.equal(await plain.read.latestRoundData());
+    expect((await nav.read.navStatus())[2]).to.equal(STATUS.Ok);
+    // Without a registry nothing is asked and every token reads as zero.
+    expect(await plain.read.oracleRegistry()).to.equal(zeroAddress);
+    expect(await plain.read.constituentToken([0n])).to.equal(zeroAddress);
+  });
+
+  it("reports a paused constituent and reverts the strict reads, until the flag is lifted", async () => {
+    const { registry, tokens, nav } = await guarded();
+    const nvda = COINBASE_STOCKS.findIndex(stock => stock.symbol === "NVDAc");
+    await registry.write.setOraclePaused([tokens[nvda], true]);
+    expect(await nav.read.navStatus()).to.deep.equal([0n, 0n, STATUS.ConstituentPaused, BigInt(nvda), 0n]);
+    for (const read of [nav.read.latestRoundData(), nav.read.latestAnswer(), nav.read.latestTimestamp(), nav.read.latestRound()]) {
+      await expect(read).to.be.rejectedWith("ConstituentPaused");
+    }
+    await expect(nav.read.getRoundData([1n])).to.be.rejectedWith("ConstituentPaused");
+    // The first paused constituent is the one reported.
+    await registry.write.setOraclePaused([tokens[0], true]);
+    expect((await nav.read.navStatus()).slice(2, 4)).to.deep.equal([STATUS.ConstituentPaused, 0n]);
+    await registry.write.setOraclePaused([tokens[0], false]);
+    await registry.write.setOraclePaused([tokens[nvda], false]);
+    expect((await nav.read.navStatus())[2]).to.equal(STATUS.Ok);
+  });
+
+  it("reads the pause flag before the feed, so a frozen feed of a paused token reads as paused", async () => {
+    const { registry, tokens, nav } = await guarded();
+    await time.increase(MAX_AGE + 1n);
+    expect((await nav.read.navStatus())[2]).to.equal(STATUS.StaleFeed);
+    await registry.write.setOraclePaused([tokens[0], true]);
+    expect((await nav.read.navStatus()).slice(2, 4)).to.deep.equal([STATUS.ConstituentPaused, 0n]);
+  });
+
+  it("fails closed when the registry reverts or answers malformed data", async () => {
+    const { registry, nav } = await guarded();
+    for (const [mode, label] of [[1, "reverts"], [2, "a short answer"], [3, "a flag that is not a bool"]] as const) {
+      await registry.write.setMode([mode]);
+      expect(await nav.read.navStatus(), label).to.deep.equal([0n, 0n, STATUS.RegistryCallFailed, 0n, 0n]);
+      await expect(nav.read.latestRoundData(), label).to.be.rejectedWith("RegistryCallFailed");
+    }
+    await registry.write.setMode([0]);
+    expect((await nav.read.navStatus())[2]).to.equal(STATUS.Ok);
+  });
+
+  it("refuses a registry or tokens that do not fit at deployment", async () => {
+    const { feeds, units, registry, tokens } = await guarded();
+    const [account] = await hre.viem.getWalletClients();
+    const deploy = (registryAddress: Address, list: Address[]) => hre.viem.deployContract("GrabitFeedNav", [
+      feeds.map(feed => feed.address), units, [], "Test / USD", MAX_AGE, registryAddress, list,
+    ]);
+    await expect(deploy(zeroAddress, tokens)).to.be.rejectedWith("LengthMismatch");
+    await expect(deploy(registry.address, tokens.slice(1))).to.be.rejectedWith("LengthMismatch");
+    await expect(deploy(registry.address, [])).to.be.rejectedWith("LengthMismatch");
+    await expect(deploy(account.account.address, tokens)).to.be.rejectedWith("InvalidRegistry");
+    await expect(deploy(registry.address, [zeroAddress, ...tokens.slice(1)])).to.be.rejectedWith("InvalidAddress");
+    await expect(deploy(registry.address, [tokens[1], ...tokens.slice(1)])).to.be.rejectedWith("InvalidAddress");
+    // A token the registry has never heard of: it reverts, as Base's does for USDC.
+    await expect(deploy(registry.address, [account.account.address, ...tokens.slice(1)])).to.be.rejectedWith("RegistryCallFailed");
+    // A paused token can still be deployed with; it reads as paused.
+    await registry.write.setOraclePaused([tokens[2], true]);
+    const nav = await deploy(registry.address, tokens);
+    expect((await nav.read.navStatus()).slice(2, 4)).to.deep.equal([STATUS.ConstituentPaused, 2n]);
+  });
+
+  it("costs one registry read per constituent", async () => {
+    const { plain, nav } = await guarded();
+    const publicClient = await hre.viem.getPublicClient();
+    const abi = parseAbi(["function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)"]);
+    const [without, withRegistry] = await Promise.all([plain, nav].map(feed => publicClient.estimateContractGas({ address: feed.address, abi, functionName: "latestRoundData" })));
+    expect(withRegistry > without).to.equal(true);
+    // Seven cold reads of a mapping slot and a token through the mock, well under 100k gas in all.
+    expect(withRegistry - without < 100_000n).to.equal(true);
   });
 });

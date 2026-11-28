@@ -97,7 +97,7 @@ function CreateAction({ name, symbol, picks, blocked: problem, preview }: { name
   }
   return <TransactGate address={address}>
     <button type="button" className="grb-button" disabled={Boolean(why) || result?.state === "sending"} onClick={() => void create()}>Create on Base</button>
-    <p className="grb-caption" role="status">{why ?? result?.text ?? "Your wallet pays Base gas (about 1.0–1.7 million gas). No tokens are bought or held: the index is a price feed."}{result?.hash && <> <ExplorerLink href={`https://basescan.org/tx/${result.hash}`} /></>}</p>
+    <p className="grb-caption" role="status">{why ?? result?.text ?? "Your wallet pays Base gas (about 1.2–1.9 million gas). No tokens are bought or held: the index is a price feed."}{result?.hash && <> <ExplorerLink href={`https://basescan.org/tx/${result.hash}`} /></>}</p>
   </TransactGate>;
 }
 

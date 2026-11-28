@@ -40,6 +40,10 @@ nothing:
 - The Coinbase Tokenized Stocks API (`lib/stocks/coinbase-api.ts`, public, no key) lists every
   constituent with the pinned address, decimals, multiplier and NAV feed and no pause. An
   unreachable API stops the record (`COINBASE_API_FAIL_CLOSED`).
+- Coinbase's OracleRegistry on Base (`lib/stocks/oracle-registry.ts`,
+  `0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD`, the contract the NAV feeds read) says no constituent
+  is paused, read with `getOracleParams(token)` at the feeds' block. A paused constituent, or a
+  registry that cannot be read, stops the record.
 - The basket valued at the Base pools is within 1% of the feed NAV (`POOL_TOLERANCE`). An
   unreadable pool RPC leaves a warning, not a block.
 
@@ -318,7 +322,9 @@ item 1): it computes the MAG7 NAV on chain from the seven Coinbase NAV feeds and
 basket fixing, as Σ units × answer / 1e18 in 8 decimals with the app's rounding, and serves it as a
 Chainlink `AggregatorV3Interface` feed (round ID = sum of the feeds' round IDs, `updatedAt` = the
 oldest feed update; `navStatus()` gives a reason code instead of reverting). It refuses a feed past
-24 h 15 min (`FEED_MAX_AGE_MS`), a non-positive answer, wrong decimals or an incomplete round. It has
+24 h 15 min (`FEED_MAX_AGE_MS`), a non-positive answer, wrong decimals or an incomplete round, and,
+when deployed with Coinbase's OracleRegistry and the tokens (the MAG7 deployment is), a constituent
+paused there (`ConstituentPaused`) or an unreadable registry (`RegistryCallFailed`). It has
 no owner and no setters; a rebalance is a new deployment with the new units. It is tested in
 `onchain/test/GrabitFeedNav.test.ts` against the app's `basketNavMicros`, and
 `npm run fork:feed-nav` in `onchain/` deploys it on a Base mainnet fork and matches the app's NAV
@@ -504,7 +510,7 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
 3. `npm run deploy:mainnet-readonly` in `onchain/` (`DEPLOYER_PRIVATE_KEY`, a key of its own):
    `GrabitFeedNav` with a fresh MAG7 fixing from the app's `evaluateBasket` at the deploy block,
    `GrabitSessionGuard` around it and `GrabitIndexFactory` with the 13-feed allowlist, after checking
-   every feed, ETH/USD and the cost in ETH and USD, and a typed confirmation. About 6.2M gas, $0.07 at
+   every feed, Coinbase's OracleRegistry (no MAG7 token paused), ETH/USD and the cost in ETH and USD, and a typed confirmation. About 7.0M gas, $0.08 at
    the fees of 28 Nov 2026. Weekdays only: the feeds must be under 24 h 15 min old.
 4. `npm run deploy:check` at the root (`-- --remote` to list the deployed Workers' secrets): every
    var and secret name of the app, relayer and keeper Workers, and every pin against the records.

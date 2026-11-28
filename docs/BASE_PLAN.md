@@ -55,6 +55,17 @@ Verified on 28 Nov 2026 (deployment tooling, §9):
 | Chainlink ETH / USD on Base is `0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70` (8 decimals). Its `description()` answered inconsistently: a plain `eth_call` over mainnet.base.org reverted every time (latest block and block 63287574; the aggregator reports `typeAndVersion` "DualAggregator 1.0.0"), while viem's `readContract` through the same RPC and Hardhat's fork answered "ETH / USD". The mainnet deploy insists on "ETH / USD" when it answers and otherwise checks decimals, the aggregator type and a fresh, plausible answer. | docs.chain.link price feed addresses (Base); `eth_call` over mainnet.base.org; `npm run rehearse:mainnet` |
 | Base Sepolia's fee was 0.006–0.007 gwei and Base's about 0.006 gwei; ETH/USD $1,646.86. | `eth_gasPrice`, `estimateFeesPerGas`, the ETH/USD feed |
 
+Verified on 28 Nov 2026 (Coinbase's on-chain pause flag; fixtures `oracle-registry-*.json`):
+
+| Fact | Evidence |
+| --- | --- |
+| The NAV feeds read "the Onchain Registry" at `0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD`: "The feed reads the multiplier and a pause flag from Coinbase's onchain oracle registry"; "Paused (`paused = true`): the feed stops publishing and holds the last known good value". The page names no function. | docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks |
+| The contract is Coinbase's `OracleRegistry`, source verified on Sourcify (exact match of creation and runtime code, solc 0.8.30, verified 16 Aug 2026; deployed in tx `0x26a6…6044` at block 48458435). Interface `IOracleRegistry`: `getOracleParams(address token) view returns (uint256 multiplier, bool paused)` (`0xd4197e82`), `setOraclePaused(address token, bool paused)` (`PAUSER_ROLE`), event `OraclePausedSet(address indexed token, bool paused)`; OpenZeppelin `AccessControl`. `multiplier` is the token's own `multiplier()` (WAD); `paused` is an operator flag "to suspend feed publication while a corporate action (stock split, dividend) is in flight". `_paused` is storage slot 1. | `sourcify.dev/server/v2/contract/8453/0x3f3E…5CaD` (`oracle-registry-source.json`, ABI, sources and storage layout); `eth_getCode` at block 63485803 hashes to the same runtime code; the bytecode's selectors match (4byte: `getOracleParams(address)`, `setOraclePaused(address,bool)`, `multiplier()`, `PAUSER_ROLE()`) |
+| Read live on Base mainnet at block 63485803 (28 Nov 2026 17:38 UTC): all seven MAG7 tokens `paused = false`; each multiplier equals the token's own `multiplier()` at the same block (AAPLc 1000500389301980219, NVDAc 1000537939576369481, METAc 1000313792289598084, GOOGLc 1000377118676784179, MSFTc/AMZNc/TSLAc 1e18), and within 1e-15 of the API's decimal multiplier pinned in `lib/stocks/constituents.ts`. `getOracleParams(USDC)` and `getOracleParams(address(0))` revert. | `eth_call` over mainnet.base.org (`oracle-registry-read.json`) |
+| base/base-std (commit `b97145b`, 26 Oct 2026) has no registry; it defines the token-level pause (`IB20.pausedFeatures()`, `isPaused(PausableFeature)` with TRANSFER, MINT, BURN, SEIZE), a different flag from the feed's oracle pause. | github.com/base/base-std `src/interfaces/IB20.sol` |
+
+**Decision (pause):** `GrabitFeedNav` takes the registry and the seven tokens (immutable) and reports `ConstituentPaused` / reverts while any is paused, or `RegistryCallFailed` if the registry cannot answer; the publisher reads the same flag at the feeds' block beside the API's `paused_features`, and either stops the record. Index feeds created by the factory do not read it (their allowlist names feeds, not tokens). On a Hardhat fork the B20 tokens cannot run, so `npm run fork:oracle-registry` replaces each with a stand-in answering the live `multiplier()` and leaves the registry's code and storage as on Base (`oracle-registry-fork-run.json`: answers identical to Base; NVDAc paused in storage slot 1 → `ConstituentPaused(2, NVDAc)` and the app's gate blocks).
+
 ⚠️VERIFY before relying on it:
 - Whether there are rate limits on the Coinbase API.
 - That Base Account's `eth_sendTransaction` returns the transaction hash on Base Sepolia (assumed by `sendWalletTransaction`; not tried with a real account, since no transaction is sent from here).
@@ -164,8 +175,8 @@ Both deployments are one command, rehearsed end to end; the runbook is `onchain/
 | --- | --- | --- |
 | Command (`onchain/`) | `npm run deploy:sepolia` | `npm run deploy:mainnet-readonly` |
 | Contracts | registry, dUSD, MAG7 fund, NAV feed, session guard, lending (activated, $1,000 supplied), call desk, MAG7/dUSD pool + arbitrage, v4 hook + router, range hook + arbitrage, all seeded at the NAV; Uniswap's PoolManager | `GrabitFeedNav` (MAG7, fresh fixing), `GrabitSessionGuard`, `GrabitIndexFactory` (13 feeds) |
-| Transactions, gas | 33, 29,964,161 | 3, 6,162,594 |
-| Cost at the fees of 28 Nov 2026 | 0.00023 test ETH | 0.000043 ETH ≈ $0.07 |
+| Transactions, gas | 33, 29,964,161 | 3, 7,023,507 |
+| Cost at the fees of 28 Nov 2026 | 0.00023 test ETH | 0.000049 ETH ≈ $0.08 |
 | Rehearsal | local chain (17 checks, journey through a weekend call-desk expiry) and the live script on a Base Sepolia fork | Base mainnet fork at block 63287574 (5 checks) |
 | Writes | `onchain/deployments/base-sepolia.json`, `lib/deployment-generated.ts`, `relayer/wrangler.keeper.jsonc`, Basescan files | `onchain/deployments/base-mainnet.json`, `lib/deployment-generated.ts`, Basescan files |
 
