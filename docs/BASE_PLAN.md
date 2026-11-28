@@ -55,24 +55,24 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 
 1. **On-chain basket NAV from Coinbase Chainlink feeds** (`GanymedeFeedNav`, new contract, Base mainnet). Each constituent's units × feed answer gives the NAV, on-chain, with per-feed staleness and pause checks. It is Chainlink `AggregatorV3Interface`-compatible, so any Base protocol can read a basket price.
 2. **Market-session-aware rules.** The feeds freeze off-hours. Built in the publisher (phase 2): records only in the US session with every feed inside its heartbeat, so cash orders close an hour after the session ends; the UI says so. See the decisions in §1. Cash invest/redeem, lending borrows and liquidations close when any feed is frozen. **In-kind create/redeem stays open 24/7**, because it needs no price. That is the "programmable" angle: the basket is always redeemable for the stocks themselves.
-3. **Aerodrome vs NAV gauge.** The live gap between each c-token's Aerodrome/Uniswap price and its NAV feed, and the basket's DEX-implied price against its NAV. This replaces the X Layer Uniswap V3 comparison.
-4. **Coinbase Tokenized Stocks API integration.** Token list, multipliers, `paused_features` and the NAV-feed mapping are pinned and re-checked each cycle. A changed multiplier, a pause, a missing token or a re-mapped feed stops the record, and so does an unreachable API (`COINBASE_API_FAIL_CLOSED` in `lib/xstocks/coinbase-api.ts`). Both endpoints are read every cycle.
+3. **Aerodrome vs NAV gauge.** The live gap between each c-token's Aerodrome/Uniswap price and its NAV feed, and the basket's DEX-implied price against its NAV. This replaces the previous network's Uniswap V3 comparison.
+4. **Coinbase Tokenized Stocks API integration.** Token list, multipliers, `paused_features` and the NAV-feed mapping are pinned and re-checked each cycle. A changed multiplier, a pause, a missing token or a re-mapped feed stops the record, and so does an unreachable API (`COINBASE_API_FAIL_CLOSED` in `lib/stocks/coinbase-api.ts`). Both endpoints are read every cycle.
 5. **Base port.** Base Sepolia deployment, Basescan verification, a generic EIP-1193 wallet plus Coinbase Wallet / Base Account, a US geoblock, and Builder Codes attribution.
 6. **Mainnet-fork in-kind vault run** with real c-tokens on Base (`fork:vault` re-targeted at Base). Blocked on Hardhat: B20 tokens are native precompiles its EVM cannot execute, so the script stops at its first check with exit code 2 and says why. It needs a fork whose EVM runs B20 tokens.
 
 ## 4. What gets replaced
 
-| Today (X Layer) | On Base | Where |
+| Before (the previous network) | On Base | Where |
 | --- | --- | --- |
-| OKX OnchainOS DEX price API (HMAC auth) | Coinbase Chainlink NAV feeds (primary) plus the Coinbase Tokenized Stocks API (token list, multiplier, pauses) | `lib/xstocks/prices.ts`, `basket.ts`, `cycle.ts` |
-| X Layer mainnet Uniswap V3 pools as the 2nd price | Aerodrome Slipstream / Uniswap pools on Base | `lib/xstocks/pool-prices.ts` |
-| Chainlink 24/5 feeds on OP Mainnet as the 3rd price | Dropped: the Base feeds are now the primary | `lib/xstocks/chainlink-prices.ts` |
-| X Layer Testnet 1952 settlement rail | Base Sepolia 84532 | `lib/chains.ts`, `relayer/src/chain.ts`, `onchain/hardhat.config.ts` |
-| OKX Wallet first, OKX app deep link | Generic EIP-1193 plus Coinbase Wallet / Base Account | `app/WalletConnect.tsx`, `app/product-ui/Wallet*.tsx`, `lib/okx-app.ts` (delete) |
-| OKX Explorer links | Basescan / Base Sepolia Basescan | all explorer URLs |
-| OKX DEX aggregator quotes | Dropped, or replaced by an Aerodrome quote | `lib/xstocks/dex-quotes.ts`, `/api/v1/ustx/dex-quotes` |
-| xStocks symbols (`AAPLx`) | c-token symbols (`AAPLc`) | basket config, public baskets, UI copy |
-| Test OKB faucet | Base Sepolia ETH faucet (same Worker-key pattern) | `lib/faucet.ts`, `/api/faucet` |
+| The previous price API (a DEX price API with HMAC auth) | Coinbase Chainlink NAV feeds (primary) plus the Coinbase Tokenized Stocks API (token list, multiplier, pauses) | `lib/stocks/prices.ts`, `basket.ts`, `cycle.ts` |
+| The previous network's mainnet Uniswap V3 pools as the 2nd price | Aerodrome Slipstream / Uniswap pools on Base | `lib/stocks/pool-prices.ts` |
+| Chainlink 24/5 feeds on OP Mainnet as the 3rd price | Dropped: the Base feeds are now the primary | `lib/stocks/chainlink-prices.ts` |
+| The previous network's testnet settlement rail | Base Sepolia 84532 | `lib/chains.ts`, `relayer/src/chain.ts`, `onchain/hardhat.config.ts` |
+| The previous wallet integration first, with its app deep link | Generic EIP-1193 plus Coinbase Wallet / Base Account | `app/WalletConnect.tsx`, `app/product-ui/Wallet*.tsx`, the deep-link module (deleted) |
+| The previous network's explorer links | Basescan / Base Sepolia Basescan | all explorer URLs |
+| The previous price API's DEX aggregator quotes | Dropped, or replaced by an Aerodrome quote | `lib/stocks/dex-quotes.ts`, `/api/v1/ustx/dex-quotes` |
+| The previous tokenized-stock symbols (an `x` suffix) | c-token symbols (`AAPLc`) | basket config, public baskets, UI copy |
+| The previous network's test gas-token faucet | Base Sepolia ETH faucet (same Worker-key pattern) | `lib/faucet.ts`, `/api/faucet` |
 
 **Kept as-is:** the NAV registry, fund, lending, v4 hooks and arbitrage contracts (EVM, redeploy only), the browser verification, the evidence file, the tamper experiment, the MCP server, the public API and the Cloudflare Workers/D1 stack.
 
@@ -80,10 +80,10 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 
 **Cut**, with the user's agreement:
 - The five other funds: M7X, AIX, CRYX, CORX, RTLX.
-- The income products: SPYC, QQQC, ELS1. Their xStock constituents have no c-token feed on Base.
+- The income products: SPYC, QQQC, ELS1. Their constituents have no c-token feed on Base.
 - The MAG3 second basket.
-- The GIWA rail.
-- The OKX-specific docs: `BUILD_PERIOD.md`, `OKX_DEV_DAY.md`, `FINALE_KIT_KO.md`, `JUDGE_REVIEW_KO.md`, `SUBMISSION_*`, `CLAUDE_HANDOFF_*`.
+- The earlier testnet rail.
+- The previous contest's docs (build-period, event, finale, judging, submission and handoff notes).
 
 **Keep but do not extend:**
 - Ask USTX (the OpenAI model; optional).
@@ -101,7 +101,7 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 
 | Days | Work |
 | --- | --- |
-| 28–29 Nov | This plan. Chain config to Base. A Base price module (feeds + Coinbase API) with fixtures and tests. Remove OKX price code. |
+| 28–29 Nov | This plan. Chain config to Base. A Base price module (feeds + Coinbase API) with fixtures and tests. Remove the previous price API code. |
 | 30 Nov – 2 Dec | `GanymedeFeedNav` contract with tests (staleness, pause, multiplier change). Market-session rules in the fund and lending. Base mainnet fork tests, including the in-kind vault with real c-tokens. |
 | 3–4 Dec | Deploy to Base Sepolia (registry, demo dollar, fund, lending, pool, v4 hook) and verify on Basescan. Deploy `GanymedeFeedNav` to Base mainnet **with the user's approval**. |
 | 5–7 Dec | App port: wallet, copy, explorer links, the Aerodrome-vs-NAV gauge, the market-hours state, the US geoblock, Builder Codes. Workers cron re-pointed at Base. |
@@ -117,7 +117,7 @@ Build in public: post progress on X during 30 Nov – 10 Dec for the community-v
 2. **The basket.** Mag-7 USTX (seven names with feeds), or add COIN / MSTR / CRCL as a second "crypto equities" basket.
 3. **Cuts** in §5.
 4. **Wallet.** Coinbase Wallet / Base Account as the first-class option, with injected wallets still supported.
-5. **Hosting.** A new Cloudflare Worker name (for example `ganymede-base`) on the same account, and new keys for the publisher, keeper and faucet. Never reuse the X Layer keys.
+5. **Hosting.** A new Cloudflare Worker name (for example `ganymede-base`) on the same account, and new keys for the publisher, keeper and faucet. Never reuse the previous network's keys.
 
 ## 8. Risks
 
