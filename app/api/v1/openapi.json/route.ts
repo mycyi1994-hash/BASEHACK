@@ -224,6 +224,33 @@ export const OPENAPI = {
         },
       },
     },
+    "/api/v1/permissions": {
+      get: {
+        operationId: "getPermissions",
+        summary: "Who can do what: every contract's keys, what each can and cannot do, and who holds them now",
+        description: "Every contract of the project on Base Sepolia and the read-only ones meant for Base, deployed or not. For each: the keys that exist (administrator, publisher, minter; none for most), what each key can do, what nobody can do with the test or source line that shows it, and what the contract relies on. For a deployed contract the holders of its roles and its pause flag are read from Base Sepolia; a contract that is not deployed says so (status not_deployed) and nothing is read. The contracts are unaudited demo contracts.",
+        responses: {
+          200: { description: "The contracts", content: { "application/json": { schema: { type: "object", required: ["network", "chainId", "deployed", "noKey", "contracts"], properties: {
+            about: { type: "string" }, network: { type: "string" }, chainId: { const: 84532 },
+            deployed: { type: "boolean", description: "Whether any contract is deployed; false while every status is not_deployed." },
+            noKey: { type: "array", items: { type: "string" }, description: "The contracts with no owner, administrator, pause or setter." },
+            contracts: { type: "array", items: { type: "object", required: ["id", "name", "contract", "chain", "status", "statusText", "keys", "roles", "pausable", "can", "cannot"], properties: {
+              id: { type: "string" }, name: { type: "string" }, contract: { type: "string" }, chain: { enum: ["Base Sepolia", "Base"] },
+              address: { type: ["string", "null"] }, explorerUrl: { type: ["string", "null"] },
+              status: { enum: ["live", "not_deployed", "unavailable"], description: "live: deployed and read; not_deployed: not pinned, nothing read; unavailable: deployed, but a role or the pause flag could not be read." },
+              statusText: { type: "string" }, keys: { type: "string" },
+              roles: { type: "array", items: { type: "object", properties: { role: { type: "string" }, holder: { type: ["string", "null"] } } } },
+              pausable: { type: "boolean" }, paused: { type: ["boolean", "null"] },
+              can: { type: "array", items: { type: "string" } },
+              cannot: { type: "array", items: { type: "object", properties: { statement: { type: "string" }, evidence: { type: "string", description: "A file of the public repository and the test title or source line in it." } } } },
+              dependsOn: { type: ["string", "null"] },
+            } } },
+            readAt: { type: ["string", "null"], format: "date-time" }, stale: { type: "boolean" },
+          } } } } },
+          503: { description: "Base Sepolia could not be read (code permissions_unavailable)", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
     "/mcp": {
       post: {
         operationId: "mcp",

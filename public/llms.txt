@@ -18,6 +18,7 @@
 - [Usage](/api/v1/mag7/usage): usage since launch, with the team's wallets counted apart: the MAG7 contracts and the covered call and put desks on Base Sepolia, indexes created on Base, and distinct wallets.
 - [Covered calls](/api/v1/mag7/calls): the MAG7 covered call desk: its fixed terms, the current weekly epoch (strike, expiry, deposited and sold MAG7), the price of a call now as the contract computes it by Black–Scholes with the server's own recomputation beside it, and settled epochs.
 - [Cash-secured puts](/api/v1/mag7/puts): the MAG7 put desk: its fixed terms, the current weekly epoch (strike, expiry, the demo-dollar collateral, the MAG7 shares it secures at the strike and the puts sold), the price of a put now as the contract computes it by Black–Scholes with the server's own recomputation beside it, and settled epochs.
+- [Who can do what](/api/v1/permissions): every contract's keys (administrator, publisher, minter, or none), what each key can and cannot do with the test or source line that shows it, and, once deployed, who holds each key and whether the contract is paused, read from Base Sepolia.
 - [Indexes](/api/v1/indexes): stock indexes anyone created with the index factory on Base mainnet (up to ten Coinbase tokenized stocks with chosen weights, started at $100), each with its on-chain NAV; [one index](/api/v1/indexes/{address}) with its constituents, units, the feeds read at the same block and the NAV recomputed from them. While the factory is not deployed on Base, both answer 503 with code not_deployed.
 
 ## Product
@@ -29,6 +30,7 @@
 - [Borrow](/borrow): post MAG7 as collateral and borrow demo dollars at the recorded NAV, or lend them.
 - [Options](/options): covered calls (deposit MAG7 for a weekly epoch and receive the premiums of calls sold on it, or buy those calls) and [cash-secured puts](/options/puts) (deposit demo dollars as collateral and receive the premiums of puts sold against it, or buy those puts), all with demo dollars; every premium is recomputed in your browser.
 - [Transparency](/products/mag7/transparency): the record checked in your browser. Who controls each contract is read on the [developer page](/developers#proof-controls).
+- [Who can do what](/permissions): every contract, the keys that exist for it and what each can and cannot do; most contracts have no key at all.
 - [Indexes](/indexes): build your own index of Coinbase tokenized stocks with a live preview, and see the indexes others created.
 - [Methodology](/methodology) and [Risks](/limitations).
 

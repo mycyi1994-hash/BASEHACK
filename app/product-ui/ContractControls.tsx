@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FUND_DEPLOYMENT, fundRpc } from "@/lib/stocks/fund";
 import { knownAddresses, readControls, type ContractControl } from "@/lib/stocks/permissions";
@@ -29,7 +30,7 @@ export default function ContractControls() {
   const paused = controls?.filter(control => control.paused).map(control => control.name) ?? [];
   return <section className="grb-proof-history grb-controls" id="proof-controls" aria-labelledby="controls-title">
     <header className="grb-section-heading"><h2 id="controls-title">Who controls the contracts</h2><span>{failed ? "Base Sepolia could not be read" : controls ? "Read from Base Sepolia by your browser" : "Reading Base Sepolia…"}</span></header>
-    <p className="grb-caption">No one can issue MAG7 except by investing at the recorded NAV, and no one can move a holder’s MAG7. {controls && (paused.length ? `Paused now: ${paused.join(", ")}.` : delay ? "No contract is paused; orders and new loans wait only for the next NAV record." : "Nothing is paused now.")}</p>
+    <p className="grb-caption">No one can issue MAG7 except by investing at the recorded NAV, and no one can move a holder’s MAG7. {controls && (paused.length ? `Paused now: ${paused.join(", ")}.` : delay ? "No contract is paused; orders and new loans wait only for the next NAV record." : "Nothing is paused now.")} Every contract, deployed or not, with what backs each line: <Link prefetch={false} href="/permissions">Who can do what</Link>.</p>
     <div className="grb-data-table-scroll"><table className="grb-table"><thead><tr><th>Contract</th><th>Roles</th><th>Status</th><th>What the roles can and cannot do</th></tr></thead><tbody>
       {(controls ?? []).map(control => <tr key={control.address}>
         <th scope="row"><a className="grb-inline-tx" href={addressUrl(control.address)} target="_blank" rel="noreferrer">{control.name}<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a></th>

@@ -50,6 +50,7 @@ export default function ProductGuide({ kind }: { kind: keyof typeof guides }) {
     <div className="grb-document-layout"><DocumentMenu current={kind} />
       <article className="grb-document"><header><h1>{guide.title}</h1><p>{guide.intro}</p></header>
         {guide.sections.map(([title, copy]) => <section key={title}><h2>{title}</h2><p>{copy}</p></section>)}
+        {kind === "limitations" && <section><h2>Who holds a key</h2><p>An administrator can pause the fund, the lending market and the NAV registry, and the settlement relayer records the NAV every contract prices from. Neither can move your MAG7 or demo dollars, and several contracts have no key at all. <Link prefetch={false} href="/permissions">Who can do what</Link> lists every contract, its keys and what each can and cannot do.</p></section>}
         <footer><p>For demo investing. Not investment advice.</p><Link className="grb-button" href="/products/mag7">Explore MAG7 <Icon name="arrow" size={16} /></Link></footer>
       </article></div></ProductShell>;
 }
