@@ -1,10 +1,42 @@
-# Grabit on Base
+# Grabit: programmable stock markets on Base
 
 [![CI](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml/badge.svg)](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml)
 
-Grabit turns Coinbase tokenized stocks on Base into programmable baskets: a demo MAG7 basket, indexes
-anyone can create, a covered call desk and Uniswap v4 pools, all priced by reading Coinbase's Chainlink
-NAV feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
+**Programmable stock markets on Base, built to stay correct when the oracle sleeps.**
+
+Coinbase's NAV feeds for tokenized stocks on Base update only during US market hours and hold their
+last value the rest of the week, while the same stocks' pools trade around the clock. Grabit is a set
+of contracts built for that gap: the US session computed on chain, a basket NAV feed with no owner,
+Uniswap v4 pools that protect liquidity providers while the market is closed, and options that settle
+on the first in-session price after expiry. MAG7, lending, the options desks and the index builder
+are demonstrations of those primitives, on Base Sepolia with demo funds that have no value.
+
+Live: <https://grabit-base.gana003.workers.dev> · the story of one recorded weekend:
+[`/weekend`](https://grabit-base.gana003.workers.dev/weekend) · the three-minute tour:
+[`/start`](https://grabit-base.gana003.workers.dev/start)
+
+## Why it matters on Base
+
+Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase Onchain
+SPV Ltd, with a Chainlink NAV feed for 14 of them on Base mainnet
+(`fixtures/base-tokenized-stocks/nav-feeds.json`). The feeds update on a 0.5% move or a 24-hour
+heartbeat, during US market hours only. Off-hours they hold the last value, and Base's docs say never
+to settle or liquidate against a frozen feed, while the tokens and their Aerodrome pools trade around
+the clock. On the weekend of 27 to 30 November 2026 the seven feeds MAG7 reads last updated on Friday
+between 15:17 and 19:27 UTC; on Saturday morning NVDAc's deepest pool traded 0.90% below its feed, and
+by Sunday afternoon 1.30% above it, a 2.22% move the feed never showed (recorded in
+`fixtures/base-tokenized-stocks/`, told stop by stop on `/weekend`). A lending market, an options desk
+or a pool that reads the feed as it is acts on Friday's price all weekend. Each primitive below is a
+piece a protocol on Base needs to avoid that, and each product page is a demonstration of them.
+
+| Primitive | What it does while the feeds are frozen | Demonstrated by |
+| --- | --- | --- |
+| Session Guard (`GrabitSessionGuard`) | The US session computed on chain; a strict read reverts `MarketClosed` with the next open | `/weekend`, the pools' fee rule |
+| Basket NAV feed (`GrabitFeedNav`) | A basket's NAV from the Coinbase feeds as a Chainlink feed, no owner; refuses a feed past 24 h 15 min or a paused stock | MAG7's price, every index (`/indexes`) |
+| Weekend-aware pools (two Uniswap v4 hooks) | Keep trading: 1% rising to 5% for a swap away from the last NAV, 0.30% back toward it | Pools (`/pools`) |
+| Session-settled options (`GrabitCallDesk`, `GrabitPutDesk`) | Settle on the first NAV record at or after expiry, never on the frozen feed | Options (`/options`) |
+| Publisher gates (`lib/stocks/cycle.ts`) | Record a NAV only in session, with fresh feeds, no paused stock and the pools within 1% | MAG7 (`/products/mag7`), Borrow (`/borrow`), Transparency |
+| Index factory (`GrabitIndexFactory`) | Anyone creates an index; each is its own basket NAV feed | Build your own index (`/indexes`) |
 
 Entry for **Base Builder Quest: Stocks Maxxing Season**, Programmable Stock Markets track.
 Quest period: 5 November – 12 December 2026; the submission form is due by 23:59 UTC on 12 Dec 2026
@@ -31,21 +63,6 @@ apart from usage, and any demo activity by the team is labelled as such (Rules �
   dollar, the in-kind vault, the lending market, the constant-product pool and its arbitrage, the two
   Uniswap v4 hooks (without session awareness) and their router, browser verification, the MCP
   server and the public API. It ran on another testnet with another price source and other tokens.
-
-## Why it matters on Base
-
-Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase Onchain SPV Ltd, with a
-Chainlink NAV feed for 14 of them on Base mainnet (`fixtures/base-tokenized-stocks/nav-feeds.json`).
-The feeds update on a 0.5% move or a 24-hour heartbeat, during US market hours only. Off-hours they
-hold the last value, and Base's docs say never to settle or liquidate against a frozen feed. The
-tokens and their Aerodrome pools trade around the clock.
-
-Grabit adds what a protocol needs to build on those feeds:
-
-- a basket price on chain, in the shape every Chainlink consumer already reads;
-- the US session on chain, so a contract can refuse a frozen price;
-- pools and a call desk that keep working on weekends without letting traders pick off providers;
-- a factory so anyone can create their own index with its own on-chain price.
 
 ## Built during the quest period
 
@@ -77,7 +94,7 @@ source, products and testnet. `docs/submission/FORM.md` lists each item with its
 Open **`/start`**, the judge quick start, on the live app:
 <!-- FILL AFTER DEPLOY: public app URL + /start -->
 
-1. See MAG7's NAV and where each price comes from (Markets, `/`).
+1. See MAG7's NAV and where each price comes from (the demo market on the home page, `/`).
 2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
    says "NAV feed frozen since <time> (US market closed)".
 3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.

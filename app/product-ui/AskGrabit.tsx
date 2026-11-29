@@ -193,7 +193,7 @@ const GUIDE: Record<Screen, { questions: string[]; action?: { label: string; hre
   },
   other: {
     questions: ["What is MAG7?", "What is MAG7's NAV right now?", "How is the NAV checked?"],
-    action: { label: "Go to Markets", href: "/" },
+    action: { label: "Go to the overview", href: "/" },
   },
 };
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { ProductShell } from "./product-ui/ProductShell";
-import { MarketScreen } from "./product-ui/ProductScreens";
+import { HomeScreen } from "./product-ui/Home";
 
 export default async function Home({ searchParams }: {
   searchParams: Promise<{ app?: string | string[] }>;
@@ -8,5 +8,5 @@ export default async function Home({ searchParams }: {
   const { app } = await searchParams;
   if (app === "select") redirect("/products/mag7");
   if (app === "portfolio") redirect("/portfolio");
-  return <ProductShell><MarketScreen /></ProductShell>;
+  return <ProductShell><HomeScreen /></ProductShell>;
 }

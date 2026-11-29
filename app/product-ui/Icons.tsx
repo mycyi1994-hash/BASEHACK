@@ -4,8 +4,10 @@ import type { CSSProperties } from "react";
 import "./product.css";
 // The workspace's look, after the product stylesheet it restyles: a sidebar and a white panel on a grey canvas.
 import "./platform.css";
+// The home page, the story page and the primitives: their own file, loaded last.
+import "./story.css";
 
-export type IconName = "arrow" | "back" | "external" | "wallet" | "market" | "portfolio" | "activity" | "check" | "info" | "refresh" | "chevron" | "lock" | "download" | "close" | "pool" | "spark" | "send" | "undo" | "redo" | "book" | "shield" | "code" | "building" | "coins" | "menu" | "flag";
+export type IconName = "arrow" | "back" | "external" | "wallet" | "market" | "portfolio" | "activity" | "check" | "info" | "refresh" | "chevron" | "lock" | "download" | "close" | "pool" | "spark" | "send" | "undo" | "redo" | "book" | "shield" | "code" | "building" | "coins" | "menu" | "flag" | "home" | "moon" | "layers";
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<string, string> = {
@@ -28,6 +30,9 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     building: "M4 21V5.5L12 3v18M12 8h7v13M7.5 8h1M7.5 12h1M7.5 16h1M15 12h1M15 16h1M2 21h20",
     menu: "M4 7h16M4 12h16M4 17h16",
     flag: "M5 21V4m0 0h11l-2 4 2 4H5",
+    home: "M4 11 12 4l8 7v9h-5v-6H9v6H4v-9Z",
+    moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z",
+    layers: "m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5",
     coins: "M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Zm4.1 2.4A6 6 0 1 1 10.4 18.1M7 6h1v4m8.7 3.9.7.7-2.8 2.8",
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
