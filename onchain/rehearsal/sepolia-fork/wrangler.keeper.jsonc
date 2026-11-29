@@ -21,5 +21,6 @@
     "RANGE_ARBITRAGE_ADDRESS": "0xd350e708d1b051a36bb4b97d944690451b8aa433"
     // KEEPER_PRIVATE_KEY is a secret, never a var:
     //   npx wrangler secret put KEEPER_PRIVATE_KEY -c wrangler.keeper.jsonc
+    // BASE_SEPOLIA_RPC_URL (optional secret) replaces the chain's public RPC: see src/rpc.ts.
   }
 }

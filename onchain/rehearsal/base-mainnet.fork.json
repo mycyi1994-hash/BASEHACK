@@ -3,9 +3,9 @@
   "network": "base",
   "explorer": "https://basescan.org",
   "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-  "deployedAt": "2026-11-29T17:48:32.559Z",
+  "deployedAt": "2026-11-29T18:23:43.954Z",
   "source": {
-    "commit": "43caebd9ceea002363759d457fb5eaf114b8cd2f",
+    "commit": "3a37d3afdab515aad44ac1f86f07f3ffd648cb58",
     "dirty": false
   },
   "steps": {
@@ -14,12 +14,12 @@
       "label": "deploy GrabitFeedNav",
       "hash": "0xfa7df2fbcd2170d5e60560a7b74f780d311ca25817d6984a4c3215f302d04a89",
       "block": 63287576,
-      "blockTime": "2026-11-28T06:38:14.000Z",
+      "blockTime": "2026-11-28T06:38:13.000Z",
       "gasUsed": "1626421",
       "gasLimit": "2114347",
       "effectiveGasPrice": "1003876131",
       "inputBytes": 9496,
-      "at": "2026-11-29T17:48:33.218Z",
+      "at": "2026-11-29T18:23:44.167Z",
       "data": {
         "address": "0x261cfCF1831Fa5873a6910C769d4976D845508E3"
       }
@@ -29,12 +29,12 @@
       "label": "deploy GrabitSessionGuard",
       "hash": "0x4c5ae5483f78d0aa089d20db2f1d60d0d498e962a9edcae43251b9e69ed0ea26",
       "block": 63287577,
-      "blockTime": "2026-11-28T06:38:15.000Z",
+      "blockTime": "2026-11-28T06:38:14.000Z",
       "gasUsed": "994249",
       "gasLimit": "1365000",
       "effectiveGasPrice": "1003417883",
       "inputBytes": 4710,
-      "at": "2026-11-29T17:48:33.552Z",
+      "at": "2026-11-29T18:23:44.246Z",
       "data": {
         "address": "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8"
       }
@@ -44,12 +44,12 @@
       "label": "deploy GrabitIndexFactory",
       "hash": "0x82dc3ba7aa5d1a0c397421b7ab2e76095d2661c76a868b5596a2698827bc8d97",
       "block": 63287578,
-      "blockTime": "2026-11-28T06:38:16.000Z",
+      "blockTime": "2026-11-28T06:38:15.000Z",
       "gasUsed": "4402837",
       "gasLimit": "5723688",
       "effectiveGasPrice": "1003004807",
       "inputBytes": 19775,
-      "at": "2026-11-29T17:48:33.568Z",
+      "at": "2026-11-29T18:23:44.267Z",
       "data": {
         "address": "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae"
       }
@@ -220,5 +220,5 @@
       }
     ]
   },
-  "completedAt": "2026-11-29T17:48:33.656Z"
+  "completedAt": "2026-11-29T18:23:44.293Z"
 }
