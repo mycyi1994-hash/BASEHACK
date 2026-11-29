@@ -4,8 +4,7 @@
  * Use this to confirm the deployment is wired correctly and to collect the
  * explorer links for a grant or diligence submission.
  *
- * Run: npm run status          (X Layer testnet)
- *      npm run status:giwa     (GIWA Sepolia)
+ * Run: npm run status          (Base Sepolia)
  */
 import hre from "hardhat";
 import type { Address } from "viem";
@@ -17,32 +16,10 @@ async function main() {
   const deployment = loadDeployment(rail);
   const publicClient = await hre.viem.getPublicClient();
 
-  const share = await hre.viem.getContractAt(
-    "GanymedeFundShare",
-    deployment.contracts.GanymedeFundShare.address as Address,
-  );
   const registry = await hre.viem.getContractAt(
-    "GanymedeNavRegistry",
-    deployment.contracts.GanymedeNavRegistry.address as Address,
+    "GrabitNavRegistry",
+    deployment.contracts.GrabitNavRegistry.address as Address,
   );
-
-  const [name, symbol, totalSupply, issuer, administrator, sharePaused] = await Promise.all([
-    share.read.name(),
-    share.read.symbol(),
-    share.read.totalSupply(),
-    share.read.issuer(),
-    share.read.administrator(),
-    share.read.paused(),
-  ]);
-
-  console.log("GanymedeFundShare");
-  console.log(`  address        ${deployment.contracts.GanymedeFundShare.address}`);
-  console.log(`  fund           ${name} (${symbol})`);
-  console.log(`  totalSupply    ${totalSupply} micros`);
-  console.log(`  issuer         ${issuer}`);
-  console.log(`  administrator  ${administrator}`);
-  console.log(`  paused         ${sharePaused}`);
-  console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GanymedeFundShare.address}`);
 
   const [publisher, registryAdmin, registryPaused] = await Promise.all([
     registry.read.publisher(),
@@ -50,15 +27,15 @@ async function main() {
     registry.read.paused(),
   ]);
 
-  console.log("\nGanymedeNavRegistry");
-  console.log(`  address        ${deployment.contracts.GanymedeNavRegistry.address}`);
+  console.log("GrabitNavRegistry");
+  console.log(`  address        ${deployment.contracts.GrabitNavRegistry.address}`);
   console.log(`  publisher      ${publisher}`);
   console.log(`  administrator  ${registryAdmin}`);
   console.log(`  paused         ${registryPaused}`);
-  console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GanymedeNavRegistry.address}`);
+  console.log(`  explorer       ${deployment.explorer}/address/${deployment.contracts.GrabitNavRegistry.address}`);
 
   console.log("\nlatest NAV per product");
-  for (const productId of ["us-tech-x", "core-20", "digital-income", "tech-leaders", "next-frontier"]) {
+  for (const productId of ["mag7"]) {
     const snapshot = await registry.read.latestNav([productKey(productId)]);
     const [navPerShareMicros, sharesOutstanding, holdingsHash, effectiveAt] = snapshot;
     if (effectiveAt === 0n) {

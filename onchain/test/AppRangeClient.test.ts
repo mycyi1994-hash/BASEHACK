@@ -1,44 +1,44 @@
+import { TEST_DEPLOYMENT } from "./_deployment";
+import { setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, keccak256, maxUint256, toBytes, toEventSelector, toFunctionSelector, type AbiItem, type Address, type Hex } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
-import { type FundReceipt } from "../../lib/xstocks/fund";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { RANGE_ARBITRAGES, RANGE_ERRORS, RANGE_EVENTS, RANGE_POOL_DEPLOYMENT, RANGE_SELECTORS, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill, readRangePool, readRangeTick, type RangeDeployment } from "../../lib/xstocks/range-liquidity";
-import { ACTIVITY_EVENTS } from "../../lib/xstocks/activity";
-import { binTicksFor, ownAboveShare, ownBins, planRange, type OwnRange } from "../../lib/xstocks/lp-strategy";
+import { type FundReceipt } from "../../lib/stocks/fund";
+import { RANGE_ERRORS, RANGE_EVENTS, RANGE_SELECTORS, rangeArbitrages, rangePoolDeployment, RangePriceMoved, assertRangePriceNear, openLimits, rangeCalls, rangeErrorMessage, rangeFill, readRangePool, readRangeTick, type RangeDeployment } from "../../lib/stocks/range-liquidity";
+import { ACTIVITY_EVENTS } from "../../lib/stocks/activity";
+import { binTicksFor, ownAboveShare, ownBins, planRange, type OwnRange } from "../../lib/stocks/lp-strategy";
 import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRangeLiquidity, deployRwaLiquidity, poolIdOf, poolStateSlot } from "../scripts/_v4";
 
-// lib/xstocks/range-liquidity.ts hard-codes the range hook's selectors, events and errors. These
+// lib/stocks/range-liquidity.ts hard-codes the range hook's selectors, events and errors. These
 // checks tie them to the compiled hook and run the app's own calldata and reads against a local
 // PoolManager and range hook: open a Bid-Ask position, read it back, close it.
 
 const USD = 1_000_000n;
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;
-const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x7a0") : hre.network.provider.request({ method, params });
+const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x14a34") : hre.network.provider.request({ method, params });
 
 /** A local fund, NAV feed, PoolManager and range hook as `npm run deploy:range` sets them up, and the app's pin for them. */
 async function setup() {
   const [admin, relayer, provider] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
-  const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
-  const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-  const fund = await hre.viem.deployContract("GanymedeBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+  const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
+  const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+  const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address]);
   await dollar.write.setMinter([fund.address]);
-  const feed = await hre.viem.deployContract("GanymedeNavFeed", [registry.address, USTX, "USTX / USD"]);
+  const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, MAG7, "MAG7 / USD"]);
   await time.increase(60);
-  await registry.write.publishNav([USTX, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
+  await registry.write.publishNav([MAG7, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
   await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });
   const read = async (name: string) => { const artifact = await hre.artifacts.readArtifact(name); return { abi: artifact.abi, bytecode: artifact.bytecode as Hex }; };
   const base = await deployRwaLiquidity({
-    wallet: admin, publicClient, hookArtifact: await read("GanymedeRwaLiquidityHook"), routerArtifact: await read("GanymedeV4Router"),
-    asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede USTX-dUSD v4 LP", symbol: "USTX-V4LP",
+    wallet: admin, publicClient, hookArtifact: await read("GrabitRwaLiquidityHook"), routerArtifact: await read("GrabitV4Router"),
+    asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Grabit MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
   });
   const range = await deployRangeLiquidity({
-    wallet: admin, publicClient, hookArtifact: await read("GanymedeRangeLiquidityHook"), arbitrageArtifact: await read("GanymedeRangeArbitrage"),
+    wallet: admin, publicClient, hookArtifact: await read("GrabitRangeLiquidityHook"), arbitrageArtifact: await read("GrabitRangeArbitrage"),
     poolManager: base.poolManager.address, asset: fund.address, dollar: dollar.address, feed: feed.address,
   });
   const assetIsCurrency0 = BigInt(fund.address) < BigInt(dollar.address);
@@ -64,7 +64,7 @@ async function setup() {
 
 describe("App range pool client", () => {
   it("uses the selectors, events and errors of the compiled range hook", async () => {
-    const hook = (await hre.artifacts.readArtifact("GanymedeRangeLiquidityHook")).abi as readonly AbiItem[];
+    const hook = (await hre.artifacts.readArtifact("GrabitRangeLiquidityHook")).abi as readonly AbiItem[];
     const manager = ["function extsload(bytes32)"];
     const functions = new Set([...hook.filter(item => item.type === "function").map(item => toFunctionSelector(item as never)), toFunctionSelector(manager[0])]);
     for (const [name, selector] of Object.entries(RANGE_SELECTORS)) expect(functions.has(selector), name).to.equal(true);
@@ -75,19 +75,19 @@ describe("App range pool client", () => {
   });
 
   it("reads the range arbitrage's report as the market activity decodes it", async () => {
-    // lib/xstocks/activity.ts tells it from the constant-product pool's arbitrage by its address and
+    // lib/stocks/activity.ts tells it from the constant-product pool's arbitrage by its address and
     // reads its words in this order; the topic is the same signature's.
-    const arbitrage = (await hre.artifacts.readArtifact("GanymedeRangeArbitrage")).abi as readonly AbiItem[];
+    const arbitrage = (await hre.artifacts.readArtifact("GrabitRangeArbitrage")).abi as readonly AbiItem[];
     const event = arbitrage.find(item => item.type === "event" && item.name === "Arbitraged") as { name: string; inputs: readonly { name: string; type: string; indexed?: boolean }[] };
     expect(toEventSelector(signature(event))).to.equal(ACTIVITY_EVENTS.arbitraged);
     expect(event.inputs.map(input => `${input.indexed ? "indexed " : ""}${input.name}`)).to.deep.equal(["indexed trader", "boughtInPool", "sharesMoved", "profit", "navPerShareMicros"]);
-    expect(RANGE_ARBITRAGES[0]).to.equal(RANGE_POOL_DEPLOYMENT!.arbitrage);
+    expect(rangeArbitrages()[0]).to.equal(rangePoolDeployment()!.arbitrage);
   });
 
   it("opens, reads and closes a Bid-Ask position with the app's own calls", async () => {
     const { admin, provider, dollar, fund, deployment, send, deadline } = await setup();
 
-    // As the one button does it: half the deposit buys USTX at the NAV, the other half fills the bins below.
+    // As the one button does it: half the deposit buys MAG7 at the NAV, the other half fills the bins below.
     await dollar.write.claim({ account: provider.account });
     await dollar.write.approve([fund.address, maxUint256], { account: provider.account });
     const plan = planRange(1_000n * USD, 100n * USD, "both")!;
@@ -144,7 +144,7 @@ describe("App range pool client", () => {
     const calls = rangeCalls(deployment);
     await send(calls.approveDollars(maxUint256));
     // 22 positions of $20 each in one bin of demo dollars: more than the 20 the app used to read. The
-    // dollars' bin is below the tick when USTX is currency0, as on X Layer Testnet, and above it otherwise.
+    // dollars' bin is below the tick when MAG7 is currency0, as on Base Sepolia, and above it otherwise.
     const { pool } = await readRangePool(deployment, null, { rpc: appRpc });
     const [below, above] = deployment.assetIsCurrency0 ? [1, 0] : [0, 1];
     for (let index = 0; index < 22; index++) {
@@ -206,19 +206,17 @@ describe("App range pool client", () => {
     expect(closed.closed!.amounts.dollarsMicros + 2n >= position.amounts.dollarsMicros).to.equal(true);
   });
 
-  it("points at the recorded deployment", () => {
-    const record = JSON.parse(readFileSync(join(__dirname, "..", "deployments", "xlayer-testnet.json"), "utf8"));
-    const { GanymedeRangeLiquidityHook: hook, GanymedeRangeArbitrage: arbitrage, UniswapV4PoolManager: manager, GanymedeV4Router: router, GanymedeBasketFund: fund, GanymedeDemoDollar: dollar } = record.contracts;
-    const pin = RANGE_POOL_DEPLOYMENT!;
-    expect(pin.hook).to.equal(hook.address.toLowerCase());
-    expect(pin.arbitrage).to.equal(arbitrage.address.toLowerCase());
-    expect(pin.poolManager).to.equal(manager.address.toLowerCase());
-    expect(pin.router).to.equal(router.address.toLowerCase());
-    expect(pin.asset).to.equal(fund.address.toLowerCase());
-    expect(pin.dollar).to.equal(dollar.address.toLowerCase());
-    expect(pin.poolId).to.equal(hook.poolId.toLowerCase());
-    expect(pin.stateSlot).to.equal(poolStateSlot(hook.poolId));
-    expect(pin.assetIsCurrency0).to.equal(BigInt(fund.address) < BigInt(dollar.address));
-    expect(hook.seedTransaction).to.match(/^0x[0-9a-f]{64}$/);
+  it("pins the range pool only once it is deployed, with its arbitrage, the app's tokens and the pool's slot", () => {
+    setTestDeployment(UNDEPLOYED_DEPLOYMENT);
+    try {
+      expect(rangePoolDeployment()).to.equal(null);
+      expect(rangeArbitrages()).to.deep.equal([]);
+    } finally {
+      setTestDeployment(TEST_DEPLOYMENT);
+    }
+    const pin = rangePoolDeployment()!;
+    expect(pin).to.deep.equal(TEST_DEPLOYMENT.rangePool);
+    expect(pin.stateSlot).to.equal(poolStateSlot(pin.poolId as Hex));
+    expect(pin.assetIsCurrency0).to.equal(BigInt(pin.asset) < BigInt(pin.dollar));
   });
 });

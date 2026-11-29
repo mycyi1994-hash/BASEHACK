@@ -1,5 +1,5 @@
 /**
- * Uniswap v4 pieces shared by GanymedeRwaLiquidityHook's tests and scripts: the pool manager as
+ * Uniswap v4 pieces shared by GrabitRwaLiquidityHook's tests and scripts: the pool manager as
  * Uniswap built it (v4-core 1.0.2: solc 0.8.26, via IR, Cancun), the CREATE2 deployment that
  * gives the hook an address carrying its permissions, and reads of a pool's state through
  * `extsload`.
@@ -20,10 +20,11 @@ import {
   type Hex,
   type PublicClient,
   type WalletClient,
+  zeroAddress,
 } from "viem";
 
 /**
- * Arachnid's deterministic deployment proxy. It is on X Layer Testnet (and most EVM chains);
+ * Arachnid's deterministic deployment proxy. It is on Base Sepolia (and most EVM chains);
  * calldata is the salt followed by the init code, and it deploys with CREATE2.
  */
 export const CREATE2_PROXY: Address = "0x4e59b44847b379578588920ca78fbf26c0b4956c";
@@ -31,7 +32,7 @@ export const CREATE2_PROXY_CODE: Hex =
   "0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe03601600081602082378035828234f58015156039578182fd5b8082525050506014600cf3";
 
 /**
- * The permissions GanymedeRwaLiquidityHook validates: beforeInitialize, beforeAddLiquidity,
+ * The permissions GrabitRwaLiquidityHook validates: beforeInitialize, beforeAddLiquidity,
  * beforeSwap and afterSwap. The pool manager reads a hook's permissions from the low 14 bits of
  * its address.
  */
@@ -49,8 +50,8 @@ export interface PoolKey {
 
 type Artifact = { abi: Abi; bytecode: Hex };
 
-/** Uniswap's v4 deployment on X Layer mainnet (developers.uniswap.org, v4 deployments). */
-export const XLAYER_MAINNET_POOL_MANAGER: Address = "0x360e68faccca8ca495c1b759fd9eee466db9fb32";
+/** Uniswap's v4 PoolManager on Base mainnet (developers.uniswap.org, v4 deployments; its code read over mainnet.base.org on 28 Nov 2026). */
+export const BASE_MAINNET_POOL_MANAGER: Address = "0x498581ff718922c3f8e6a244956af099b2652b2b";
 
 type FoundryArtifact = {
   abi: Abi;
@@ -177,7 +178,7 @@ export function sqrt(value: bigint): bigint {
 }
 
 /**
- * The pool price GanymedeRwaLiquidityHook derives from a feed answer: currency1 per currency0 in
+ * The pool price GrabitRwaLiquidityHook derives from a feed answer: currency1 per currency0 in
  * base units, as a Q64.96 square root, rounded down like the contract.
  */
 export function navSqrtPriceX96(answer: bigint, feedDecimals: number, assetDecimals: number, dollarDecimals: number, assetIsCurrency0: boolean): bigint {
@@ -197,8 +198,8 @@ export interface Deployed {
  * Deploys the RWA liquidity stack: Uniswap's PoolManager (unless `poolManager` names one), the
  * hook at a mined CREATE2 address through CREATE2_PROXY (which opens its pool at the NAV) and the
  * router. Every transaction carries its own nonce and gas limit, for load-balanced RPCs whose
- * nodes can lag the last receipt. The limits cover the gas each step used on a fork of X Layer
- * Testnet with room to spare.
+ * nodes can lag the last receipt. The limits cover the gas each step used on a fork of the
+ * earlier testnet with room to spare.
  */
 export async function deployRwaLiquidity(options: {
   wallet: WalletClient;
@@ -210,6 +211,8 @@ export async function deployRwaLiquidity(options: {
   feed: Address;
   name: string;
   symbol: string;
+  /** A GrabitSessionGuard the hook follows (closed-market fees while the US market is closed); none by default. */
+  sessionGuard?: Address;
   poolManager?: Address;
   /** The first nonce to use; by default the account's pending transaction count. */
   nonce?: number;
@@ -249,7 +252,7 @@ export async function deployRwaLiquidity(options: {
   if (((await publicClient.getCode({ address: CREATE2_PROXY })) ?? "0x") === "0x") {
     throw new Error(`No CREATE2 proxy at ${CREATE2_PROXY} on this chain.`);
   }
-  const args = [poolManager.address, options.asset, options.dollar, options.feed, options.name, options.symbol] as const;
+  const args = [poolManager.address, options.asset, options.dollar, options.feed, options.name, options.symbol, options.sessionGuard ?? zeroAddress] as const;
   const initCode = encodeDeployData({ abi: options.hookArtifact.abi, bytecode: options.hookArtifact.bytecode, args: args as never });
   const { salt, address: hookAddress } = mineSalt(initCode, RWA_HOOK_FLAGS);
   log(`  hook address ${hookAddress} (salt ${salt})`);
@@ -273,7 +276,7 @@ export async function deployRwaLiquidity(options: {
     nonce: nonce++,
     gas: 1_500_000n,
   });
-  const router = await confirm("deploy GanymedeV4Router", routerHash);
+  const router = await confirm("deploy GrabitV4Router", routerHash);
   await waitForCode(router.address);
   return { poolManager, hook, router, nextNonce: nonce };
 }
@@ -291,10 +294,10 @@ export function sqrtPriceToUsd(sqrtPriceX96: bigint, assetIsCurrency0: boolean):
 }
 
 /**
- * Deploys GanymedeRangeLiquidityHook (positions of one's own: Spot, Curve and Bid-Ask shapes) at a
+ * Deploys GrabitRangeLiquidityHook (positions of one's own: Spot, Curve and Bid-Ask shapes) at a
  * mined CREATE2 address on an existing PoolManager, which opens its pool at the NAV, and
- * GanymedeRangeArbitrage, which brings that pool back to the NAV through the fund. The hook needs
- * the same four permissions as GanymedeRwaLiquidityHook.
+ * GrabitRangeArbitrage, which brings that pool back to the NAV through the fund. The hook needs
+ * the same four permissions as GrabitRwaLiquidityHook.
  */
 export async function deployRangeLiquidity(options: {
   wallet: WalletClient;
@@ -305,6 +308,8 @@ export async function deployRangeLiquidity(options: {
   asset: Address;
   dollar: Address;
   feed: Address;
+  /** A GrabitSessionGuard the hook follows (closed-market fees while the US market is closed); none by default. */
+  sessionGuard?: Address;
   nonce?: number;
   log?: (line: string) => void;
 }): Promise<{ hook: Deployed & { salt: Hex }; arbitrage: Deployed; nextNonce: number }> {
@@ -323,7 +328,7 @@ export async function deployRangeLiquidity(options: {
     }
   }
   if (((await publicClient.getCode({ address: CREATE2_PROXY })) ?? "0x") === "0x") throw new Error(`No CREATE2 proxy at ${CREATE2_PROXY} on this chain.`);
-  const args = [options.poolManager, options.asset, options.dollar, options.feed] as const;
+  const args = [options.poolManager, options.asset, options.dollar, options.feed, options.sessionGuard ?? zeroAddress] as const;
   const initCode = encodeDeployData({ abi: options.hookArtifact.abi, bytecode: options.hookArtifact.bytecode, args: args as never });
   const { salt, address: hookAddress } = mineSalt(initCode, RWA_HOOK_FLAGS);
   log(`  range hook address ${hookAddress} (salt ${salt})`);
@@ -334,7 +339,38 @@ export async function deployRangeLiquidity(options: {
     account, chain: wallet.chain, abi: options.arbitrageArtifact.abi, bytecode: options.arbitrageArtifact.bytecode,
     args: [hookAddress, options.asset], nonce: nonce++, gas: 2_500_000n,
   });
-  const arbitrage = await confirm("deploy GanymedeRangeArbitrage", arbitrageHash);
+  const arbitrage = await confirm("deploy GrabitRangeArbitrage", arbitrageHash);
   await waitForCode(arbitrage.address);
   return { hook, arbitrage, nextNonce: nonce };
+}
+
+/**
+ * Deploys a GrabitSessionGuard around `feed` (the recorded GrabitNavFeed), which both v4 hooks take
+ * at construction to know when the US market is closed: the calendar is computed from the block's
+ * time, so it works on Base Sepolia as on Base. Checks that it answers as a guard before returning.
+ */
+export async function deploySessionGuard(options: {
+  wallet: WalletClient;
+  publicClient: PublicClient;
+  guardArtifact: Artifact;
+  feed: Address;
+  nonce?: number;
+  log?: (line: string) => void;
+}): Promise<{ guard: Deployed; nextNonce: number }> {
+  const { wallet, publicClient, log = () => undefined } = options;
+  const account = wallet.account!;
+  let nonce = options.nonce ?? (await publicClient.getTransactionCount({ address: account.address, blockTag: "pending" }));
+  const hash = await wallet.deployContract({
+    account, chain: wallet.chain, abi: options.guardArtifact.abi, bytecode: options.guardArtifact.bytecode, args: [options.feed], nonce: nonce++, gas: 1_500_000n,
+  });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success" || !receipt.contractAddress) throw new Error(`deploy GrabitSessionGuard reverted: ${hash}`);
+  log(`  ${"deploy GrabitSessionGuard".padEnd(26)} ${hash}  gas ${receipt.gasUsed}`);
+  const guard = receipt.contractAddress;
+  for (let attempt = 0; attempt < 15 && ((await publicClient.getCode({ address: guard })) ?? "0x") === "0x"; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+  }
+  const wrapped = await publicClient.readContract({ address: guard, abi: parseAbi(["function feed() view returns (address)"]), functionName: "feed" });
+  if (getAddress(wrapped) !== getAddress(options.feed)) throw new Error(`The session guard at ${guard} wraps ${wrapped}, not ${options.feed}.`);
+  return { guard: { address: guard, hash, gasUsed: receipt.gasUsed }, nextNonce: nonce };
 }

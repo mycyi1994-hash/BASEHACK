@@ -24,6 +24,25 @@ const localBindingConfig = {
   // Worker on the same Cloudflare account through its workers.dev URL, which
   // otherwise fails with Cloudflare error 1042.
   compatibility_flags: ["nodejs_compat", "global_fetch_strictly_public"],
+  // Non-secret settings. BASE_BUILDER_CODE is the Base Builder Code (lib/builder-code.ts), taken from
+  // the build's environment so a deploy never blanks it; empty means no attribution suffix.
+  // ONE_CLICK_BUY_ENABLED is "true": the owner approved enabling the one-click basket buy on Base
+  // mainnet on 29 Nov 2026. It is a real-money path from the visitor's own wallet, behind its caps and
+  // gates (lib/oneclick/route.ts); set it to "false" here and redeploy to switch it off.
+  // MINIAPP_* fill the Farcaster mini app manifest (lib/miniapp.ts); the account association is absent
+  // until the owner signs it for the domain.
+  vars: {
+    BASE_BUILDER_CODE: process.env.BASE_BUILDER_CODE ?? "",
+    ONE_CLICK_BUY_ENABLED: "true",
+    ONE_CLICK_MAX_USD: process.env.ONE_CLICK_MAX_USD ?? "25",
+    ONE_CLICK_DAILY_USD: process.env.ONE_CLICK_DAILY_USD ?? "50",
+    ONE_CLICK_MAX_SLIPPAGE_BPS: process.env.ONE_CLICK_MAX_SLIPPAGE_BPS ?? "50",
+    MINIAPP_HOME_URL: process.env.MINIAPP_HOME_URL ?? "",
+    MINIAPP_FRAME_ANCESTORS: process.env.MINIAPP_FRAME_ANCESTORS ?? "",
+    MINIAPP_ACCOUNT_ASSOCIATION_HEADER: process.env.MINIAPP_ACCOUNT_ASSOCIATION_HEADER ?? "",
+    MINIAPP_ACCOUNT_ASSOCIATION_PAYLOAD: process.env.MINIAPP_ACCOUNT_ASSOCIATION_PAYLOAD ?? "",
+    MINIAPP_ACCOUNT_ASSOCIATION_SIGNATURE: process.env.MINIAPP_ACCOUNT_ASSOCIATION_SIGNATURE ?? "",
+  },
   d1_databases: d1
     ? [
         {
@@ -43,8 +62,8 @@ const localBindingConfig = {
     : [],
   triggers: {
     // The engine cycle and NAV record every five minutes; market activity four minutes past
-    // (ACTIVITY_CRON in lib/xstocks/activity-index.ts); a snapshot of the pools for the public
-    // pools API every minute (POOLS_CRON in lib/xstocks/pools-api.ts).
+    // (ACTIVITY_CRON in lib/stocks/activity-index.ts); a snapshot of the pools for the public
+    // pools API every minute (POOLS_CRON in lib/stocks/pools-api.ts).
     crons: ["*/5 * * * *", "4-59/5 * * * *", "* * * * *"],
   },
 };

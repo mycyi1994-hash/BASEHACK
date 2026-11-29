@@ -1,0 +1,93 @@
+# Checks every push and pull request: the app, the contracts, the relayer and Slither.
+# Nothing here deploys, holds a key or sends a transaction; the tests read recorded fixtures,
+# not Base RPC. Actions are pinned to the commit of a release at least two weeks old.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (typecheck, lint, test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  contracts:
+    name: Contracts (Hardhat)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.0
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            onchain/package-lock.json
+      # The contract tests compare the contracts with the app's own lib/ code, which needs the root packages (viem).
+      - run: npm ci
+      - run: npm ci
+        working-directory: onchain
+      - run: npx hardhat test
+        working-directory: onchain
+
+  relayer:
+    name: Relayer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: relayer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.0
+          cache: npm
+          cache-dependency-path: relayer/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  slither:
+    name: Slither (fails on untriaged High findings)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.0
+          cache: npm
+          cache-dependency-path: onchain/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # Uniswap v4-core, which the hooks import, comes from onchain/node_modules.
+      - run: npm ci
+        working-directory: onchain
+      - run: pip install slither-analyzer==0.11.6 crytic-compile==0.4.2 solc-select==1.2.0
+      - run: solc-select install 0.8.28 && solc-select use 0.8.28
+      - run: bash onchain/scripts/slither.sh
+      # Each accepted High is named by detector, file and function in onchain/slither-triage.json,
+      # triaged in docs/STATIC_ANALYSIS.md; any other High fails the job.
+      - run: python3 onchain/scripts/slither-gate.py

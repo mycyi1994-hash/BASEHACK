@@ -1,10 +1,10 @@
 /**
- * Runs the lending market against the live X Layer Testnet contracts without
- * touching the chain. It forks X Layer Testnet into Hardhat's in-process
- * network, deploys GanymedeLendingMarket there next to the recorded dUSD, USTX
+ * Runs the lending market against the recorded Base Sepolia contracts without
+ * touching the chain. It forks Base Sepolia into Hardhat's in-process
+ * network, deploys GrabitLendingMarket there next to the recorded dUSD, MAG7
  * fund and NAV registry, and walks one full cycle with local test accounts:
  * supply, collateral bought at the live NAV, a loan, a 30% lower NAV recorded by
- * the (impersonated) publisher, liquidation, redemption of the seized USTX at
+ * the (impersonated) publisher, liquidation, redemption of the seized MAG7 at
  * the fund, repayment and withdrawal. No key is used and nothing is broadcast.
  *
  * Run: npm run fork:lending
@@ -14,29 +14,29 @@ import { formatUnits, maxUint256, parseEventLogs, type Address } from "viem";
 import { RAILS, loadDeployment } from "./_deployment";
 
 const usd = (micros: bigint) => `$${Number(formatUnits(micros, 6)).toLocaleString("en-US", { maximumFractionDigits: 6 })}`;
-const ustx = (micros: bigint) => `${formatUnits(micros, 6)} USTX`;
+const mag7 = (micros: bigint) => `${formatUnits(micros, 6)} MAG7`;
 const percent = (wad: bigint) => `${Number(formatUnits(wad, 16)).toFixed(2)}%`;
 
 async function main() {
   if (hre.network.name !== "hardhat") throw new Error("This runs on a local fork only: npm run fork:lending");
-  const rail = RAILS.xlayerTestnet;
+  const rail = RAILS.baseSepolia;
   const { contracts } = loadDeployment(rail);
-  if (!contracts.GanymedeDemoDollar || !contracts.GanymedeBasketFund) throw new Error("No fund is recorded for X Layer Testnet.");
-  const rpcUrl = process.env.XLAYER_RPC_URL || rail.rpcUrl;
+  if (!contracts.GrabitDemoDollar || !contracts.GrabitBasketFund) throw new Error("No fund is recorded for Base Sepolia.");
+  const rpcUrl = process.env.BASE_SEPOLIA_RPC_URL || rail.rpcUrl;
   await hre.network.provider.request({ method: "hardhat_reset", params: [{ forking: { jsonRpcUrl: rpcUrl } }] });
   const publicClient = await hre.viem.getPublicClient();
   console.log(`forked ${rail.name} at block ${await publicClient.getBlockNumber()} (in memory only)\n`);
 
   const [deployer, lender, borrower, liquidator] = await hre.viem.getWalletClients();
-  const dollar = await hre.viem.getContractAt("GanymedeDemoDollar", contracts.GanymedeDemoDollar.address as Address);
-  const fund = await hre.viem.getContractAt("GanymedeBasketFund", contracts.GanymedeBasketFund.address as Address);
-  const registry = await hre.viem.getContractAt("GanymedeNavRegistry", contracts.GanymedeNavRegistry.address as Address);
-  const market = await hre.viem.deployContract("GanymedeLendingMarket", [dollar.address, fund.address, deployer.account.address]);
+  const dollar = await hre.viem.getContractAt("GrabitDemoDollar", contracts.GrabitDemoDollar.address as Address);
+  const fund = await hre.viem.getContractAt("GrabitBasketFund", contracts.GrabitBasketFund.address as Address);
+  const registry = await hre.viem.getContractAt("GrabitNavRegistry", contracts.GrabitNavRegistry.address as Address);
+  const market = await hre.viem.deployContract("GrabitLendingMarket", [dollar.address, fund.address, deployer.account.address]);
   console.log(`market deployed on the fork at ${market.address}, paused: ${await market.read.paused()}`);
   await market.write.unpause();
 
   const [nav, effectiveAt] = await fund.read.currentNav();
-  console.log(`live USTX NAV ${usd(nav)}, recorded ${new Date(Number(effectiveAt) * 1000).toISOString()}`);
+  console.log(`live MAG7 NAV ${usd(nav)}, recorded ${new Date(Number(effectiveAt) * 1000).toISOString()}`);
   for (const wallet of [lender, borrower, liquidator]) {
     await dollar.write.claim({ account: wallet.account });
     await dollar.write.approve([market.address, maxUint256], { account: wallet.account });
@@ -51,7 +51,7 @@ async function main() {
   const [value, borrowLimit, liquidationLimit] = await market.read.collateralValueOf([borrower.account.address]);
   const loan = (borrowLimit * 95n) / 100n;
   await market.write.borrow([loan], { account: borrower.account });
-  console.log(`lender supplied $5,000; borrower bought ${ustx(shares)} for $2,000 and posted it (worth ${usd(value)})`);
+  console.log(`lender supplied $5,000; borrower bought ${mag7(shares)} for $2,000 and posted it (worth ${usd(value)})`);
   console.log(`borrowed ${usd(loan)} of a ${usd(borrowLimit)} limit; liquidation above ${usd(liquidationLimit)}`);
   console.log(
     `utilization ${percent(await market.read.utilization())}, borrow rate ${percent(await market.read.borrowRatePerYear())}/yr, supply rate ${percent(await market.read.supplyRatePerYear())}/yr`,
@@ -76,14 +76,14 @@ async function main() {
   const before = await dollar.read.balanceOf([liquidator.account.address]);
   await fund.write.redeem([seized, 0n], { account: liquidator.account });
   const proceeds = (await dollar.read.balanceOf([liquidator.account.address])) - before;
-  console.log(`liquidator repaid ${usd(repaid)} of ${usd(debt)}, received ${ustx(seized)}, and redeemed it at the fund for ${usd(proceeds)}`);
+  console.log(`liquidator repaid ${usd(repaid)} of ${usd(debt)}, received ${mag7(seized)}, and redeemed it at the fund for ${usd(proceeds)}`);
   console.log(`bonus ${usd(proceeds - repaid)} (${((Number(proceeds - repaid) * 100) / Number(repaid)).toFixed(2)}%)`);
 
   await market.write.repay([maxUint256], { account: borrower.account });
   await market.write.withdrawCollateral([maxUint256], { account: borrower.account });
   await market.write.withdraw([maxUint256], { account: lender.account });
   console.log(
-    `\nafter repayment and withdrawals: borrowed ${usd(await market.read.totalBorrowed())}, supplied ${usd(await market.read.totalSupplied())}, collateral ${ustx(await market.read.totalCollateral())}, reserves ${usd(await market.read.reserves())}`,
+    `\nafter repayment and withdrawals: borrowed ${usd(await market.read.totalBorrowed())}, supplied ${usd(await market.read.totalSupplied())}, collateral ${mag7(await market.read.totalCollateral())}, reserves ${usd(await market.read.reserves())}`,
   );
   console.log("Nothing was broadcast; the fork is discarded when this process exits.");
 }

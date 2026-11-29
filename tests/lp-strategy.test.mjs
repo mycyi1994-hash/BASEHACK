@@ -1,19 +1,20 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DRAWN_LEVELS, DRAWN_MAX, DRAWN_STEP, allocateShares, binTicksFor, binsToReach, maxReachFor, constantProductRange, drawingFrom, drawingProblem, fitDrawing, LP_STRATEGIES, ownAboveShare, ownBins, ownSides, planRange, planStrategy, strategyShape, strategyYear, workingNearNav } from "../lib/xstocks/lp-strategy.ts";
-import { MULTICALL3, RangePriceMoved, assertRangePriceNear, openLimits, previewShape, previewWeights, rangeCalls, rangeErrorMessage, rangeFill, readAll, readRangeTick, shapeWeights } from "../lib/xstocks/range-liquidity.ts";
+import { DRAWN_LEVELS, DRAWN_MAX, DRAWN_STEP, allocateShares, binTicksFor, binsToReach, maxReachFor, constantProductRange, drawingFrom, drawingProblem, fitDrawing, LP_STRATEGIES, ownAboveShare, ownBins, ownSides, planRange, planStrategy, strategyShape, strategyYear, workingNearNav } from "../lib/stocks/lp-strategy.ts";
+import { MULTICALL3, RangePriceMoved, assertRangePriceNear, openLimits, previewShape, previewWeights, rangeCalls, rangeErrorMessage, rangeFill, readAll, readRangeTick, shapeWeights } from "../lib/stocks/range-liquidity.ts";
 import { decodeFunctionData, encodeFunctionResult, parseAbi } from "viem";
 
 const NAV = 100_000_000n; // $100
-const cp = { sharesMicros: 50_000_000n, dollarsMicros: 5_000_000_000n }; // 50 USTX, $5,000: at the NAV
-const v4 = { sharesMicros: 30_000_000n, dollarsMicros: 7_000_000_000n }; // $3,000 of USTX, $7,000 of dUSD
+const cp = { sharesMicros: 50_000_000n, dollarsMicros: 5_000_000_000n }; // 50 MAG7, $5,000: at the NAV
+const v4 = { sharesMicros: 30_000_000n, dollarsMicros: 7_000_000_000n }; // $3,000 of MAG7, $7,000 of dUSD
 
 test("a strategy splits the deposit between the pools, each part in its pool's ratio", () => {
   assert.deepEqual(LP_STRATEGIES.map(item => item.id), ["spot", "curve", "spot-curve", "bid-ask", "custom"]);
   assert.deepEqual(LP_STRATEGIES.filter(item => item.pool === "range").map(item => item.id), ["bid-ask", "custom"]);
   const plan = planStrategy(1_000_000_000n, 50, NAV, cp, v4);
   assert.ok(plan);
-  // $500 to the constant-product pool at half USTX; $500 to the v4 pool at 30% USTX.
+  // $500 to the constant-product pool at half MAG7; $500 to the v4 pool at 30% MAG7.
   assert.equal(plan.constantProduct.investMicros, 250_000_000n);
   assert.equal(plan.constantProduct.dollarsMicros, 250_000_000n);
   assert.equal(plan.v4.investMicros, 150_000_000n);
@@ -42,12 +43,12 @@ test("the shape puts a Curve deposit near the NAV and a Spot deposit across ever
   const spot = strategyShape({ navMicros: NAV, constantProductMicros: 1_000_000_000n, v4Micros: 0n, constantProduct, v4: pegged });
   assert.equal(curve.length, 24);
   const nearCurve = workingNearNav(curve, NAV), nearSpot = workingNearNav(spot, NAV);
-  // USTX is valued at each bin's middle price, so a little above the price it was bought at.
+  // MAG7 is valued at each bin's middle price, so a little above the price it was bought at.
   assert.ok(Math.abs(nearCurve.v4 - 1_000) < 10, `curve ${nearCurve.v4}`);
   assert.equal(nearCurve.constantProduct, 0);
   // A constant-product pool keeps about 1% of its value within 2% of the price.
   assert.ok(nearSpot.constantProduct > 9 && nearSpot.constantProduct < 11, `spot ${nearSpot.constantProduct}`);
-  // Below the NAV the bins hold demo dollars, above it USTX.
+  // Below the NAV the bins hold demo dollars, above it MAG7.
   assert.equal(curve[0].side, "dollars");
   assert.equal(curve[23].side, "shares");
 });
@@ -71,7 +72,7 @@ test("a position of one's own: its bins, its deposit and the hook's spread, Bid-
   assert.equal(planRange(15_000_000n, NAV, "below").dollarsMicros, 15_000_000n);
   const bins = previewShape("bid-ask", 30, 10, 10, 500, 500, 100);
   assert.equal(bins.length, 20);
-  // Below the price, demo dollars, the farthest bin first and heaviest; above it, USTX, heaviest last.
+  // Below the price, demo dollars, the farthest bin first and heaviest; above it, MAG7, heaviest last.
   assert.equal(bins[0].side, "dollars");
   assert.ok(bins[0].value > bins[9].value * 9.9);
   assert.ok(bins[19].value > bins[10].value * 9.9);
@@ -109,7 +110,7 @@ test("a preset's weights, lowest price first, are the hook's: even, nearest heav
 test("a drawn shape: each column is the dollars its bin holds, and the deposit splits by the columns", () => {
   const own = { shape: "drawn", rangePercent: 3, bins: 5, sides: "both", drawn: [10, 20, 30, 40, 100, 60, 0, 30, 30, 0] };
   assert.deepEqual(ownBins(own), { binsBelow: 5, binsAbove: 5, weights: [10, 20, 30, 40, 100, 60, 0, 30, 30, 0] });
-  // 120 of the 320 drawn are above the price: that share of the deposit buys USTX at the NAV.
+  // 120 of the 320 drawn are above the price: that share of the deposit buys MAG7 at the NAV.
   assert.equal(ownAboveShare(own), 120 / 320);
   assert.deepEqual(planRange(1_000_000_000n, NAV, "both", ownAboveShare(own)), { investMicros: 375_000_000n, sharesMicros: 3_750_000n, dollarsMicros: 625_000_000n });
   const bins = previewWeights(ownBins(own).weights, 30, 5, 5, 625, 375, 100);
@@ -175,7 +176,7 @@ test("a drawn position goes to the hook's openCustom with a weight for every bin
   assert.ok(call.data.startsWith("0xa69e99b6"));
   const { functionName, args } = decodeFunctionData({ abi, data: call.data });
   assert.equal(functionName, "openCustom");
-  // USTX is currency0 here: it goes in as amount0, for the bins above the price.
+  // MAG7 is currency0 here: it goes in as amount0, for the bins above the price.
   assert.deepEqual(args, [30, 3, 2, [10, 0, 100, 40, 5], 5_000_000n, 500_000_000n, -46_080, -46_020, 1_800_000_000n]);
   const flipped = rangeCalls({ ...deployment, assetIsCurrency0: false }).openCustom(30, 0, 2, [1, 2], { sharesMicros: 5_000_000n, dollarsMicros: 0n }, 1_800_000_000, openLimits(0));
   assert.deepEqual(decodeFunctionData({ abi, data: flipped.data }).args.slice(4, 6), [0n, 5_000_000n]);
@@ -237,7 +238,7 @@ test("a position opens only if the pool's price is still near the one the provid
   const deployment = { poolManager: "0x" + "1".repeat(40), hook: "0x" + "2".repeat(40), router: "0x" + "3".repeat(40), asset: "0x" + "4".repeat(40), dollar: "0x" + "5".repeat(40), assetIsCurrency0: true, poolId: "0x" + "6".repeat(64), stateSlot: "0x" + "7".repeat(64), arbitrage: "0x" + "8".repeat(40) };
   // The pool's slot0: the price in the low 160 bits, the tick as an int24 above it.
   const chainAt = (tick) => async (method, params) => {
-    if (method === "eth_chainId") return "0x7a0";
+    if (method === "eth_chainId") return "0x14a34";
     if (method === "eth_blockNumber") return "0x64";
     assert.equal(method, "eth_call");
     assert.equal(params[0].to, deployment.poolManager);

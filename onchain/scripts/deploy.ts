@@ -1,37 +1,25 @@
 /**
- * Deploys the Ganymede settlement contracts to a settlement rail (X Layer
- * testnet by default) and hands the hot-key roles to the relayer.
+ * Deploys the NAV registry to the settlement rail (Base Sepolia), with the
+ * publisher role on the relayer's hot key:
  *
- * Role wiring performed here:
- *
- *   GanymedeFundShare    administrator = ADMIN   (constructor)
- *                        transferAgent = ADMIN   (constructor, left as-is)
- *                        issuer        = RELAYER (setIssuer, this script)
- *
- *   GanymedeNavRegistry  administrator = ADMIN   (constructor)
+ *   GrabitNavRegistry  administrator = ADMIN   (constructor)
  *                        publisher     = RELAYER (constructor)
  *
- * transferAgent stays on the cold key on purpose: allowlisting an investor is a
- * compliance decision, not something an internet-facing relayer should be able
- * to do. The relayer can mint, burn and publish. Nothing else.
+ * The relayer can publish NAV and rebalance records. Nothing else. The fund,
+ * feed, pools and lending market are deployed after it (deploy-*.ts).
  *
- * Run: npm run deploy          (X Layer testnet)
- *      npm run deploy:giwa     (GIWA Sepolia)
+ * Run: npm run deploy          (Base Sepolia)
  */
 import hre from "hardhat";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { deploymentPath, railFor } from "./_deployment";
 
-const FUND_NAME = process.env.FUND_SHARE_NAME ?? "Ganymede Core 20";
-const FUND_SYMBOL = process.env.FUND_SHARE_SYMBOL ?? "GMDCORE";
-
-// Which engine product this share ledger represents. Must match a product id in
-// lib/engine/seed.ts — the relayer maps productId -> share contract with it.
-const FUND_PRODUCT_ID = process.env.FUND_SHARE_PRODUCT_ID ?? "core-20";
-
 async function main() {
   const rail = railFor(hre.network.name);
+  // `npm run deploy:sepolia` deploys the whole stack and resumes its own record; this single step
+  // would start a new record over it.
+  if (existsSync(deploymentPath(rail))) throw new Error(`${deploymentPath(rail)} exists. Use \`npm run deploy:sepolia\`, which resumes it; move the record aside to start a new stack.`);
   const clients = await hre.viem.getWalletClients();
   if (clients.length < 2) {
     throw new Error(
@@ -61,35 +49,19 @@ async function main() {
   console.log(`admin        ${adminAddress}`);
   console.log(`relayer      ${relayerAddress}\n`);
 
-  console.log("deploying GanymedeFundShare...");
-  const fundShare = await hre.viem.deployContract(
-    "GanymedeFundShare",
-    [FUND_NAME, FUND_SYMBOL, adminAddress],
-    { client: { wallet: admin } },
-  );
-  console.log(`  ${fundShare.address}`);
-
-  console.log("deploying GanymedeNavRegistry...");
+  console.log("deploying GrabitNavRegistry...");
   const navRegistry = await hre.viem.deployContract(
-    "GanymedeNavRegistry",
+    "GrabitNavRegistry",
     [adminAddress, relayerAddress],
     { client: { wallet: admin } },
   );
   console.log(`  ${navRegistry.address}`);
 
-  console.log("\nhanding issuance to the relayer key...");
-  const setIssuerTx = await fundShare.write.setIssuer([relayerAddress], { account: admin.account });
-  const setIssuerReceipt = await publicClient.waitForTransactionReceipt({ hash: setIssuerTx });
-  if (setIssuerReceipt.status !== "success") throw new Error(`setIssuer reverted: ${setIssuerTx}`);
-  console.log(`  setIssuer  ${setIssuerTx}`);
-
   // Verify the wiring landed rather than trusting the receipts. The public RPC
   // is load-balanced, so a read right after a receipt can land on a node that
   // has not seen that block yet: retry for a few seconds before failing.
   const checks: Array<[string, () => Promise<string>, string]> = [
-    ["fundShare.issuer", () => fundShare.read.issuer(), relayerAddress],
-    ["fundShare.administrator", () => fundShare.read.administrator(), adminAddress],
-    ["fundShare.transferAgent", () => fundShare.read.transferAgent(), adminAddress],
+    ["navRegistry.administrator", () => navRegistry.read.administrator(), adminAddress],
     ["navRegistry.publisher", () => navRegistry.read.publisher(), relayerAddress],
   ];
   for (const [label, read, expected] of checks) {
@@ -112,14 +84,7 @@ async function main() {
     admin: adminAddress,
     relayer: relayerAddress,
     contracts: {
-      GanymedeFundShare: {
-        address: fundShare.address,
-        productId: FUND_PRODUCT_ID,
-        name: FUND_NAME,
-        symbol: FUND_SYMBOL,
-        constructorArgs: [FUND_NAME, FUND_SYMBOL, adminAddress],
-      },
-      GanymedeNavRegistry: {
+      GrabitNavRegistry: {
         address: navRegistry.address,
         constructorArgs: [adminAddress, relayerAddress],
       },
@@ -133,16 +98,11 @@ async function main() {
   console.log(`\nwrote ${outFile}\n`);
   console.log("── next: verify the sources on the explorer ──────────────────");
   console.log(
-    `npx hardhat verify --network ${hre.network.name} ${fundShare.address} ` +
-      `"${FUND_NAME}" "${FUND_SYMBOL}" ${adminAddress}`,
-  );
-  console.log(
     `npx hardhat verify --network ${hre.network.name} ${navRegistry.address} ` +
       `${adminAddress} ${relayerAddress}`,
   );
   console.log("\n── then: put these in the app's and the relayer's env ───────");
   console.log(`SETTLEMENT_CHAIN=${rail.key}`);
-  console.log(`FUND_SHARE_ADDRESS=${fundShare.address}`);
   console.log(`NAV_REGISTRY_ADDRESS=${navRegistry.address}`);
 }
 

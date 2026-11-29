@@ -1,12 +1,12 @@
 /**
- * Re-checks an evidence file downloaded from the USTX verification page. No credentials:
+ * Re-checks an evidence file downloaded from the MAG7 verification page. No credentials:
  *
- *   npm run verify:evidence -- ustx-evidence.json            # document checks + X Layer receipt
- *   npm run verify:evidence -- ustx-evidence.json --offline  # document checks only
- *   npm run verify:evidence -- ustx-evidence.json --rpc <url>
+ *   npm run verify:evidence -- mag7-evidence.json            # document checks + Base Sepolia receipt
+ *   npm run verify:evidence -- mag7-evidence.json --offline  # document checks only
+ *   npm run verify:evidence -- mag7-evidence.json --rpc <url>
  */
 import { readFile } from "node:fs/promises";
-import { parseEvidence, verifyEvidence } from "../lib/xstocks/evidence.ts";
+import { parseEvidence, verifyEvidence } from "../lib/stocks/evidence.ts";
 import { formatUsdMicros } from "../lib/nav-display.ts";
 
 const args = process.argv.slice(2);
@@ -29,7 +29,7 @@ try {
   process.exit(2);
 }
 
-console.log(`Ganymede evidence check: ${file}`);
+console.log(`Grabit evidence check: ${file}`);
 console.log(`Record: ${bundle.product.ticker} NAV ${formatUsdMicros(bundle.record.navPerShareMicros, 4)} at ${bundle.record.effectiveAt}, fingerprint ${bundle.record.holdingsHash.slice(0, 18)}…`);
 const results = await verifyEvidence(bundle, { offline, rpcUrl });
 for (const result of results) console.log(`[${result.state.toUpperCase()}] ${result.label}: ${result.detail}`);

@@ -1,6 +1,6 @@
 import { encodeAbiParameters, keccak256, type Hex } from "viem";
 
-/** Matches GanymedeNavRegistry's exact abi.encode tuple, not only its timestamp. */
+/** Matches GrabitNavRegistry's exact abi.encode tuple, not only its timestamp. */
 export function navPayloadHash(args: readonly unknown[]): Hex {
   const [productId, nav, shares, holdingsHash, effectiveAt] = args as [Hex, bigint, bigint, Hex, bigint];
   return keccak256(encodeAbiParameters([

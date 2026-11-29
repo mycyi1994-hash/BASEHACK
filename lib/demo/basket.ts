@@ -1,10 +1,10 @@
 /**
- * What USTX shares hold, looked through to the nine xStocks. Each model share carries fixed
+ * What MAG7 shares hold, looked through to the seven tokenized stocks. Each model share carries fixed
  * token units, so a holding of N shares carries N times those units, worth N times each
  * row's value per share at the recorded prices. Integer arithmetic throughout: shares and
- * USD in micros, token units in wei (18 decimals).
+ * USD in micros, token units in 1e-18 of a whole token.
  */
-import type { Composition } from "../xstocks/basket";
+import type { Composition } from "../stocks/basket";
 
 const SHARE = 1_000_000n;
 const BPS = 10_000n;

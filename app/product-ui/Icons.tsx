@@ -5,7 +5,7 @@ import "./product.css";
 // The workspace's look, after the product stylesheet it restyles: a sidebar and a white panel on a grey canvas.
 import "./platform.css";
 
-export type IconName = "arrow" | "back" | "external" | "wallet" | "market" | "portfolio" | "activity" | "check" | "info" | "refresh" | "chevron" | "lock" | "download" | "close" | "pool" | "spark" | "send" | "undo" | "redo" | "book" | "shield" | "code" | "building" | "coins";
+export type IconName = "arrow" | "back" | "external" | "wallet" | "market" | "portfolio" | "activity" | "check" | "info" | "refresh" | "chevron" | "lock" | "download" | "close" | "pool" | "spark" | "send" | "undo" | "redo" | "book" | "shield" | "code" | "building" | "coins" | "menu" | "flag";
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<string, string> = {
@@ -26,29 +26,28 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     shield: "M12 3 19 6v5.5c0 4.2-2.9 7.9-7 9.5-4.1-1.6-7-5.3-7-9.5V6l7-3Z",
     code: "m8 8-4 4 4 4m8-8 4 4-4 4M13.5 5l-3 14",
     building: "M4 21V5.5L12 3v18M12 8h7v13M7.5 8h1M7.5 12h1M7.5 16h1M15 12h1M15 16h1M2 21h20",
+    menu: "M4 7h16M4 12h16M4 17h16",
+    flag: "M5 21V4m0 0h11l-2 4 2 4H5",
     coins: "M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Zm4.1 2.4A6 6 0 1 1 10.4 18.1M7 6h1v4m8.7 3.9.7.7-2.8 2.8",
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
 }
 
-// One hue per xStock, in basket order. Checked as a ring (the last segment meets the first) with the
-// dataviz palette validator on white: adjacent colour-blind separation ΔE 8.4, normal vision 15.8.
-// Nine is past the eight-hue palette, so PLTRx's plum was chosen to pass every check beside its
-// neighbours, and AMZNx sits under 3:1 against white: every chart that uses them names each asset in text.
-export const assetColors: Record<string, string> = { AAPLx: "#296dc0", MSFTx: "#d66235", NVDAx: "#25a071", AMZNx: "#da971f", METAx: "#d47498", TSLAx: "#097508", GOOGLx: "#4a3aa7", ORCLx: "#e34948", PLTRx: "#8f4f8f",
-  // Additional baskets reuse these hues, with the same asset colour in every fund.
-  AMDx: "#da971f", INTCx: "#296dc0", COINx: "#296dc0", MSTRx: "#d66235", CRCLx: "#25a071", HOODx: "#4a3aa7", GMEx: "#e34948", SPYx: "#296dc0", QQQx: "#25a071",
-};
+// One hue per constituent, in basket order: the first seven of the ring checked with the dataviz
+// palette validator for the earlier nine-name basket. With seven, GOOGLc's violet now meets AAPLc's
+// blue at the ring's join, and AMZNc sits under 3:1 against white, so every chart that uses these
+// colours names each asset in text.
+export const assetColors: Record<string, string> = { AAPLc: "#296dc0", MSFTc: "#d66235", NVDAc: "#25a071", AMZNc: "#da971f", METAc: "#d47498", TSLAc: "#097508", GOOGLc: "#4a3aa7" };
 export function assetStyle(symbol: string): CSSProperties { return { "--asset-color": assetColors[symbol] ?? "#526570" } as CSSProperties; }
-export const assetNames: Record<string, string> = { AAPLx: "Apple", MSFTx: "Microsoft", NVDAx: "NVIDIA", AMZNx: "Amazon", METAx: "Meta", TSLAx: "Tesla", GOOGLx: "Alphabet", ORCLx: "Oracle", PLTRx: "Palantir" };
+export const assetNames: Record<string, string> = { AAPLc: "Apple", MSFTc: "Microsoft", NVDAc: "NVIDIA", AMZNc: "Amazon", METAc: "Meta", TSLAc: "Tesla", GOOGLc: "Alphabet" };
 export const assetSymbols = Object.keys(assetNames);
 
 export function AssetMark({ symbol }: { symbol: string }) {
-  const brand = ({ AAPLx: "apple", MSFTx: "microsoft", NVDAx: "nvidia", AMZNx: "amazon", METAx: "meta", TSLAx: "tesla", GOOGLx: "google", ORCLx: "oracle", PLTRx: "palantir", AMDx: "amd", INTCx: "intel", COINx: "coinbase", MSTRx: "microstrategy", CRCLx: "circle", HOODx: "robinhood" } as Record<string, string>)[symbol];
-  return <span className="gmd-asset-mark" aria-hidden="true">{brand === "microsoft" ? <span className="gmd-ms"><i /><i /><i /><i /></span> : brand ? <img src={`/brands/${brand}.svg`} alt="" width="24" height="24" /> : symbol.slice(0, 1)}</span>;
+  const brand = ({ AAPLc: "apple", MSFTc: "microsoft", NVDAc: "nvidia", AMZNc: "amazon", METAc: "meta", TSLAc: "tesla", GOOGLc: "google" } as Record<string, string>)[symbol];
+  return <span className="grb-asset-mark" aria-hidden="true">{brand === "microsoft" ? <span className="grb-ms"><i /><i /><i /><i /></span> : brand ? <img src={`/brands/${brand}.svg`} alt="" width="24" height="24" /> : symbol.slice(0, 1)}</span>;
 }
 
 /** A placeholder bar while the first read is on its way; never shown over data already on the page. */
 export function Skeleton({ width, className = "" }: { width?: number | string; className?: string }) {
-  return <i className={`gmd-skeleton${className ? ` ${className}` : ""}`} style={width === undefined ? undefined : { width }} aria-hidden="true" />;
+  return <i className={`grb-skeleton${className ? ` ${className}` : ""}`} style={width === undefined ? undefined : { width }} aria-hidden="true" />;
 }

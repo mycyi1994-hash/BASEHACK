@@ -1,7 +1,8 @@
+import "./fixtures/deployment.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { publicationStatus } from "../lib/nav-status.ts";
-import { maxQuoteAgeMinutes } from "../lib/xstocks/cycle.ts";
+import { maxQuoteAgeMinutes } from "../lib/stocks/cycle.ts";
 
 const now = Date.parse("2026-09-24T03:00:00Z");
 const recent = { effectiveAt: "2026-09-24T02:59:00Z" };
@@ -23,6 +24,6 @@ test("pending, failed and unreadable publications do not appear current", () => 
 
 test("public quote-age policy uses the publisher's configured value and fallback", () => {
   assert.equal(maxQuoteAgeMinutes({}), 10);
-  assert.equal(maxQuoteAgeMinutes({ XSTOCKS_MAX_QUOTE_AGE_MINUTES: "30" }), 30);
-  for (const value of ["0", "-1", "invalid"]) assert.equal(maxQuoteAgeMinutes({ XSTOCKS_MAX_QUOTE_AGE_MINUTES: value }), 10);
+  assert.equal(maxQuoteAgeMinutes({ STOCKS_MAX_QUOTE_AGE_MINUTES: "30" }), 30);
+  for (const value of ["0", "-1", "invalid"]) assert.equal(maxQuoteAgeMinutes({ STOCKS_MAX_QUOTE_AGE_MINUTES: value }), 10);
 });

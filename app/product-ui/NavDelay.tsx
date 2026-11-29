@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { shortTime } from "@/lib/product-market";
+import { closedSessionText, marketSession, type MarketSession } from "@/lib/stocks/market-session";
+import { guardText, readSessionGuard, type GuardStatus } from "@/lib/stocks/session-guard";
+import { mainnetDeployment } from "@/lib/deployment";
+import { fetchWhenDeployed, navApiDeployed } from "./deployedFetch";
 
-// Whether the latest USTX NAV record is past the hour the fund and the lending market accept it,
+// Whether the latest MAG7 NAV record is past the hour the fund and the lending market accept it,
 // from the public NAV API (served from a recent read), shared by every component on the page and
 // read again every two minutes. Until the first read, and whenever it fails, nothing is claimed.
 
@@ -12,7 +16,7 @@ let shared: { at: number; value: Promise<NavRecord> } | null = null;
 
 function readRecord(): Promise<NavRecord> {
   if (shared && Date.now() - shared.at < 60_000) return shared.value;
-  const value = fetch("/api/v1/ustx", { cache: "no-store" })
+  const value = fetchWhenDeployed(navApiDeployed(), "/api/v1/mag7", { cache: "no-store" })
     .then(response => response.ok ? response.json() : null)
     .then(body => typeof body?.nav?.effectiveAt === "string" && typeof body.nav.validUntil === "string" ? { effectiveAt: body.nav.effectiveAt, validUntil: body.nav.validUntil } : null)
     .catch(() => null);
@@ -43,9 +47,63 @@ export function delayText(ms: number): string {
   return minutes >= 60 ? `${Math.floor(minutes / 60)}\u00a0h ${minutes % 60}\u00a0min` : `${minutes}\u00a0min`;
 }
 
-/** A notice on every screen while the NAV record is past its hour. */
+/**
+ * The US equity session as this browser's clock sees it, checked each minute; null until mounted, so
+ * the server render claims nothing. Outside it the NAV feeds freeze and no NAV is recorded.
+ */
+export function useMarketSession(): MarketSession | null {
+  const [session, setSession] = useState<MarketSession | null>(null);
+  useEffect(() => {
+    const read = () => setSession(marketSession(Date.now()));
+    read();
+    const timer = window.setInterval(read, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return session;
+}
+
+/** What a closed session means for orders, with when it reopens; null while it is open. */
+export function closedSessionNotice(session: MarketSession | null, delay: NavDelay | null): string | null {
+  if (!session || session.open) return null;
+  const orders = delay
+    ? "Cash orders at the fund and new loans are closed until then"
+    : "Cash orders at the fund and new loans close once the last NAV record is an hour old, and stay closed until then";
+  return `${closedSessionText(session, shortTime)} The Coinbase NAV feeds do not update outside it, so no new NAV is recorded. ${orders}; the constant-product pool still trades, at a price that drifts from the NAV.`;
+}
+
+/**
+ * What GrabitSessionGuard on Base says about the session, read every two minutes while `active`; null
+ * while no guard is pinned (lib/deployment.ts), so nothing extra is shown. An unreadable guard gives
+ * "unavailable", never a guessed state.
+ */
+export function useGuardSession(active: boolean): GuardStatus | "unavailable" | null {
+  const pinned = mainnetDeployment().sessionGuard !== null;
+  const [status, setStatus] = useState<GuardStatus | "unavailable" | null>(null);
+  useEffect(() => {
+    if (!pinned || !active) return;
+    let alive = true;
+    const load = () => void readSessionGuard().then(value => { if (alive) setStatus(value); }).catch(() => { if (alive) setStatus("unavailable"); });
+    load();
+    const timer = window.setInterval(() => { if (!document.hidden) load(); }, 120_000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [pinned, active]);
+  return pinned && active ? status : null;
+}
+
+/** The sentence the closed-session notice adds for the on-chain guard; null with no guard pinned or before its first read. */
+export function guardNotice(status: GuardStatus | "unavailable" | null): string | null {
+  if (status === null) return null;
+  if (status === "unavailable") return "The session guard on Base could not be read just now.";
+  return `${guardText(status, shortTime)} (read ${shortTime(status.readAt)})`;
+}
+
+/** A notice on every screen while the US session is closed or the NAV record is past its hour. */
 export function NavDelayNotice() {
   const delay = useNavDelay();
+  const session = useMarketSession();
+  const closed = closedSessionNotice(session, delay);
+  const guard = guardNotice(useGuardSession(Boolean(closed)));
+  if (closed) return <p className="grb-delay-notice" role="status"><b>US market closed</b> {closed}{guard && <> <span className="grb-guard-status">{guard}</span></>}</p>;
   if (!delay) return null;
-  return <p className="gmd-delay-notice" role="status"><b>NAV record delayed</b> The latest is from {shortTime(delay.effectiveAt)}, {delayText(delay.lateMs)} ago. Orders at the fund, new loans and the two NAV-guarded pools wait for the next record; the constant-product pool still trades, at a price that drifts from the NAV.</p>;
+  return <p className="grb-delay-notice" role="status"><b>NAV record delayed</b> The latest is from {shortTime(delay.effectiveAt)}, {delayText(delay.lateMs)} ago. Orders at the fund, new loans and the two NAV-guarded pools wait for the next record; the constant-product pool still trades, at a price that drifts from the NAV.</p>;
 }

@@ -3,35 +3,14 @@
  * identifiers the settlement contracts expect.
  *
  * Shared by the relayer and the on-chain tooling. Both sides MUST derive
- * identifiers here — a divergence between them silently breaks the idempotency
- * guarantees that stop a subscription being minted twice.
+ * identifiers here — a divergence between them would publish under another key.
  */
 import { keccak256, stringToBytes, type Hex } from "viem";
 
-/** Engine product id ("core-20") -> bytes32 key used by GanymedeNavRegistry. */
+/** Engine product id ("mag7") -> bytes32 key used by GrabitNavRegistry. */
 export function productKey(productId: string): Hex {
   if (!productId) throw new Error("productId is required");
   return keccak256(stringToBytes(productId));
-}
-
-/**
- * bytes32 settlement id used by GanymedeFundShare.processedSettlement.
- *
- * Derived from `entityType:entityId:action` — the exact string the engine
- * already sends as its Idempotency-Key (lib/engine/settlement.ts). That makes an app
- * retry, a relayer retry and a queue redelivery all collapse onto one id, so
- * the contract's own `SettlementAlreadyProcessed` guard is the final backstop.
- *
- * Deliberately NOT derived from the request payload hash: the payload carries
- * `effectiveAt`, which changes between retries of the same logical settlement.
- * Keying on it would produce a fresh id per retry and mint the same
- * subscription more than once.
- */
-export function settlementKey(entityType: string, entityId: string, action: string): Hex {
-  if (!entityType || !entityId || !action) {
-    throw new Error("entityType, entityId and action are all required to derive a settlement id");
-  }
-  return keccak256(stringToBytes(`${entityType}:${entityId}:${action}`));
 }
 
 /** The engine's Idempotency-Key format, kept in one place. */

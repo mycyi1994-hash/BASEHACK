@@ -1,10 +1,10 @@
 /**
- * Deploys the USTX lending market on X Layer Testnet, next to the fund that
+ * Deploys the MAG7 lending market on Base Sepolia, next to the fund that
  * `npm run deploy:fund` recorded:
  *
- *   GanymedeLendingMarket   administrator = ADMIN   (constructor)
- *                           lends         = GanymedeDemoDollar (dUSD)
- *                           collateral    = GanymedeBasketFund (USTX), at the fund's current NAV
+ *   GrabitLendingMarket   administrator = ADMIN   (constructor)
+ *                           lends         = GrabitDemoDollar (dUSD)
+ *                           collateral    = GrabitBasketFund (MAG7), at the fund's current NAV
  *
  * The market is deployed paused, and this script leaves it paused: nothing can
  * be supplied or borrowed until the administrator calls unpause(). Deploying
@@ -21,14 +21,14 @@ import { writeFileSync } from "node:fs";
 import type { Abi, Address, Hex } from "viem";
 import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 
-// eth_estimateGas on X Layer Testnet gave 1,757,871 for this deployment; the limit leaves headroom.
+// eth_estimateGas on Base Sepolia gave 1,757,871 for this deployment; the limit leaves headroom.
 const DEPLOY_GAS = 2_300_000n;
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "xlayer-testnet") throw new Error("The lending market is deployed on X Layer Testnet only.");
+  if (rail.key !== "base-sepolia") throw new Error("The lending market is deployed on Base Sepolia only.");
   const deployment = loadDeployment(rail);
-  const { GanymedeDemoDollar: dollarRecord, GanymedeBasketFund: fundRecord, GanymedeLendingMarket: existing } = deployment.contracts;
+  const { GrabitDemoDollar: dollarRecord, GrabitBasketFund: fundRecord, GrabitLendingMarket: existing } = deployment.contracts;
   if (!dollarRecord || !fundRecord) throw new Error("No fund is recorded. Run `npm run deploy:fund` first.");
   if (existing) {
     throw new Error(`A lending market is already recorded at ${existing.address}. Remove it from the record to redeploy.`);
@@ -50,17 +50,17 @@ async function main() {
   console.log(`network      ${rail.name} (chainId ${chainId})`);
   console.log(`admin        ${adminAddress}`);
   console.log(`dUSD         ${dollarAddress}`);
-  console.log(`USTX fund    ${fundAddress}\n`);
+  console.log(`MAG7 fund    ${fundAddress}\n`);
 
-  console.log("deploying GanymedeLendingMarket (paused)...");
+  console.log("deploying GrabitLendingMarket (paused)...");
   const args = [dollarAddress, fundAddress, adminAddress] as const;
-  const artifact = await hre.artifacts.readArtifact("GanymedeLendingMarket");
+  const artifact = await hre.artifacts.readArtifact("GrabitLendingMarket");
   const nonce = await publicClient.getTransactionCount({ address: adminAddress, blockTag: "pending" });
   const hash = await admin.deployContract({ abi: artifact.abi as Abi, bytecode: artifact.bytecode as Hex, args: [...args], nonce, gas: DEPLOY_GAS });
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success" || !receipt.contractAddress) throw new Error(`deployment reverted: ${hash}`);
   const deployedAt = new Date().toISOString();
-  const market = await hre.viem.getContractAt("GanymedeLendingMarket", receipt.contractAddress);
+  const market = await hre.viem.getContractAt("GrabitLendingMarket", receipt.contractAddress);
   console.log(`  ${market.address}  (transaction ${hash}, gas ${receipt.gasUsed})`);
   // The wiring reads below need the code; a lagging node may not serve it yet.
   for (let attempt = 0; attempt < 15 && ((await publicClient.getCode({ address: market.address })) ?? "0x") === "0x"; attempt += 1) {
@@ -84,7 +84,7 @@ async function main() {
     console.log(`  ok  ${label} = ${actual}`);
   }
 
-  deployment.contracts.GanymedeLendingMarket = { address: market.address, deployedAt, deploymentTransaction: hash, constructorArgs: [...args] };
+  deployment.contracts.GrabitLendingMarket = { address: market.address, deployedAt, deploymentTransaction: hash, constructorArgs: [...args] };
   writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
   console.log(`\nwrote ${deploymentPath(rail)}`);
   console.log("The market is paused. Activating it (unpause) is a separate decision; this script never does it.");

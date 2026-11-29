@@ -1,14 +1,14 @@
 /**
- * Deploys wallet investing for USTX on X Layer Testnet, next to the NAV registry
+ * Deploys wallet investing for MAG7 on Base Sepolia, next to the NAV registry
  * that `npm run deploy` recorded:
  *
- *   GanymedeDemoDollar   administrator = ADMIN   (constructor)
+ *   GrabitDemoDollar   administrator = ADMIN   (constructor)
  *                        minter        = fund    (setMinter, this script)
  *
- *   GanymedeBasketFund   administrator = ADMIN   (constructor)
- *                        prices from   = GanymedeNavRegistry, product "us-tech-x"
+ *   GrabitBasketFund   administrator = ADMIN   (constructor)
+ *                        prices from   = GrabitNavRegistry, product "mag7"
  *
- * Demo dollars have no value. The fund issues USTX only when someone invests at
+ * Demo dollars have no value. The fund issues MAG7 only when someone invests at
  * the NAV recorded in the registry, and pays redemptions in newly minted demo
  * dollars; no key can issue shares directly.
  *
@@ -20,16 +20,16 @@ import type { Address } from "viem";
 import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 import { productKey } from "../../relayer/src/ids";
 
-const FUND_PRODUCT_ID = "us-tech-x";
-const FUND_NAME = "Ganymede US Tech Basket";
-const FUND_SYMBOL = "USTX";
+const FUND_PRODUCT_ID = "mag7";
+const FUND_NAME = "Grabit MAG7 Basket";
+const FUND_SYMBOL = "MAG7";
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "xlayer-testnet") throw new Error("Wallet investing is deployed on X Layer Testnet only.");
+  if (rail.key !== "base-sepolia") throw new Error("Wallet investing is deployed on Base Sepolia only.");
   const deployment = loadDeployment(rail);
-  if (deployment.contracts.GanymedeBasketFund) {
-    throw new Error(`A fund is already recorded at ${deployment.contracts.GanymedeBasketFund.address}. Remove it from the record to redeploy.`);
+  if (deployment.contracts.GrabitBasketFund) {
+    throw new Error(`A fund is already recorded at ${deployment.contracts.GrabitBasketFund.address}. Remove it from the record to redeploy.`);
   }
   const [admin] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
@@ -43,21 +43,21 @@ async function main() {
     throw new Error(`Admin ${adminAddress} has no ${rail.gasToken}. Fund it from the faucet first.`);
   }
 
-  const registryAddress = deployment.contracts.GanymedeNavRegistry.address as Address;
+  const registryAddress = deployment.contracts.GrabitNavRegistry.address as Address;
   const key = productKey(FUND_PRODUCT_ID);
   console.log(`network      ${rail.name} (chainId ${chainId})`);
   console.log(`admin        ${adminAddress}`);
   console.log(`registry     ${registryAddress}`);
   console.log(`product      ${FUND_PRODUCT_ID} ${key}\n`);
 
-  console.log("deploying GanymedeDemoDollar...");
-  const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [adminAddress], { client: { wallet: admin } });
+  console.log("deploying GrabitDemoDollar...");
+  const dollar = await hre.viem.deployContract("GrabitDemoDollar", [adminAddress], { client: { wallet: admin } });
   const dollarDeployedAt = new Date().toISOString();
   console.log(`  ${dollar.address}`);
 
-  console.log("deploying GanymedeBasketFund...");
+  console.log("deploying GrabitBasketFund...");
   const fundArgs = [FUND_NAME, FUND_SYMBOL, dollar.address, registryAddress, key, adminAddress] as const;
-  const fund = await hre.viem.deployContract("GanymedeBasketFund", [...fundArgs], { client: { wallet: admin } });
+  const fund = await hre.viem.deployContract("GrabitBasketFund", [...fundArgs], { client: { wallet: admin } });
   const fundDeployedAt = new Date().toISOString();
   console.log(`  ${fund.address}`);
 
@@ -92,8 +92,8 @@ async function main() {
     console.log(`  note  fund.currentNav is not available yet: ${(error as Error).message.split("\n")[0]}`);
   }
 
-  deployment.contracts.GanymedeDemoDollar = { address: dollar.address, deployedAt: dollarDeployedAt, constructorArgs: [adminAddress] };
-  deployment.contracts.GanymedeBasketFund = {
+  deployment.contracts.GrabitDemoDollar = { address: dollar.address, deployedAt: dollarDeployedAt, constructorArgs: [adminAddress] };
+  deployment.contracts.GrabitBasketFund = {
     address: fund.address,
     deployedAt: fundDeployedAt,
     productId: FUND_PRODUCT_ID,
@@ -103,7 +103,7 @@ async function main() {
   };
   writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
   console.log(`\nwrote ${deploymentPath(rail)}`);
-  console.log("next: npm run verify:export, then set the two addresses in lib/xstocks/fund.ts");
+  console.log("next: npm run verify:export, then set the two addresses in lib/stocks/fund.ts");
 }
 
 main().catch(error => {

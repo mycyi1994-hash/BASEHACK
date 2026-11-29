@@ -1,6 +1,6 @@
-import { parseComposition } from "./xstocks/proof";
-import { XSTOCKS_PRODUCT, type Composition } from "./xstocks/basket";
-import type { OnchainNav } from "./xstocks/onchain";
+import { parseComposition } from "./stocks/proof";
+import { STOCKS_PRODUCT, type Composition } from "./stocks/basket";
+import type { OnchainNav } from "./stocks/onchain";
 
 export type MarketPublication = { asOf: string; navPerShareMicros: string; holdingsHash: string; canonical: string; status: string; txHash: string | null; error?: string | null };
 export type MarketSnapshot = {
@@ -22,7 +22,7 @@ const hash = (s: unknown): s is string => typeof s === "string" && /^0x[0-9a-f]{
 export function decodeMarketSnapshot(value: unknown): MarketSnapshot {
   if (!value || typeof value !== "object") throw new Error("The market response is unavailable.");
   const data = value as MarketSnapshot;
-  if (data.product?.id !== "us-tech-x" || !data.pricing || !Array.isArray(data.pricing.constituents)
+  if (data.product?.id !== "mag7" || !data.pricing || !Array.isArray(data.pricing.constituents)
     || !data.registry || !Array.isArray(data.history)) throw new Error("The market response is incomplete.");
   if (data.onchain && (!integer(data.onchain.navPerShareMicros) || !hash(data.onchain.holdingsHash)
     || (data.onchain.effectiveAt !== null && !timestamp(data.onchain.effectiveAt)))) throw new Error("The published value is invalid.");
@@ -87,7 +87,7 @@ export function navAtFixing(composition: Composition, points: HistoryPoint[]): b
   if (!Number.isFinite(fixed)) return null;
   const record = points.find(point => Math.floor(Date.parse(point.at) / 1000) === fixed);
   if (record) return BigInt(record.micros);
-  return points.length && fixed <= Math.floor(Date.parse(points[0].at) / 1000) ? XSTOCKS_PRODUCT.inceptionNavMicros : null;
+  return points.length && fixed <= Math.floor(Date.parse(points[0].at) / 1000) ? STOCKS_PRODUCT.inceptionNavMicros : null;
 }
 
 export type ConstituentFigures = {
@@ -95,7 +95,7 @@ export type ConstituentFigures = {
   address: string;
   priceMicros: bigint;
   priceTime: string;
-  /** Token units in one USTX share, 1e-18 fixed point. */
+  /** Token units in one MAG7 share, 1e-18 fixed point. */
   unitsWad: bigint;
   /** What those units are worth at the price: this asset's part of the NAV per share. */
   valueMicros: bigint;

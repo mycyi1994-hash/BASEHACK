@@ -1,108 +1,98 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import { BrandMark } from "../DesignElements";
 import { Icon, type IconName } from "./Icons";
-import { AskGuide, AskProvider } from "./AskUstx";
+import { AskGuide, AskProvider } from "./AskGrabit";
 import { MarketProvider } from "./MarketProvider";
 import { WalletAccountProvider, useWalletAccount } from "./WalletAccount";
+import { ClientConfigProvider, useClientConfig } from "./ClientConfig";
 import { NavDelayNotice } from "./NavDelay";
-import { OkxAppLink } from "./OkxApp";
 
-export type ProductSection = "markets" | "pools" | "borrow" | "verify" | "portfolio" | "activity";
+export type ProductSection = "markets" | "pools" | "borrow" | "options" | "verify" | "portfolio" | "activity" | "indexes" | "start";
 export type DesignScreen = "markets" | "product" | "order" | "portfolio" | "holding" | "activity" | "transaction";
 export function designLink(screen: DesignScreen, scenario?: string) { return `/design-preview?screen=${screen}${scenario ? `&scenario=${scenario}` : ""}`; }
 
-function AccountControl() {
-  const router = useRouter();
-  const { address, source, busy, message, connect, watch, clearWatch } = useWalletAccount();
-  const [input, setInput] = useState("");
-  const details = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = (event: PointerEvent) => { if (details.current && !details.current.contains(event.target as Node)) details.current.open = false; };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, []);
-  return <details ref={details} className="gmd-account" onKeyDown={event => { if (event.key === "Escape" && details.current?.open) { details.current.open = false; details.current.querySelector("summary")?.focus(); } }}>
-    <summary><Icon name="wallet" size={17} /><span>{address ? address.slice(0, 6) + "…" + address.slice(-4) : "Connect wallet"}</span></summary>
-    <div className="gmd-account-popover"><strong>{address ? source === "watch" ? "Viewing a public address" : "Connected wallet" : "Your wallet"}</strong>
-      <p>{address || "Connect to read your testnet share records. No signature or transaction is requested."}</p>
-      {(!address || source === "watch") && <button className="gmd-button" disabled={busy} onClick={() => void connect()}>{busy ? "Connecting…" : "Connect browser wallet"}</button>}
-      <form className="gmd-watch-form" onSubmit={event => { event.preventDefault(); if (watch(input)) { if (details.current) details.current.open = false; router.push("/portfolio"); } }}><label htmlFor="public-ledger-address">View a public address</label><input id="public-ledger-address" value={input} onChange={event => setInput(event.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off" /><button className="gmd-small-button" type="submit">View records</button></form>
-      {source === "watch" && address && <button className="gmd-inline-link" onClick={() => { clearWatch(); setInput(""); if (details.current) details.current.open = false; }}>Stop viewing address</button>}
-      <p role="status">{message}</p><p className="gmd-caption">Read-only public records on X Layer Testnet. No deposits or withdrawals.</p>
-    </div>
-  </details>;
-}
-
-/** The wallet button in the header: connects OKX Wallet (or any browser wallet); once connected, opens the portfolio. */
+/** The wallet button in the header: connects the browser’s wallet; once connected, opens the portfolio. */
 function HeaderWallet() {
   const { address, busy, connect } = useWalletAccount();
-  const [help, setHelp] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!help) return;
-    const close = (event: PointerEvent) => { if (box.current && !box.current.contains(event.target as Node)) setHelp(false); };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setHelp(false); };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
-  }, [help]);
-  if (address) return <Link prefetch={false} href="/portfolio" className="gmd-wallet-chip"><i aria-hidden="true" />{address.slice(0, 6)}…{address.slice(-4)}</Link>;
-  return <div className="gmd-wallet-connect-box" ref={box}>
-    <button type="button" className="gmd-wallet-connect" disabled={busy} aria-expanded={help} onClick={() => {
-      // Without an injected wallet, say here how to get one rather than leaving the page.
-      if (!window.okxwallet && !window.ethereum) { setHelp(value => !value); return; }
-      void connect();
-    }}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect OKX Wallet"}</button>
-    {help && <div className="gmd-wallet-help" role="dialog" aria-label="Connect a wallet">
-      <p>No wallet was found in this browser. On a phone, open this page in the OKX app; on a computer, add the OKX Wallet extension.</p>
-      <OkxAppLink className="gmd-button" />
-      <a className="gmd-button is-secondary" href="https://www.okx.com/web3" target="_blank" rel="noreferrer">Get OKX Wallet <Icon name="external" size={16} /><span className="gmd-sr-only"> (opens in a new tab)</span></a>
-      <Link prefetch={false} className="gmd-inline-link" href="/portfolio#wallet" onClick={() => setHelp(false)}>View a public address instead</Link>
-    </div>}
+  if (address) return <Link prefetch={false} href="/portfolio" className="grb-wallet-chip"><i aria-hidden="true" />{address.slice(0, 6)}…{address.slice(-4)}</Link>;
+  // With no wallet chosen yet, connect asks which: the browser's wallets, or Base Account.
+  return <div className="grb-wallet-connect-box">
+    <button type="button" className="grb-wallet-connect" disabled={busy} aria-haspopup="dialog" onClick={() => void connect()}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button>
   </div>;
 }
 
 export function ProductHeader({ section = "markets", preview }: { section?: ProductSection | null; preview?: DesignScreen }) {
-  const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "pools", label: "Pools", href: "/pools", icon: "pool" }, { section: "borrow", label: "Borrow", href: "/borrow", icon: "coins" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Transparency", href: "/products/ustx/transparency", icon: "check" }] as const;
-  // The header address control only serves the separate test share ledger page.
-  const ledger = section === "activity";
-  return <header className="gmd-header">{!preview && <p className="gmd-testnet-bar">You are on X Layer Testnet. Balances are demo funds with no real value.</p>}<div className="gmd-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="gmd-brand" aria-label="Ganymede markets"><BrandMark /><span>Ganymede</span></Link><nav className="gmd-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={section === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="gmd-header-end">{preview ? <span className="gmd-example-account"><Icon name="wallet" size={17} />Example account</span> : ledger ? <><span className="gmd-environment"><i />Testnet ledger</span><AccountControl /></> : <><span className="gmd-network"><i aria-hidden="true" />X Layer Testnet</span><HeaderWallet /></>}</div></div></header>;
+  const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "pools", label: "Pools", href: "/pools", icon: "pool" }, { section: "borrow", label: "Borrow", href: "/borrow", icon: "coins" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Transparency", href: "/products/mag7/transparency", icon: "check" }] as const;
+  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Grabit markets"><BrandMark /><span>Grabit</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={section === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /><MobileMenu /></>}</div></div></header>;
 }
 
 const SIDEBAR: { label: string; links: { href: string; label: string; icon: IconName }[] }[] = [
-  { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
-  { label: "Verify", links: [{ href: "/products/ustx/transparency", label: "Transparency", icon: "check" }, { href: "/methodology", label: "Methodology", icon: "book" }, { href: "/limitations", label: "Risks", icon: "shield" }] },
-  { label: "Build", links: [{ href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
+  { label: "Start", links: [{ href: "/start", label: "Try it in 3 minutes", icon: "flag" }] },
+  { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/options", label: "Options", icon: "activity" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
+  { label: "Verify", links: [{ href: "/products/mag7/transparency", label: "Transparency", icon: "check" }, { href: "/methodology", label: "Methodology", icon: "book" }, { href: "/limitations", label: "Risks", icon: "shield" }] },
+  { label: "Build", links: [{ href: "/indexes", label: "Indexes", icon: "spark" }, { href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
 ];
+
+/** Below 931px the sidebar is hidden: every page of it, in the same groups, behind a menu button in the header. */
+function MobileMenu() {
+  const path = usePathname() ?? "/";
+  const [open, setOpen] = useState<string | null>(null);
+  const isOpen = open === path;
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [isOpen]);
+  return <div className="grb-mobile-menu">
+    <button type="button" className="grb-mobile-menu-button" aria-expanded={isOpen} aria-controls="grb-mobile-menu-panel" onClick={() => setOpen(isOpen ? null : path)}><Icon name={isOpen ? "close" : "menu"} size={20} /><span className="grb-sr-only">{isOpen ? "Close menu" : "All pages"}</span></button>
+    <nav id="grb-mobile-menu-panel" className="grb-mobile-menu-panel" aria-label="All pages" hidden={!isOpen}>
+      {SIDEBAR.map(group => <div key={group.label} className="grb-sidebar-group"><span className="grb-sidebar-label">{group.label}</span>
+        {group.links.map(link => <Link prefetch={false} key={link.href} href={link.href} onClick={() => setOpen(null)} aria-current={sidebarCurrent(path, link.href) ? "page" : undefined}><Icon name={link.icon} size={16} /><span>{link.label}</span></Link>)}
+      </div>)}
+    </nav>
+  </div>;
+}
+
+const sidebarCurrent = (path: string, href: string) => href === "/" ? path === "/" || path.startsWith("/products/mag7") && !path.endsWith("/transparency") : path === href || path.startsWith(`${href}/`);
 
 /** The workspace's sidebar on a wide screen, grouped as a console groups its pages; on a phone the bottom bar stands in. */
 function ProductSidebar({ preview }: { preview?: DesignScreen }) {
   const path = usePathname() ?? "/";
-  const current = (href: string) => href === "/" ? path === "/" || path.startsWith("/products/ustx") && !path.endsWith("/transparency") || path.startsWith("/funds/") : path === href || path.startsWith(`${href}/`);
-  return <nav className="gmd-sidebar" aria-label="Workspace">
-    {SIDEBAR.map(group => <div key={group.label} className="gmd-sidebar-group">
-      <span className="gmd-sidebar-label">{group.label}</span>
+  const current = (href: string) => sidebarCurrent(path, href);
+  return <nav className="grb-sidebar" aria-label="Workspace">
+    {SIDEBAR.map(group => <div key={group.label} className="grb-sidebar-group">
+      <span className="grb-sidebar-label">{group.label}</span>
       {group.links.map(link => <Link prefetch={false} key={link.href} href={preview && link.href === "/" ? designLink("markets") : link.href} aria-current={current(link.href) ? "page" : undefined}><Icon name={link.icon} size={16} /><span>{link.label}</span></Link>)}
     </div>)}
-    <p className="gmd-sidebar-note"><b>Demo funds</b>X Layer Testnet. Demo dollars and USTX have no value.</p>
+    <p className="grb-sidebar-note"><b>Demo funds</b>Base Sepolia. Demo dollars and MAG7 have no value.</p>
   </nav>;
 }
 
-/** Under a page's title bar: the notice while the NAV record is late, then Ask USTX for that page. */
+/**
+ * Added to the Not an offer note while the one-click basket buy is on (the owner's decision of
+ * 29 Nov 2026): it is the one part of the site that is not a demo, so the note says so.
+ */
+function RealFundsException() {
+  const { oneClick } = useClientConfig();
+  return oneClick.enabled ? <> The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome’s pools with their own funds from their own wallet on Base mainnet. Grabit never holds those funds, issues nothing and gives no advice.</> : null;
+}
+
+/** Under a page's title bar: the notice while the NAV record is late, then Ask Grabit for that page. */
 export function PageGuide() { return <><NavDelayNotice /><AskGuide /></>; }
 
 export function ProductShell({ children, section = "markets", preview }: { children: ReactNode; section?: ProductSection; preview?: DesignScreen }) {
-  return <WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "verify" || section === "portfolio"}><div className="gmd-app"><AskProvider launcher={!preview}>
-    <a className="gmd-skip" href="#product-main">Skip to content</a>
-    {preview && <div className="gmd-design-toolbar"><span><b>Design preview</b> Example account data. No transactions.</span><nav aria-label="Design screens">{(["markets", "product", "order", "portfolio", "transaction"] as const).map(screen => <Link prefetch={false} key={screen} href={designLink(screen)} aria-current={preview === screen ? "page" : undefined}>{({ markets: "Markets", product: "Product", order: "Order", portfolio: "Portfolio", transaction: "Transaction" })[screen]}</Link>)}</nav></div>}
+  return <ClientConfigProvider><WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "verify" || section === "portfolio" || section === "options" || section === "start"}><div className="grb-app"><AskProvider launcher={!preview}>
+    <a className="grb-skip" href="#product-main">Skip to content</a>
+    {preview && <div className="grb-design-toolbar"><span><b>Design preview</b> Example account data. No transactions.</span><nav aria-label="Design screens">{(["markets", "product", "order", "portfolio", "transaction"] as const).map(screen => <Link prefetch={false} key={screen} href={designLink(screen)} aria-current={preview === screen ? "page" : undefined}>{({ markets: "Markets", product: "Product", order: "Order", portfolio: "Portfolio", transaction: "Transaction" })[screen]}</Link>)}</nav></div>}
     <ProductHeader section={section} preview={preview} />
-    <div className="gmd-frame"><ProductSidebar preview={preview} /><div className="gmd-workspace">
-    <main id="product-main" className="gmd-main">{children}</main>
-    <footer className="gmd-footer"><div><b>Ganymede</b><span>US stock baskets on X Layer · Market data by OKX · Not investment advice</span></div><nav aria-label="Resources"><Link prefetch={false} href="/products/ustx/transparency">Transparency</Link><Link prefetch={false} href="/methodology">Methodology</Link><Link prefetch={false} href="/limitations">Risks</Link><Link prefetch={false} href="/developers">Integrations</Link><Link prefetch={false} href="/issuers">For issuers</Link></nav></footer>
+    <div className="grb-frame"><ProductSidebar preview={preview} /><div className="grb-workspace">
+    <main id="product-main" className="grb-main">{children}</main>
+    <footer className="grb-footer"><div><b>Grabit</b><span>US stock baskets on Base · Reads Coinbase’s Chainlink NAV feeds on Base · Not investment advice</span></div><nav aria-label="Resources"><Link prefetch={false} href="/products/mag7/transparency">Transparency</Link><Link prefetch={false} href="/methodology">Methodology</Link><Link prefetch={false} href="/limitations">Risks</Link><Link prefetch={false} href="/developers">Integrations</Link><Link prefetch={false} href="/issuers">For issuers</Link></nav><p className="grb-disclaimer" role="note"><b>Not an offer.</b> A testnet demo: MAG7, dUSD and every balance here have no value, and nothing here is an offer or solicitation to buy or sell any security, a fund, or investment advice. No return is promised.<RealFundsException /> MAG7 and user-created indexes give no claim on any company’s shares and no shareholder, voting or dividend rights. Grabit is independent: it is not affiliated with, endorsed by or sponsored by Coinbase, Base, Chainlink, Aerodrome, Uniswap or any company named here. Not available to U.S. persons or in the United States and its territories.</p></footer>
     </div></div>
-  </AskProvider></div></MarketProvider></WalletAccountProvider>;
+  </AskProvider></div></MarketProvider></WalletAccountProvider></ClientConfigProvider>;
 }

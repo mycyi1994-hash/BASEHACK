@@ -3,12 +3,12 @@ import {
   type Address, type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { xlayerTestnet } from "./chain";
+import { baseSepolia } from "./chain";
 import { nonceCounts, outbidFees, type Fees } from "./fees";
 
 /**
- * The USTX arbitrage keeper, a Worker of its own (wrangler.keeper.jsonc). Every five minutes it
- * asks GanymedeNavArbitrage for the trade that closes the USTX pool's gap to the NAV and, when that
+ * The MAG7 arbitrage keeper, a Worker of its own (wrangler.keeper.jsonc). Every five minutes it
+ * asks GrabitNavArbitrage for the trade that closes the MAG7 pool's gap to the NAV and, when that
  * trade earns at least a cent, sends it from its own wallet. That keeps the pool's market price
  * near the NAV, the way ETF creation and redemption do for a fund.
  *
@@ -17,7 +17,7 @@ import { nonceCounts, outbidFees, type Fees } from "./fees";
  * that would revert. With V4_HOOK_ADDRESS set, it also moves the Uniswap v4 pool to each new NAV
  * record, which turns the deposits waiting for that record into LP tokens; with RANGE_ARBITRAGE_ADDRESS
  * set, it brings the pool of one's own positions to the NAV through the fund, which needs no money
- * beyond, at times, the rest of the fund's $10 minimum investment, repaid in USTX. Its key (KEEPER_PRIVATE_KEY, a Worker secret) holds testnet OKB for gas and
+ * beyond, at times, the rest of the fund's $10 minimum investment, repaid in MAG7. Its key (KEEPER_PRIVATE_KEY, a Worker secret) holds test ETH for gas and
  * no-value demo dollars, claimed from the demo dollar when it runs low. It has no role on any
  * contract, and a trade that is no longer profitable when it lands reverts in the arbitrage contract.
  */
@@ -27,11 +27,14 @@ export interface KeeperEnv {
   ARBITRAGE_ADDRESS?: string;
   DOLLAR_ADDRESS?: string;
   SETTLEMENT_RPC_URL?: string;
-  /** GanymedeRwaLiquidityHook once it is deployed: the keeper then moves its Uniswap v4 pool to each NAV record. */
+  /** GrabitRwaLiquidityHook once it is deployed: the keeper then moves its Uniswap v4 pool to each NAV record. */
   V4_HOOK_ADDRESS?: string;
-  /** GanymedeRangeArbitrage once the pool of one's own positions is deployed: the keeper then brings that pool to the NAV. */
+  /** GrabitRangeArbitrage once the pool of one's own positions is deployed: the keeper then brings that pool to the NAV. */
   RANGE_ARBITRAGE_ADDRESS?: string;
 }
+
+/** What a run logs while ARBITRAGE_ADDRESS is unset: the contracts are not on the chain yet. */
+export const NOT_DEPLOYED = "Not deployed on Base Sepolia yet";
 
 /** The least a trade must earn to be worth sending, in demo-dollar micros: a cent. */
 export const MIN_PROFIT_MICROS = 10_000n;
@@ -56,7 +59,7 @@ export interface RepegChain {
  * The pool of one's own positions: its arbitrage needs no money, so the keeper only runs it as a call
  * and sends it when it pays. Where the pool pays less than the fund needs (selling into under the
  * fund's $10 minimum investment), the arbitrage draws the rest from the keeper's demo dollars and
- * repays it in USTX worth more at the NAV, so it needs the keeper's allowance.
+ * repays it in MAG7 worth more at the NAV, so it needs the keeper's allowance.
  */
 export interface RangeChain {
   /** The keeper's demo-dollar allowance to the arbitrage, and approving it in full. */
@@ -64,7 +67,7 @@ export interface RangeChain {
   approveDollars(): Promise<Sent>;
   /** The arbitrage's profit in demo-dollar micros, run as a call, or the error it would revert with. */
   simulate(): Promise<{ profit: bigint } | { revert: string }>;
-  /** USTX's price in the pool against the NAV, as a fraction (−0.012 is 1.2% under it); null while the hook has no usable NAV. */
+  /** MAG7's price in the pool against the NAV, as a fraction (−0.012 is 1.2% under it); null while the hook has no usable NAV. */
   navGap(): Promise<number | null>;
   arbitrage(minProfit: bigint): Promise<Sent>;
 }
@@ -81,7 +84,7 @@ export type RangeOutcome = { action: "none"; reason: string } | { action: "arbit
  * Brings the range pool to the NAV when that earns at least a cent, insisting on half of it when it
  * lands. A profit of exactly 0 means no position lies between the price and the NAV, and the trade
  * only moves the price across that empty stretch, which positions need before they can open; or that
- * the pool pays less than the fund's minimum, and the keeper's demo dollars make up the rest for USTX
+ * the pool pays less than the fund's minimum, and the keeper's demo dollars make up the rest for MAG7
  * worth more at the NAV. Either is sent for the gas alone. A profit under a cent means only a little
  * liquidity lies there; that trade is sent too, insisting on half of it, while the price is too far
  * from the NAV for positions to open, since nothing else would bring it back. The keeper approves
@@ -130,7 +133,7 @@ export async function runRepeg(chain: RepegChain): Promise<RepegOutcome> {
   return { action: "repeg", navUpdatedAt: navUpdatedAt.toString(), hash: sent.hash, success: sent.success };
 }
 
-/** What the keeper reads and sends. The Worker binds it to X Layer Testnet; tests use a fake. */
+/** What the keeper reads and sends. The Worker binds it to Base Sepolia; tests use a fake. */
 export interface KeeperChain {
   quote(): Promise<Quote>;
   dollarBalance(): Promise<bigint>;
@@ -297,8 +300,8 @@ function address(value: string | undefined, name: string): Address {
   return value;
 }
 
-/** The keeper's chain on X Layer Testnet, signing with KEEPER_PRIVATE_KEY. */
-export function xlayerKeeperChain(env: KeeperEnv): KeeperChain {
+/** The keeper's chain on Base Sepolia, signing with KEEPER_PRIVATE_KEY. */
+export function settlementKeeperChain(env: KeeperEnv): KeeperChain {
   const key = env.KEEPER_PRIVATE_KEY;
   if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error("KEEPER_PRIVATE_KEY is not set.");
   const arbitrage = address(env.ARBITRAGE_ADDRESS, "ARBITRAGE_ADDRESS");
@@ -309,9 +312,9 @@ export function xlayerKeeperChain(env: KeeperEnv): KeeperChain {
   const rangeArbitrage = isAddress(env.RANGE_ARBITRAGE_ADDRESS) ? env.RANGE_ARBITRAGE_ADDRESS : null;
   if (env.RANGE_ARBITRAGE_ADDRESS && !rangeArbitrage) console.error("RANGE_ARBITRAGE_ADDRESS is not an address; the range pool is not arbitraged.");
   const account = privateKeyToAccount(key as Hex);
-  const transport = http(env.SETTLEMENT_RPC_URL || xlayerTestnet.rpcUrls.default.http[0]);
-  const publicClient = createPublicClient({ chain: xlayerTestnet, transport });
-  const walletClient = createWalletClient({ chain: xlayerTestnet, transport, account });
+  const transport = http(env.SETTLEMENT_RPC_URL || baseSepolia.rpcUrls.default.http[0]);
+  const publicClient = createPublicClient({ chain: baseSepolia, transport });
+  const walletClient = createWalletClient({ chain: baseSepolia, transport, account });
   const send = nonceSender(publicClient, account.address);
 
   return {
@@ -409,7 +412,7 @@ export function xlayerKeeperChain(env: KeeperEnv): KeeperChain {
         const slot0 = BigInt(await publicClient.readContract({ address: manager, abi: POOL_MANAGER_ABI, functionName: "extsload", args: [slot] }));
         const poolSqrt = slot0 & ((1n << 160n) - 1n);
         if (navSqrt === 0n || poolSqrt === 0n) return null;
-        // Pool prices are currency1 per currency0, so USTX's price in demo dollars is the ratio squared, or its inverse.
+        // Pool prices are currency1 per currency0, so MAG7's price in demo dollars is the ratio squared, or its inverse.
         const ratio = (Number(poolSqrt) / Number(navSqrt)) ** 2;
         return (assetIsCurrency0 ? ratio : 1 / ratio) - 1;
       },
@@ -484,9 +487,14 @@ function describe(error: unknown): string {
 export default {
   async scheduled(_controller: ScheduledController, env: KeeperEnv, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil((async () => {
+      // Nothing to keep before the contracts are deployed: say so and stop, without an error.
+      if (!env.ARBITRAGE_ADDRESS) {
+        console.log(JSON.stringify({ action: "none", reason: NOT_DEPLOYED }));
+        return;
+      }
       let chain: KeeperChain;
       try {
-        chain = xlayerKeeperChain(env);
+        chain = settlementKeeperChain(env);
       } catch (error) {
         console.error(`keeper run failed: ${describe(error)}`);
         return;

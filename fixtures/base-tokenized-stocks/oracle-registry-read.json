@@ -1,0 +1,407 @@
+{
+ "readAt": "2026-11-28T17:38:56.481899Z",
+ "rpc": "https://mainnet.base.org",
+ "registry": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+ "block": 63485803,
+ "blockTimestamp": 1795887536,
+ "registryRuntimeCodeKeccakNote": "sha256 of eth_getCode bytes (hex-decoded)",
+ "registryRuntimeCodeSha256": "ca2b277c7f6798b371598454a28f467575fed9f0a88daac98ff3d1c36534acc5",
+ "registryRuntimeCodeBytes": 1548,
+ "calls": [
+  {
+   "label": "AAPLc registry.getOracleParams(token)",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e82000000000000000000000000b200000000000000000000c2e324d24d7eecd1fb"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": "0x0000000000000000000000000000000000000000000000000de27dcd9dfc0c3b0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "decoded": {
+    "multiplierWad": "1000500389301980219",
+    "paused": false
+   }
+  },
+  {
+   "label": "AAPLc token.multiplier()",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0xb200000000000000000000c2e324d24d7eecd1fb",
+      "data": "0x1b3ed722"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": "0x0000000000000000000000000000000000000000000000000de27dcd9dfc0c3b"
+   },
+   "decoded": {
+    "multiplierWad": "1000500389301980219"
+   }
+  },
+  {
+   "label": "MSFTc registry.getOracleParams(token)",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e82000000000000000000000000b200000000000000000000ab99cfa739e253872b"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": "0x0000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "decoded": {
+    "multiplierWad": "1000000000000000000",
+    "paused": false
+   }
+  },
+  {
+   "label": "MSFTc token.multiplier()",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0xb200000000000000000000ab99cfa739e253872b",
+      "data": "0x1b3ed722"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000"
+   },
+   "decoded": {
+    "multiplierWad": "1000000000000000000"
+   }
+  },
+  {
+   "label": "NVDAc registry.getOracleParams(token)",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e82000000000000000000000000b20000000000000000000078ee7ce2fe4908108c"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": "0x0000000000000000000000000000000000000000000000000de29ff478c031490000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "decoded": {
+    "multiplierWad": "1000537939576369481",
+    "paused": false
+   }
+  },
+  {
+   "label": "NVDAc token.multiplier()",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0xb20000000000000000000078ee7ce2fe4908108c",
+      "data": "0x1b3ed722"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": "0x0000000000000000000000000000000000000000000000000de29ff478c03149"
+   },
+   "decoded": {
+    "multiplierWad": "1000537939576369481"
+   }
+  },
+  {
+   "label": "AMZNc registry.getOracleParams(token)",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e82000000000000000000000000b200000000000000000000d9192b6b456483c2e8"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "result": "0x0000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "decoded": {
+    "multiplierWad": "1000000000000000000",
+    "paused": false
+   }
+  },
+  {
+   "label": "AMZNc token.multiplier()",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0xb200000000000000000000d9192b6b456483c2e8",
+      "data": "0x1b3ed722"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "result": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000"
+   },
+   "decoded": {
+    "multiplierWad": "1000000000000000000"
+   }
+  },
+  {
+   "label": "METAc registry.getOracleParams(token)",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e82000000000000000000000000b2000000000000000000008bc8786b856e61707c"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "result": "0x0000000000000000000000000000000000000000000000000de1d4181d586a840000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "decoded": {
+    "multiplierWad": "1000313792289598084",
+    "paused": false
+   }
+  },
+  {
+   "label": "METAc token.multiplier()",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0xb2000000000000000000008bc8786b856e61707c",
+      "data": "0x1b3ed722"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "result": "0x0000000000000000000000000000000000000000000000000de1d4181d586a84"
+   },
+   "decoded": {
+    "multiplierWad": "1000313792289598084"
+   }
+  },
+  {
+   "label": "TSLAc registry.getOracleParams(token)",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e82000000000000000000000000b2000000000000000000001e800a7f5189430cd0"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "result": "0x0000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "decoded": {
+    "multiplierWad": "1000000000000000000",
+    "paused": false
+   }
+  },
+  {
+   "label": "TSLAc token.multiplier()",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0xb2000000000000000000001e800a7f5189430cd0",
+      "data": "0x1b3ed722"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "result": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000"
+   },
+   "decoded": {
+    "multiplierWad": "1000000000000000000"
+   }
+  },
+  {
+   "label": "GOOGLc registry.getOracleParams(token)",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e82000000000000000000000000b2000000000000000000002d0ba3164cc74f58b7"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "result": "0x0000000000000000000000000000000000000000000000000de20db0702894330000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "decoded": {
+    "multiplierWad": "1000377118676784179",
+    "paused": false
+   }
+  },
+  {
+   "label": "GOOGLc token.multiplier()",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0xb2000000000000000000002d0ba3164cc74f58b7",
+      "data": "0x1b3ed722"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "result": "0x0000000000000000000000000000000000000000000000000de20db070289433"
+   },
+   "decoded": {
+    "multiplierWad": "1000377118676784179"
+   }
+  },
+  {
+   "label": "registry.PAUSER_ROLE()",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xe63ab1e9"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "result": "0x65d7a28e3265b37a6474929f336521b332c1681b933f6cb9f3376673440d862a"
+   }
+  },
+  {
+   "label": "registry.getOracleParams(USDC) (not a B20 asset)",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e82000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "error": {
+     "code": 3,
+     "message": "execution reverted"
+    }
+   }
+  },
+  {
+   "label": "registry.getOracleParams(address(0))",
+   "request": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "method": "eth_call",
+    "params": [
+     {
+      "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+      "data": "0xd4197e820000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "0x3c8b76b"
+    ]
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "error": {
+     "code": 3,
+     "message": "execution reverted"
+    }
+   }
+  }
+ ]
+}

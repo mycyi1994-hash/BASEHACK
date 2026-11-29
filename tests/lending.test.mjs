@@ -1,9 +1,10 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/stocks/fund.ts";
 import {
   LENDING_ALL, LENDING_EVENTS, LENDING_SELECTORS, formatWadPercent, lendingCalls, lendingErrorMessage, lendingFill, lendingPosition, readLending,
-} from "../lib/xstocks/lending.ts";
+} from "../lib/stocks/lending.ts";
 
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;
@@ -11,7 +12,7 @@ const ALICE = "0x00000000000000000000000000000000000a11ce";
 const USD = 1_000_000n;
 const WAD = 10n ** 18n;
 
-/** X Layer Testnet answering from `state`, keyed by contract and selector. */
+/** Base Sepolia answering from `state`, keyed by contract and selector. */
 function chain(state) {
   const calls = [];
   const fetcher = async (url, init) => {
@@ -20,7 +21,7 @@ function chain(state) {
     const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     const [first] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(state.block));
       case "eth_getBalance": return answer(hex(state.gas ?? 10n ** 15n));
       case "eth_call": {
@@ -49,14 +50,14 @@ test("lending orders are encoded for the pinned market, dollar and token", () =>
 });
 
 test("a position is valued at the NAV with the contract's own rounding", () => {
-  // 20 USTX at $100: worth $2,000, borrow up to $1,000, liquidatable above $1,300.
+  // 20 MAG7 at $100: worth $2,000, borrow up to $1,000, liquidatable above $1,300.
   const open = lendingPosition(20n * USD, 950n * USD, 100n * USD, 5_000n * USD);
   assert.equal(open.valueMicros, 2_000n * USD);
   assert.equal(open.borrowLimitMicros, 1_000n * USD);
   assert.equal(open.liquidationLimitMicros, 1_300n * USD);
   // Both leave room for 0.1% of interest before the transaction is mined: $1,000 less $950.950001.
   assert.equal(open.borrowableMicros, 49_049_999n);
-  // $950.950001 needs 19.019001 USTX at 50%, so 0.980999 USTX can come back.
+  // $950.950001 needs 19.019001 MAG7 at 50%, so 0.980999 MAG7 can come back.
   assert.equal(open.withdrawableMicros, 980_999n);
   assert.equal(open.loanToValueWad, 475n * WAD / 1_000n);
   assert.equal(open.liquidationNavMicros, 73_076_923n);

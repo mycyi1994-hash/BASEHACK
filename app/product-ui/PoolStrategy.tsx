@@ -2,27 +2,28 @@
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
-import { poolValueMicros, type PoolLiquidity } from "@/lib/xstocks/liquidity";
-import { tickToUsd, v4ValueMicros, type V4Deployment, type V4Pool } from "@/lib/xstocks/v4-liquidity";
-import { previewWeights, type PresetShape, type RangePool } from "@/lib/xstocks/range-liquidity";
+import { poolValueMicros, type PoolLiquidity } from "@/lib/stocks/liquidity";
+import { tickToUsd, v4ValueMicros, type V4Deployment, type V4Pool } from "@/lib/stocks/v4-liquidity";
+import { previewWeights, type PresetShape, type RangePool } from "@/lib/stocks/range-liquidity";
 import {
   BID_ASK_RANGE, DRAWN_LEVELS, DRAWN_MAX, DRAWN_STEP, LP_STRATEGIES, binTicksFor, binsToReach, constantProductRange, maxReachFor, drawingFrom, fitDrawing, ownAboveShare, ownBins, ownSides, strategyById, strategyShape, strategyYear,
   type OwnRange, type PriceRange, type RangeSides, type StrategyId,
-} from "@/lib/xstocks/lp-strategy";
+} from "@/lib/stocks/lp-strategy";
 import { Icon } from "./Icons";
-import { useAsk } from "./AskUstx";
+import { useAsk } from "./AskGrabit";
 import { ChartHead, useWidth } from "./ChartParts";
+import { fetchWhenDeployed, poolsApiDeployed } from "./deployedFetch";
 
 // Liquidity strategies on Pools, laid out as Meteora lays out its shapes: Spot, Curve and Spot +
 // Curve split a deposit between the two pooled pools; Bid-Ask and Custom open a position of one's
-// own in the range pool, with the shape, reach, bins and sides one sets (lib/xstocks/lp-strategy.ts):
+// own in the range pool, with the shape, reach, bins and sides one sets (lib/stocks/lp-strategy.ts):
 // as on Meteora's DLMM Pro, the shape is a grid of blocks to draw, presets included, and a setup is
 // kept by name in this browser.
 // One chart draws where the deposit's dollars would sit by price, or, switched, both pooled pools'
-// liquidity as read on X Layer; Ask USTX explains the chosen strategy, or one's own settings, with
+// liquidity as read on Base Sepolia; Ask Grabit explains the chosen strategy, or one's own settings, with
 // the figures on screen.
 
-// Ask USTX takes questions of up to 1,000 characters (ASSISTANT_LIMITS.messageChars in lib/assistant/ask.ts).
+// Ask Grabit takes questions of up to 1,000 characters (ASSISTANT_LIMITS.messageChars in lib/assistant/ask.ts).
 const ASK_LIMIT = 1_000;
 const money = (value: number, digits = 2) => `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 const signed = (ratio: number) => `${ratio > 0 ? "+" : ratio < 0 ? "−" : ""}${Math.abs(Math.round(ratio * 1000) / 10)}%`;
@@ -37,15 +38,15 @@ export const SHAPE_LABELS = { spot: "Spot", curve: "Curve", "bid-ask": "Bid-Ask"
 const PRESET_SHAPES: PresetShape[] = ["spot", "curve", "bid-ask"];
 const SIDE_LABELS = { both: "Both sides", below: "Buy below", above: "Sell above" } as const;
 
-/** Each pool's measured result for its providers per $10,000 a year, as GET /api/v1/ustx/pools serves it. */
+/** Each pool's measured result for its providers per $10,000 a year, as GET /api/v1/mag7/pools serves it. */
 export function useMeasuredResults() {
   const [value, setValue] = useState<{ constantProduct: bigint | null; v4: bigint | null; from: string | null } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/v1/ustx/pools", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((body: { lpResults?: { from?: string } | null; pools?: Array<{ id?: string; lpResult?: { per10kYearMicros?: string | null } | null }> } | null) => {
+    fetchWhenDeployed(poolsApiDeployed(), "/api/v1/mag7/pools", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((body: { lpResults?: { from?: string } | null; pools?: Array<{ id?: string; lpResult?: { per10kYearMicros?: string | null } | null }> } | null) => {
       if (cancelled || !body) return;
       const rate = (id: string) => { const raw = body.pools?.find(pool => pool.id === id)?.lpResult?.per10kYearMicros; return typeof raw === "string" ? BigInt(raw) : null; };
-      setValue({ constantProduct: rate("ustx-dusd"), v4: rate("ustx-dusd-v4"), from: body.lpResults?.from ?? null });
+      setValue({ constantProduct: rate("mag7-dusd"), v4: rate("mag7-dusd-v4"), from: body.lpResults?.from ?? null });
     }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
@@ -65,12 +66,12 @@ function ShapeIcon({ id, own }: { id: StrategyId; own: OwnRange }) {
     if (shape === "edges") return distance === 0 ? 0.08 : 0.15 + distance / 4 * 0.85;
     return 0.25 + Math.max(0, 1 - distance / 2.2) * 0.7;
   });
-  return <svg className="gmd-strategy-icon" viewBox="0 0 54 24" aria-hidden="true">{bars.map((height, index) => <rect key={index} x={index * 6} y={24 - height * 22} width={4} height={height * 22} rx={1} className={index < 4 ? "is-dollars" : index > 4 ? "is-shares" : "is-mid"} />)}</svg>;
+  return <svg className="grb-strategy-icon" viewBox="0 0 54 24" aria-hidden="true">{bars.map((height, index) => <rect key={index} x={index * 6} y={24 - height * 22} width={4} height={height * 22} rx={1} className={index < 4 ? "is-dollars" : index > 4 ? "is-shares" : "is-mid"} />)}</svg>;
 }
 
 /** A setup kept by name in this browser: the shape, drawn or a preset, its reach, bins and sides. */
 type SavedSetup = { name: string; shape: OwnRange["shape"]; rangePercent: number; bins: number; sides: RangeSides; drawn?: number[] };
-const SAVED_SHAPES = "gmd-range-shapes";
+const SAVED_SHAPES = "grb-range-shapes";
 const SAVED_LIMIT = 8;
 const BIN_CHOICES = [5, 10, 15, 20];
 // As wide as the hook takes: 20 bins a side of up to about 5% each. Swaps stay within 5% of the
@@ -102,7 +103,7 @@ function writeSavedSetups(list: SavedSetup[]) {
   try { window.localStorage.setItem(SAVED_SHAPES, JSON.stringify(list.slice(0, SAVED_LIMIT))); } catch { /* kept for this visit only */ }
 }
 
-/** Each bin's prices in dollars per USTX, lowest first, as the hook places them around `priceUsd`, skipping the 0.1% the price is in. */
+/** Each bin's prices in dollars per MAG7, lowest first, as the hook places them around `priceUsd`, skipping the 0.1% the price is in. */
 function binPrices(own: OwnRange, priceUsd: number) {
   const step = Math.pow(1.0001, binTicksFor(own.rangePercent, own.bins)), gap = Math.pow(1.0001, 10);
   return Array.from({ length: 2 * own.bins }, (_, index) => {
@@ -120,7 +121,7 @@ const columnsOf = (own: OwnRange) => own.shape === "drawn" ? fitDrawing(own.draw
 
 /**
  * The shape as on Meteora's DLMM Pro: a column of blocks for every bin, demo dollars below the price
- * and USTX above it. Press a block to fill its column up to it (press the top block again to take
+ * and MAG7 above it. Press a block to fill its column up to it (press the top block again to take
  * it off), drag across the columns to paint, drag under the grid to empty them, or use the arrow keys
  * on a column. A column's height is the dollars its bin holds; a preset becomes a drawing once a
  * block changes.
@@ -204,7 +205,7 @@ function BlockGrid({ own, priceUsd, onStroke, onPaint, large = false }: {
   const focused = usable(focus) ? focus : columns.findIndex((_, index) => usable(index));
   // Each column's part of the deposit, for the words a screen reader gives it.
   const total = columns.reduce((sum, value, index) => sum + (usable(index) ? value : 0), 0);
-  return <div className={`gmd-grid-plot${roomy ? " is-large" : ""}`} ref={plotRef}>
+  return <div className={`grb-grid-plot${roomy ? " is-large" : ""}`} ref={plotRef}>
     <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="group" aria-labelledby={`${id}-title`}
       onPointerDown={event => { if (event.button !== 0) return; onStroke(); stroke.current = null; event.currentTarget.setPointerCapture(event.pointerId); paint(event, true); }}
       onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) paint(event, false); }}
@@ -212,22 +213,22 @@ function BlockGrid({ own, priceUsd, onStroke, onPaint, large = false }: {
       <title id={`${id}-title`}>Your shape, a column of blocks per bin: press or drag to draw, or use the arrow keys on a column</title>
       {columns.map((value, index) => {
         const level = levelOf(value), side = index < half ? "is-dollars" : "is-shares", unused = usable(index) ? "" : " is-unused";
-        return <g key={index} className={`gmd-grid-col ${side}${unused}`}>
+        return <g key={index} className={`grb-grid-col ${side}${unused}`}>
           {Array.from({ length: DRAWN_LEVELS }, (_, row) => <rect key={row} className={row < level ? "is-on" : "is-off"}
             x={left(index) + (pitch - cellWidth) / 2} y={bottom - (row + 1) * rowPitch + 1.25} width={cellWidth} height={cellHeight} rx={Math.min(3, cellWidth / 3)} />)}
-          <rect ref={element => { keys.current[index] = element; }} className="gmd-grid-key" x={left(index)} y={top} width={pitch} height={gridHeight}
+          <rect ref={element => { keys.current[index] = element; }} className="grb-grid-key" x={left(index)} y={top} width={pitch} height={gridHeight}
             tabIndex={usable(index) ? (index === focused ? 0 : -1) : undefined} role={usable(index) ? "slider" : undefined}
             aria-valuemin={0} aria-valuemax={DRAWN_LEVELS} aria-valuenow={level} aria-valuetext={`${level} of ${DRAWN_LEVELS} blocks${total > 0 ? `, ${Math.round(value / total * 100)}% of the deposit` : ""}`}
-            aria-label={usable(index) ? `Bin ${index < half ? half - index : index - half + 1} ${index < half ? "below" : "above"} the price, ${index < half ? "demo dollars" : "USTX"}${prices ? `, $${prices[index].fromUsd.toFixed(2)} to $${prices[index].toUsd.toFixed(2)}` : ""}` : undefined}
+            aria-label={usable(index) ? `Bin ${index < half ? half - index : index - half + 1} ${index < half ? "below" : "above"} the price, ${index < half ? "demo dollars" : "MAG7"}${prices ? `, $${prices[index].fromUsd.toFixed(2)} to $${prices[index].toUsd.toFixed(2)}` : ""}` : undefined}
             onFocus={() => setFocus(index)} onKeyDown={event => key(event, index)} />
         </g>;
       })}
-      <line className="gmd-grid-price" x1={priceX} x2={priceX} y1={top - 6} y2={bottom + 4} />
-      {priceUsd !== null && <g className="gmd-grid-pill">
+      <line className="grb-grid-price" x1={priceX} x2={priceX} y1={top - 6} y2={bottom + 4} />
+      {priceUsd !== null && <g className="grb-grid-pill">
         <rect x={priceX - 72} y={2} width={144} height={24} rx={12} />
         <text x={priceX} y={18} textAnchor="middle">Current price ${priceUsd.toFixed(2)}</text>
       </g>}
-      {ticks.map(column => <text key={column} className="gmd-lq-tick" x={tickX(column)} y={H - 6} textAnchor={column === 0 ? "start" : column >= count ? "end" : "middle"}>${tickPrice(column).toFixed(2)}</text>)}
+      {ticks.map(column => <text key={column} className="grb-lq-tick" x={tickX(column)} y={H - 6} textAnchor={column === 0 ? "start" : column >= count ? "end" : "middle"}>${tickPrice(column).toFixed(2)}</text>)}
     </svg>
   </div>;
 }
@@ -274,9 +275,9 @@ export function ShapeEditingProvider({ value, children }: { value: ShapeEditing;
 }
 
 function UndoRedo({ editing }: { editing: ShapeEditing }) {
-  return <div className="gmd-range-history" role="group" aria-label="Undo and redo">
-    <button type="button" className="gmd-icon-button" onClick={editing.undo} disabled={!editing.canUndo} aria-label="Undo"><Icon name="undo" size={16} /></button>
-    <button type="button" className="gmd-icon-button" onClick={editing.redo} disabled={!editing.canRedo} aria-label="Redo"><Icon name="redo" size={16} /></button>
+  return <div className="grb-range-history" role="group" aria-label="Undo and redo">
+    <button type="button" className="grb-icon-button" onClick={editing.undo} disabled={!editing.canUndo} aria-label="Undo"><Icon name="undo" size={16} /></button>
+    <button type="button" className="grb-icon-button" onClick={editing.redo} disabled={!editing.canRedo} aria-label="Redo"><Icon name="redo" size={16} /></button>
   </div>;
 }
 
@@ -323,39 +324,39 @@ function CustomRange({ own, onChange, priceUsd }: { own: OwnRange; onChange: (ne
   const highest = prices && layout.binsAbove ? prices[2 * half - 1].toUsd : prices && layout.binsBelow ? prices[half - 1].toUsd : null;
   const percent = (value: number) => `${value >= priceUsd! ? "+" : "−"}${Math.abs((value / priceUsd! - 1) * 100).toFixed(2)}%`;
   const share = ownAboveShare(own), sides = ownSides(own);
-  return <div className="gmd-strategy-custom gmd-range-card">
-    <div className="gmd-range-head">
-      <div><b id={`${id}-title`}>Price range</b><span className="gmd-range-legend"><i className="is-dollars" aria-hidden="true" />dUSD <i className="is-shares" aria-hidden="true" />USTX</span></div>
+  return <div className="grb-strategy-custom grb-range-card">
+    <div className="grb-range-head">
+      <div><b id={`${id}-title`}>Price range</b><span className="grb-range-legend"><i className="is-dollars" aria-hidden="true" />dUSD <i className="is-shares" aria-hidden="true" />MAG7</span></div>
       <UndoRedo editing={editing} />
     </div>
     <BlockGrid own={own} priceUsd={priceUsd} onStroke={remember} onPaint={drawn => editing.set({ ...editing.latest(), shape: "drawn", drawn })} />
-    <div className="gmd-strategy-row"><span>Shape</span><div className="gmd-segmented" role="group" aria-label="Shape">{([...PRESET_SHAPES, "drawn"] as const).map(shape => <button type="button" key={shape} aria-pressed={own.shape === shape} onClick={() => pick(shape)}>{shape === "drawn" ? "Yours" : SHAPE_LABELS[shape]}</button>)}</div></div>
-    <div className="gmd-shape-tools">
-      <button type="button" className="gmd-small-button" onClick={() => mirror("below")}>Copy left to right</button>
-      <button type="button" className="gmd-small-button" onClick={() => mirror("above")}>Copy right to left</button>
-      <button type="button" className="gmd-small-button" onClick={() => commit({ shape: "drawn", drawn: columns.map(() => 0) })}>Clear</button>
+    <div className="grb-strategy-row"><span>Shape</span><div className="grb-segmented" role="group" aria-label="Shape">{([...PRESET_SHAPES, "drawn"] as const).map(shape => <button type="button" key={shape} aria-pressed={own.shape === shape} onClick={() => pick(shape)}>{shape === "drawn" ? "Yours" : SHAPE_LABELS[shape]}</button>)}</div></div>
+    <div className="grb-shape-tools">
+      <button type="button" className="grb-small-button" onClick={() => mirror("below")}>Copy left to right</button>
+      <button type="button" className="grb-small-button" onClick={() => mirror("above")}>Copy right to left</button>
+      <button type="button" className="grb-small-button" onClick={() => commit({ shape: "drawn", drawn: columns.map(() => 0) })}>Clear</button>
     </div>
-    <div className="gmd-range-prices">
+    <div className="grb-range-prices">
       <div><span>Min price</span><b>{lowest !== null ? `$${lowest.toFixed(2)}` : "—"}</b><small>{lowest !== null ? percent(lowest) : ""}</small></div>
       <div><span>Max price</span><b>{highest !== null ? `$${highest.toFixed(2)}` : "—"}</b><small>{highest !== null ? percent(highest) : ""}</small></div>
     </div>
-    <div className="gmd-strategy-row"><span>Range</span><div className="gmd-segmented" role="group" aria-label="Range from the price">
+    <div className="grb-strategy-row"><span>Range</span><div className="grb-segmented" role="group" aria-label="Range from the price">
       {REACH_PRESETS.map(reach => <button type="button" key={reach} aria-pressed={!customReach && own.rangePercent === reach} onClick={() => { setCustomReach(false); commit(reachPatch(reach)); }}>±{reach}%</button>)}
       <button type="button" aria-pressed={customReach || !REACH_PRESETS.includes(own.rangePercent)} onClick={() => setCustomReach(true)}>Custom</button>
     </div></div>
-    {(customReach || !REACH_PRESETS.includes(own.rangePercent)) && <div className="gmd-strategy-row"><label htmlFor={`${id}-range`}>Reach <b>±{own.rangePercent}%</b></label><input id={`${id}-range`} type="range" min={0.5} max={REACH_MAX} step={0.5} value={own.rangePercent} onPointerDown={remember} onKeyDown={remember} onChange={event => editing.set({ ...editing.latest(), ...reachPatch(Number(event.target.value)) })} /></div>}
-    <div className="gmd-strategy-row"><span>Bins each side</span><div className="gmd-segmented" role="group" aria-label="Bins each side">{BIN_CHOICES.map(bins => <button type="button" key={bins} aria-pressed={own.bins === bins} onClick={() => setBins(bins)}>{bins}</button>)}</div></div>
-    <div className="gmd-strategy-row"><span>Sides</span><div className="gmd-segmented" role="group" aria-label="Sides">{(["both", "below", "above"] as const).map(option => <button type="button" key={option} aria-pressed={own.sides === option} onClick={() => commit({ sides: option })}>{SIDE_LABELS[option]}</button>)}</div></div>
-    <div className="gmd-shape-saved">
-      <label className="gmd-sr-only" htmlFor={`${id}-name`}>Name this setup</label>
+    {(customReach || !REACH_PRESETS.includes(own.rangePercent)) && <div className="grb-strategy-row"><label htmlFor={`${id}-range`}>Reach <b>±{own.rangePercent}%</b></label><input id={`${id}-range`} type="range" min={0.5} max={REACH_MAX} step={0.5} value={own.rangePercent} onPointerDown={remember} onKeyDown={remember} onChange={event => editing.set({ ...editing.latest(), ...reachPatch(Number(event.target.value)) })} /></div>}
+    <div className="grb-strategy-row"><span>Bins each side</span><div className="grb-segmented" role="group" aria-label="Bins each side">{BIN_CHOICES.map(bins => <button type="button" key={bins} aria-pressed={own.bins === bins} onClick={() => setBins(bins)}>{bins}</button>)}</div></div>
+    <div className="grb-strategy-row"><span>Sides</span><div className="grb-segmented" role="group" aria-label="Sides">{(["both", "below", "above"] as const).map(option => <button type="button" key={option} aria-pressed={own.sides === option} onClick={() => commit({ sides: option })}>{SIDE_LABELS[option]}</button>)}</div></div>
+    <div className="grb-shape-saved">
+      <label className="grb-sr-only" htmlFor={`${id}-name`}>Name this setup</label>
       <input id={`${id}-name`} type="text" maxLength={24} placeholder="Name this setup" value={name} onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); save(); } }} />
-      <button type="button" className="gmd-button gmd-range-save" onClick={save}>Save</button>
-      {saved.map(item => <span className="gmd-shape-chip" key={item.name}>
+      <button type="button" className="grb-button grb-range-save" onClick={save}>Save</button>
+      {saved.map(item => <span className="grb-shape-chip" key={item.name}>
         <button type="button" onClick={() => { setCustomReach(!REACH_PRESETS.includes(item.rangePercent)); commit({ shape: item.shape, rangePercent: item.rangePercent, bins: item.bins, sides: item.sides, ...(item.drawn ? { drawn: item.drawn } : {}) }); }} aria-label={`Use the setup ${item.name}`}>{item.name}</button>
         <button type="button" onClick={() => forget(item.name)} aria-label={`Forget the setup ${item.name}`}>×</button>
       </span>)}
     </div>
-    <p className="gmd-caption">{own.bins} bins of {(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% {sides === "both" ? "on each side" : sides === "below" ? "below the price: demo dollars that buy USTX as it falls" : "above the price: USTX sold as it rises"}{own.shape === "drawn" ? `, each holding what its column shows${sides === "both" ? `: ${Math.round(share * 100)}% of the deposit buys USTX for the columns above` : ""}` : ""}.{own.rangePercent > 5 ? " Swaps keep the price within 5% of the NAV, so bins farther out trade once the NAV moves to them; a wide range costs no more gas than a narrow one of as many bins." : ""}</p>
+    <p className="grb-caption">{own.bins} bins of {(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% {sides === "both" ? "on each side" : sides === "below" ? "below the price: demo dollars that buy MAG7 as it falls" : "above the price: MAG7 sold as it rises"}{own.shape === "drawn" ? `, each holding what its column shows${sides === "both" ? `: ${Math.round(share * 100)}% of the deposit buys MAG7 for the columns above` : ""}` : ""}.{own.rangePercent > 5 ? " Swaps keep the price within 5% of the NAV, so bins farther out trade once the NAV moves to them; a wide range costs no more gas than a narrow one of as many bins." : ""}</p>
   </div>;
 }
 
@@ -364,9 +365,9 @@ export function StrategyPicker({ value, onChange, range, priceUsd = null }: { va
   const id = useId();
   const options = LP_STRATEGIES.filter(item => range || item.pool === "pooled");
   const own = value.own;
-  return <div className="gmd-strategy">
-    <span className="gmd-strategy-label" id={id}>Strategy</span>
-    <div className={`gmd-strategy-options is-${options.length}`} role="radiogroup" aria-labelledby={id} onKeyDown={event => {
+  return <div className="grb-strategy">
+    <span className="grb-strategy-label" id={id}>Strategy</span>
+    <div className={`grb-strategy-options is-${options.length}`} role="radiogroup" aria-labelledby={id} onKeyDown={event => {
       // Arrow keys move the choice along the group, as in any radio group; the chosen one takes the focus.
       const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
       if (!step) return;
@@ -387,7 +388,7 @@ export function StrategyPicker({ value, onChange, range, priceUsd = null }: { va
 }
 
 /**
- * Both pooled pools as price ranges, read from X Layer, around `center`: the NAV, or while the NAV
+ * Both pooled pools as price ranges, read from Base Sepolia, around `center`: the NAV, or while the NAV
  * record is over an hour old and the fund refuses it, the constant-product pool's own price.
  */
 export function poolRanges(pool: PoolLiquidity | null, v4: V4Pool | null, deployment: V4Deployment | null) {
@@ -443,7 +444,7 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
   const strategy = strategyById(choice.id);
   const own = ownRangeOf(choice);
   const { nav: recordedNav, center: nav, constantProduct, v4: pegged } = poolRanges(pool, v4, deployment);
-  if (nav === null) return <div className="gmd-lq is-loading" aria-busy="true"><i className="gmd-skeleton gmd-lq-skeleton" aria-hidden="true" /></div>;
+  if (nav === null) return <div className="grb-lq is-loading" aria-busy="true"><i className="grb-skeleton grb-lq-skeleton" aria-hidden="true" /></div>;
   // While the NAV record is over an hour old, the chart centres on a pool's own price and says so:
   // the range pool's for a position of one's own, which opens there, else the constant-product pool's.
   const stale = recordedNav === null;
@@ -513,54 +514,54 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
     const heightCp = bin.constantProduct / max * plot;
     const { left, width, hitLeft, hitWidth } = box(bin, index);
     const distance = Math.abs(index + 0.5 - bins.length / 2);
-    return <g key={index} className={`gmd-strategy-bar is-${bin.side}${hover === index ? " is-active" : ""}`} style={{ ["--gmd-delay" as string]: `${Math.round(distance * (priced ? 12 : 26))}ms` }}>
+    return <g key={index} className={`grb-strategy-bar is-${bin.side}${hover === index ? " is-active" : ""}`} style={{ ["--grb-delay" as string]: `${Math.round(distance * (priced ? 12 : 26))}ms` }}>
       <rect className="is-v4" x={left} y={base - Math.max(all, 1.5)} width={width} height={Math.max(all, 1.5)} rx={Math.min(4, width / 3)} />
       {layered && heightCp > 0.5 && <rect className="is-cp" x={left} y={base - heightCp} width={width} height={heightCp} rx={Math.min(4, width / 3)} />}
-      <rect className="gmd-lq-hit" x={hitLeft} y={top} width={hitWidth} height={plot} tabIndex={0} role="img" aria-label={`${money(bin.from)} to ${money(bin.to)}: ${money(value(bin))}`}
+      <rect className="grb-lq-hit" x={hitLeft} y={top} width={hitWidth} height={plot} tabIndex={0} role="img" aria-label={`${money(bin.from)} to ${money(bin.to)}: ${money(value(bin))}`}
         onPointerEnter={() => setHover(index)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(index)} onBlur={() => setHover(null)} />
     </g>;
   };
-  // A drawing's bars go into each question while it stays within Ask USTX's limit; past it, the
+  // A drawing's bars go into each question while it stays within Ask Grabit's limit; past it, the
   // question keeps the drawing's split and leaves the bars out.
   const drawnBars = own?.shape === "drawn" ? `; its columns, in blocks of ${DRAWN_LEVELS} at most, from the farthest below the price to the farthest above: ${ownBins(own).weights.map(weight => weight / DRAWN_STEP).join(" ")}` : "";
-  const ownWords = own ? `my own position in the range pool: ${own.shape === "drawn" ? "a shape I drew block by block" : `${SHAPE_LABELS[own.shape]} shape`}, reaching ±${own.rangePercent}% from the price in ${own.bins} bins of ${(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% ${ownSides(own) === "both" ? `on each side (${Math.round(ownAboveShare(own) * 100)}% of the deposit buys USTX at the NAV for the bins above)` : ownSides(own) === "below" ? "below the price only, all in demo dollars" : "above the price only, all in USTX bought at the NAV"}` : "";
+  const ownWords = own ? `my own position in the range pool: ${own.shape === "drawn" ? "a shape I drew block by block" : `${SHAPE_LABELS[own.shape]} shape`}, reaching ±${own.rangePercent}% from the price in ${own.bins} bins of ${(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% ${ownSides(own) === "both" ? `on each side (${Math.round(ownAboveShare(own) * 100)}% of the deposit buys MAG7 at the NAV for the bins above)` : ownSides(own) === "below" ? "below the price only, all in demo dollars" : "above the price only, all in MAG7 bought at the NAV"}` : "";
   const describe = (bars: string) => own ? `${strategy.name} (${ownWords}${bars})` : `${strategy.name} (${strategy.v4Percent}% in the v4 pool held at the NAV, ${100 - strategy.v4Percent}% in the constant-product pool)`;
   const figures = `For ${money(deposit)} of demo dollars, about ${money(nearTotal)} would sit within 2% of ${mark} of ${money(navPrice)}.${year !== null ? ` At each pool's measured result for providers so far, a year would come to about ${formatUsdMicros(year < 0n ? -year : year, 2)}${year < 0n ? " lost" : ""}.` : ""}`;
   const fitted = (write: (described: string) => string) => { const full = write(describe(drawnBars)); return full.length <= ASK_LIMIT ? full : write(describe("")); };
   const questions = [
-    { label: choice.id === "custom" ? "Explain my settings" : `Explain ${strategy.name} in detail`, question: fitted(described => `On Pools I chose the ${described} liquidity strategy. ${figures} Explain in detail and in plain words how it works, which trades I earn fees from, what I end up holding if the price falls or rises, and what happens when a new NAV record arrives.`) },
-    { label: "Compare it with the others", question: fitted(described => `On Pools the liquidity strategies are Spot (all in the constant-product pool, even at every price), Curve (all in the v4 pool held at the NAV), Spot + Curve (half each), Bid-Ask (a position of one's own, heaviest at the ends, ±3%) and Custom (one's own shape, drawn bar by bar if one likes, reach, bins and sides). I am looking at ${described}. ${figures} Compare them for me: which earns more per dollar near the NAV, which does best when the price swings and comes back, which is safest when it jumps, and who each suits.`) },
+    { label: choice.id === "custom" ? "Explain my settings" : `Explain ${strategy.name} in detail`, question: fitted(described => `On Pools I chose the ${described} liquidity strategy. ${figures} Explain in detail and in plain words how it works, which trades pay me a share of their fees, what I end up holding if the price falls or rises, and what happens when a new NAV record arrives.`) },
+    { label: "Compare it with the others", question: fitted(described => `On Pools the liquidity strategies are Spot (all in the constant-product pool, even at every price), Curve (all in the v4 pool held at the NAV), Spot + Curve (half each), Bid-Ask (a position of one's own, heaviest at the ends, ±3%) and Custom (one's own shape, drawn bar by bar if one likes, reach, bins and sides). I am looking at ${described}. ${figures} Compare them for me: which collects more fees per dollar near the NAV, which does best when the price swings and comes back, which is safest when it jumps, and who each suits.`) },
     { label: "When does it do badly?", question: fitted(described => `When does the ${described} liquidity strategy on Pools do badly? ${figures} Explain impermanent loss, the price leaving the range, a stale NAV stopping trades, and anything else, simply.`) },
   ];
   const ticks = [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1].map(part => part * span).filter((_, index) => W >= 500 || index % 3 === 0);
-  return <figure className={`gmd-lq gmd-strategy-chart${tall ? " is-tall" : ""}`} aria-labelledby={title}>
+  return <figure className={`grb-lq grb-strategy-chart${tall ? " is-tall" : ""}`} aria-labelledby={title}>
     <ChartHead id={title} title={mine ? `Your liquidity by price: ${strategy.name}` : "Both pooled pools by price"} question={mine ? questions[0].question : `Explain the "Both pooled pools by price" chart on Pools: the constant-product pool holds ${constantProduct ? formatUsdMicros(constantProduct.valueMicros, 0) : "—"} spread over every price and the v4 pool ${pegged ? formatUsdMicros(pegged.valueMicros, 0) : "—"} within a few percent of the NAV of ${money(navPrice)}. What does that mean for traders and for liquidity providers?`}>
-      <div className="gmd-lq-range" role="group" aria-label="What the chart shows">
+      <div className="grb-lq-range" role="group" aria-label="What the chart shows">
         <button type="button" aria-pressed={mine} onClick={() => { setView("mine"); setHover(null); }}>Your deposit</button>
         <button type="button" aria-pressed={!mine} onClick={() => { setView("pools"); setHover(null); }}>Whole pools</button>
       </div>
-      {!drawing && <div className="gmd-lq-range" role="group" aria-label="Price range">{spans.map(option => <button type="button" key={option} aria-pressed={span === option} onClick={() => { setPicked({ key: zoomKey, span: option }); setHover(null); }}>{spanLabel(option)}</button>)}</div>}
+      {!drawing && <div className="grb-lq-range" role="group" aria-label="Price range">{spans.map(option => <button type="button" key={option} aria-pressed={span === option} onClick={() => { setPicked({ key: zoomKey, span: option }); setHover(null); }}>{spanLabel(option)}</button>)}</div>}
     </ChartHead>
-    {stale && <p className="gmd-caption gmd-strategy-stale" role="status">{pool?.nav.navMicros === null ? pool.nav.reason : "The NAV record is over an hour old."} Until the next record, the chart is centred on the pool’s own price.</p>}
-    <ul className="gmd-lq-legend">
-      <li><i className="is-dollars" aria-hidden="true" />dUSD, buys USTX below the price</li>
-      <li><i className="is-shares" aria-hidden="true" />USTX, sold above the price</li>
+    {stale && <p className="grb-caption grb-strategy-stale" role="status">{pool?.nav.navMicros === null ? pool.nav.reason : "The NAV record is over an hour old."} Until the next record, the chart is centred on the pool’s own price.</p>}
+    <ul className="grb-lq-legend">
+      <li><i className="is-dollars" aria-hidden="true" />dUSD, buys MAG7 below the price</li>
+      <li><i className="is-shares" aria-hidden="true" />MAG7, sold above the price</li>
       {layered && <li><i className="is-cp" aria-hidden="true" />Lighter: the constant-product pool’s part</li>}
-      {clipped && <li className="gmd-strategy-clipped">Part of your position lies past {spanLabel(span)}: see {spanLabel(fitSpan)}</li>}
+      {clipped && <li className="grb-strategy-clipped">Part of your position lies past {spanLabel(span)}: see {spanLabel(fitSpan)}</li>}
     </ul>
-    {drawing && own ? <div className="gmd-strategy-draw">
-      <div className="gmd-strategy-draw-head"><span>Press or drag across the columns to draw your shape</span><UndoRedo editing={drawing} /></div>
+    {drawing && own ? <div className="grb-strategy-draw">
+      <div className="grb-strategy-draw-head"><span>Press or drag across the columns to draw your shape</span><UndoRedo editing={drawing} /></div>
       <BlockGrid large own={own} priceUsd={range ? Number(range.priceMicros) / 1e6 : navPrice} onStroke={drawing.remember} onPaint={drawn => drawing.set({ ...drawing.latest(), shape: "drawn", drawn })} />
-    </div> : <div className="gmd-lq-plot" ref={plotRef}>
+    </div> : <div className="grb-lq-plot" ref={plotRef}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${mine ? strategy.name : "Both pooled pools"}: ${money(shown)} by price from ${money(bins.length ? bins[0].from : low)} to ${money(bins.length ? bins[bins.length - 1].to : high)}; ${money(nearTotal)} within 2% of the NAV.`}>
-        <rect className="gmd-strategy-near" x={x(-0.02)} y={top - 10} width={x(0.02) - x(-0.02)} height={plot + 10} />
-        <text className="gmd-lq-tick gmd-strategy-near-label" x={W / 2} y={top - 14} textAnchor="middle">Within 2% of {mark}: {money(nearTotal, 0)} of {money(total, 0)}</text>
-        <line className="gmd-lq-base" x1={0} x2={W} y1={H - bottom} y2={H - bottom} />
+        <rect className="grb-strategy-near" x={x(-0.02)} y={top - 10} width={x(0.02) - x(-0.02)} height={plot + 10} />
+        <text className="grb-lq-tick grb-strategy-near-label" x={W / 2} y={top - 14} textAnchor="middle">Within 2% of {mark}: {money(nearTotal, 0)} of {money(total, 0)}</text>
+        <line className="grb-lq-base" x1={0} x2={W} y1={H - bottom} y2={H - bottom} />
         <g key={`${choice.id}-${view}-${span}-${own ? `${own.shape}${own.rangePercent}${own.bins}${own.sides}${own.shape === "drawn" ? "-drawn" : ""}` : ""}`}>{bins.map(drawBar)}</g>
-        <line className="gmd-strategy-nav" x1={W / 2} x2={W / 2} y1={top - 4} y2={H - bottom} />
-        {ticks.map(move => <text key={move} className="gmd-lq-tick" x={x(move)} y={H - 9} textAnchor={move === -span ? "start" : move === span ? "end" : "middle"}>{move === 0 ? `${!stale ? "NAV" : rangeCentre !== null ? "Range pool" : "Pool"} ${money(navPrice)}` : signed(move)}</text>)}
+        <line className="grb-strategy-nav" x1={W / 2} x2={W / 2} y1={top - 4} y2={H - bottom} />
+        {ticks.map(move => <text key={move} className="grb-lq-tick" x={x(move)} y={H - 9} textAnchor={move === -span ? "start" : move === span ? "end" : "middle"}>{move === 0 ? `${!stale ? "NAV" : rangeCentre !== null ? "Range pool" : "Pool"} ${money(navPrice)}` : signed(move)}</text>)}
       </svg>
-      {active && <div className={`gmd-chart-tip is-below${center(hover!) > 0.5 ? " is-left" : ""}`} style={{ left: `${center(hover!) * 100}%`, top: "3%" }} role="status">
+      {active && <div className={`grb-chart-tip is-below${center(hover!) > 0.5 ? " is-left" : ""}`} style={{ left: `${center(hover!) * 100}%`, top: "3%" }} role="status">
         <b>{money(value(active), value(active) < 1 ? 4 : 2)}</b>
         <span>{money(active.from)} – {money(active.to)}</span>
         {active.own > 0 && <small>Your own position: {money(active.own, active.own < 1 ? 4 : 2)}</small>}
@@ -568,24 +569,24 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
         {(!own || !mine) && <small>Constant product: {money(active.constantProduct, active.constantProduct < 1 ? 4 : 2)}</small>}
       </div>}
     </div>}
-    <p className="gmd-caption gmd-lq-note">{mine
-      ? drawing ? "Each column is one bin of your position: demo dollars below the price, USTX above. Press a block to fill its column up to it and its top block again to take it off; drag across the columns to paint, or under the grid to empty them. The panel’s grid follows."
-      : own ? "Each bar is one bin of your position, as the range pool’s hook would spread it: demo dollars below the price, USTX above, skipping the 0.1% bin the price is in."
-        : "Drawn from both pooled pools’ ranges as read on X Layer, at your share of each. The v4 pool’s hook moves its range to every NAV record; the constant-product pool keeps liquidity at every price, so little of it sits near the NAV."
-      : "Everything in the two pooled pools by price, read on X Layer: the constant-product pool’s even spread (lighter) with the v4 pool’s liquidity at the NAV on top. Positions of one’s own sit in the range pool, each owner’s apart."}</p>
+    <p className="grb-caption grb-lq-note">{mine
+      ? drawing ? "Each column is one bin of your position: demo dollars below the price, MAG7 above. Press a block to fill its column up to it and its top block again to take it off; drag across the columns to paint, or under the grid to empty them. The panel’s grid follows."
+      : own ? "Each bar is one bin of your position, as the range pool’s hook would spread it: demo dollars below the price, MAG7 above, skipping the 0.1% bin the price is in."
+        : "Drawn from both pooled pools’ ranges as read on Base Sepolia, at your share of each. The v4 pool’s hook moves its range to every NAV record; the constant-product pool keeps liquidity at every price, so little of it sits near the NAV."
+      : "Everything in the two pooled pools by price, read on Base Sepolia: the constant-product pool’s even spread (lighter) with the v4 pool’s liquidity at the NAV on top. Positions of one’s own sit in the range pool, each owner’s apart."}</p>
     {mine && <>
-      <dl className="gmd-strategy-facts">
+      <dl className="grb-strategy-facts">
         <div><dt>Within 2% of {mark}</dt><dd>{money(nearTotal)}<small>{deposit > 0 ? `${Math.round(nearTotal / deposit * 100)}% of your deposit meets the trades there` : "—"}</small></dd></div>
         {own ? <div><dt>Your position</dt><dd>{own.shape === "drawn" ? "Your drawing" : `${SHAPE_LABELS[own.shape]} shape`} · ±{own.rangePercent}%<small>{own.bins} bins of {(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% · {SIDE_LABELS[ownSides(own)].toLowerCase()}</small></dd></div>
           : <div><dt>Split</dt><dd>{strategy.v4Percent}% at the NAV<small>{100 - strategy.v4Percent}% even, in the constant-product pool</small></dd></div>}
         <div><dt>{own ? "Fees" : "A year at the measured results"}</dt><dd>{own ? "Yours alone" : year === null ? "—" : `${year < 0n ? "−" : "+"}${formatUsdMicros(year < 0n ? -year : year, 2)}`}<small>{own ? "Only trades that cross your bins pay you" : "Each pool’s result for providers so far, per dollar; not a forecast"}</small></dd></div>
       </dl>
       {/* Custom's summary only lists the controls beside it. */}
-      {choice.id !== "custom" && <p className="gmd-strategy-summary">{strategy.summary}</p>}
-      {assistant && <div className="gmd-strategy-ask">
-        <span className="gmd-ask-guide-mark" aria-hidden="true"><Icon name="spark" size={16} /></span>
-        <div><b>{choice.id === "custom" ? "Ask USTX about your settings" : `Ask USTX about ${strategy.name}`}</b>
-          <div className="gmd-ask-guide-actions">{questions.map(item => <button type="button" key={item.label} onClick={() => assistant.ask(item.question)}>{item.label}</button>)}</div></div>
+      {choice.id !== "custom" && <p className="grb-strategy-summary">{strategy.summary}</p>}
+      {assistant && <div className="grb-strategy-ask">
+        <span className="grb-ask-guide-mark" aria-hidden="true"><Icon name="spark" size={16} /></span>
+        <div><b>{choice.id === "custom" ? "Ask Grabit about your settings" : `Ask Grabit about ${strategy.name}`}</b>
+          <div className="grb-ask-guide-actions">{questions.map(item => <button type="button" key={item.label} onClick={() => assistant.ask(item.question)}>{item.label}</button>)}</div></div>
       </div>}
     </>}
   </figure>;

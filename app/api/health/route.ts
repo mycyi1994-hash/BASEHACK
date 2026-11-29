@@ -1,21 +1,21 @@
 import { engineEnv, jsonError, noStoreJson } from "@/lib/engine/api-helpers";
 import { SettlementClient } from "@/lib/engine/settlement";
 import { EngineRepository } from "@/lib/engine/repository";
-import { UpbitExecutionClient } from "@/lib/engine/upbit";
+import { STATE_LATEST } from "@/lib/stocks/cycle";
 
 export const dynamic = "force-dynamic";
 
+/** Whether the database answers and the settlement RPC is the expected chain; the time of the last NAV attempt. */
 export async function GET() {
   const currentEnv = engineEnv();
   try {
-    const repo = new EngineRepository(currentEnv.DB);
-    const [upbit, settlement, database] = await Promise.all([
-      new UpbitExecutionClient(currentEnv).health(),
+    const [settlement, latest] = await Promise.all([
       new SettlementClient(currentEnv).health(),
-      repo.operationsStatus(),
+      new EngineRepository(currentEnv.DB).getState(STATE_LATEST),
     ]);
-    const ready = Boolean(database) && upbit.configured && settlement.connected;
-    return noStoreJson({ ready, mode: currentEnv.TRADING_MODE === "live" ? "live" : "paper", upbit, settlement, database: { connected: true, lastCycleAt: database.lastCycleAt ?? null } }, { status: ready ? 200 : 503 });
+    const lastNavAttemptAt = latest ? (JSON.parse(latest.value) as { evaluatedAt?: string }).evaluatedAt ?? null : null;
+    const ready = settlement.connected;
+    return noStoreJson({ ready, settlement, database: { connected: true, lastNavAttemptAt } }, { status: ready ? 200 : 503 });
   } catch (error) {
     return jsonError(error, 503);
   }

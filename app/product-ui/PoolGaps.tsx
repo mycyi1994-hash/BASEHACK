@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { DEMO_ORDER_EVENT } from "@/lib/demo/format";
-import { gapsOf, newestReads, poolRead, poolReads, signedGap, withPoolRead, type PoolGap, type PoolGapId, type PoolRead } from "@/lib/xstocks/pool-gaps";
+import { gapsOf, newestReads, poolRead, poolReads, signedGap, withPoolRead, type PoolGap, type PoolGapId, type PoolRead } from "@/lib/stocks/pool-gaps";
 import { Icon } from "./Icons";
+import { fetchWhenDeployed, poolsApiDeployed } from "./deployedFetch";
 
 /**
- * One read of GET /api/v1/ustx/pools for the whole page, so the USTX card on Markets, the gauge on
- * the product and pool pages and Ask USTX show the same gaps. It is read every minute while the page
- * is visible and something shows it, and after an order; a pool this page has itself read from X Layer
+ * One read of GET /api/v1/mag7/pools for the whole page, so the MAG7 card on Markets, the gauge on
+ * the product and pool pages and Ask Grabit show the same gaps. It is read every minute while the page
+ * is visible and something shows it, and after an order; a pool this page has itself read from Base Sepolia
  * at a later block, as it does after an order, stands in for the API's read of it until the API catches up.
  */
 type Pools = { body: unknown; reads: PoolRead[] };
@@ -26,7 +27,7 @@ function publish(next: Pools) {
 
 function load(force = false) {
   if (loading || (!force && Date.now() - loadedAt < 30_000)) return;
-  loading = fetch("/api/v1/ustx/pools", { cache: "no-store" })
+  loading = fetchWhenDeployed(poolsApiDeployed(), "/api/v1/mag7/pools", { cache: "no-store" })
     .then(response => response.ok ? response.json() as Promise<unknown> : null)
     .catch(() => null)
     .then(body => {
@@ -56,7 +57,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** A pool this page read from X Layer itself, kept while it is newer than the API's read of it (see withPoolRead). */
+/** A pool this page read from Base Sepolia itself, kept while it is newer than the API's read of it (see withPoolRead). */
 function notePoolRead(read: PoolRead) {
   const held = pools?.reads ?? [];
   const reads = withPoolRead(held, read);
@@ -68,13 +69,13 @@ export function usePools(): Pools | null {
   return useSyncExternalStore(subscribe, () => pools, () => null);
 }
 
-/** Each USTX pool's price against the NAV, from its newest read; null before the first. */
+/** Each MAG7 pool's price against the NAV, from its newest read; null before the first. */
 export function usePoolGaps(): PoolGap[] | null {
   const state = usePools();
   return state ? gapsOf(state.reads) : null;
 }
 
-/** Shares a pool this page read from X Layer at `block` with the parts that only read the API. */
+/** Shares a pool this page read from Base Sepolia at `block` with the parts that only read the API. */
 export function useNotePoolRead(id: PoolGapId, block: number | null, priceMicros: bigint | null, navMicros: bigint | null) {
   useEffect(() => { if (block !== null) notePoolRead(poolRead(id, block, priceMicros, navMicros)); }, [id, block, priceMicros, navMicros]);
 }
@@ -83,9 +84,9 @@ export function useNotePoolRead(id: PoolGapId, block: number | null, priceMicros
 export function PoolGapsLine() {
   const gaps = usePoolGaps();
   if (!gaps?.length) return null;
-  return <p className="gmd-pool-gaps">
+  return <p className="grb-pool-gaps">
     <span>Pools against the NAV</span>
-    {gaps.map(gap => <span key={gap.id} className="gmd-pool-gap"><b>{gap.short}</b> <span title={gap.name}>{signedGap(gap.premiumPpm)}</span></span>)}
+    {gaps.map(gap => <span key={gap.id} className="grb-pool-gap"><b>{gap.short}</b> <span title={gap.name}>{signedGap(gap.premiumPpm)}</span></span>)}
     <Link prefetch={false} href="/pools">Pools <Icon name="arrow" size={14} /></Link>
   </p>;
 }

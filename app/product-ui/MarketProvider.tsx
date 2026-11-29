@@ -22,7 +22,7 @@ export function MarketProvider({ children, enabled = true }: { children: ReactNo
     setLoading(true);
     setNow(Date.now());
     try {
-      const response = await fetch("/api/xstocks", { cache: "no-store", signal: controller.signal });
+      const response = await fetch("/api/stocks", { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error("The market could not be refreshed.");
       const next = decodeMarketSnapshot(await response.json());
       if (active.current === controller && !controller.signal.aborted) { setData(next); setError(""); }

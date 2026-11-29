@@ -1,25 +1,27 @@
+import { ACTIVITY_FIRST_BLOCK, MARKOUT_FIRST_BLOCK, POOL_LAUNCH_BLOCK, RANGE_POOL_DEPLOYMENT } from "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
-import { GET, OPTIONS, POOLS_FRESH_MS, POOLS_STALE_MS } from "../app/api/v1/ustx/pools/route.ts";
+import { GET, OPTIONS, POOLS_FRESH_MS, POOLS_STALE_MS } from "../app/api/v1/mag7/pools/route.ts";
 import { clearReadCache } from "../lib/read-cache.ts";
-import { POOLS_CRON, POOLS_SNAPSHOT_FRESH_MS, STATE_POOLS_SNAPSHOT, runPoolsSnapshot } from "../lib/xstocks/pools-api.ts";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS } from "../lib/xstocks/fund.ts";
-import { LIQUIDITY_SELECTORS, POOL_LAUNCH_BLOCK } from "../lib/xstocks/liquidity.ts";
-import { ACTIVITY_FIRST_BLOCK, ACTIVITY_KEEP, serializeActivityIndex } from "../lib/xstocks/activity.ts";
-import { STATE_LP_MARKOUT, STATE_MARKET_ACTIVITY } from "../lib/xstocks/activity-index.ts";
-import { MARKOUT_FIRST_BLOCK, serializeLpMarkout } from "../lib/xstocks/lp-markout.ts";
-import { RANGE_POOL_DEPLOYMENT, RANGE_SELECTORS } from "../lib/xstocks/range-liquidity.ts";
+import { POOLS_CRON, POOLS_SNAPSHOT_FRESH_MS, STATE_POOLS_SNAPSHOT, runPoolsSnapshot } from "../lib/stocks/pools-api.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_SELECTORS } from "../lib/stocks/fund.ts";
+import { LIQUIDITY_SELECTORS } from "../lib/stocks/liquidity.ts";
+import { ACTIVITY_KEEP, serializeActivityIndex } from "../lib/stocks/activity.ts";
+import { STATE_LP_MARKOUT, STATE_MARKET_ACTIVITY } from "../lib/stocks/activity-index.ts";
+import { serializeLpMarkout } from "../lib/stocks/lp-markout.ts";
+import { RANGE_SELECTORS } from "../lib/stocks/range-liquidity.ts";
 import { OPENAPI } from "../app/api/v1/openapi.json/route.ts";
 import { schemaErrors } from "./openapi-check.mjs";
 
 const USD = 1_000_000n;
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;
-const HEAD = POOL_LAUNCH_BLOCK + 30 * 86_400;
-const WEEK_AGO = HEAD - 7 * 86_400;
+// Base Sepolia makes a block every two seconds.
+const HEAD = POOL_LAUNCH_BLOCK + 30 * 86_400 / 2;
+const WEEK_AGO = HEAD - 7 * 86_400 / 2;
 const TIME = 1_790_000_000;
 
 function database() {
@@ -39,16 +41,16 @@ function database() {
   return { db, sql };
 }
 
-/** X Layer Testnet: the pool a week ago and now, the fund's NAV, block times one a second. */
+/** Base Sepolia: the pool a week ago and now, the fund's NAV, a block every two seconds. */
 function chain({ oldBlockReverts = false } = {}) {
   return async (_url, init) => {
     const body = JSON.parse(init.body);
     const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     const [first, tag] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(HEAD));
-      case "eth_getBlockByNumber": return answer({ number: first, timestamp: hex(TIME + Number(first) - HEAD) });
+      case "eth_getBlockByNumber": return answer({ number: first, timestamp: hex(TIME + (Number(first) - HEAD) * 2) });
       case "eth_call": {
         const old = Number(tag) === WEEK_AGO;
         if (old && oldBlockReverts) return Response.json({ jsonrpc: "2.0", id: body.id, error: { code: 3, message: "execution reverted", data: "0x" } });
@@ -79,14 +81,14 @@ test("the pools API serves the pool's state, fee APR and last day to any origin,
   assert.equal(response.headers.get("cache-control"), "public, max-age=30");
   const body = await response.json();
   assert.equal(body.stale, false);
-  assert.ok(Date.now() - Date.parse(body.readAt) < 60_000, "readAt is when X Layer was read");
-  assert.deepEqual([body.network, body.chainId, body.pools.length], ["X Layer Testnet", 1952, 1], "the v4 pool is not listed until it is deployed");
+  assert.ok(Date.now() - Date.parse(body.readAt) < 60_000, "readAt is when Base Sepolia was read");
+  assert.deepEqual([body.network, body.chainId, body.pools.length], ["Base Sepolia", 84532, 1], "the v4 pool is not listed until it is deployed");
   const [pool] = body.pools;
   assert.deepEqual({ ...pool, feeApr: undefined, last24h: undefined }, {
-    id: "ustx-dusd", type: "constant-product", address: FUND_DEPLOYMENT.pool, block: HEAD,
-    tokens: { ustx: FUND_DEPLOYMENT.fund, dusd: FUND_DEPLOYMENT.dollar, decimals: 6 },
-    lpToken: { address: FUND_DEPLOYMENT.pool, symbol: "USTX-LP", decimals: 6, supplyMicros: "500000000" },
-    feeBps: 30, reserves: { ustxMicros: "50100000", dusdMicros: "4995000000" }, priceMicros: "99700598", navMicros: "100000000",
+    id: "mag7-dusd", type: "constant-product", address: FUND_DEPLOYMENT.pool, block: HEAD,
+    tokens: { mag7: FUND_DEPLOYMENT.fund, dusd: FUND_DEPLOYMENT.dollar, decimals: 6 },
+    lpToken: { address: FUND_DEPLOYMENT.pool, symbol: "MAG7-LP", decimals: 6, supplyMicros: "500000000" },
+    feeBps: 30, reserves: { mag7Micros: "50100000", dusdMicros: "4995000000" }, priceMicros: "99700598", navMicros: "100000000",
     valueMicros: "10005000000", lpTokenValueMicros: "20010000",
     feeApr: undefined, last24h: undefined, lpResult: null, openedAt: "2026-09-25T05:08:37.000Z", explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/address/${FUND_DEPLOYMENT.pool}`,
   });
@@ -131,11 +133,11 @@ test("a read of the pools serves every request for 30 seconds, and requests at t
   assert.deepEqual(await first.json(), await second.json(), "two requests at once wait for the same read");
   t.mock.timers.tick(POOLS_FRESH_MS - 1);
   const cached = await (await GET()).json();
-  assert.equal(mock.mock.callCount(), calls, "X Layer is not read again within the fresh period");
+  assert.equal(mock.mock.callCount(), calls, "Base Sepolia is not read again within the fresh period");
   assert.equal(cached.stale, false);
   t.mock.timers.tick(2);
   const again = await (await GET()).json();
-  assert.ok(mock.mock.callCount() > calls, "after it X Layer is read again");
+  assert.ok(mock.mock.callCount() > calls, "after it Base Sepolia is read again");
   assert.ok(Date.parse(again.readAt) > Date.parse(cached.readAt));
 });
 
@@ -149,9 +151,9 @@ test("the pools API keeps the pool when the yield or the index cannot be read, a
   assert.equal(partial.pools[0].feeApr, null);
   assert.equal(partial.pools[0].last24h, null, "no index yet");
   assert.equal(partial.pools[0].valueMicros, "10005000000");
-  mock.mock.mockImplementation(async () => { throw new Error("connect ECONNREFUSED https://testrpc.xlayer.tech/terigon"); });
+  mock.mock.mockImplementation(async () => { throw new Error("connect ECONNREFUSED https://sepolia.base.org/terigon"); });
   t.mock.method(console, "error", () => {});
-  // X Layer down after the read went stale: the last read is served, marked, for up to ten minutes.
+  // Base Sepolia down after the read went stale: the last read is served, marked, for up to ten minutes.
   t.mock.timers.tick(POOLS_FRESH_MS + 1);
   const stale = await GET();
   assert.equal(stale.status, 200);
@@ -166,10 +168,10 @@ test("the pools API keeps the pool when the yield or the index cannot be read, a
   assert.equal(down.headers.get("cache-control"), "no-store");
   const error = await down.json();
   assert.equal(error.code, "pools_unavailable");
-  assert.doesNotMatch(JSON.stringify(error), /xlayer\.tech|ECONNREFUSED/, "upstream details stay out of the response");
+  assert.doesNotMatch(JSON.stringify(error), /sepolia\.base\.org|ECONNREFUSED/, "upstream details stay out of the response");
 });
 
-test("the API serves the cron's snapshot without reading X Layer while it is under 90 seconds old", async (t) => {
+test("the API serves the cron's snapshot without reading Base Sepolia while it is under 90 seconds old", async (t) => {
   const { db, sql } = database();
   env.DB = db;
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
@@ -180,45 +182,45 @@ test("the API serves the cron's snapshot without reading X Layer while it is und
   const calls = mock.mock.callCount();
   t.mock.timers.tick(POOLS_SNAPSHOT_FRESH_MS - 1_000);
   const served = await (await GET()).json();
-  assert.equal(mock.mock.callCount(), calls, "no read of X Layer");
-  assert.equal(served.readAt, new Date(stored.readAt).toISOString(), "readAt is when the cron read X Layer");
+  assert.equal(mock.mock.callCount(), calls, "no read of Base Sepolia");
+  assert.equal(served.readAt, new Date(stored.readAt).toISOString(), "readAt is when the cron read Base Sepolia");
   assert.equal(served.stale, false);
   assert.equal(served.pools[0].valueMicros, "10005000000");
-  // Past 90 seconds (and past this isolate's 30), X Layer is read again.
+  // Past 90 seconds (and past this isolate's 30), Base Sepolia is read again.
   t.mock.timers.tick(POOLS_FRESH_MS + 2_000);
   const fresh = await (await GET()).json();
   assert.ok(mock.mock.callCount() > calls);
   assert.ok(Date.parse(fresh.readAt) > stored.readAt);
 });
 
-test("the Worker stores the pools and NAV snapshots on its own once-a-minute cron and runs no NAV record", async (t) => {
+test("the Worker's once-a-minute cron runs the pools and NAV snapshots, and each does nothing before the contracts are deployed", async (t) => {
   const config = JSON.parse(readFileSync(new URL("../dist/server/wrangler.json", import.meta.url), "utf8"));
   assert.ok(config.triggers.crons.includes(POOLS_CRON));
   const { db, sql } = database();
-  t.mock.method(globalThis, "fetch", chain());
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the contracts are deployed"); });
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-pools`);
   const { default: worker } = await import(workerUrl.href);
   const pending = [];
-  await worker.scheduled({ cron: POOLS_CRON, scheduledTime: Date.now(), noRetry() {} }, { DB: db }, { waitUntil: promise => pending.push(promise), passThroughOnException() {} });
-  // Two jobs: the pools snapshot and the NAV snapshot. No registry is configured here, so the second
-  // fails, alone, and says so.
-  assert.equal(pending.length, 2);
+  const logs = t.mock.method(console, "log", () => {});
   const errors = t.mock.method(console, "error", () => {});
-  const [pools, nav] = await Promise.allSettled(pending);
-  assert.equal(pools.status, "fulfilled");
-  assert.equal(nav.status, "rejected");
-  assert.match(String(errors.mock.calls[0].arguments[0]), /NAV snapshot failed/);
-  assert.deepEqual(sql.prepare("SELECT key FROM engine_state").all().map(row => row.key), [STATE_POOLS_SNAPSHOT], "only the pools snapshot; no NAV cycle ran");
+  await worker.scheduled({ cron: POOLS_CRON, scheduledTime: Date.now(), noRetry() {} }, { DB: db }, { waitUntil: promise => pending.push(promise), passThroughOnException() {} });
+  // Two jobs: the pools snapshot and the NAV snapshot. The Worker's build pins no contract on Base
+  // Sepolia yet, so each logs that and neither throws, reads the chain or writes; no NAV cycle runs.
+  assert.equal(pending.length, 2);
+  const results = await Promise.allSettled(pending);
+  assert.deepEqual(results.map(result => result.status), ["fulfilled", "fulfilled"]);
+  assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Grabit pools snapshot skipped: Not deployed on Base Sepolia yet", "Grabit NAV snapshot skipped: Not deployed on Base Sepolia yet"]);
+  assert.equal(errors.mock.callCount(), 0);
+  assert.deepEqual(sql.prepare("SELECT key FROM engine_state").all(), [], "nothing is written");
 });
-
 
 test("the range pool is listed with its own price, fee and the NAV its hook guards it with", async (t) => {
   const { db, sql } = database();
   env.DB = db;
   db.readOnly = true;
   const base = chain();
-  // $100 a USTX: USTX is currency0 with six decimals, as dUSD.
+  // $100 a MAG7: MAG7 is currency0 with six decimals, as dUSD.
   const sqrtPrice = 10n << 96n;
   const tick = 46_054n;
   t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -228,19 +230,22 @@ test("the range pool is listed with its own price, fee and the NAV its hook guar
     if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.poolManager && first.data.startsWith(RANGE_SELECTORS.extsload)) return answer(`0x${word((tick << 160n) | sqrtPrice)}`);
     if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.hook && first.data === RANGE_SELECTORS.nav) return answer(`0x${word(100n * 10n ** 8n)}${word(TIME - 120)}${word(sqrtPrice)}`);
     if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.hook && first.data === RANGE_SELECTORS.currentFee) return answer(`0x${word(3_000n)}`);
+    if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.hook && first.data.startsWith(RANGE_SELECTORS.swapFee)) return answer(`0x${word(3_000n)}`);
+    if (body.method === "eth_call" && first.to === RANGE_POOL_DEPLOYMENT.hook && first.data === RANGE_SELECTORS.sessionGuard) return answer(`0x${word(0n)}`);
     return base(url, init);
   });
   const body = await (await GET()).json();
-  const range = body.pools.find((pool) => pool.id === "ustx-dusd-range");
+  const range = body.pools.find((pool) => pool.id === "mag7-dusd-range");
   assert.deepEqual(range, {
-    id: "ustx-dusd-range", type: "uniswap-v4-range",
+    id: "mag7-dusd-range", type: "uniswap-v4-range",
     hook: RANGE_POOL_DEPLOYMENT.hook, poolManager: RANGE_POOL_DEPLOYMENT.poolManager, router: RANGE_POOL_DEPLOYMENT.router, poolId: RANGE_POOL_DEPLOYMENT.poolId,
-    block: HEAD, tokens: { ustx: RANGE_POOL_DEPLOYMENT.asset, dusd: RANGE_POOL_DEPLOYMENT.dollar, decimals: 6 },
-    feePips: 3_000, priceMicros: "100000000", tick: 46_054, navMicros: "100000000", navUnavailable: null,
+    block: HEAD, tokens: { mag7: RANGE_POOL_DEPLOYMENT.asset, dusd: RANGE_POOL_DEPLOYMENT.dollar, decimals: 6 },
+    feePips: 3_000, feePipsBySide: { buy: 3_000, sell: 3_000 }, marketSession: { guard: null, open: true },
+    priceMicros: "100000000", tick: 46_054, navMicros: "100000000", navUnavailable: null,
     explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/address/${RANGE_POOL_DEPLOYMENT.hook}`,
   });
   assert.match(body.rule, /range pool appears once it is deployed/);
   // The response matches its OpenAPI schema, the range pool included.
-  assert.deepEqual(schemaErrors(body, OPENAPI.paths["/api/v1/ustx/pools"].get.responses[200].content["application/json"].schema), []);
+  assert.deepEqual(schemaErrors(body, OPENAPI.paths["/api/v1/mag7/pools"].get.responses[200].content["application/json"].schema), []);
   sql.close();
 });

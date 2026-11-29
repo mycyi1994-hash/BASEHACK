@@ -1,12 +1,12 @@
 // A browser test of the production app with a team test wallet: Playwright opens the site with the
-// wallet injected as window.okxwallet, and every transaction the app asks for is signed here by a
-// test key (kept in onchain/.stress/e2e-keys.json, git-ignored) and sent to X Layer Testnet.
+// wallet injected as window.ethereum (EIP-1193), and every transaction the app asks for is signed here by a
+// test key (kept in onchain/.stress/e2e-keys.json, git-ignored) and sent to Base Sepolia.
 //
 // Flows (E2E_FLOW): default buys $60 at the fund, the constant-product pool and the v4 pool and
 // sells everything at the fund; "lending" posts collateral, borrows, repays, withdraws, lends and
 // withdraws; "pools" adds liquidity from demo dollars and withdraws it all with the one-button view (SKIP_ADD=1 only withdraws;
 // E2E_STRATEGY=Curve, "Spot + Curve" or Custom chooses a strategy first, so part or all of it goes to the v4 pool).
-// E2E_SITE points it at another deployment, such as a local `npm run dev`; E2E_RPC sends every chain request, the
+// E2E_SITE (required) names the deployment, such as a local `npm run dev`; E2E_RPC sends every chain request, the
 // page's and the wallet's, to another node, such as a local fork (`npx hardhat node --fork …`); E2E_TIMEOUT_MS
 // lengthens the waits for a slow fork.
 // READ_ONLY=1 only visits the pages. It reports page errors, console errors and HTTP errors.
@@ -23,11 +23,12 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
 
-const SITE = process.env.E2E_SITE ?? "https://ganymede-xlayer.gana003.workers.dev";
+const SITE = process.env.E2E_SITE;
+if (!SITE) throw new Error("Set E2E_SITE to the site to test, for example http://localhost:3000.");
 const SHOTS = process.env.SHOTS;
 const RPC = process.env.E2E_RPC;
 const WAIT = Number(process.env.E2E_TIMEOUT_MS ?? 240000);
-const chain = { id: 1952, name: "X Layer Testnet", nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 }, rpcUrls: { default: { http: [RPC ?? "https://testrpc.xlayer.tech/terigon"] } } };
+const chain = { id: 84532, name: "Base Sepolia", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [RPC ?? "https://sepolia.base.org"] } } };
 const transport = http(undefined, { retryCount: 4, retryDelay: 1500, timeout: WAIT });
 const reader = createPublicClient({ chain, transport });
 const file = new URL("../.stress/e2e-keys.json", import.meta.url);
@@ -58,7 +59,7 @@ page.on("pageerror", error => problems.push("pageerror: " + error.message));
 page.on("console", message => { if (message.type() === "error") problems.push("console: " + message.text().slice(0, 200)); });
 page.on("response", async response => { if (response.status() >= 400) { let body = ""; try { body = (await response.text()).slice(0, 200); } catch {} problems.push(`HTTP ${response.status()} ${response.url().slice(0, 120)} req=${(response.request().postData() ?? "").slice(0, 300)} res=${body}`); } });
 const sent = [];
-if (RPC) await page.route(/testrpc\.xlayer\.tech/, async route => route.fulfill({ response: await route.fetch({ url: RPC, timeout: WAIT }) }));
+if (RPC) await page.route(/sepolia\.base\.org/, async route => route.fulfill({ response: await route.fetch({ url: RPC, timeout: WAIT }) }));
 await page.exposeFunction("__walletRequest", async (method, params) => {
   try {
     switch (method) {
@@ -92,7 +93,7 @@ await page.exposeFunction("__walletRequest", async (method, params) => {
   }
 });
 await page.addInitScript(() => {
-  window.okxwallet = { isOkxWallet: true, on() {}, removeListener() {}, async request({ method, params }) {
+  window.ethereum = { on() {}, removeListener() {}, async request({ method, params }) {
     const reply = await window.__walletRequest(method, params ?? []);
     if (reply.error) { const error = new Error(reply.error.message); error.code = reply.error.code; throw error; }
     return reply.result;
@@ -107,10 +108,10 @@ const step = async (name, run) => {
 };
 
 if (process.env.READ_ONLY) {
-  await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
-  await page.getByRole("button", { name: "Connect OKX Wallet" }).first().click();
-  await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
-  for (const path of ["/pools", "/portfolio", "/products/ustx/transparency", "/"]) { await page.goto(SITE + path, { waitUntil: "networkidle", timeout: 90000 }).catch(() => {}); await page.waitForTimeout(4000); }
+  await page.goto(SITE + "/products/mag7", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.getByRole("button", { name: "Connect wallet" }).first().click();
+  await page.getByText("MAG7 in wallet").waitFor({ timeout: 60000 });
+  for (const path of ["/pools", "/portfolio", "/products/mag7/transparency", "/"]) { await page.goto(SITE + path, { waitUntil: "networkidle", timeout: 90000 }).catch(() => {}); await page.waitForTimeout(4000); }
   console.log("problems", JSON.stringify([...new Set(problems)], null, 1));
   await browser.close();
   process.exit(0);
@@ -135,38 +136,38 @@ const claimDemoDollars = async root => {
   if (!(await claim.isVisible().catch(() => false))) return;
   await step("claim demo dollars", async () => {
     await claim.click();
-    await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} .gmd-wallet-claim`)].every(row => !row.querySelector('button, [role="status"], [role="alert"]')), root, { timeout: 120000 });
+    await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} .grb-wallet-claim`)].every(row => !row.querySelector('button, [role="status"], [role="alert"]')), root, { timeout: 120000 });
   });
 };
 // Each action is a row's button on Borrow, which opens its dialog: the amount, the action, then Done.
 const lendingStep = async (label, amount, useMax = false) => {
   await page.locator("#borrow").getByRole("button", { name: label, exact: true }).first().click();
-  const dialog = page.locator(".gmd-lending-dialog");
-  if (useMax) { await dialog.locator(".gmd-lending-max").waitFor({ timeout: 60000 }); await dialog.locator(".gmd-lending-max").click(); }
+  const dialog = page.locator(".grb-lending-dialog");
+  if (useMax) { await dialog.locator(".grb-lending-max").waitFor({ timeout: 60000 }); await dialog.locator(".grb-lending-max").click(); }
   else await dialog.locator("#lending-amount").fill(String(amount));
-  await dialog.locator("button.gmd-lending-submit").click();
-  await dialog.locator(".gmd-lending-done").waitFor({ timeout: 180000 });
+  await dialog.locator("button.grb-lending-submit").click();
+  await dialog.locator(".grb-lending-done").waitFor({ timeout: 180000 });
   await dialog.getByRole("button", { name: "Done" }).click();
 };
 if (process.env.E2E_FLOW === "lending") {
   try {
-    await step("open USTX and connect", async () => {
-      await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
-      await page.getByRole("button", { name: "Connect OKX Wallet" }).first().click();
-      await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
+    await step("open MAG7 and connect", async () => {
+      await page.goto(SITE + "/products/mag7", { waitUntil: "domcontentloaded", timeout: 90000 });
+      await page.getByRole("button", { name: "Connect wallet" }).first().click();
+      await page.getByText("MAG7 in wallet").waitFor({ timeout: 60000 });
     });
     await claimDemoDollars("#investment");
     await step("buy $80 at the fund", () => buyAtFund(80));
     await step("open Borrow", async () => {
       await page.goto(SITE + "/borrow", { waitUntil: "domcontentloaded", timeout: 90000 });
-      const connect = page.getByRole("button", { name: "Connect OKX Wallet" }).first();
+      const connect = page.getByRole("button", { name: "Connect wallet" }).first();
       if (await connect.isVisible().catch(() => false)) await connect.click();
-      await page.locator("#borrow .gmd-lending-summary").getByText(/supplied ·/).waitFor({ timeout: 60000 });
+      await page.locator("#borrow .grb-lending-summary").getByText(/supplied ·/).waitFor({ timeout: 60000 });
     });
-    await step("deposit 0.5 USTX as collateral", () => lendingStep("Deposit USTX", "0.5"));
+    await step("deposit 0.5 MAG7 as collateral", () => lendingStep("Deposit MAG7", "0.5"));
     await step("borrow $12", () => lendingStep("Borrow dUSD", "12"));
     await step("repay the loan (max)", () => lendingStep("Repay dUSD", null, true));
-    await step("withdraw collateral (max)", () => lendingStep("Withdraw USTX", null, true));
+    await step("withdraw collateral (max)", () => lendingStep("Withdraw MAG7", null, true));
     await step("lend $20", () => lendingStep("Lend dUSD", "20"));
     await step("withdraw lent dUSD (max)", () => lendingStep("Withdraw dUSD", null, true));
   } catch {}
@@ -175,8 +176,8 @@ if (process.env.E2E_FLOW === "lending") {
     await step("open Pools and connect", async () => {
       await page.goto(SITE + "/pools", { waitUntil: "domcontentloaded", timeout: 90000 });
       const provide = page.locator("#provide");
-      if (!(await provide.count())) await page.getByText(/Constant product|USTX\/dUSD/).first().click();
-      const connect = page.locator("#provide").getByRole("button", { name: "Connect OKX Wallet" });
+      if (!(await provide.count())) await page.getByText(/Constant product|MAG7\/dUSD/).first().click();
+      const connect = page.locator("#provide").getByRole("button", { name: "Connect wallet" });
       if (await connect.isVisible().catch(() => false)) await connect.click();
       await page.locator("#liquidity-simple").waitFor({ timeout: WAIT });
     });
@@ -186,23 +187,23 @@ if (process.env.E2E_FLOW === "lending") {
       const provide = page.locator("#provide");
       if (process.env.E2E_STRATEGY) await provide.getByRole("radio", { name: new RegExp(`^${process.env.E2E_STRATEGY.replace("+", "\\+")}`) }).click();
       await provide.locator("#liquidity-simple").fill("40");
-      await page.waitForFunction(() => { const b = [...document.querySelectorAll("#provide button.gmd-button")].find(x => /Add liquidity/.test(x.textContent)); return b && !b.disabled; }, null, { timeout: WAIT });
+      await page.waitForFunction(() => { const b = [...document.querySelectorAll("#provide button.grb-button")].find(x => /Add liquidity/.test(x.textContent)); return b && !b.disabled; }, null, { timeout: WAIT });
       await provide.getByRole("button", { name: /Add liquidity/ }).click();
       await page.getByText(/Liquidity added|Position #\d+ opened/).first().waitFor({ timeout: WAIT });
       await page.getByRole("button", { name: "Done", exact: true }).first().click();
     });
     await step("withdraw all liquidity as demo dollars with one button", async () => {
       const provide = page.locator("#provide");
-      await page.waitForFunction(() => { const b = [...document.querySelectorAll("#provide button.gmd-button")].find(x => /Withdraw all as demo dollars/.test(x.textContent)); return b && !b.disabled; }, null, { timeout: WAIT });
+      await page.waitForFunction(() => { const b = [...document.querySelectorAll("#provide button.grb-button")].find(x => /Withdraw all as demo dollars/.test(x.textContent)); return b && !b.disabled; }, null, { timeout: WAIT });
       await provide.getByRole("button", { name: "Withdraw all as demo dollars" }).click();
       await page.getByText(/Liquidity withdrawn/).first().waitFor({ timeout: WAIT });
     });
   } catch {}
 } else try {
-  await step("open USTX and connect", async () => {
-    await page.goto(SITE + "/products/ustx", { waitUntil: "domcontentloaded", timeout: 90000 });
-    await page.getByRole("button", { name: "Connect OKX Wallet" }).first().click();
-    await page.getByText("USTX in wallet").waitFor({ timeout: 60000 });
+  await step("open MAG7 and connect", async () => {
+    await page.goto(SITE + "/products/mag7", { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.getByRole("button", { name: "Connect wallet" }).first().click();
+    await page.getByText("MAG7 in wallet").waitFor({ timeout: 60000 });
   });
   await claimDemoDollars("#investment");
   for (const venue of ["fund", "pool", "v4"]) {
@@ -221,7 +222,7 @@ if (process.env.E2E_FLOW === "lending") {
   }
   await step("sell all at the fund", async () => {
     await page.getByRole("button", { name: "Sell", exact: true }).click();
-    await page.locator(".gmd-order-presets").getByRole("button", { name: "All", exact: true }).click();
+    await page.locator(".grb-order-presets").getByRole("button", { name: "All", exact: true }).click();
     await page.waitForFunction(() => { const r = document.querySelector('input[name="wallet-venue"][value="fund"]'); return r && !r.disabled; }, null, { timeout: 60000 });
     await page.locator('input[name="wallet-venue"][value="fund"]').check({ force: true });
     await page.getByRole("button", { name: /Review order/ }).click();

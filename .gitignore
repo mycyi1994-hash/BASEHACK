@@ -51,3 +51,6 @@ onchain/artifacts/
 onchain/cache/
 relayer/.wrangler/
 relayer/.dev.vars
+
+# The dress rehearsal on a Base Sepolia fork writes its Basescan upload files here; the record is kept.
+onchain/rehearsal/sepolia-fork/verification/

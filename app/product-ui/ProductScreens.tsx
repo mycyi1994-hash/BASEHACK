@@ -1,17 +1,14 @@
 "use client";
 
-import { FundList, FundMarketPreview } from "./Funds";
-import { IncomeMarket } from "./Income";
-import { USTX_FUND, otherFund } from "@/lib/funds/catalog";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { publicationStatus } from "@/lib/nav-status";
 import { compositionForRecord, formatCountdown, nextRecordAt, publicationHistory, shortTime } from "@/lib/product-market";
-import type { OnchainNav } from "@/lib/xstocks/onchain";
-import { PROOF_DEPLOYMENT } from "@/lib/xstocks/proof";
+import type { OnchainNav } from "@/lib/stocks/onchain";
+import { PROOF_DEPLOYMENT } from "@/lib/stocks/proof";
+import { NOT_DEPLOYED, isDeployed } from "@/lib/deployment";
 import { useMarket } from "./MarketProvider";
-import { CATEGORY_EVENT } from "./AskUstx";
 import { Icon } from "./Icons";
 import { delayText, useNavDelay } from "./NavDelay";
 import { PoolGapsLine } from "./PoolGaps";
@@ -22,15 +19,22 @@ import { FundHoldings, FundOverview, FundStats } from "./Fund";
 import { ActivityProvider, MarketActivitySection, MarketPulse } from "./MarketActivity";
 import Holdings from "./Holdings";
 import { useRecordCheck } from "./useRecordCheck";
-import { OkxSource } from "./OkxSource";
+import { PriceSource } from "./PriceSource";
 import PriceConfidence from "./PriceConfidence";
+import { DexNavGaugeView } from "./DexNavGauge";
+import { OneClickBuy } from "./OneClickBuy";
 
-const VERIFY = "/products/ustx/transparency";
+const MAG7_TARGET = { kind: "mag7" } as const;
+import { UsageSinceLaunch } from "./Usage";
+
+const VERIFY = "/products/mag7/transparency";
 
 export function DataState() {
   const { error, data, loading, reload } = useMarket();
   if (!error && !data?.onchainError) return null;
-  return <div className="gmd-data-notice" role="status"><Icon name="info" /><span>{error ? data ? "Refresh unavailable. Showing the last loaded record." : "Market data could not be loaded." : "Price confirmation is unavailable. Showing the last available price."}</span><button disabled={loading} onClick={reload}>{loading ? "Refreshing…" : "Try again"}</button></div>;
+  // With no registry pinned there is no record to confirm; the NAV line already says it is not deployed.
+  if (!error && !isDeployed("registry")) return null;
+  return <div className="grb-data-notice" role="status"><Icon name="info" /><span>{error ? data ? "Refresh unavailable. Showing the last loaded record." : "Market data could not be loaded." : "Price confirmation is unavailable. Showing the last available price."}</span><button disabled={loading} onClick={reload}>{loading ? "Refreshing…" : "Try again"}</button></div>;
 }
 
 /** Seconds to the next five-minute NAV record; once it is due, the market is read until it arrives. */
@@ -46,7 +50,7 @@ function useNextRecord(effectiveAt: string | null) {
   const due = effectiveAt ? nextRecordAt(effectiveAt) : 0;
   useEffect(() => {
     if (!due) return;
-    // The job starts on the boundary and the record is on X Layer some seconds later.
+    // The job starts on the boundary and the record is on the chain some seconds later.
     const timers = [15, 35, 60, 90, 130, 175].map(seconds => due + seconds * 1_000 - Date.now()).filter(wait => wait > 0).map(wait => window.setTimeout(() => reloadRef.current(), wait));
     return () => timers.forEach(timer => window.clearTimeout(timer));
   }, [due]);
@@ -64,8 +68,8 @@ function NavValue() {
   // The record this browser read last stays while each refresh is read again, so the value does not blank.
   const [last, setLast] = useState<OnchainNav | null>(null);
   if (read && read !== last) setLast(read);
-  // When this browser cannot read X Layer, the record the server read from the pinned registry is shown, as unconfirmed here.
-  const pinned = data?.registry.chainId === PROOF_DEPLOYMENT.chainId && data.registry.address?.toLowerCase() === PROOF_DEPLOYMENT.registry;
+  // When this browser cannot read the chain, the record the server read from the pinned registry is shown, as unconfirmed here.
+  const pinned = isDeployed("registry") && data?.registry.chainId === PROOF_DEPLOYMENT.chainId && data.registry.address?.toLowerCase() === PROOF_DEPLOYMENT.registry;
   const unconfirmed = !read && checks?.error && pinned && data?.onchain?.effectiveAt ? data.onchain : null;
   const record = read ?? unconfirmed ?? (checks ? null : last);
   const status = publicationStatus(record, data?.latest ?? null, now, Boolean(error || data?.onchainError));
@@ -78,58 +82,26 @@ function NavValue() {
     if (seen) { const change = BigInt(record.navPerShareMicros) - BigInt(seen.nav); setFlash({ at: record.effectiveAt, tone: change > 0n ? "up" : change < 0n ? "down" : "same" }); }
   }
   // Customers see when the price was recorded; an older record reads "last recorded", not an error.
-  const state = !data && loading ? "Loading…" : !record ? "Confirming the price…" : record === unconfirmed ? "Price confirmation unavailable" : status.tone === "ready" ? "Recorded on X Layer" : delay ? `Delayed ${delayText(delay.lateMs)}: last recorded on X Layer` : "Last recorded on X Layer";
-  return <div className="gmd-nav-summary"><div><span className="gmd-label"><abbr title="Net asset value: what the xStocks behind one share are worth">NAV</abbr> per share <span>/ USD</span></span>{!data && loading ? <strong className="gmd-value"><i className="gmd-skeleton is-hero" aria-hidden="true" /><span className="gmd-sr-only">Loading</span></strong> : <strong key={flash?.at ?? "value"} className={`gmd-value${flash ? ` is-${flash.tone}` : ""}`}>{record ? formatUsdMicros(record.navPerShareMicros, 4) : "—"}</strong>}</div><div className="gmd-nav-meta"><OkxSource>Priced by OKX OnchainOS</OkxSource><span className={`gmd-status ${status.tone === "ready" && record !== unconfirmed ? "is-neutral" : "is-waiting"}`}><i />{state}</span><time dateTime={record?.effectiveAt ?? undefined}>{record ? shortTime(record.effectiveAt) : ""}</time>{next && <span className="gmd-live"><i aria-hidden="true" />{next}</span>}</div></div>;
+  const state = !isDeployed("registry") ? `NAV record: ${NOT_DEPLOYED}` : !data && loading ? "Loading…" : !record ? "Confirming the price…" : record === unconfirmed ? "Price confirmation unavailable" : status.tone === "ready" ? `Recorded on ${PROOF_DEPLOYMENT.name}` : delay ? `Delayed ${delayText(delay.lateMs)}: last recorded on ${PROOF_DEPLOYMENT.name}` : `Last recorded on ${PROOF_DEPLOYMENT.name}`;
+  return <div className="grb-nav-summary"><div><span className="grb-label"><abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV</abbr> per share <span>/ USD</span></span>{!data && loading ? <strong className="grb-value"><i className="grb-skeleton is-hero" aria-hidden="true" /><span className="grb-sr-only">Loading</span></strong> : <strong key={flash?.at ?? "value"} className={`grb-value${flash ? ` is-${flash.tone}` : ""}`}>{record ? formatUsdMicros(record.navPerShareMicros, 4) : "—"}</strong>}</div><div className="grb-nav-meta"><PriceSource>Priced from Coinbase’s Chainlink NAV feeds on Base</PriceSource><span className={`grb-status ${status.tone === "ready" && record !== unconfirmed ? "is-neutral" : "is-waiting"}`}><i />{state}</span><time dateTime={record?.effectiveAt ?? undefined}>{record ? shortTime(record.effectiveAt) : ""}</time>{next && <span className="grb-live"><i aria-hidden="true" />{next}</span>}</div></div>;
 }
 
 function ProductIdentity({ compact = false }: { compact?: boolean }) {
-  return <div className={`gmd-product-identity${compact ? " is-compact" : ""}`}><div className="gmd-product-monogram" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><div><span className="gmd-ticker">USTX <span>Equity basket</span></span>{compact ? <h2>US Tech Basket</h2> : <h1>US Tech Basket</h1>}<p>Apple, Microsoft, NVIDIA, Alphabet, Amazon, Meta, Tesla, Oracle and Palantir.</p></div></div>;
+  return <div className={`grb-product-identity${compact ? " is-compact" : ""}`}><div className="grb-product-monogram" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><div><span className="grb-ticker">MAG7 <span>Equity basket</span></span>{compact ? <h2>Magnificent 7 Basket</h2> : <h1>Magnificent 7 Basket</h1>}<p>Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet.</p></div></div>;
 }
-
-type Category = "all" | "basket" | "income" | "structured";
-const CATEGORIES: { id: Category; label: string; note: string }[] = [
-  { id: "all", label: "All", note: "9 products" },
-  { id: "basket", label: "RWA baskets", note: "6 equity baskets" },
-  { id: "income", label: "Income", note: "Covered calls" },
-  { id: "structured", label: "Structured", note: "Autocallable notes" },
-];
 
 export function MarketScreen({ preview = false }: { preview?: boolean }) {
   const { data, loading } = useMarket();
-  const [selectedId, setSelectedId] = useState(USTX_FUND.id);
-  const [category, setCategory] = useState<Category>("all");
-  // A link such as /?category=income opens on that category.
-  useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get("category");
-    if (!wanted || !CATEGORIES.some(item => item.id === wanted)) return;
-    const timer = window.setTimeout(() => setCategory(wanted as Category), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-  const selectedFund = otherFund(selectedId);
-  const feature = useRef<HTMLElement>(null);
-  const selectFund = (id: string) => {
-    if (id !== USTX_FUND.id && !otherFund(id)) return;
-    setSelectedId(id);
-    // Move focus with the preview so keyboard and screen-reader users land on the updated card.
-    requestAnimationFrame(() => {
-      feature.current?.focus({ preventScroll: true });
-      feature.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
-    });
-  };
   const composition = data ? compositionForRecord(data) : null;
   const points = data ? publicationHistory(data) : [];
-  const detail = preview ? designLink("product") : "/products/ustx";
-  const baskets = category === "all" || category === "basket";
-  const screen = <><div className="gmd-page-heading"><div><h1>Markets</h1><p>RWA baskets, covered-call income and structured notes on tokenized US stocks, priced by OKX and recorded on X Layer.</p></div>{preview ? <span className="gmd-badge">Example account view</span> : <div className="gmd-page-actions"><Link prefetch={false} className="gmd-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="gmd-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
-    {!preview && <nav className="gmd-categories" aria-label="Product categories">{CATEGORIES.map(item => <button type="button" key={item.id} aria-pressed={category === item.id} onClick={() => { setCategory(item.id); window.history.replaceState(null, "", item.id === "all" ? "/" : `/?category=${item.id}`); window.dispatchEvent(new Event(CATEGORY_EVENT)); }}><b>{item.label}</b><small>{item.note}</small></button>)}</nav>}
+  const detail = preview ? designLink("product") : "/products/mag7";
+  const screen = <><div className="grb-page-heading"><div><h1>Markets</h1><p>A basket of tokenized US tech stocks, recorded on {PROOF_DEPLOYMENT.name}.</p></div>{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill is-start" href="/start"><Icon name="flag" size={15} />Try it in 3 minutes</Link><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="grb-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
     {!preview && <PageGuide />}
-    {!preview && !baskets && <><div className="gmd-category-intro"><h2>{category === "income" ? "Covered-call income" : "Structured notes (ELS)"}</h2><p>{category === "income" ? "Hold the S&P 500 or the Nasdaq-100 and sell a call each month: income now, in exchange for the gains above the strike. Like XYLD and QYLD." : "A step-down autocallable note on the S&P 500 and the Nasdaq-100: 7% a year if both hold up, paid back early at six-monthly observations; capital at risk only after a 50% fall."}</p></div>
-      <IncomeMarket key={category} kind={category === "income" ? "covered-call" : "autocall"} /></>}
-    {baskets && <>{!selectedFund && <DataState />}
-    <section ref={feature} id="market-fund-preview" tabIndex={-1} className="gmd-market-feature" aria-label={selectedFund?.name ?? USTX_FUND.name}>{selectedFund ? <FundMarketPreview key={selectedFund.id} definition={selectedFund} /> : <><div className="gmd-market-primary"><div className="gmd-feature-title"><ProductIdentity compact /><Link prefetch={false} className="gmd-button" href={preview ? detail : `${detail}#investment`}>Invest <Icon name="arrow" size={18} /></Link></div><NavValue />{!preview && <FundStats />}{!preview && <PoolGapsLine />}<MarketChart points={points} loading={loading} /><div className="gmd-feature-bottom"><span>Equal weight <i /> Rebalanced quarterly <i /> Min. $10</span><span className="gmd-badge">Demo fund</span></div></div><div className="gmd-market-composition"><Holdings composition={composition} compact loading={loading} /></div></>}</section>
-    {!preview && !selectedFund && <PriceConfidence compact />}
-    {!preview && <FundList selectedId={selectedId} onSelect={selectFund} controls="market-fund-preview" kinds={category === "basket" ? ["basket"] : undefined} />}
-    {!preview && !selectedFund && <MarketPulse />}</>}
+    <DataState />
+    <section id="market-fund-preview" tabIndex={-1} className="grb-market-feature" aria-label="Magnificent 7 Basket"><div className="grb-market-primary"><div className="grb-feature-title"><ProductIdentity compact /><Link prefetch={false} className="grb-button" href={preview ? detail : `${detail}#investment`}>Invest <Icon name="arrow" size={18} /></Link></div><NavValue />{!preview && <FundStats />}{!preview && <PoolGapsLine />}<MarketChart points={points} loading={loading} /><div className="grb-feature-bottom"><span>Equal weight <i /> Rebalanced quarterly <i /> Min. $10</span><span className="grb-badge">Demo fund</span></div></div><div className="grb-market-composition"><Holdings composition={composition} compact loading={loading} /></div></section>
+    {!preview && <PriceConfidence compact />}
+    {!preview && <MarketPulse />}
+    {!preview && <UsageSinceLaunch compact />}
   </>;
   return preview ? screen : <ActivityProvider>{screen}</ActivityProvider>;
 }
@@ -138,11 +110,11 @@ export function ProductScreen({ preview = false, orderPanel, holding = false }: 
   const { data, loading } = useMarket();
   const composition = data ? compositionForRecord(data) : null;
   const points = data ? publicationHistory(data) : [];
-  const screen = <><Link prefetch={false} className="gmd-breadcrumb" href={holding ? designLink("portfolio") : preview ? designLink("markets") : "/"}><Icon name="back" size={16} />{holding ? "Your portfolio" : "All markets"}</Link><div className="gmd-product-heading"><ProductIdentity />{preview ? <span className="gmd-badge">Example account view</span> : <div className="gmd-page-actions"><Link prefetch={false} className="gmd-pill" href={VERIFY}><Icon name="check" size={15} />Transparency</Link><a className="gmd-button" href="#investment">Invest<Icon name="arrow" size={16} /></a></div>}</div>
-    <nav className="gmd-product-sections" aria-label="Product sections">{!preview && <a href="#overview">Overview</a>}{!preview && <a href="#activity">Activity</a>}{!preview && <Link prefetch={false} href="/borrow">Borrow <Icon name="arrow" size={14} /></Link>}<a href="#holdings">Holdings</a>{!preview && <Link prefetch={false} href="/pools">Pools <Icon name="arrow" size={14} /></Link>}<Link prefetch={false} href={VERIFY}>Transparency <Icon name="external" size={14} /></Link></nav>
-    {!preview && <PageGuide />}{preview && <div className={`gmd-mobile-entry${holding ? " is-holding" : ""}`}><a className="gmd-button" href="#investment">View investment panel<Icon name="arrow" size={16} /></a></div>}<DataState />
-    <div className={`gmd-detail-layout${holding ? " is-holding" : ""}`}><div className="gmd-detail-content"><section className="gmd-price-surface" aria-label="Basket value"><NavValue /><MarketChart points={points} loading={loading} /></section>{!preview && <FundOverview />}{!preview && <MarketActivitySection />}<div id="holdings" className="gmd-composition-surface">{preview ? <Holdings composition={composition} loading={loading} /> : <FundHoldings />}</div>
-    </div><div className="gmd-detail-aside" id="investment">{orderPanel ?? <InvestPanel />}</div></div>
+  const screen = <><Link prefetch={false} className="grb-breadcrumb" href={holding ? designLink("portfolio") : preview ? designLink("markets") : "/"}><Icon name="back" size={16} />{holding ? "Your portfolio" : "All markets"}</Link><div className="grb-product-heading"><ProductIdentity />{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Transparency</Link><a className="grb-button" href="#investment">Invest<Icon name="arrow" size={16} /></a></div>}</div>
+    <nav className="grb-product-sections" aria-label="Product sections">{!preview && <a href="#overview">Overview</a>}{!preview && <a href="#activity">Activity</a>}{!preview && <Link prefetch={false} href="/borrow">Borrow <Icon name="arrow" size={14} /></Link>}<a href="#holdings">Holdings</a>{!preview && <Link prefetch={false} href="/pools">Pools <Icon name="arrow" size={14} /></Link>}<Link prefetch={false} href={VERIFY}>Transparency <Icon name="external" size={14} /></Link></nav>
+    {!preview && <PageGuide />}{preview && <div className={`grb-mobile-entry${holding ? " is-holding" : ""}`}><a className="grb-button" href="#investment">View investment panel<Icon name="arrow" size={16} /></a></div>}<DataState />
+    <div className={`grb-detail-layout${holding ? " is-holding" : ""}`}><div className="grb-detail-content"><section className="grb-price-surface" aria-label="Basket value"><NavValue /><MarketChart points={points} loading={loading} /></section>{!preview && <FundOverview />}{!preview && <DexNavGaugeView />}{!preview && <OneClickBuy id="one-click" target={MAG7_TARGET} title="Buy the seven stocks directly" intro="The real Coinbase tokenized stocks on Base mainnet, in MAG7’s equal weights, bought with USDC from your own wallet through the Aerodrome pools." />}{!preview && <MarketActivitySection />}<div id="holdings" className="grb-composition-surface">{preview ? <Holdings composition={composition} loading={loading} /> : <FundHoldings />}</div>
+    </div><div className="grb-detail-aside" id="investment">{orderPanel ?? <InvestPanel />}</div></div>
   </>;
   return preview ? screen : <ActivityProvider>{screen}</ActivityProvider>;
 }

@@ -1,34 +1,34 @@
+import { TEST_DEPLOYMENT } from "./_deployment";
+import { setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { getAddress, keccak256, maxUint256, toBytes, toEventSelector, toFunctionSelector, type AbiItem, type Address, type Hex } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
-import { type FundReceipt } from "../../lib/xstocks/fund";
-import { V4_SWAP_TOPIC, applyEvents, type LpMarkout } from "../../lib/xstocks/lp-markout";
+import { type FundReceipt } from "../../lib/stocks/fund";
+import { V4_SWAP_TOPIC, applyEvents, type LpMarkout } from "../../lib/stocks/lp-markout";
 import {
-  V4_ERRORS, V4_EVENTS, V4_POOL_DEPLOYMENT, V4_SELECTORS, V4_SWAPPED_TOPIC, readV4Quote, v4SwapCalls, v4SwapFill, isPinnedToFund, readV4Pool, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4ValueMicros,
+  V4_ERRORS, V4_EVENTS, V4_SELECTORS, v4PoolDeployment, V4_SWAPPED_TOPIC, readV4Quote, v4SwapCalls, v4SwapFill, isPinnedToFund, readV4Pool, v4Calls, v4DepositQuote, v4ErrorMessage, v4Fill, v4PairedDollars, v4ValueMicros,
   v4WithdrawEstimate,
   type V4Deployment,
-} from "../../lib/xstocks/v4-liquidity";
+} from "../../lib/stocks/v4-liquidity";
 import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRwaLiquidity, poolIdOf, poolManagerArtifact, poolStateSlot } from "../scripts/_v4";
 
-// The app carries no keccak, so lib/xstocks/v4-liquidity.ts hard-codes the hook's selectors, events
+// The app carries no keccak, so lib/stocks/v4-liquidity.ts hard-codes the hook's selectors, events
 // and errors. These checks tie them to the compiled hook and run the app's own calldata and reads
 // against a local PoolManager and hook, the way it will run once the pool is deployed.
 
 const USD = 1_000_000n;
-const USTX = productKey("us-tech-x");
+const MAG7 = productKey("mag7");
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;
-/** The app's RPC shape, answered by the Hardhat network, which reports X Layer Testnet's chain id. */
-const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x7a0") : hre.network.provider.request({ method, params });
+/** The app's RPC shape, answered by the Hardhat network, which reports Base Sepolia's chain id. */
+const appRpc = (method: string, params: unknown[]) => method === "eth_chainId" ? Promise.resolve("0x14a34") : hre.network.provider.request({ method, params });
 const withSlippage = (amount: bigint) => amount * 99n / 100n;
 
 describe("App v4 pool client", () => {
   it("uses the selectors, events and errors of the compiled hook and router", async () => {
-    const hook = (await hre.artifacts.readArtifact("GanymedeRwaLiquidityHook")).abi as readonly AbiItem[];
-    const router = (await hre.artifacts.readArtifact("GanymedeV4Router")).abi as readonly AbiItem[];
+    const hook = (await hre.artifacts.readArtifact("GrabitRwaLiquidityHook")).abi as readonly AbiItem[];
+    const router = (await hre.artifacts.readArtifact("GrabitV4Router")).abi as readonly AbiItem[];
     const manager = poolManagerArtifact().abi as readonly AbiItem[];
     const functions = new Set([...hook, ...manager, ...router].filter(item => item.type === "function").map(item => toFunctionSelector(item as never)));
     for (const [name, selector] of Object.entries(V4_SELECTORS)) expect(functions.has(selector), name).to.equal(true);
@@ -49,24 +49,24 @@ describe("App v4 pool client", () => {
   it("deposits, waits for the NAV record, converts, claims and withdraws with the app's calls", async () => {
     const [admin, relayer, provider, quitter, keeper] = await hre.viem.getWalletClients();
     const publicClient = await hre.viem.getPublicClient();
-    const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
-    const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-    const fund = await hre.viem.deployContract("GanymedeBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+    const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
+    const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+    const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address]);
     await dollar.write.setMinter([fund.address]);
-    const feed = await hre.viem.deployContract("GanymedeNavFeed", [registry.address, USTX, "USTX / USD"]);
+    const feed = await hre.viem.deployContract("GrabitNavFeed", [registry.address, MAG7, "MAG7 / USD"]);
     const publish = async (nav: bigint) => {
       await time.increase(60);
-      await registry.write.publishNav([USTX, nav, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
+      await registry.write.publishNav([MAG7, nav, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
     };
     await publish(100n * USD);
     await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });
-    const hookArtifact = await hre.artifacts.readArtifact("GanymedeRwaLiquidityHook");
-    const routerArtifact = await hre.artifacts.readArtifact("GanymedeV4Router");
+    const hookArtifact = await hre.artifacts.readArtifact("GrabitRwaLiquidityHook");
+    const routerArtifact = await hre.artifacts.readArtifact("GrabitV4Router");
     const deployed = await deployRwaLiquidity({
       wallet: admin, publicClient,
       hookArtifact: { abi: hookArtifact.abi, bytecode: hookArtifact.bytecode as Hex },
       routerArtifact: { abi: routerArtifact.abi, bytecode: routerArtifact.bytecode as Hex },
-      asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Ganymede USTX-dUSD v4 LP", symbol: "USTX-V4LP",
+      asset: fund.address, dollar: dollar.address, feed: feed.address, name: "Grabit MAG7-dUSD v4 LP", symbol: "MAG7-V4LP",
     });
     const assetIsCurrency0 = BigInt(fund.address) < BigInt(dollar.address);
     const poolId = poolIdOf({
@@ -78,7 +78,7 @@ describe("App v4 pool client", () => {
       poolManager: deployed.poolManager.address.toLowerCase(), hook: deployed.hook.address.toLowerCase(), router: deployed.router.address.toLowerCase(),
       asset: fund.address.toLowerCase(), dollar: dollar.address.toLowerCase(), assetIsCurrency0, poolId: poolId.toLowerCase(), stateSlot: poolStateSlot(poolId),
     };
-    const hook = await hre.viem.getContractAt("GanymedeRwaLiquidityHook", deployed.hook.address);
+    const hook = await hre.viem.getContractAt("GrabitRwaLiquidityHook", deployed.hook.address);
     expect(await hook.read.poolId()).to.equal(poolId);
     const calls = v4Calls(deployment);
     const send = async (wallet: typeof admin, request: { to: string; data: string }) => {
@@ -118,7 +118,7 @@ describe("App v4 pool client", () => {
     const held = v4ValueMicros(pool, pool.nav.answer!);
     expect(held <= 10_000n * USD && 10_000n * USD - held <= 1_000n, `held ${held}`).to.equal(true);
 
-    // A provider types 3 USTX: the app pairs demo dollars at the holdings' ratio, and the hook takes exactly the quote.
+    // A provider types 3 MAG7: the app pairs demo dollars at the holdings' ratio, and the hook takes exactly the quote.
     const dollars = v4PairedDollars(3n * USD, pool)!;
     const quote = v4DepositQuote({ sharesMicros: 3n * USD, dollarsMicros: dollars }, pool)!;
     await send(provider, calls.approveShares(3n * USD));
@@ -156,9 +156,9 @@ describe("App v4 pool client", () => {
     // The claim pays the LP tokens out of the hook to the wallet.
     const claimed = v4Fill(await send(provider, calls.claimShares(provider.account.address)), deployment, provider.account.address);
     expect(claimed.claimedLpMicros).to.equal(converted.lpMicros);
-    // The pool's trades as lib/xstocks/lp-markout.ts counts them for its providers. The re-peg's own
+    // The pool's trades as lib/stocks/lp-markout.ts counts them for its providers. The re-peg's own
     // swap, which moves the empty pool, is not one; a purchase's result at the NAV is what the buyer
-    // paid less the USTX they received at that NAV, read here from their balances.
+    // paid less the MAG7 they received at that NAV, read here from their balances.
     const logsOf = async (hash: string) => (await publicClient.getTransactionReceipt({ hash: hash as Hex })).logs.map(log => ({
       address: log.address.toLowerCase(), topics: log.topics.map(topic => topic.toLowerCase()), data: log.data.toLowerCase(),
       block: Number(log.blockNumber), logIndex: log.logIndex, hash: log.transactionHash.toLowerCase(),
@@ -215,29 +215,25 @@ describe("App v4 pool client", () => {
     expect(all.lpMicros).to.equal(rest);
     expect((await readV4Pool(deployment, provider.account.address, { rpc: appRpc })).account!.lpMicros).to.equal(0n);
     // A swap now reverts inside the hook; the pool manager wraps it, and the app unwraps it.
-    const router = await hre.viem.getContractAt("GanymedeV4Router", deployed.router.address);
+    const router = await hre.viem.getContractAt("GrabitV4Router", deployed.router.address);
     const key = await hook.read.poolKey();
     await dollar.write.approve([router.address, maxUint256], { account: provider.account });
     const swap = await router.write.swapExactInput([key, !assetIsCurrency0, 10n * USD, 0n, BigInt(await deadline())], { account: provider.account }).catch(error => error);
     expect(v4ErrorMessage(swap)).to.match(/over an hour old/);
   });
 
-  it("pins the pool only once it is recorded and seeded, with the app's own tokens in the pool's order", () => {
-    const record = JSON.parse(readFileSync(join(__dirname, "..", "deployments", "xlayer-testnet.json"), "utf8"));
-    const hook = record.contracts.GanymedeRwaLiquidityHook;
-    // deploy:v4 records the contracts before it seeds the pool, and prints the pin once it has.
-    if (!hook?.seedTransaction) {
-      expect(V4_POOL_DEPLOYMENT).to.equal(null);
-      return;
+  it("pins the pool only once it is deployed and seeded, with the app's own tokens in the pool's order", () => {
+    setTestDeployment(UNDEPLOYED_DEPLOYMENT);
+    try {
+      expect(v4PoolDeployment()).to.equal(null);
+    } finally {
+      setTestDeployment(TEST_DEPLOYMENT);
     }
-    expect(V4_POOL_DEPLOYMENT).to.not.equal(null);
-    expect(V4_POOL_DEPLOYMENT!.hook).to.equal(hook.address.toLowerCase());
-    expect(V4_POOL_DEPLOYMENT!.poolManager).to.equal(record.contracts.UniswapV4PoolManager.address.toLowerCase());
-    expect(V4_POOL_DEPLOYMENT!.router).to.equal(record.contracts.GanymedeV4Router.address.toLowerCase());
-    expect(V4_POOL_DEPLOYMENT!.poolId).to.equal(hook.poolId.toLowerCase());
-    expect(V4_POOL_DEPLOYMENT!.stateSlot).to.equal(poolStateSlot(hook.poolId));
-    expect(isPinnedToFund(V4_POOL_DEPLOYMENT!)).to.equal(true);
-    // The lower address is currency0; a wrong flag would swap every USTX and dUSD amount the app reads and sends.
-    expect(V4_POOL_DEPLOYMENT!.assetIsCurrency0).to.equal(BigInt(V4_POOL_DEPLOYMENT!.asset) < BigInt(V4_POOL_DEPLOYMENT!.dollar));
+    const pin = v4PoolDeployment()!;
+    expect(pin).to.deep.equal(TEST_DEPLOYMENT.v4Pool);
+    expect(pin.stateSlot).to.equal(poolStateSlot(pin.poolId as Hex));
+    expect(isPinnedToFund(pin)).to.equal(true);
+    // The lower address is currency0; a wrong flag would swap every MAG7 and dUSD amount the app reads and sends.
+    expect(pin.assetIsCurrency0).to.equal(BigInt(pin.asset) < BigInt(pin.dollar));
   });
 });

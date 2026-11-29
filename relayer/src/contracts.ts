@@ -1,80 +1,12 @@
 /**
- * Minimal ABIs for the two settlement contracts, plus the mapping from an
+ * The minimal ABI of the NAV registry, plus the mapping from an
  * engine settlement action to a concrete contract call.
  *
  * The custom errors are declared here on purpose: viem needs them to decode a
  * revert into a name, and the relayer's whole retry/idempotency behaviour keys
  * off those names.
  */
-import type { Address } from "viem";
-import { productKey, settlementKey, toBytes32, toMicros, toUnixSeconds } from "./ids";
-
-export const FUND_SHARE_ABI = [
-  {
-    type: "function",
-    name: "settleSubscription",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "settlementId", type: "bytes32" },
-      { name: "investor", type: "address" },
-      { name: "shares", type: "uint256" },
-    ],
-    outputs: [],
-  },
-  {
-    type: "function",
-    name: "settleRedemption",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "settlementId", type: "bytes32" },
-      { name: "investor", type: "address" },
-      { name: "shares", type: "uint256" },
-    ],
-    outputs: [],
-  },
-  {
-    type: "function",
-    name: "setInvestorPermission",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "investor", type: "address" },
-      { name: "allowed", type: "bool" },
-    ],
-    outputs: [],
-  },
-  { type: "function", name: "totalSupply", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "issuer", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
-  { type: "function", name: "paused", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] },
-  {
-    type: "function",
-    name: "isAllowed",
-    stateMutability: "view",
-    inputs: [{ type: "address" }],
-    outputs: [{ type: "bool" }],
-  },
-  {
-    type: "function",
-    name: "processedSettlement",
-    stateMutability: "view",
-    inputs: [{ type: "bytes32" }],
-    outputs: [{ type: "bool" }],
-  },
-  {
-    type: "function",
-    name: "balanceOf",
-    stateMutability: "view",
-    inputs: [{ type: "address" }],
-    outputs: [{ type: "uint256" }],
-  },
-  { type: "error", name: "Unauthorized", inputs: [] },
-  { type: "error", name: "InvalidAddress", inputs: [] },
-  { type: "error", name: "InvalidAmount", inputs: [] },
-  { type: "error", name: "TransferRestricted", inputs: [] },
-  { type: "error", name: "ContractPaused", inputs: [] },
-  { type: "error", name: "SettlementAlreadyProcessed", inputs: [] },
-  { type: "error", name: "InsufficientBalance", inputs: [] },
-  { type: "error", name: "InsufficientAllowance", inputs: [] },
-] as const;
+import { productKey, toBytes32, toMicros, toUnixSeconds } from "./ids";
 
 export const NAV_REGISTRY_ABI = [
   { type: "function", name: "publishedPayload", stateMutability: "view", inputs: [{ type: "bytes32" }], outputs: [{ type: "bool" }] },
@@ -127,23 +59,20 @@ export const NAV_REGISTRY_ABI = [
 
 /** The settlement request the engine POSTs (lib/engine/settlement.ts). */
 export interface SettlementRequest {
-  entityType: "nav" | "subscription" | "redemption" | "rebalance";
+  entityType: "nav" | "rebalance";
   entityId: string;
-  action: "publish_nav" | "mint_subscription" | "burn_redemption" | "publish_rebalance";
+  action: "publish_nav" | "publish_rebalance";
   productId: string;
-  walletAddress?: string | null;
-  amount?: string;
   navPerShareMicros?: string;
   sharesOutstandingMicros?: string;
-  sharesMicros?: string;
   holdingsHash?: string;
   effectiveAt: string;
   payloadHash?: string;
 }
 
 export interface PlannedCall {
-  target: "fundShare" | "navRegistry";
-  abi: typeof FUND_SHARE_ABI | typeof NAV_REGISTRY_ABI;
+  target: "navRegistry";
+  abi: typeof NAV_REGISTRY_ABI;
   functionName: string;
   args: readonly unknown[];
 }
@@ -152,14 +81,6 @@ export class RequestError extends Error {
   constructor(message: string, readonly status = 400, readonly code = "invalid_request") {
     super(message);
   }
-}
-
-function investorAddress(request: SettlementRequest): Address {
-  const address = request.walletAddress ?? "";
-  if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
-    throw new RequestError(`walletAddress is required for ${request.action}`, 400, "invalid_wallet");
-  }
-  return address as Address;
 }
 
 /**
@@ -177,30 +98,6 @@ export function planCall(request: SettlementRequest): PlannedCall {
   const effectiveAt = toUnixSeconds(request.effectiveAt);
 
   switch (request.action) {
-    case "mint_subscription":
-      return {
-        target: "fundShare",
-        abi: FUND_SHARE_ABI,
-        functionName: "settleSubscription",
-        args: [
-          settlementKey(request.entityType, request.entityId, request.action),
-          investorAddress(request),
-          toMicros(request.sharesMicros, "sharesMicros"),
-        ],
-      };
-
-    case "burn_redemption":
-      return {
-        target: "fundShare",
-        abi: FUND_SHARE_ABI,
-        functionName: "settleRedemption",
-        args: [
-          settlementKey(request.entityType, request.entityId, request.action),
-          investorAddress(request),
-          toMicros(request.sharesMicros, "sharesMicros"),
-        ],
-      };
-
     case "publish_nav": {
       if (!request.holdingsHash) throw new RequestError("holdingsHash is required for publish_nav");
       return {
@@ -248,25 +145,13 @@ export type RevertDisposition =
 
 export function classifyRevert(errorName: string | undefined): RevertDisposition | null {
   switch (errorName) {
-    case "SettlementAlreadyProcessed":
-      return { kind: "settled", reason: "settlement id already consumed on chain" };
     case "DuplicatePayload":
       return { kind: "settled", reason: "identical payload already published" };
     case "StalePublication":
       return { kind: "client", status: 409, code: "stale_publication", reason: "An equal or newer snapshot exists; this does not prove the requested payload was published." };
-    case "TransferRestricted":
-      return {
-        kind: "client",
-        status: 409,
-        code: "investor_not_allowlisted",
-        reason: "investor wallet is not allowlisted; the transfer agent must permit it first",
-      };
-    case "InvalidAmount":
     case "InvalidAddress":
     case "InvalidPayload":
       return { kind: "client", status: 400, code: "invalid_payload", reason: `contract rejected the payload (${errorName})` };
-    case "InsufficientBalance":
-      return { kind: "client", status: 409, code: "insufficient_shares", reason: "investor does not hold enough shares" };
     case "ContractPaused":
       return { kind: "operational", status: 503, code: "contract_paused", reason: "contract is paused by the administrator" };
     case "Unauthorized":
@@ -274,7 +159,7 @@ export function classifyRevert(errorName: string | undefined): RevertDisposition
         kind: "operational",
         status: 500,
         code: "role_misconfigured",
-        reason: "relayer key does not hold the issuer/publisher role on this contract",
+        reason: "relayer key does not hold the publisher role on the registry",
       };
     default:
       return null;

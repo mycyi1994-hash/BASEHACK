@@ -1,0 +1,133 @@
+{
+  "ranAt": "2026-11-28T08:30:36.721Z",
+  "rpc": "https://mainnet.base.org",
+  "chainId": 8453,
+  "forkBlock": 63287574,
+  "forkBlockTime": "2026-11-28T06:38:10.000Z",
+  "readAtLocalBlock": 63287576,
+  "readAtTime": "2026-11-28T06:38:18.000Z",
+  "contract": {
+    "description": "Grabit MAG7 / USD",
+    "maxFeedAgeSeconds": 87300,
+    "roundId": "258254417031933731515",
+    "answer": "10000000005",
+    "startedAt": "2026-11-27T15:17:49.000Z",
+    "updatedAt": "2026-11-27T15:17:49.000Z",
+    "answeredInRound": "258254417031933731515",
+    "latestRoundDataGasEstimate": 195016
+  },
+  "app": {
+    "inceptionNavMicros": "100000000",
+    "navPerShareMicros": "99999993",
+    "basketNavAt8DecimalAnswers": "10000000005",
+    "holdingsHash": "0x10024c8b7609ba953157938d730a142d3ebac26d9eb7d44ac209490fe04a6e0a"
+  },
+  "exactMatchAt8Decimals": true,
+  "gapToPublishedNav8": "705",
+  "feeds": [
+    {
+      "symbol": "AAPLc",
+      "feed": "0x787f13dea48db0897cbcdd985de77809d837f988",
+      "description": "Coinbase AAPL",
+      "roundId": "36893488147419103879",
+      "answeredInRound": "36893488147419103879",
+      "answer": "35832871417",
+      "priceMicros": "358328714",
+      "updatedAt": "2026-11-27T15:17:49.000Z",
+      "unitsWad": "39879583861649446",
+      "contractValue8": "1429000000",
+      "appValueMicros": "14289999",
+      "gap8": "100"
+    },
+    {
+      "symbol": "MSFTc",
+      "feed": "0xeb10a6c9aa7e537aed766c08c35dae35b321b18c",
+      "description": "Coinbase MSFT",
+      "roundId": "36893488147419104133",
+      "answeredInRound": "36893488147419104133",
+      "answer": "49490000000",
+      "priceMicros": "494900000",
+      "updatedAt": "2026-11-27T19:27:40.000Z",
+      "unitsWad": "28874520105071731",
+      "contractValue8": "1428999999",
+      "appValueMicros": "14289999",
+      "gap8": "99"
+    },
+    {
+      "symbol": "NVDAc",
+      "feed": "0x04689a41629776563e6822f76f2e57d148d28513",
+      "description": "Coinbase NVDA",
+      "roundId": "36893488147419105210",
+      "answeredInRound": "36893488147419105210",
+      "answer": "14961143864",
+      "priceMicros": "149611438",
+      "updatedAt": "2026-11-27T18:35:16.000Z",
+      "unitsWad": "95514087632791819",
+      "contractValue8": "1429000006",
+      "appValueMicros": "14289999",
+      "gap8": "106"
+    },
+    {
+      "symbol": "AMZNc",
+      "feed": "0x06a8e4b3abb3b7543d8396fb2b763d22820cb295",
+      "description": "Coinbase AMZN",
+      "roundId": "36893488147419104263",
+      "answeredInRound": "36893488147419104263",
+      "answer": "25445400000",
+      "priceMicros": "254454000",
+      "updatedAt": "2026-11-27T16:04:11.000Z",
+      "unitsWad": "56159463007066110",
+      "contractValue8": "1428999999",
+      "appValueMicros": "14289999",
+      "gap8": "99"
+    },
+    {
+      "symbol": "METAc",
+      "feed": "0x6526ae6797a76123638b863aee4dd27ba4e4b27d",
+      "description": "Coinbase META",
+      "roundId": "36893488147419104821",
+      "answeredInRound": "36893488147419104821",
+      "answer": "62881725610",
+      "priceMicros": "628817256",
+      "updatedAt": "2026-11-27T17:03:12.000Z",
+      "unitsWad": "22709300458510317",
+      "contractValue8": "1428000000",
+      "appValueMicros": "14279999",
+      "gap8": "100"
+    },
+    {
+      "symbol": "TSLAc",
+      "feed": "0xfaf869185383a24f8cb00e27bda6b63b9905dcb4",
+      "description": "Coinbase TSLA",
+      "roundId": "36893488147419104949",
+      "answeredInRound": "36893488147419104949",
+      "answer": "39877700000",
+      "priceMicros": "398777000",
+      "updatedAt": "2026-11-27T18:41:08.000Z",
+      "unitsWad": "35809487508055880",
+      "contractValue8": "1427999999",
+      "appValueMicros": "14279999",
+      "gap8": "99"
+    },
+    {
+      "symbol": "GOOGLc",
+      "feed": "0x5bf49e0ffa937ce2fff033c739ad7c634c4d34f2",
+      "description": "Coinbase GOOGL",
+      "roundId": "36893488147419104260",
+      "answeredInRound": "36893488147419104260",
+      "answer": "27602905646",
+      "priceMicros": "276029056",
+      "updatedAt": "2026-11-27T18:02:55.000Z",
+      "unitsWad": "51733684152439372",
+      "contractValue8": "1428000002",
+      "appValueMicros": "14279999",
+      "gap8": "102"
+    }
+  ],
+  "staleCheck": {
+    "at": "2026-11-28T15:32:50.000Z",
+    "status": "StaleFeed",
+    "symbol": "AAPLc",
+    "latestRoundDataReverted": true
+  }
+}

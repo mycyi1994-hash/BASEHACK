@@ -1,121 +1,614 @@
-# Ganymede development and release
+# Grabit development and release
 
 ## Product and scope
 
-The public UI presents USTX as a live fund service, laid out like a production
-DeFi app: one testnet notice and the network and "Connect OKX Wallet" in the
-header, a sidebar of grouped pages on a wide screen (Invest, Verify, Build) with each page opening on a title bar and then Ask USTX (`app/product-ui/platform.css`, `PageGuide` in `ProductShell.tsx`); Markets (with the market's latest activity and its 24-hour figures, a countdown to the next NAV record, and a detail panel for each xStock); Borrow (`/borrow`: the USTX lending market, posting USTX as collateral to borrow demo dollars, or lending them, laid out as Aave's and Venus's dashboards: the wallet's position, its supplies and borrows, the assets to supply and borrow, and each action in a dialog with a transaction overview); Pools (the USTX/dUSD pool's value, 24-hour volume and fees, fee APR and price against the NAV, its activity (the v4 pool's trades and liquidity in a list of their own), and adding or withdrawing liquidity from a wallet, in both tokens or demo dollars alone, with a strategy (`lib/xstocks/lp-strategy.ts`, drawn by price in one chart in `app/product-ui/PoolStrategy.tsx` with Ask USTX on each): Spot, Curve and Spot + Curve split demo dollars between the two pooled pools, and Bid-Ask and Custom (one's own shape, a preset or drawn block by block in a grid as on Meteora's DLMM Pro, reach, bins and sides) open a position of one's own in the range pool pinned by `RANGE_POOL_DEPLOYMENT` in `lib/xstocks/range-liquidity.ts`, each closed on its own or by Withdraw all; with the v4 pool, both pools' results for their providers at the NAV over the same records, kept by the activity cron in `lib/xstocks/lp-markout.ts`); the USTX page (order panel investing from a wallet only, orders routed to the fund, the constant-product pool or the v4 pool at the best price (the v4 quote from its router's dry run), fund
-overview with the price oracle and the pool's market price, market activity from the contracts' events, factsheet holdings, About); Portfolio (the
-wallet's USTX, including any posted as lending collateral with its loan and its liquidity in the pool, looked through to each xStock, and valuation of
-any wallet's xStocks on X Layer mainnet); and Transparency (the customer proof page). Five more funds (`lib/funds/catalog.ts`: M7X, AIX, CRYX, CORX, RTLX, over 18 pinned xStocks) are listed on Markets and have their own pages (`/funds/<id>`, `app/product-ui/Funds.tsx`); the NAV cron records them after USTX (`lib/funds/cycle.ts`) under their own product keys in the same registry, and investing in them is not open: they have no share token yet. Three income products sit beside them on SPYx and QQQx (`INCOME_FUNDS`, `lib/income/`): two covered-call funds (SPYC, QQQC), whose monthly call is priced by Black–Scholes at stated terms because there is no options market for xStocks on X Layer, and a step-down autocallable note (ELS1) that pays from recorded prices; the funds cycle records them under their own product keys, the browser recomputes each value from its document and checks the records it rests on (each call's sale; the note's fixing, knock-in and observations, kept in `fund:<id>:transitions` by `lib/income/transitions.ts`, none followed by a later record until confirmed) against their own transactions, and Markets groups everything into RWA baskets, Income and Structured. Ask USTX (`app/product-ui/AskUstx.tsx`, `POST /api/assistant`,
-`lib/assistant/ask.ts`, in its own violet-to-blue colours: a guide under each page's title and a chat opened from the button in the bottom-right corner) answers questions on every product screen with an OpenAI model (the Worker secret
-`OPENAI_API_KEY`, optional `OPENAI_MODEL`) that reads only through the MCP tools, gives no investment
-advice and is limited per visitor and per day. Keep pitch and developer
-material out of those screens: the technical checks, the tamper experiment and
-the evidence download (re-checked by `npm run verify:evidence`) live on
-`/developers`, which with `/issuers`, the `/embed/ustx` badge (and `/embed/basket` for a basket
-defined by a file under `public/baskets/`, such as the MAG3 demo in its own registry) and the public
-`GET /api/v1/ustx` (with `GET /api/v1/ustx/activity` `GET /api/v1/ustx/pools`, `GET /api/v1/funds` (every fund's latest record, or one fund with ?id=), `GET /api/v1/ustx/usage` (usage since launch, the team's wallets in `lib/xstocks/team-wallets.ts` apart) and `GET /api/v1/ustx/dex-quotes` (hourly OKX DEX aggregator quotes for buying the nine xStocks by hand, `lib/xstocks/dex-quotes.ts`), described in `/api/v1/openapi.json`, with `/llms.txt` for agents) and the MCP server at `/mcp` (`lib/mcp/server.ts`, nine tools in `app/mcp/tools.ts`, all reads: `prepare_ustx_order` returns unsigned transactions for the user's wallet, and Ask USTX gets every tool but that one; about 30 tool calls a minute per address) form the partner surface linked from the footer. The
-earlier work is retired from the public site: the won-denominated paper Lab (`/lab`, `/lab/*`, `/etfs/*`,
-`/?app=portfolio`) and the GMDCORE test share ledger (`/activity`, `/activity/*`) redirect to the dollar product,
-the old operator console (`/?app=operations`) is not served (the operator API remains), and public pages show US dollars only (tested in `tests/rendered-html.test.mjs`). Production is the `ganymede-xlayer` Worker; the
-settlement relayer is `ganymede-settlement-relayer`, and the arbitrage keeper is
-`ganymede-arbitrage-keeper` (`relayer/wrangler.keeper.jsonc`). The app Worker has three
-crons: the USTX NAV record every five minutes (`runUstxNavCycle`; the earlier engine's
-paper strategies run only through the operator API, so the record stays small in CPU time),
-and the market activity index (`lib/xstocks/activity-index.ts`, with the pools' results for their
-providers as a second job) four minutes past, apart so it never holds up the NAV, and snapshots of the pools and the latest NAV record every minute
-(`runPoolsSnapshot` in `lib/xstocks/pools-api.ts`, `runNavSnapshot` in `lib/xstocks/nav-api.ts`) that `GET /api/v1/ustx/pools` and `GET /api/v1/ustx` serve while under 90 seconds old. The fund and the lending market refuse a NAV older than one hour,
-so a stalled record stops wallet orders and loans; check the cron's outcome after each deploy.
-`docs/PRODUCT_RELEASE.md` records the current source and Worker version.
+MAG7 (Magnificent 7 Basket) is a demo basket fund of seven Coinbase tokenized stocks on Base: AAPLc,
+MSFTc, NVDAc, AMZNc, METAc, TSLAc and GOOGLc (`lib/stocks/constituents.ts`). The basket is equal
+weight with fixed units per share, re-fixed each quarter at the prevailing NAV (`lib/stocks/basket.ts`).
 
-Investing uses demo dollars with no value, and only on chain: wallet investing
-(`lib/xstocks/fund.ts`, `app/product-ui/WalletInvest.tsx`) runs on X Layer
-Testnet only: anyone can claim `GanymedeDemoDollar` (dUSD) (and a wallet with almost no test OKB gets 0.0005 once from `POST /api/faucet`,
-`lib/faucet.ts`, signed by the Worker secret `FAUCET_PRIVATE_KEY`, a key holding test OKB only with no role on any contract), and
-`GanymedeBasketFund` issues USTX only when a wallet invests at the latest NAV in
-the registry and redeems at that NAV, holding no assets. The off-chain demo
-balance ($10,000 per browser in a D1 ledger) was retired on 6 October at the
-user's request, as confusing beside a wallet: nothing is held for a visitor off
-chain, and its D1 tables are left unread. Each NAV record carries the shares
-outstanding in wallets; `GET /api/fund` serves them with the wallets holding
-USTX and the last day's orders at the fund, from the contracts' events. `GanymedeNavFeed` serves the registry's USTX NAV to other contracts in
-the Chainlink `AggregatorV3Interface`; it has no owner. USTX also trades on
-`GanymedeUstxPool` (USTX/dUSD, constant product), and `GanymedeNavArbitrage`
-closes the pool's gap to the NAV through the fund in one transaction; the keeper
-checks every five minutes and sends that trade when it earns at least a cent.
-`GanymedeLendingMarket` (dUSD loans against USTX) is live on X Layer Testnet
-(`0xae2f54ae3d0370295de18510d56de92afb8843c7`), activated with the user's approval; the Borrow
-page (`/borrow`, `app/product-ui/Lending.tsx`, `lib/xstocks/lending.ts`; in the sidebar beside Pools, and the USTX page's Borrow tab opens it) deposits
-USTX, borrows, repays, withdraws and lends through it. Pausing it again or any
-other administrator action needs the user's approval.
-`GanymedeBasketVault` (in-kind creation and redemption) runs only on a fork (`npm run fork:vault` in
-`onchain/`); deploying it anywhere needs the user's approval. `GanymedeRwaLiquidityHook` (a Uniswap
-v4 hook that runs a USTX/dUSD pool around the NAV and holds its liquidity for depositors) and
-`GanymedeV4Router` are live on X Layer Testnet with Uniswap's PoolManager (hook
-`0x96a78af00ef351f294f2ccc05adf09b119f968c0`), deployed and seeded by `npm run deploy:v4` with the
-user's approval; `npm run fork:v4` rehearses it on a fork. Pools shows that pool from
-`V4_POOL_DEPLOYMENT` in `lib/xstocks/v4-liquidity.ts`, pinned to the recorded deployment, and the
-keeper moves it to each NAV record through its `V4_HOOK_ADDRESS`. Redeploying them or any
-administrator action on the PoolManager needs the user's approval. `GanymedeRangeLiquidityHook` (a second pool on the same
-PoolManager where each provider holds bins of their own, shaped Spot, Curve or Bid-Ask or drawn bin by bin
-(`openCustom`), guarded by the NAV, and opened only within the caller's tick limits) and `GanymedeRangeArbitrage` (which
-brings that pool back to the NAV through the fund, for the keeper's `RANGE_ARBITRAGE_ADDRESS`) are live on X Layer
-Testnet (hook `0x8e489d68cf8cbb9199105e3f0c32fc08936e28c0`, arbitrage `0xaee2ffbb9b3c3dbb5bda350d5df7314978b045dc`),
-redeployed and seeded by `RANGE_REPLACE=<recorded hook> npm run deploy:range` with the user's approval twice on
-6 October: when `open()` began to take a price limit, and when a provider could draw a position's shape bin by bin;
-`npm run fork:range` rehearses it on a fork. The earlier hooks (4 October, `0x7964c50943c3ea9338d6653b91b872f147fe28c0`,
-and the morning of 6 October, `0x79b7985e025dbab36cffbfd82863b4f2f50128c0`) are kept under `replaced` in the record,
-their seed positions closed. The first one's
-arbitrage was replaced on 4 October after an audit (`npm run deploy:range-arbitrage`) so it also moves the price across a
-stretch with no position in it, and again on 6 October with the user's approval so the caller (the keeper, from demo
-dollars it approves) makes up what the pool pays short of the fund's $10 minimum investment, repaid in USTX; the current
-arbitrage works the same way. Wallet orders route to that pool too when it pays the most.
-Redeploying it needs the user's approval. Real money stays out of scope: no mainnet deployment of these contracts, no real deposits, withdrawals, custody or payment destinations, and
-no value for dUSD or USTX. Never create or name an address that would receive
-real funds, and keep the demo, testnet and simulation labels.
-`lib/product-contract.ts` keeps `canSubscribe`, `canRedeem`, `settlementAsset`
-and `custodyAddress` closed for real-money subscriptions; testnet demo orders are
-not real subscriptions.
+Two chains are involved:
+
+- **Base mainnet (8453): reads, and the visitor's own one-click buy.** Prices come from Coinbase's Chainlink NAV feeds for each
+  token (`lib/stocks/chainlink-prices.ts`, `lib/stocks/prices.ts`); the deepest c-token/USDC
+  Aerodrome Slipstream pools are the second check (`lib/stocks/pool-prices.ts`); Portfolio values
+  any wallet's c-tokens there (`lib/stocks/wallet.ts`, `lib/stocks/mainnet.ts`). The public RPC
+  allows 25 calls a second, so batches go one at a time. The app sends nothing to Base mainnet itself
+  and holds no key for it. It asks a wallet to send there in two cases: a user's own `createIndex`
+  (Indexes, below), only once the factory is deployed, and the one-click basket buy (below), which
+  asks the visitor's wallet to buy c-tokens with its own USDC. The one-click buy is **enabled by the
+  owner's decision of 29 Nov 2026**, behind its caps and gates, and is still untested with a real
+  wallet and real USDC until the owner's own first small order.
+- **Base Sepolia (84532), the settlement rail** (`lib/chains.ts`). The NAV registry, demo dollar
+  (dUSD), fund, NAV feed, pools, arbitrage, lending market and Uniswap v4 hooks run here once
+  deployed. **Nothing is deployed yet:** every pin in `lib/deployment.ts` is `null`, and every
+  view, API, cron and MCP tool that needs a contract says "Not deployed on Base Sepolia yet"
+  (`NOT_DEPLOYED`, code `not_deployed`) instead of a figure. Never fill in a pin by hand: the
+  deploy scripts write the records in `onchain/deployments/` and regenerate
+  `lib/deployment-generated.ts` from them, which `lib/deployment.ts` reads (`npm run pins` in
+  `onchain/` regenerates it; `onchain/test/DeployTooling.test.ts` fails if it differs from the
+  records). Tests that need the undeployed state pass `UNDEPLOYED_DEPLOYMENT` /
+  `UNDEPLOYED_MAINNET` to `setTestDeployment` / `setTestMainnetDeployment`.
+
+### Pricing gates (`lib/stocks/cycle.ts`)
+
+A NAV record is taken only when all of these hold; otherwise the cycle records why and publishes
+nothing:
+
+- The US equity session is open: Mon–Fri 04:00–20:00 New York time, except NYSE full-day holidays
+  (`lib/stocks/market-session.ts`, calendar for 2026–2027 only; a date outside it is closed).
+- Every feed has updated within 24 h 15 min (`FEED_MAX_AGE_MS`), and the Base block the feeds were
+  read at is younger than `STOCKS_MAX_QUOTE_AGE_MINUTES` (default 10). The record's time is that
+  block's time, not the feeds' `updatedAt`.
+- The Coinbase Tokenized Stocks API (`lib/stocks/coinbase-api.ts`, public, no key) lists every
+  constituent with the pinned address, decimals, multiplier and NAV feed and no pause. An
+  unreachable API stops the record (`COINBASE_API_FAIL_CLOSED`).
+- Coinbase's OracleRegistry on Base (`lib/stocks/oracle-registry.ts`,
+  `0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD`, the contract the NAV feeds read) says no constituent
+  is paused, read with `getOracleParams(token)` at the feeds' block. A paused constituent, or a
+  registry that cannot be read, stops the record.
+- The basket valued at the Base pools is within 1% of the feed NAV (`POOL_TOLERANCE`). An
+  unreadable pool RPC leaves a warning, not a block.
+
+The feed answer is used as it stands: it already includes the multiplier, which is checked but
+never applied again (see `docs/BASE_PLAN.md` §1). The fund and the lending market refuse a NAV more
+than one hour old, so outside the session cash orders and new loans close until the next record.
+`npm run stocks:check` reads the pinned tokens, feeds and pools live.
+
+### Pages
+
+The header carries one testnet notice ("You are on Base Sepolia. Balances are demo funds with no
+real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in 3 minutes), Invest, Verify and Build (Indexes, Integrations, For issuers)
+(`app/product-ui/ProductShell.tsx`); below 931px the header's menu button lists the same groups.
+
+- **Try it in 3 minutes** (`/start`, `app/product-ui/Start.tsx`): the judge's quick start, linked from
+  Markets and the sidebar. Six steps in order (what MAG7 is with the seven feeds read live from Base;
+  a wallet on Base Sepolia; test ETH and demo dollars; invest; Portfolio and Transparency; one
+  programmable piece), each marked done, to do or unavailable from the wallet, the chains and the pins
+  now, never from anything stored; unavailable steps give the reason (not deployed, US geoblock, market
+  closed and when it reopens). It ends with "Usage since launch" (`app/product-ui/Usage.tsx`), also on Markets.
+- **Markets** (`/`): MAG7 with its NAV, the price source, the two-source price comparison, the
+  market's latest activity and a detail panel for each constituent.
+- **MAG7** (`/products/mag7`): order panel (wallet only; routed to the fund or the pools at the
+  best price), fund overview, market activity from the contracts' events, holdings, About. While
+  the fund is not deployed it says so and shows no figures.
+- **Pools** (`/pools`): the MAG7/dUSD constant-product pool, the Uniswap v4 pool held at the NAV
+  (`lib/stocks/v4-liquidity.ts`) and the range pool of providers' own bins
+  (`lib/stocks/range-liquidity.ts`), with strategies in `lib/stocks/lp-strategy.ts`. Not deployed
+  yet, so the page says so, and shows the two v4 pools' closed-market rule with the session by the
+  app's calendar (`app/product-ui/PoolSession.tsx`; see "Weekend-aware v4 pools" below).
+- **Borrow** (`/borrow`, `lib/stocks/lending.ts`): dUSD loans against MAG7. Not deployed yet.
+- **Options** (`/options` and `/options/puts`, `app/product-ui/Options.tsx`): one page, two tabs that are
+  links. Calls (`app/product-ui/CoveredCalls.tsx`, `lib/calls/`): MAG7 deposits for a weekly epoch and
+  calls on them bought with dUSD (see "Covered call desk" below). Puts (`app/product-ui/CashSecuredPuts.tsx`,
+  `lib/puts/`): dUSD collateral for a weekly epoch and puts against it bought with dUSD (see
+  "Cash-secured put desk" below). While a desk is not deployed its tab says so and still explains the
+  pricing from the latest MAG7 NAV the page has (LIVE, STALE with its time, or UNAVAILABLE with the
+  reason), or from a NAV the reader types. `/calls` and `/puts` redirect to the two tabs.
+- **Portfolio** (`/portfolio`): a connected or any public address; values its Coinbase tokenized
+  stocks on Base mainnet read-only, with no payment or signature, and its MAG7 once the fund is
+  deployed.
+- **Transparency** (`/products/mag7/transparency`): the latest record recomputed and checked in the
+  browser against the Base feeds and pools.
+- **DEX-vs-NAV gauge** (MAG7 page and Transparency, `app/product-ui/DexNavGauge.tsx`,
+  `lib/stocks/dex-nav-gauge.ts`): each constituent's pinned Aerodrome pool against its NAV feed now,
+  and the basket's units valued at the pools against the feeds (`comparePrices`, the publisher's
+  own comparison; no second pool reader). Outside the US session it still shows the gaps, labelled
+  "NAV feed frozen since <time> (US market closed)"; an unreadable feed or pool makes it
+  UNAVAILABLE with the reason; with no basket fixing yet only the basket line is unavailable. The
+  fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged.
+- **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
+  the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
+  by `npm run verify:evidence`, opened by "What's new on Base", `app/product-ui/BasePrimitives.tsx`: each Base primitive with its state now and how another protocol reads it), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
+- `/proof` redirects to Transparency and `/?app=select|portfolio` to MAG7 and Portfolio. The
+  retired won-denominated paper Lab, its ETF pages and the GRBCORE share-ledger activity pages
+  (`/lab*`, `/etfs/*`, `/activity*`) were removed with their engine and answer 404. The operator API
+  is `POST /api/operations/run` (one MAG7 NAV record attempt now) and `GET /api/operations/status`
+  (the latest attempt and the relayer settlements), behind `operatorIdentity` in
+  `lib/engine/api-helpers.ts`: the bearer `OPERATOR_TOKEN`, or a trusted edge's email that is on
+  `OPERATIONS_ALLOW_EMAILS`.
+
+Keep pitch and developer material off the customer screens; it belongs on `/developers`.
+Public pages show US dollars only (tested in `tests/rendered-html.test.mjs`).
+
+Ask Grabit (`app/product-ui/AskGrabit.tsx`, `POST /api/assistant`, `lib/assistant/ask.ts`) answers on
+every product screen with an OpenAI model (Worker secret `OPENAI_API_KEY`, optional
+`OPENAI_MODEL`), reads only through the MCP tools except `prepare_mag7_order`, gives no investment
+advice, and is limited to 30 questions per visitor and 400 per site a day.
+
+`POST /api/faucet` (`lib/faucet.ts`) sends a first-time wallet holding under 0.0001 test ETH a
+single 0.0005 test ETH on Base Sepolia from the Worker secret `FAUCET_PRIVATE_KEY`, a key used for
+nothing else with no role on any contract.
+
+### Wallets (`lib/wallet/providers.ts`, `app/product-ui/WalletAccount.tsx`)
+
+One provider abstraction serves every wallet flow (connect, switch/add Base Sepolia, invest, redeem,
+lending, liquidity, portfolio): `useWalletAccount().provider` / `useWalletProvider()`. Nothing reads
+`window.ethereum` directly except discovery. "Connect wallet" opens a picker listing the injected
+wallets found with EIP-6963 (name and data-URI icon), a legacy `window.ethereum` that announces
+nothing, and **Base Account**, Coinbase's smart wallet, from `@base-org/account` 2.6.0 (pinned;
+published 29 Oct 2026), created with `createBaseAccountSDK({ appName, appLogoUrl, appChainIds:
+[84532, 8453] }).getProvider()`: Base Sepolia first (the default chain), then Base mainnet, since the
+SDK switches only to the chains it was created with and the Index Builder sends `createIndex` on Base.
+Every chain switch goes through `switchWalletChain` (`lib/stocks/wallet-send.ts`): "Switch to Base
+Sepolia", "Switch wallet to Base", and `sendFromWalletOnBase`, which (through `sendOnBase`) asks the
+wallet to switch to Base when it is elsewhere and reads the chain again before sending. **Untested
+with a real Base Account:** the switch to 8453 and `createIndex` through it are checked only against
+mocked providers (`tests/wallet-send.test.mjs`, `tests/wallet-providers.test.mjs`). The SDK (about 1.1 MB) is loaded only when Base Account is picked, or on a
+later visit that picked it. It needs no app id or key (docs.cdp.coinbase.com, "createBaseAccountSDK":
+the only input is the options object). The choice is kept in localStorage (`grabit-wallet-choice`).
+A smart wallet cannot sign a raw transaction, so `sendWalletTransaction` asks it to send the call
+with no fee or nonce of the app's; injected wallets keep the sign-then-broadcast path.
+
+### Builder Codes (`lib/builder-code.ts`)
+
+`BASE_BUILDER_CODE` (Worker var, not a secret, empty by default; `vite.config.ts` takes it from the
+build's environment, and `.env.example` documents it) is the project's Base Builder Code from the
+Base Dashboard (Settings → Project Settings → Builder Code, for example `bc_xxxxxxxx`) or its encoded
+suffix. When set, every transaction the app asks a wallet to send (`sendFromWallet`) and every
+transaction `prepare_mag7_order` returns ends with the ERC-8021 schema-0 suffix
+(`codes ∥ length ∥ 0x00 ∥ 0x8021×8`); Base Account gets it through the SDK's
+`preference.attribution.dataSuffix` instead, which puts it on the smart account's calldata. Empty
+means no suffix anywhere. The page learns it from `GET /api/eligibility` (`builderDataSuffix`).
+Solidity ignores the trailing bytes: `onchain/test/BuilderCodeSuffix.test.ts` fills `invest()` with
+and without the suffix and finds the same events and state. **The user must register the project on
+the Base Dashboard to get a code**, then set `BASE_BUILDER_CODE` on the Worker.
+
+### One confirmation: EIP-5792 batches (`lib/wallet/batch.ts`, `app/product-ui/WalletBatch.ts`)
+
+Where the wallet answers `wallet_getCapabilities` with `atomic` `supported` or `ready` on Base
+Sepolia (Base Account does), an approval and the action it allows go to the wallet as one
+`wallet_sendCalls` (version `2.0.0`, `atomicRequired: true`, every call with value `0x0`), and the
+panel shows one step ("Approve demo dollars and invest in MAG7"): invest and the pools
+(`WalletInvest`), lending (`Lending`), the call desk's and the put desk's deposit and purchase
+(`CoveredCalls`, `CashSecuredPuts`) and the
+liquidity plans (`runPlan` in `LiquidityParts`: the approvals just before each action go with it).
+The batch is first simulated in order with `eth_simulateV1` (both public Base RPCs answer it; checked
+28 Nov 2026), then sent, then polled with `wallet_getCallsStatus` (100 pending, 200 confirmed,
+400/500/600 failed; v1 "PENDING"/"CONFIRMED" too) and the last receipt read as before. Approvals stay
+exact amounts. A wallet without the method, or one that answers `unsupported`, keeps the sequential
+path through `sendFromWallet`. `createIndex` is a single call and stays on `sendFromWalletOnBase`.
+Builder Code in a batch: the ERC-8021 `dataSuffix` capability `{ value, optional: true }`
+(docs.base.org "Builder Codes" for app developers; docs.cdp.coinbase.com Coinbase Wallet SDK reference,
+capabilities/dataSuffix: "appended to the end of the calldata for each call in the batch" / "to
+`userOp.callData`"; viem 2.57 `sendCalls` sends the same). Base Account is not sent it, because the
+SDK's `preference.attribution.dataSuffix` already appends it "to the initCode and executeBatch
+calldata" (`@base-org/account` 2.6.0 `core/provider/interface.d.ts`); a wallet that reports
+`dataSuffix: { supported: false }` gets the suffix on each call's own calldata instead. The geoblock
+and attestation checks are the same as `sendFromWallet`'s. **Untested with a real wallet**: only
+mocked providers (`tests/wallet-batch.test.mjs`).
+
+### Gas sponsorship on Base Sepolia (`lib/paymaster/`, `/api/paymaster/<ticket>`)
+
+Off unless the Worker secret `CDP_PAYMASTER_URL` is set. Then `GET /api/eligibility` says
+`paymaster: true` (never the URL); for a wallet that reports `paymasterService.supported` on Base
+Sepolia, the page asks `POST /api/paymaster-ticket` (same-site, US geoblock 451, `attested: true` and
+the `x-grabit-attested: 1` header) for a URL `https://<site>/api/paymaster/<ticket>` (an HMAC of the
+wallet and the UTC day keyed from the CDP URL) and passes it as the EIP-5792/ERC-7677
+`paymasterService` capability (optional) of the batch; a single call goes through `wallet_sendCalls`
+too when it can be sponsored. The wallet then calls our proxy (`lib/paymaster/proxy.ts`, CORS open,
+geoblocked), which forwards to CDP only: `pm_getPaymasterStubData` / `pm_getPaymasterData`, one at a
+time; the ticket's wallet equals `userOp.sender`; chain 84532; the account's calldata decodes as
+Coinbase Smart Wallet `execute` / `executeBatch` and every inner call goes to a contract pinned in
+`lib/deployment.ts` with one of the app's selectors, carries no ETH, and approves only our contracts
+for less than the unlimited amount (`lib/paymaster/policy.ts`); 30 requests per visitor a minute;
+`PAYMASTER_DAILY_PER_WALLET` (20) operations per wallet and `PAYMASTER_DAILY_SITE` (500) per site per
+UTC day, counted on the stub request in D1 `engine_state`. A refusal or a paymaster error resends the
+batch with the wallet paying. The review says "gas sponsored by Grabit (no test ETH needed)" only
+when both sides support it, and "gas paid by your wallet in test ETH" otherwise.
+
+**What the user must create (none of it exists yet):**
+
+1. A CDP project at portal.cdp.coinbase.com, then Paymaster (Onchain Tools → Paymaster), network
+   **Base Sepolia**. The endpoint shown there, `https://api.developer.coinbase.com/rpc/v1/base-sepolia/<client key>`,
+   goes in the Worker secret `CDP_PAYMASTER_URL` (`npx wrangler secret put CDP_PAYMASTER_URL`), never in
+   the page or a commit (CDP: the URL carries the Client API Key and "anyone with this URL can send
+   requests that consume your gas credits").
+2. In the same Paymaster configuration, the contract allowlist: each Base Sepolia contract the
+   policy names once deployed (dUSD, MAG7 fund, MAG7/dUSD pool, lending market, call desk, the v4 hook
+   and router, the range hook), with the functions in `sponsorPolicy`, and per-operation, per-address and
+   global spend limits.
+3. ⚠️VERIFY on a live CDP project: whether CDP also requires the app's domain to be allowlisted for a
+   paymaster called through a proxy (its quickstart lists a domain allowlist for CDP's own wallets);
+   which EntryPoint Base Account uses on Base Sepolia (CDP's JSON-RPC reference names v0.6 only); that
+   a Base Account user operation's `callData` is `execute`/`executeBatch` as decoded here; and whether
+   the wallet calls the paymaster URL from the visitor's browser or from Coinbase's servers (the proxy's
+   geoblock reads the caller's country; if Coinbase's servers call it from the United States, every
+   sponsorship is refused and the batch falls back to the wallet paying).
+
+### Farcaster mini app (`lib/miniapp.ts`, `app/product-ui/MiniApp.tsx`)
+
+The Worker serves `GET /.well-known/farcaster.json` from config before the app, and every page
+carries the `fc:miniapp` embed (`launch_miniapp`) and the legacy `fc:frame` (`launch_frame`) in its
+`<head>` (`app/layout.tsx`), with images in `public/miniapp/` (`icon.png` 1024², `splash.png` 200²,
+`embed.png` 1200 × 800; redrawn by `scripts/miniapp-images.mjs`). Spec: miniapps.farcaster.xyz
+(`llms-full.txt`) and the `@farcaster/miniapp-core` zod schemas (`manifest.ts`, `embeds.ts`), read
+28 Nov 2026. The manifest's `accountAssociation` comes only from `MINIAPP_ACCOUNT_ASSOCIATION_HEADER`,
+`_PAYLOAD` and `_SIGNATURE` (vars, empty by default), and only when the payload's `domain` equals the
+manifest's host and the header's type is `custody` or `auth`; until then it is absent and the manifest
+says `noindex: true`. `MINIAPP_HOME_URL` (https origin) names the domain, else the request's origin.
+Inside a host, `@farcaster/miniapp-sdk` 0.4.0 (pinned, published 27 Oct 2026; loaded only when the
+page is framed or in a React Native WebView, never for `/embed/`) calls `sdk.actions.ready()` and
+gives the host's wallet (`sdk.wallet.getEthereumProvider()`), which the provider abstraction offers
+first as "Mini app wallet" (`walletOptions(…, miniapp)`, kind `miniapp`) and uses when no other wallet
+was chosen. Pages still refuse every frame; a Farcaster **web** client shows mini apps in an iframe, so
+it works there only once `MINIAPP_FRAME_ANCESTORS` names its https origin(s) (empty by default; mobile
+clients use a WebView and need nothing). ⚠️VERIFY which origins the web clients frame from before
+setting it.
+
+Base's docs (docs.base.org "Migrated and Deprecated Products", read 28 Nov 2026) say MiniKit and Base
+App mini apps are **sunset**: Base App is now Coinbase Wallet, which opens standard web apps in its
+in-app browser with no manifest; an app is listed by registering it on the Base Dashboard. There the
+site runs as a web page and its injected wallet is found by EIP-6963 like any other.
+
+**The user's steps:** (1) deploy on the final domain; (2) for Coinbase Wallet / Base App, register the
+app on the Base Dashboard (the same project as the Builder Code); (3) for Farcaster, open the
+Farcaster developer tools' manifest tool (farcaster.xyz/~/developers, ⚠️VERIFY the current location),
+enter the exact domain, sign the account association with the Farcaster account that will own the
+app, and set the three `MINIAPP_ACCOUNT_ASSOCIATION_*` values (and `MINIAPP_HOME_URL`) in the build
+environment, then rebuild and deploy; (4) check the manifest and an embed with the developer tools'
+preview.
+
+### US geoblock (`lib/geoblock.ts`, `worker/index.ts`)
+
+The quest FAQ excludes projects that enable trading for US users, and Coinbase tokenized stocks are
+for persons outside the U.S. The Worker reads Cloudflare's country (`request.cf.country`, else the
+`CF-IPCountry` header) and answers **451** with a plain message to `POST /api/faucet`,
+`POST /api/one-click/quote` (the one-click buy's server check, without which no order is prepared),
+the paymaster routes and MCP `tools/call` of `prepare_mag7_order`
+(the only tool returning unsigned transactions; batches too) from `US`, `PR`, `GU`, `VI`, `AS`,
+`MP` and `UM` (`BLOCKED_COUNTRIES`). The routes repeat the check with the country the Worker passes
+on in `x-grabit-country` (it drops any value a client sent). Reads, pages, the public API and the
+other MCP tools stay open. `GET /api/eligibility` tells the page the visitor's status (no cookie,
+no fingerprint); for a blocked visitor the order panel, borrowing and lending, liquidity and the
+test-ETH button become a notice (`app/product-ui/Eligibility.tsx`). An unknown country (no header,
+for example local development) follows `UNKNOWN_COUNTRY_POLICY`, today `"attestation"`.
+Before a wallet's first transaction every visitor ticks "I am not a U.S. person and I am not in the
+United States" (`lib/attestation.ts`, localStorage per address, read with try/catch), and
+`sendFromWallet` checks the same again. The attestation is a convenience for honest visitors, not a
+security control; the country is a network location a VPN changes.
+
+### Partner surface
+
+- Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
+  (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
+  units of the stored basket fixing; needs no Base Sepolia deployment), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
+  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
+  `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
+  `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
+  `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet).
+  `/llms.txt` (`public/llms.txt`) describes the site for agents.
+- MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
+  minute per address. Ten tools, none signs or sends (`get_index` reads user-created indexes, `get_mag7_calls` the covered call desk, `get_mag7_puts` the put desk): `get_mag7_nav`, `verify_mag7_nav`,
+  `get_mag7_holdings` (with `dexVsNav`, the gauge for the record's units), `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
+  user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`, `get_mag7_calls`, `get_mag7_puts`.
+- Internal JSON behind the pages: `/api/stocks` (records, history and the basket document),
+  `/api/fund`, `/api/health`.
+
+### Engine (`lib/engine/`)
+
+What remains of the earlier engine is what the MAG7 NAV job uses: the D1 store
+(`repository.ts`: key-value state, the job lease and the relayer outcome of each settlement, in
+the three tables of `db/schema.ts`), the settlement client that talks to the relayer
+(`settlement.ts`), `runMag7NavCycle` (`runner.ts`), hashing and ids (`fixed.ts`) and the API
+helpers. The won-denominated paper strategies, their Upbit market data and the paper investor
+ledger were removed with their tables.
+
+### Crons (`worker/index.ts`, schedules in `vite.config.ts`)
+
+- `*/5 * * * *`: the MAG7 NAV record (`runMag7NavCycle` → `runStocksCycle`). Records go through the
+  settlement relayer; with no relayer configured every settlement stays `simulated`.
+- `4-59/5 * * * *`: the market activity index and the pools' results for their providers
+  (`lib/stocks/activity-index.ts`, `lib/stocks/lp-markout.ts`), apart so they never hold up the NAV.
+- `* * * * *`: snapshots of the pools and the latest NAV (`runPoolsSnapshot`, `runNavSnapshot`)
+  that the public API serves while under 90 seconds old.
+
+Jobs that need a contract log that they are skipped while nothing is deployed.
+
+### Other Workers (`relayer/`)
+
+`grabit-base-relayer` (`relayer/wrangler.jsonc`) is the only component holding a settlement key:
+it signs the NAV and rebalance records for Base Sepolia only.
+`grabit-base-keeper` (`relayer/wrangler.keeper.jsonc`) closes the pools' gaps to the NAV every
+five minutes once its addresses are set. Neither is deployed; the relayer's D1 `database_id` is a
+placeholder until a fresh database is created (`relayer/README.md`).
+
+### Out of scope
+
+Real money stays out of scope: no real deposits, withdrawals, custody or payment destinations, no
+value for dUSD or MAG7, and no US users. The one exception is the non-custodial one-click basket
+buy on Base mainnet (the visitor's own USDC from the visitor's own wallet to that same wallet; Grabit
+holds nothing and issues nothing), enabled by the owner's decision of 29 Nov 2026 with its caps and
+gates (below). Its caps and gates are not to be raised or loosened without the owner's explicit
+approval. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
+session guard, the index factory and the index feeds it creates, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
+an address that would receive real funds, and keep the demo, testnet and simulation labels.
+Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
+(`npm run fork:vault` in `onchain/`).
+
+### On-chain basket NAV (`contracts/GrabitFeedNav.sol`)
+
+`GrabitFeedNav` is the read-only contract proposed for Base mainnet (`docs/BASE_PLAN.md` §3
+item 1): it computes the MAG7 NAV on chain from the seven Coinbase NAV feeds and the units of a
+basket fixing, as Σ units × answer / 1e18 in 8 decimals with the app's rounding, and serves it as a
+Chainlink `AggregatorV3Interface` feed (round ID = sum of the feeds' round IDs, `updatedAt` = the
+oldest feed update; `navStatus()` gives a reason code instead of reverting). It refuses a feed past
+24 h 15 min (`FEED_MAX_AGE_MS`), a non-positive answer, wrong decimals or an incomplete round, and,
+when deployed with Coinbase's OracleRegistry and the tokens (the MAG7 deployment is), a constituent
+paused there (`ConstituentPaused`) or an unreadable registry (`RegistryCallFailed`). It has
+no owner and no setters; a rebalance is a new deployment with the new units. It is tested in
+`onchain/test/GrabitFeedNav.test.ts` against the app's `basketNavMicros`, and
+`npm run fork:feed-nav` in `onchain/` deploys it on a Base mainnet fork and matches the app's NAV
+from the same feed reads (`fixtures/base-tokenized-stocks/feed-nav-fork-run.json`). It is **not
+deployed**; deploying it to Base mainnet needs the user's approval, like any deployment.
+
+### Indexes (`/indexes`, `contracts/GrabitIndexFactory.sol`)
+
+Anyone can build an index of up to ten Coinbase tokenized stocks with chosen weights and get an
+on-chain, Chainlink-compatible price for it. The universe is the 13 tokens that have a NAV feed and
+are in the Coinbase API's list (`lib/stocks/index-universe.ts`; the COIN feed's token is not listed,
+so it is left out). The builder (`app/product-ui/Indexes.tsx`, Build in the sidebar) reads every feed
+live from Base mainnet and previews units per share and the index value with `lib/stocks/index-builder.ts`,
+the same arithmetic the factory runs on chain (`fixBasket` with weights). "Create on Base" asks the
+connected wallet to call `createIndex` on Base **mainnet** (`sendFromWalletOnBase`: switch to Base if needed and chain check,
+geoblock, attestation, Builder Code suffix; the user pays gas, no value moves) only once the factory
+is pinned in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.indexFactory`, `null` now): until then the
+button is replaced by "Index factory not deployed on Base yet" and the preview still works. Created
+indexes are listed, and each `/indexes/<address>` page checked in the browser (on-chain `navStatus()`
+against the NAV recomputed from the feeds at the same block), from the factory's and the index's
+views: the public RPC refuses `eth_getLogs`. Public API: `GET /api/v1/indexes` and
+`GET /api/v1/indexes/{address}` (503 `not_deployed` now); MCP tool `get_index`. The factory is
+**not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval
+(`npm run deploy:mainnet-readonly` in `onchain/`, which also pins its address and block).
+`npm run fork:index-factory` in `onchain/` runs
+it on a Base mainnet fork (`fixtures/base-tokenized-stocks/index-factory-fork-run.json`).
+
+### One-click basket buy on Base mainnet (`lib/oneclick/`, `app/product-ui/OneClickBuy.tsx`) — ENABLED (owner's decision, 29 Nov 2026)
+
+A real-money path from the visitor's own wallet. **The owner approved enabling it on 29 Nov 2026**:
+`ONE_CLICK_BUY_ENABLED` is pinned to `"true"` in `vite.config.ts` (only the exact string `"true"`
+enables it, `oneClickConfig`; an absent or any other value is off). The caps and gates below are
+unchanged: $25 an order, $50 a wallet a UTC day, the US geoblock and the attestation, and the refusals
+listed under "Refused". **Still untested with a real wallet and real USDC** until the owner's own first
+small order: so far only mocked providers, the unit tests and the recorded `eth_simulateV1` runs.
+Non-custodial: from the visitor's own wallet, USDC buys each stock of MAG7
+(equal weights) or of a created index (its current value weights; every stock needs a pinned pool, so
+an index holding ANTc, CRCLc, INTCc, MSTRc, SNDKc or SPCXc cannot be bought) through the pinned
+Aerodrome Slipstream pools, recipient the buyer; Grabit never holds funds, issues nothing and takes no
+fee. Shown on the MAG7 page ("Buy the seven stocks directly", `#one-click`), on `/indexes/<address>`
+("Buy this index") and as an option in `/start` step 6.
+
+- **To switch it off:** set `ONE_CLICK_BUY_ENABLED` to `"false"` in `vite.config.ts`, rebuild and
+  deploy (the var is compiled into `dist/server/wrangler.json`). Off, the panel is the live,
+  read-only preview that says "One-click buying is not enabled" (`ONE_CLICK_DISABLED`) with no control
+  that sends, `intent: "sign"` answers 403 `one_click_disabled`, and `sendBasketOrder` refuses before
+  the wallet is asked. That path and its tests stay (`tests/one-click.test.mjs`, and the
+  `ONE_CLICK_BUY_ENABLED` `"false"` rendering in `tests/rendered-html.test.mjs`).
+- The panel (`oneClickStep` in `lib/oneclick/panel.ts`, tested for every combination): the live quote
+  (per stock: USDC in, what you would receive, the minimum, price paid, the pool's fee, price impact
+  against the pool's mid price, the pool against its NAV feed; totals) is always shown, with a first
+  line "Real USDC on Base mainnet, at most $25 an order" and the panel's own terms (not an offer, no
+  advice, Grabit holds and issues nothing, no affiliation, not for U.S. persons). A control that sends
+  exists in one state only, `review`. Before it, in order: a geoblocked visitor gets the region notice;
+  a live quote with any gate against it lists the reasons ("Buying would be refused now") and offers
+  nothing to send; no wallet gives "Connect wallet"; a connected wallet gives the attestation once
+  (`TransactGate`); an amount outside the caps or with a fraction of a cent gives the reason; an
+  unreadable Base or a quote still loading says so. `review` shows what is paid, the exact USDC approval
+  to the router (with its Basescan link, never unlimited), the minimum received for each stock, the
+  slippage limit, the pool fees and the deadline, then "Buy for $x USDC". The page gets the settings
+  with its first HTML (`ServerConfigProvider` in `app/layout.tsx`, from the Worker's vars) and again
+  from `GET /api/eligibility`. While it is on, the Not an offer note in the footer names the exception,
+  `/start` marks the step-6 option as real funds, and Risks (`/limitations`) has a section on it (it
+  says the path has not yet been used with a real wallet: remove that sentence after the first order).
+- The rendered tests (`tests/rendered-html.test.mjs`, `tests/compliance.test.mjs`) load the vars the
+  build pins (`tests/built-vars.mjs` reads `dist/server/wrangler.json` into the tests'
+  `cloudflare:workers` env), so they see the enabled panel, and switch the var to `"false"` for the
+  disabled rendering.
+- Contracts (Base mainnet, verified 28 Nov 2026): the pinned pools' factory `0x9cb22058…7a76` is
+  Dromos Labs' Metadex Slipstream (aero.xyz) Base deployment, `dromos-labs/metadex-slipstream-public`
+  `deployment-addresses/cl-base.json`, which lists `swapRouter` `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418`
+  (on chain `factory()` = the pools' factory, `WETH9()` = `0x4200…0006`) and `metaquoter`
+  `0x1dDfeC5058180C207F55BB77D95AcDd0d8227868`. It is not in `aerodrome-finance/slipstream`'s README,
+  whose three routers serve other factories. The router ABI is the repository's `ISwapRouter`
+  (`exactInputSingle` with `int24 tickSpacing`); the metaquoter's `quoteExactInputSingleV3(pool,
+  tokenIn, amountIn, sqrtPriceLimitX96)` comes from another integrator, ⚠️VERIFY against Aero's own
+  docs, and is checked: `node --experimental-loader ./tests/cloudflare-loader.mjs
+  scripts/one-click-record.mjs` recorded, for each of the seven pools, the quote for $25/7 and an
+  `eth_simulateV1` of approve + `exactInputSingle` + `balanceOf` through the real router from a USDC
+  holder: the router paid exactly the quoted amount and the c-token reached the recipient
+  (`fixtures/base-tokenized-stocks/aero-quotes.json`, `aero-router-read.json`). That is the swap test:
+  a Hardhat fork cannot run the B20 tokens, but the public node's simulation does.
+- An order: the quote is read in the browser (`readBasketQuote`: feeds, pools, the router's factory,
+  each pool's fee, the quoter per leg), then `POST /api/one-click/quote` (same-site, US geoblock 451,
+  10 a minute per visitor) quotes again and adds the Coinbase Tokenized Stocks API check;
+  `intent: "sign"` needs the attestation (and answers 403 `one_click_disabled` when the var is off).
+  It counts the order against `ONE_CLICK_DAILY_USD` (50) per wallet per UTC day in D1
+  (`engine_state`, key `oneclick:wallet:<day>:<address>`) when the order is prepared, whether or not
+  the wallet then confirms it, takes it back off and refuses when the total would pass the cap (two
+  orders prepared at once cannot both pass), and
+  returns the calls: one exact USDC approval to the router for the order's total, then one
+  `exactInputSingle` per stock with `amountOutMinimum` = the fresh quote less `ONE_CLICK_MAX_SLIPPAGE_BPS`
+  (50, at most 100) and a deadline ten minutes after the quote's block. The page shows the approval
+  and the server's minimums, rebuilds the calls, refuses any difference or an approval that is not the
+  reviewed total to the base unit, refuses a blocked or unattested visitor (`mayTransact`, the page's
+`walletMayTransact`: the same geoblock and attestation refusal as `sendFromWallet`, applied before the
+simulation because the batch does not pass through those senders), simulates all of them from the
+wallet with `eth_simulateV1`, and sends one
+  `wallet_sendCalls` on 8453 (Builder Code as the `dataSuffix` capability, or Base Account's SDK
+  suffix) or, without batching, each through `sendFromWalletOnBase` (chain switch and check, gates,
+  suffix), each remaining swap simulated again first (`lib/oneclick/send.ts`).
+- Refused (`oneClickGates`): the US session closed; a feed older than 24 h 15 min; a Base read older
+  than two minutes; a token paused or changed in the Coinbase API; a token paused in Coinbase's
+OracleRegistry on Base, or a registry that cannot be read (`legsRegistryGate` in `lib/oneclick/quote.ts`,
+`oracleRegistryGate`, read at the quote's block in the browser preview and again on the server); any pool more than 1% from its feed
+  (the publisher's `POOL_TOLERANCE`); a leg quoted at nothing; a router not on the pools' factory; over
+  `ONE_CLICK_MAX_USD` (25) an order or the day's cap (also checked in the browser, per wallet in
+  localStorage, as a convenience; the server's count is the cap). Minimum order $1.
+- **Not yet done, the owner's:** the first small order with a real wallet and real USDC (start at the
+  $1 minimum, in the US session). ⚠️VERIFY with it: that the wallet shows the approval for exactly the
+  order's total; that a batching wallet (Base Account) sends the eight calls as one `wallet_sendCalls`
+  on 8453 and a non-batching wallet walks approve then seven swaps; that the c-tokens arrive in the
+  wallet and Portfolio shows them; and that D1 `engine_state` exists on the deployed Worker (without
+  the database the quote route answers 503 and nothing can be prepared).
+
+### On-chain US session (`contracts/GrabitSessionGuard.sol`)
+
+`GrabitSessionGuard` wraps any Chainlink feed (a Coinbase NAV feed or a `GrabitFeedNav`) and computes
+on chain whether the US equity session is open, with the same calendar as
+`lib/stocks/market-session.ts`: Mon–Fri 04:00–20:00 New York, US daylight saving computed from the
+timestamp, the NYSE full-day holidays of 2026–2027 as constants. `latestRoundData()` reverts
+`MarketClosed(state, nextOpen)` while closed; `latestRoundDataUnchecked()`, `isSessionOpen()`,
+`sessionStatus()` and `sessionStatusAt(t)` report without reverting. From 2028-01-01 00:00 New York
+it reports `CalendarExpired` and stays closed; extending the calendar is a new deployment. Its tests
+compare it with the app's function at every hour of 2026–2027 and at every open and close edge
+(`onchain/test/GrabitSessionGuard.test.ts`). `contracts/examples/SessionAwareConsumer.sol` shows a
+consumer that settles only through the strict read; the lending market is unchanged (its NAV from
+the fund is refused after an hour, which already stops loans and liquidations after each close).
+`isSessionOpen()` computes the state alone (about 8,600 gas with the call), for the v4 hooks below.
+The app pins it for Base mainnet in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.sessionGuard`,
+`null` now); once pinned, the "US market closed" notice adds what the contract says
+(`lib/stocks/session-guard.ts`), or that it could not be read. While `null`, nothing extra is shown.
+It is **not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval.
+
+### Covered call desk (`contracts/GrabitCallDesk.sol`)
+
+`GrabitCallDesk` runs weekly covered calls on MAG7 on Base Sepolia. Holders `deposit` MAG7 for the
+pending epoch (withdrawable until it starts); anyone calls `startEpoch()` once the previous epoch is
+final, which sets the strike `strikeBps` (200) above the fund's `currentNav()` (refused past an hour)
+and expiry 7 days later. Anyone `buyCalls(size, maxPremium)` up to the deposited MAG7 until a day
+before expiry, paying dUSD at the Black–Scholes price of that moment, computed on chain by
+`contracts/GrabitBlackScholes.sol` (Abramowitz–Stegun normal CDF, 18-decimal ln/exp/sqrt, about 25k
+gas) at the fixed volatility (30%) and rate (4%) of the constructor; the app recomputes it with
+`lib/calls/black-scholes.ts` and flags a gap above 2 micros (`PREMIUM_TOLERANCE_MICROS`). After
+expiry anyone submits a NAV record at or after expiry, proved by the registry's `publishedPayload`
+hash; for two hours an earlier such record replaces it, so the first record at or after expiry wins
+(the app finds it from `NavPublished` events, `firstRecordAtOrAfter`), then anyone calls `settle()`.
+Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata with every premium
+(`claim` or `claimAndDeposit`), all rounded down. With no record 14 days after expiry anyone can
+`voidEpoch`: premiums back, MAG7 back. No owner, administrator, pause or setter. The app pins it as
+`callDesk` (and `blocks.callDesk`) in `lib/deployment.ts`, `null` now;
+`npm run deploy:sepolia` in `onchain/` deploys it with the rest of the stack (with the user's approval).
+
+### Cash-secured put desk (`contracts/GrabitPutDesk.sol`)
+
+`GrabitPutDesk` is the call desk's other half, with the same epochs, rules and settlement. Writers
+`deposit` dUSD as collateral for the pending epoch (withdrawable until it starts); `startEpoch()` sets
+the strike `strikeBps` (200) below `currentNav()`, rounded down, and the epoch's capacity at
+collateral / strike MAG7 shares, rounded down, so the puts can never pay more than the collateral.
+Anyone `buyPuts(size, maxPremium)` up to that capacity until a day before expiry, paying dUSD at
+`GrabitBlackScholes.putPrice` (the direct formula, P = K·e^(−rT)·N(−d2) − S·N(−d1)), which the app
+recomputes with `putPrice` in `lib/calls/black-scholes.ts` and flags above 2 micros
+(`PUT_PREMIUM_TOLERANCE_MICROS`; measured at most 0.9984 over 1,620 inputs). It settles on the first
+record at or after expiry exactly as the call desk does (`checkSettlement` and
+`firstRecordAtOrAfter` serve both). Each put pays dUSD `size × max(K − NAV, 0)`, the buyers' reserve
+capped at the collateral; writers get the collateral left and every premium pro rata (`claim`, or
+`claimAndDeposit` to roll the collateral), all rounded down. With no record 14 days after expiry
+anyone can `voidEpoch`. No owner, administrator, pause or setter. The app pins it as `putDesk` (and
+`blocks.putDesk`), `null` now; `npm run deploy:sepolia` deploys it after the call desk, and the
+rehearsal runs a put epoch from a writer's deposit to a fall in MAG7 settled on the first in-session
+record and both claims, checking the app's arithmetic against the contract's. Its events are market
+activity (`putDeposit`, `putWithdraw`, `putBuy`, `putClaim`) and usage (`putDesk`).
+
+### Weekend-aware v4 pools (`lib/stocks/closed-market.ts`)
+
+Both Uniswap v4 hooks (`GrabitRwaLiquidityHook`, `GrabitRangeLiquidityHook`) take an optional
+`GrabitSessionGuard` as their last constructor argument (immutable; address zero keeps the old rules:
+a NAV under an hour old, the fee 0.30% rising to 1.00% over its hour). With a guard, while it says
+the US session is closed, the pool keeps trading on the last record for up to four days: a swap that
+moves the price away from that NAV pays 1% at the record rising evenly to 5% after 24 hours; a swap
+toward it pays 0.30% and reverts `CrossedNav` if it would end past the NAV; liquidity stays open; the
+first record after the open re-centres the v4 pool. Chosen over refusing away-swaps (which would
+freeze a pool that sits at the NAV) and over a fee alone (which charges traders who bring the price
+back). `swapFee(bool)` gives each direction's fee and `sessionGuard()` the guard. The app mirrors
+the rule exactly (`poolSwapFee`), reads each pool's session and per-side fees (`readPoolSession`,
+`readSideFees`; `session`/`sideFees` on the pool, `feePipsBySide`/`marketSession` in
+`/api/v1/mag7/pools`), and quotes each order with its own direction's fee (`readV4Quote`:
+`swapFee`, `marketClosed`); the router's dry run already includes the fee, so the order router's
+best venue is honest. `onchain/test/ClosedMarketPools.test.ts` checks a Saturday, the next weekday NYSE
+holiday, after 20:00 and before 04:00 (all chosen after the chain's time, `onchain/scripts/_calendar.ts`), toward and away, the fee values, crossing, the four-day limit,
+re-centring at the open, no guard on a Saturday and the app's mirror against the fee each hook
+charged; the guard adds about 11,500 gas to a swap in session. The hooks keep the NAV price from
+`beforeSwap` to `afterSwap` in transient storage, so `onchain/hardhat.config.ts` compiles those two
+files for Cancun. `npm run deploy:sepolia` deploys one guard around `GrabitNavFeed` on Base Sepolia
+(recorded as `GrabitSessionGuard`) and passes it to both hooks; the app's pin is
+`BASE_SEPOLIA_DEPLOYMENT.sessionGuard` (`null`). Nothing is deployed.
+
+## What needs the user's approval
+
+- **Any deployment**: of a contract (Base Sepolia or Base mainnet, including `npm run deploy*`
+  in `onchain/`), of a Worker (the app, the relayer, the keeper), or of a D1 database.
+- **Any administrator action** on a deployed contract: pausing or unpausing, naming a publisher
+  or minter, allowlisting, handing over administration, or anything on the Uniswap PoolManager.
+- **Any key**: creating, funding or setting the administrator, relayer, keeper, faucet or
+  OpenAI keys, or any Worker secret. Never print or commit a key or `.env*` (only `.env.example`).
+- Sending any transaction.
+- **Any change to the one-click basket buy's caps or gates** (`ONE_CLICK_MAX_USD`,
+  `ONE_CLICK_DAILY_USD`, `ONE_CLICK_MAX_SLIPPAGE_BPS`, `oneClickGates`, the geoblock and attestation),
+  and any other new path that can move real funds.
 
 ## Branches
 
-`main` holds the source that production runs. Start work from the latest `main`
-on a feature branch and merge back through a pull request. Deploy only a commit
-that contains the current `main`, so later design and security changes are never
-dropped.
+Start work from the latest default branch on a feature branch and merge back through a pull
+request. Deploy only a commit that contains the current default branch, so later design and
+security changes are never dropped.
 
 ## Checks
 
-Run `npm test` (typecheck, clean build and the full suite) and `npm run lint`
-(0 errors). After relayer changes, also run `npm run typecheck` and `npm test` in
-`relayer/`; after contract or script changes, run the checks in `onchain/`.
+Run `npm run typecheck`, `npm run lint` (0 errors) and `npm test` (typecheck, clean build and the
+full suite). After relayer changes, also run `npm run typecheck` and `npm test` in `relayer/`;
+after contract or script changes, run `npx hardhat test` in `onchain/`. After a schema change in
+`db/schema.ts`, run `npm run db:generate` and commit the migration.
 
-## Deploying
+## Deploying (with the user's approval)
 
-Before deploying, compare the currently deployed Worker (`npx wrangler
-deployments list --name ganymede-xlayer`) against the proposed build. Build from
-a clean tree (`rm -rf .vinext dist`) with `CLOUDFLARE_WORKER_NAME=ganymede-xlayer`,
-`CLOUDFLARE_D1_DATABASE_NAME=ganymede-xlayer` and the existing
-`CLOUDFLARE_D1_DATABASE_ID`. Then run `npx wrangler deploy -c dist/server/wrangler.json --keep-vars`.
-Never reuse an older `dist`. Record the source commit and the prior version in
-the deployment message, and add the new version to `docs/PRODUCT_RELEASE.md`.
-When a deployment adds or changes a cron, confirm each cron runs in the Worker's logs; on 3 October a
-new cron registered but never ran until `npx wrangler triggers deploy -c dist/server/wrangler.json`.
+### Contracts: one command each, rehearsed
 
-After deploying, verify Markets, Pools, USTX, Transparency, Portfolio and
-the legacy redirects on the public URL.
+`onchain/README.md` ("Deploy day") is the runbook; in short:
+
+1. `npm run rehearse` in `onchain/` (no keys, nothing broadcast): the whole Base Sepolia stack and a
+   user's journey on a local chain (deploy interrupted and resumed; claim, invest, redeem, v4
+   liquidity, swaps, collateral and a loan, a put epoch through a fall in MAG7 settled on the first
+   in-session record after expiry, the call desk through a weekend expiry settled on Monday's record), the Base mainnet read-only set on a fork, and the live `deploy:sepolia` script
+   against a fork of Base Sepolia with Uniswap's real PoolManager. The report is
+   `onchain/rehearsal/last-run.json`.
+2. `npm run deploy:sepolia` in `onchain/` (keys in `onchain/.env`, see `.env.example`): pre-flight
+   (chain 84532, distinct keys, Uniswap's PoolManager `0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408`
+   checked on chain against v4-core 1.0.2, Multicall3, the CREATE2 proxy, gas estimate against the
+   balance), a typed confirmation, then every contract in order, resumable from
+   `onchain/deployments/base-sepolia.json`. The pools need a NAV record under 30 minutes old: the run
+   stops there (exit 2) until the relayer publishes one, or `-- --publish-first-record` publishes it
+   from the relayer key in the US session. It writes the pins (`lib/deployment-generated.ts`), the
+   keeper's addresses (`relayer/wrangler.keeper.jsonc`) and the Basescan files, verifies with
+   `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 32M gas, 0.00028 test ETH at
+   the fees of 28 Nov 2026 (with the L1 data fee's upper bound).
+3. `npm run deploy:mainnet-readonly` in `onchain/` (`DEPLOYER_PRIVATE_KEY`, a key of its own):
+   `GrabitFeedNav` with a fresh MAG7 fixing from the app's `evaluateBasket` at the deploy block,
+   `GrabitSessionGuard` around it and `GrabitIndexFactory` with the 13-feed allowlist, after checking
+   every feed, Coinbase's OracleRegistry (no MAG7 token paused), ETH/USD and the cost in ETH and USD, and a typed confirmation. About 7.0M gas, $0.08 at
+   the fees of 28 Nov 2026. Weekdays only: the feeds must be under 24 h 15 min old.
+4. `npm run deploy:check` at the root (`-- --remote` to list the deployed Workers' secrets): every
+   var and secret name of the app, relayer and keeper Workers, and every pin against the records.
+   Names only; it never prints a value.
+
+Commit the records, `lib/deployment-generated.ts`, the keeper config and
+`onchain/deployments/verification/` after each deploy, then rebuild and deploy the app: the pins are
+compiled in.
+
+### The app Worker
+
+The app Worker has not been deployed for Base. Build from a clean tree (`rm -rf .vinext dist`) with
+`CLOUDFLARE_WORKER_NAME`, `CLOUDFLARE_D1_DATABASE_NAME` and `CLOUDFLARE_D1_DATABASE_ID` set
+(`vite.config.ts`; for example `grabit-base`), then run
+`npx wrangler deploy -c dist/server/wrangler.json --keep-vars`. Never reuse an older `dist`. Once
+a Worker exists, compare it (`npx wrangler deployments list --name <worker>`) against the proposed
+build first, and record the source commit and the prior version in the deployment message.
+When a deployment adds or changes a cron, confirm each cron runs in the Worker's logs; a new cron
+can register without running until `npx wrangler triggers deploy -c dist/server/wrangler.json`.
+
+After deploying, verify Markets, Pools, MAG7, Borrow, Transparency, Portfolio and the legacy
+redirects on the public URL, and check the NAV cron's outcome.
 
 ## Security rules that must stay
 
-Public requests must not gain operator access from `oai-authenticated-user-email`
-unless the deployment explicitly trusts an authenticating edge
-(`IDENTITY_HEADER_TRUSTED`). Public GET requests must not write to the engine
-database. Never print or commit secrets.
-
-## Public submission repository
-
-`project-ganymede-submission` is the public snapshot for reviewers. After a
-release, refresh it as described in `docs/SUBMISSION_EXPORT.md`, keeping its
-publication-only files and never exporting handoff notes, local outputs or
-secrets.
+Public requests must not gain operator access from `oai-authenticated-user-email` unless the
+deployment explicitly trusts an authenticating edge (`IDENTITY_HEADER_TRUSTED`). Public GET
+requests must not write to the engine database. Never print or commit secrets. See `SECURITY.md`.

@@ -2,7 +2,7 @@
 const SHARE = 1_000_000n;
 
 /** Fired on window, with its block, after a wallet transaction (an order, a loan step or a pool action) is mined, so figures on the page refresh. */
-export const DEMO_ORDER_EVENT = "ganymede:demo-order";
+export const DEMO_ORDER_EVENT = "grabit:demo-order";
 
 export function formatShares(micros: string | bigint): string {
   const value = BigInt(micros);
@@ -10,7 +10,7 @@ export function formatShares(micros: string | bigint): string {
   return `${whole.toLocaleString("en-US")}.${(value % SHARE).toString().padStart(6, "0")}`;
 }
 
-/** Up to six decimals, like the share ledger. */
+/** Up to six decimals, like MAG7 shares. */
 export function parseShares(input: string): bigint | null {
   const text = input.trim().replace(/,/g, "");
   if (!/^\d{1,9}(\.\d{0,6})?$/.test(text)) return null;

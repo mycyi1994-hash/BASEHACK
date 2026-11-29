@@ -1,30 +1,30 @@
+import { TEST_DEPLOYMENT } from "./_deployment";
+import { NOT_DEPLOYED, setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../../lib/deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { encodeAbiParameters, keccak256, maxUint256, toBytes, toEventSelector, toFunctionSelector, zeroAddress, type AbiItem, type Address } from "viem";
 import {
   FUND_DEPLOYMENT, FUND_ERRORS, FUND_EVENTS, FUND_SELECTORS, POOL_EVENTS, POOL_SELECTORS, dollarsFor, fundCalls, poolAmountOut, poolCalls, poolFill, routeOrder, withSlippage,
   type FundReceipt,
-} from "../../lib/xstocks/fund";
-import { LENDING_ALL, LENDING_ERRORS, LENDING_EVENTS, LENDING_SELECTORS, LENDING_TERMS, lendingCalls, lendingFill, lendingPosition } from "../../lib/xstocks/lending";
+} from "../../lib/stocks/fund";
+import { LENDING_ALL, LENDING_ERRORS, LENDING_EVENTS, LENDING_SELECTORS, LENDING_TERMS, lendingCalls, lendingFill, lendingPosition } from "../../lib/stocks/lending";
 import {
   LIQUIDITY_ERRORS, LIQUIDITY_EVENTS, LIQUIDITY_SELECTORS, POOL_MINIMUM_LIQUIDITY, invariantPerLp, liquidityCalls, liquidityFill, pairedDollars, pairedShares,
   quoteAddLiquidity, quoteRemoveLiquidity, splitDollarsOnly,
-} from "../../lib/xstocks/liquidity";
-import { ACTIVITY_EVENTS, activityCounts, scanActivity } from "../../lib/xstocks/activity";
+} from "../../lib/stocks/liquidity";
+import { ACTIVITY_EVENTS, activityCounts, scanActivity } from "../../lib/stocks/activity";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 
-// The app carries no keccak, so lib/xstocks/fund.ts hard-codes selectors and addresses.
-// These checks tie them to the compiled contracts and to the deployment record.
+// The app carries no keccak, so lib/stocks/fund.ts hard-codes selectors and addresses.
+// These checks tie them to the compiled contracts and to the pins in lib/deployment.ts.
 
 const signature = (item: { name: string; inputs: readonly { type: string }[] }) => `${item.name}(${item.inputs.map(input => input.type).join(",")})`;
 /** The app's RPC shape, answered by the Hardhat network. */
 const localRpc = (method: string, params: unknown[]) => hre.network.provider.request({ method, params });
 
 async function abis() {
-  const [fund, dollar] = await Promise.all([hre.artifacts.readArtifact("GanymedeBasketFund"), hre.artifacts.readArtifact("GanymedeDemoDollar")]);
+  const [fund, dollar] = await Promise.all([hre.artifacts.readArtifact("GrabitBasketFund"), hre.artifacts.readArtifact("GrabitDemoDollar")]);
   return { fund: fund.abi as readonly AbiItem[], dollar: dollar.abi as readonly AbiItem[] };
 }
 
@@ -36,22 +36,22 @@ describe("App fund client", () => {
     expect(FUND_SELECTORS.invest).to.equal(toFunctionSelector("invest(uint256,uint256)"));
     expect(FUND_SELECTORS.redeem).to.equal(toFunctionSelector("redeem(uint256,uint256)"));
     expect(FUND_SELECTORS.approve).to.equal(toFunctionSelector("approve(address,uint256)"));
-    const pool = (await hre.artifacts.readArtifact("GanymedeUstxPool")).abi as readonly AbiItem[];
+    const pool = (await hre.artifacts.readArtifact("GrabitMag7Pool")).abi as readonly AbiItem[];
     const poolSelectors = new Set(pool.filter(item => item.type === "function").map(item => toFunctionSelector(item as never)));
     for (const [name, selector] of Object.entries(POOL_SELECTORS)) expect(poolSelectors.has(selector), name).to.equal(true);
   });
 
   it("decodes the fund's and the pool's events and errors", async () => {
     const { fund, dollar } = await abis();
-    const pool = (await hre.artifacts.readArtifact("GanymedeUstxPool")).abi as readonly AbiItem[];
+    const pool = (await hre.artifacts.readArtifact("GrabitMag7Pool")).abi as readonly AbiItem[];
     const events = [...fund, ...pool].filter(item => item.type === "event") as unknown as Array<{ name: string; inputs: { type: string }[] }>;
     const topic = (name: string) => toEventSelector(signature(events.find(item => item.name === name)!));
     expect(FUND_EVENTS.invested).to.equal(topic("Invested"));
     expect(FUND_EVENTS.redeemed).to.equal(topic("Redeemed"));
     expect(POOL_EVENTS.bought).to.equal(topic("Bought"));
     expect(POOL_EVENTS.sold).to.equal(topic("Sold"));
-    const arbitrage = (await hre.artifacts.readArtifact("GanymedeNavArbitrage")).abi as readonly AbiItem[];
-    const lending = (await hre.artifacts.readArtifact("GanymedeLendingMarket")).abi as readonly AbiItem[];
+    const arbitrage = (await hre.artifacts.readArtifact("GrabitNavArbitrage")).abi as readonly AbiItem[];
+    const lending = (await hre.artifacts.readArtifact("GrabitLendingMarket")).abi as readonly AbiItem[];
     const eventOf = (abi: readonly AbiItem[], name: string) => toEventSelector(signature(abi.find(item => item.type === "event" && item.name === name) as never));
     expect(ACTIVITY_EVENTS).to.deep.equal({
       arbitraged: eventOf(arbitrage, "Arbitraged"), liquidityAdded: eventOf(pool, "LiquidityAdded"),
@@ -66,22 +66,22 @@ describe("App fund client", () => {
 
   it("quotes, routes, encodes and reads pool orders exactly as the pool contract does", async () => {
     const USD = 1_000_000n;
-    const USTX = productKey("us-tech-x");
+    const MAG7 = productKey("mag7");
     const [admin, relayer, trader] = await hre.viem.getWalletClients();
     const publicClient = await hre.viem.getPublicClient();
     const firstBlock = Number(await publicClient.getBlockNumber()) + 1;
-    const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
-    const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-    const fund = await hre.viem.deployContract("GanymedeBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+    const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
+    const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+    const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address]);
     await dollar.write.setMinter([fund.address]);
     // The app's calldata names the deployed pool, so this pool's code (its immutables name the local
     // fund and dollar) runs at that address.
-    const local = await hre.viem.deployContract("GanymedeUstxPool", [fund.address]);
+    const local = await hre.viem.deployContract("GrabitMag7Pool", [fund.address]);
     await hre.network.provider.request({ method: "hardhat_setCode", params: [FUND_DEPLOYMENT.pool, await publicClient.getCode({ address: local.address })] });
-    const pool = await hre.viem.getContractAt("GanymedeUstxPool", FUND_DEPLOYMENT.pool as Address);
+    const pool = await hre.viem.getContractAt("GrabitMag7Pool", FUND_DEPLOYMENT.pool as Address);
     await time.increase(60);
-    await registry.write.publishNav([USTX, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
-    // A liquidity provider opens the pool at the NAV: 50 USTX and $5,000.
+    await registry.write.publishNav([MAG7, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
+    // A liquidity provider opens the pool at the NAV: 50 MAG7 and $5,000.
     await dollar.write.claim();
     await dollar.write.approve([fund.address, maxUint256]);
     await fund.write.invest([5_000n * USD, 0n]);
@@ -127,7 +127,7 @@ describe("App fund client", () => {
 
     // The arbitrage contract runs at its pinned address too. Its constructor approved the fund and
     // the pool from where it was deployed, so the pinned address approves them again.
-    const arbitrageCode = await hre.viem.deployContract("GanymedeNavArbitrage", [pool.address]);
+    const arbitrageCode = await hre.viem.deployContract("GrabitNavArbitrage", [pool.address]);
     const pinned = FUND_DEPLOYMENT.arbitrage as Address;
     await hre.network.provider.request({ method: "hardhat_setCode", params: [pinned, await publicClient.getCode({ address: arbitrageCode.address })] });
     await hre.network.provider.request({ method: "hardhat_impersonateAccount", params: [pinned] });
@@ -136,7 +136,7 @@ describe("App fund client", () => {
     await dollar.write.approve([pool.address, maxUint256], { account: pinned });
     await fund.write.approve([pool.address, maxUint256], { account: pinned });
     await hre.network.provider.request({ method: "hardhat_stopImpersonatingAccount", params: [pinned] });
-    const arbitrage = await hre.viem.getContractAt("GanymedeNavArbitrage", pinned);
+    const arbitrage = await hre.viem.getContractAt("GrabitNavArbitrage", pinned);
     // A sale takes the pool below the NAV; a keeper buys there and redeems at the fund.
     await send(pool.address, poolCalls.sell(5n * USD, 0n, deadline).data);
     const [buyInPool, dollarsIn] = await arbitrage.read.quote();
@@ -161,8 +161,8 @@ describe("App fund client", () => {
 
   it("reads, encodes and decodes the lending market as its contract does", async () => {
     const USD = 1_000_000n;
-    const USTX = productKey("us-tech-x");
-    const lendingAbi = (await hre.artifacts.readArtifact("GanymedeLendingMarket")).abi as readonly AbiItem[];
+    const MAG7 = productKey("mag7");
+    const lendingAbi = (await hre.artifacts.readArtifact("GrabitLendingMarket")).abi as readonly AbiItem[];
     const selectors = new Set(lendingAbi.filter(item => item.type === "function").map(item => toFunctionSelector(item as never)));
     for (const [name, selector] of Object.entries(LENDING_SELECTORS)) expect(selectors.has(selector), name).to.equal(true);
     const events = lendingAbi.filter(item => item.type === "event") as unknown as Array<{ name: string; inputs: { type: string }[] }>;
@@ -177,11 +177,11 @@ describe("App fund client", () => {
     const [admin, relayer, borrower, lender] = await hre.viem.getWalletClients();
     const publicClient = await hre.viem.getPublicClient();
     const firstBlock = Number(await publicClient.getBlockNumber()) + 1;
-    const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
-    const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-    const fund = await hre.viem.deployContract("GanymedeBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
+    const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
+    const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+    const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address]);
     await dollar.write.setMinter([fund.address]);
-    const local = await hre.viem.deployContract("GanymedeLendingMarket", [dollar.address, fund.address, admin.account.address]);
+    const local = await hre.viem.deployContract("GrabitLendingMarket", [dollar.address, fund.address, admin.account.address]);
     expect([await local.read.BORROW_COLLATERAL_FACTOR(), await local.read.LIQUIDATION_THRESHOLD(), await local.read.LIQUIDATION_BONUS(), await local.read.MIN_BORROW()])
       .to.deep.equal([LENDING_TERMS.borrowFactorWad, LENDING_TERMS.liquidationThresholdWad, LENDING_TERMS.liquidationBonusWad, LENDING_TERMS.minBorrowMicros]);
     // The app's calldata names the deployed market: run this market's code, and the state its
@@ -192,12 +192,12 @@ describe("App fund client", () => {
       const key = `0x${slot.toString(16).padStart(64, "0")}` as `0x${string}`;
       await hre.network.provider.request({ method: "hardhat_setStorageAt", params: [pinned, key, await publicClient.getStorageAt({ address: local.address, slot: key })] });
     }
-    const market = await hre.viem.getContractAt("GanymedeLendingMarket", pinned);
+    const market = await hre.viem.getContractAt("GrabitLendingMarket", pinned);
     await market.write.unpause();
     // Time passes for interest; a fresh $100 NAV is recorded each time, as the app's cycle does.
     const later = async (seconds: number) => {
       await time.increase(seconds);
-      await registry.write.publishNav([USTX, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
+      await registry.write.publishNav([MAG7, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
     };
     await later(60);
 
@@ -211,7 +211,7 @@ describe("App fund client", () => {
     await dollar.write.claim({ account: lender.account });
     await send(lender, dollar.address, lendingCalls.approveDollars(5_000n * USD).data);
     expect(lendingFill(await send(lender, pinned, lendingCalls.supply(5_000n * USD).data), "lend")?.micros).to.equal(5_000n * USD);
-    // A borrower buys 20 USTX, posts them and borrows $950.
+    // A borrower buys 20 MAG7, posts them and borrows $950.
     await dollar.write.claim({ account: borrower.account });
     await dollar.write.approve([fund.address, maxUint256], { account: borrower.account });
     await fund.write.invest([2_000n * USD, 0n], { account: borrower.account });
@@ -255,9 +255,9 @@ describe("App fund client", () => {
 
   it("adds and removes pool liquidity with the app's calls, exactly as the pool computes it", async () => {
     const USD = 1_000_000n;
-    const USTX = productKey("us-tech-x");
-    const pool = (await hre.artifacts.readArtifact("GanymedeUstxPool")).abi as readonly AbiItem[];
-    const fund = (await hre.artifacts.readArtifact("GanymedeBasketFund")).abi as readonly AbiItem[];
+    const MAG7 = productKey("mag7");
+    const pool = (await hre.artifacts.readArtifact("GrabitMag7Pool")).abi as readonly AbiItem[];
+    const fund = (await hre.artifacts.readArtifact("GrabitBasketFund")).abi as readonly AbiItem[];
     const selectors = new Set(pool.filter(item => item.type === "function").map(item => toFunctionSelector(item as never)));
     for (const [name, selector] of Object.entries(LIQUIDITY_SELECTORS)) expect(selectors.has(selector), name).to.equal(true);
     const events = pool.filter(item => item.type === "event") as unknown as Array<{ name: string; inputs: { type: string }[] }>;
@@ -269,23 +269,23 @@ describe("App fund client", () => {
     const [admin, relayer, provider, saver, trader] = await hre.viem.getWalletClients();
     const publicClient = await hre.viem.getPublicClient();
     const firstBlock = Number(await publicClient.getBlockNumber()) + 1;
-    const registry = await hre.viem.deployContract("GanymedeNavRegistry", [admin.account.address, relayer.account.address]);
-    const dollar = await hre.viem.deployContract("GanymedeDemoDollar", [admin.account.address]);
-    const ustx = await hre.viem.deployContract("GanymedeBasketFund", ["Ganymede US Tech Basket", "USTX", dollar.address, registry.address, USTX, admin.account.address]);
-    await dollar.write.setMinter([ustx.address]);
+    const registry = await hre.viem.deployContract("GrabitNavRegistry", [admin.account.address, relayer.account.address]);
+    const dollar = await hre.viem.deployContract("GrabitDemoDollar", [admin.account.address]);
+    const mag7 = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, registry.address, MAG7, admin.account.address]);
+    await dollar.write.setMinter([mag7.address]);
     // The app's calldata names the deployed pool, so this pool's code runs at that address. An earlier
     // test left a pool there: empty its reserves, its supply and the balances it gave out.
-    const local = await hre.viem.deployContract("GanymedeUstxPool", [ustx.address]);
+    const local = await hre.viem.deployContract("GrabitMag7Pool", [mag7.address]);
     await hre.network.provider.request({ method: "hardhat_setCode", params: [FUND_DEPLOYMENT.pool, await publicClient.getCode({ address: local.address })] });
     const slot = (index: bigint) => `0x${index.toString(16).padStart(64, "0")}`;
     const balanceSlot = (holder: Address) => keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [holder, 3n]));
     for (const key of [slot(0n), slot(1n), slot(2n), balanceSlot(admin.account.address), balanceSlot(zeroAddress)]) {
       await hre.network.provider.request({ method: "hardhat_setStorageAt", params: [FUND_DEPLOYMENT.pool, key, slot(0n)] });
     }
-    const market = await hre.viem.getContractAt("GanymedeUstxPool", FUND_DEPLOYMENT.pool as Address);
+    const market = await hre.viem.getContractAt("GrabitMag7Pool", FUND_DEPLOYMENT.pool as Address);
     expect([...await market.read.getReserves(), await market.read.totalSupply(), await market.read.balanceOf([admin.account.address])]).to.deep.equal([0n, 0n, 0n, 0n]);
     await time.increase(60);
-    await registry.write.publishNav([USTX, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
+    await registry.write.publishNav([MAG7, 100n * USD, 0n, toBytes32("11".repeat(32)), BigInt(await time.latest())], { account: relayer.account });
     const send = async (wallet: typeof admin, to: Address, data: string) => {
       const hash = await wallet.sendTransaction({ to, data: data as `0x${string}` });
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
@@ -299,12 +299,12 @@ describe("App fund client", () => {
     const deadline = async () => Number(await time.latest()) + 600;
     for (const wallet of [admin, provider, saver, trader]) {
       await dollar.write.claim({ account: wallet.account });
-      await dollar.write.approve([ustx.address, maxUint256], { account: wallet.account });
+      await dollar.write.approve([mag7.address, maxUint256], { account: wallet.account });
     }
 
     // The first deposit opens the pool: both amounts in full, their geometric mean less 1,000 locked.
-    await ustx.write.invest([5_000n * USD, 0n]);
-    await send(admin, ustx.address, poolCalls.approveShares(50n * USD).data);
+    await mag7.write.invest([5_000n * USD, 0n]);
+    await send(admin, mag7.address, poolCalls.approveShares(50n * USD).data);
     await send(admin, dollar.address, poolCalls.approveDollars(5_000n * USD).data);
     const opening = quoteAddLiquidity(50n * USD, 5_000n * USD, await state());
     expect(opening).to.deep.equal({ sharesMicros: 50n * USD, dollarsMicros: 5_000n * USD, liquidity: 500n * USD - POOL_MINIMUM_LIQUIDITY });
@@ -312,8 +312,8 @@ describe("App fund client", () => {
       .to.deep.equal({ side: "add", provider: admin.account.address.toLowerCase(), sharesMicros: 50n * USD, dollarsMicros: 5_000n * USD, lpMicros: opening!.liquidity });
 
     // Trades move the pool off the NAV and pay fees in; only the fees raise √k per LP token.
-    await ustx.write.invest([1_000n * USD, 0n], { account: trader.account });
-    await send(trader, ustx.address, poolCalls.approveShares(maxUint256).data);
+    await mag7.write.invest([1_000n * USD, 0n], { account: trader.account });
+    await send(trader, mag7.address, poolCalls.approveShares(maxUint256).data);
     await send(trader, dollar.address, poolCalls.approveDollars(maxUint256).data);
     const beforeTrades = await state();
     await send(trader, market.address, poolCalls.sell(4n * USD, 0n, await deadline()).data);
@@ -321,12 +321,12 @@ describe("App fund client", () => {
     const afterTrades = await state();
     expect(invariantPerLp(afterTrades) > invariantPerLp(beforeTrades)).to.equal(true);
 
-    // A provider types 3 USTX; the app pairs the demo dollars at the pool's ratio and the pool takes exactly the quote.
-    await ustx.write.invest([1_000n * USD, 0n], { account: provider.account });
+    // A provider types 3 MAG7; the app pairs the demo dollars at the pool's ratio and the pool takes exactly the quote.
+    await mag7.write.invest([1_000n * USD, 0n], { account: provider.account });
     const before = await state();
     const dollars = pairedDollars(3n * USD, before)!;
     const quote = quoteAddLiquidity(3n * USD, dollars, before)!;
-    await send(provider, ustx.address, poolCalls.approveShares(quote.sharesMicros).data);
+    await send(provider, mag7.address, poolCalls.approveShares(quote.sharesMicros).data);
     await send(provider, dollar.address, poolCalls.approveDollars(quote.dollarsMicros).data);
     const added = liquidityFill(await send(provider, market.address, liquidityCalls.add(3n * USD, dollars, withSlippage(quote.sharesMicros), withSlippage(quote.dollarsMicros), await deadline()).data));
     expect(added).to.deep.equal({ side: "add", provider: provider.account.address.toLowerCase(), sharesMicros: quote.sharesMicros, dollarsMicros: quote.dollarsMicros, lpMicros: quote.liquidity });
@@ -335,23 +335,23 @@ describe("App fund client", () => {
     const deposited = await state();
     expect(invariantPerLp(deposited) >= invariantPerLp(before)).to.equal(true);
     expect(invariantPerLp(deposited) - invariantPerLp(before) < invariantPerLp(before) / 1_000_000n).to.equal(true);
-    // Typed as dollars instead, the USTX follows the ratio the same way.
+    // Typed as dollars instead, the MAG7 follows the ratio the same way.
     const byDollars = quoteAddLiquidity(pairedShares(200n * USD, deposited)!, 200n * USD, deposited)!;
     expect(byDollars.dollarsMicros <= 200n * USD && 200n * USD - byDollars.dollarsMicros < 200n).to.equal(true);
 
-    // Demo dollars alone: part invests at the fund at the NAV, the USTX goes in with the rest at the ratio.
-    const [nav] = await ustx.read.currentNav();
+    // Demo dollars alone: part invests at the fund at the NAV, the MAG7 goes in with the rest at the ratio.
+    const [nav] = await mag7.read.currentNav();
     const split = splitDollarsOnly(1_000n * USD, nav, deposited)!;
-    const sharesBefore = await ustx.read.balanceOf([saver.account.address]);
-    await send(saver, ustx.address, fundCalls.invest(split.investMicros, withSlippage(split.sharesMicros)).data);
-    const bought = (await ustx.read.balanceOf([saver.account.address])) - sharesBefore;
+    const sharesBefore = await mag7.read.balanceOf([saver.account.address]);
+    await send(saver, mag7.address, fundCalls.invest(split.investMicros, withSlippage(split.sharesMicros)).data);
+    const bought = (await mag7.read.balanceOf([saver.account.address])) - sharesBefore;
     expect(bought).to.equal(split.sharesMicros);
     const saverQuote = quoteAddLiquidity(bought, split.dollarsMicros, deposited)!;
-    await send(saver, ustx.address, poolCalls.approveShares(bought).data);
+    await send(saver, mag7.address, poolCalls.approveShares(bought).data);
     await send(saver, dollar.address, poolCalls.approveDollars(split.dollarsMicros).data);
     const saverFill = liquidityFill(await send(saver, market.address, liquidityCalls.add(bought, split.dollarsMicros, withSlippage(saverQuote.sharesMicros), withSlippage(saverQuote.dollarsMicros), await deadline()).data))!;
     expect([saverFill.sharesMicros, saverFill.dollarsMicros, saverFill.lpMicros]).to.deep.equal([saverQuote.sharesMicros, saverQuote.dollarsMicros, saverQuote.liquidity]);
-    // At most dust stays behind: the split put the USTX and the dollars at the pool's ratio.
+    // At most dust stays behind: the split put the MAG7 and the dollars at the pool's ratio.
     expect(split.dollarsMicros - saverFill.dollarsMicros < 100n && bought - saverFill.sharesMicros < 2n).to.equal(true);
 
     // Withdrawing half pays exactly the quote; a minimum above it is refused with the error the app explains.
@@ -361,13 +361,13 @@ describe("App fund client", () => {
     expect(LIQUIDITY_ERRORS["0x8199f5f3"]).to.match(/price moved/);
     expect(liquidityFill(await send(provider, market.address, liquidityCalls.remove(half, withSlippage(out.sharesMicros), withSlippage(out.dollarsMicros), await deadline()).data)))
       .to.deep.equal({ side: "remove", provider: provider.account.address.toLowerCase(), sharesMicros: out.sharesMicros, dollarsMicros: out.dollarsMicros, lpMicros: half });
-    // The rest comes out, and its USTX is redeemed at the fund at the NAV.
+    // The rest comes out, and its MAG7 is redeemed at the fund at the NAV.
     const rest = await market.read.balanceOf([provider.account.address]);
     const last = quoteRemoveLiquidity(rest, await state())!;
     const removed = liquidityFill(await send(provider, market.address, liquidityCalls.remove(rest, withSlippage(last.sharesMicros), withSlippage(last.dollarsMicros), await deadline()).data))!;
     expect(removed.sharesMicros).to.equal(last.sharesMicros);
     const dollarsBefore = await dollar.read.balanceOf([provider.account.address]);
-    await send(provider, ustx.address, fundCalls.redeem(removed.sharesMicros, withSlippage(dollarsFor(removed.sharesMicros, nav))).data);
+    await send(provider, mag7.address, fundCalls.redeem(removed.sharesMicros, withSlippage(dollarsFor(removed.sharesMicros, nav))).data);
     expect((await dollar.read.balanceOf([provider.account.address])) - dollarsBefore).to.equal(dollarsFor(removed.sharesMicros, nav));
     expect(await market.read.balanceOf([provider.account.address])).to.equal(0n);
 
@@ -382,14 +382,15 @@ describe("App fund client", () => {
     expect(counted.poolFeesMicros).to.equal(150n * USD * 30n / 10_000n + sold.dollarsMicros! * 30n / 9_970n);
   });
 
-  it("points at the recorded deployment", () => {
-    const record = JSON.parse(readFileSync(join(__dirname, "..", "deployments", "xlayer-testnet.json"), "utf8"));
-    expect(FUND_DEPLOYMENT.fund).to.equal(record.contracts.GanymedeBasketFund.address);
-    expect(FUND_DEPLOYMENT.dollar).to.equal(record.contracts.GanymedeDemoDollar.address);
-    expect(FUND_DEPLOYMENT.feed).to.equal(record.contracts.GanymedeNavFeed.address);
-    expect(FUND_DEPLOYMENT.pool).to.equal(record.contracts.GanymedeUstxPool.address);
-    expect(FUND_DEPLOYMENT.arbitrage).to.equal(record.contracts.GanymedeNavArbitrage.address);
-    expect(FUND_DEPLOYMENT.lending).to.equal(record.contracts.GanymedeLendingMarket.address);
-    expect(FUND_DEPLOYMENT.chainId).to.equal(record.chainId);
+  it("pins nothing on Base Sepolia until the contracts are deployed, and then exactly the recorded addresses", () => {
+    setTestDeployment(UNDEPLOYED_DEPLOYMENT);
+    try {
+      for (const name of ["fund", "dollar", "feed", "pool", "arbitrage", "lending"] as const) expect(() => FUND_DEPLOYMENT[name]).to.throw(NOT_DEPLOYED);
+    } finally {
+      setTestDeployment(TEST_DEPLOYMENT);
+    }
+    expect([FUND_DEPLOYMENT.fund, FUND_DEPLOYMENT.dollar, FUND_DEPLOYMENT.feed, FUND_DEPLOYMENT.pool, FUND_DEPLOYMENT.arbitrage, FUND_DEPLOYMENT.lending])
+      .to.deep.equal([TEST_DEPLOYMENT.fund, TEST_DEPLOYMENT.dollar, TEST_DEPLOYMENT.feed, TEST_DEPLOYMENT.pool, TEST_DEPLOYMENT.arbitrage, TEST_DEPLOYMENT.lending]);
+    expect(FUND_DEPLOYMENT.chainId).to.equal(84532);
   });
 });

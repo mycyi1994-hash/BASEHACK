@@ -1,22 +1,21 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  FUND_DEPLOYMENT, FUND_EVENTS, FUND_SELECTORS, POOL_EVENTS, POOL_SELECTORS, STATE_WALLET_SHARES, describePremium, dollarsFor, fundCalls, fundErrorMessage, fundFill, fundRpc,
-  parseStoredWalletTotals, poolAmountOut, poolCalls, poolFill, pricePerShare, readChainTime, readFundAccount, readFundTotals, readPoolMarket, routeOrder, sharesFor, simulateFundCall,
-  waitForFundReceipt, withSlippage,
-} from "../lib/xstocks/fund.ts";
-import { runXStocksCycle } from "../lib/xstocks/cycle.ts";
-import { XSTOCKS_CONSTITUENTS } from "../lib/xstocks/basket.ts";
+  FUND_DEPLOYMENT, FUND_EVENTS, FUND_SELECTORS, POOL_EVENTS, POOL_SELECTORS, STATE_WALLET_SHARES, describePremium, dollarsFor, fundCalls, fundErrorMessage, fundFill, fundRpc, parseStoredWalletTotals, poolAmountOut, poolCalls, poolFill, pricePerShare, readChainTime, readFundAccount, readFundTotals, readPoolMarket, routeOrder, sharesFor, simulateFundCall, waitForFundReceipt, withSlippage,
+} from "../lib/stocks/fund.ts";
+import { runStocksCycle } from "../lib/stocks/cycle.ts";
+import { baseMarket } from "./fixtures/base-market.mjs";
 import { env } from "cloudflare:workers";
-import { ACTIVITY_KEEP, fundFlows, serializeActivityIndex } from "../lib/xstocks/activity.ts";
-import { STATE_MARKET_ACTIVITY } from "../lib/xstocks/activity-index.ts";
+import { ACTIVITY_KEEP, fundFlows, serializeActivityIndex } from "../lib/stocks/activity.ts";
+import { STATE_MARKET_ACTIVITY } from "../lib/stocks/activity-index.ts";
 import { GET as fundGET } from "../app/api/fund/route.ts";
 
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;
 const ALICE = "0x00000000000000000000000000000000000a11ce";
 
-/** A JSON-RPC endpoint for X Layer Testnet answering from `state`; `lagging` blocks answer "header not found" once. */
+/** A JSON-RPC endpoint for Base Sepolia answering from `state`; `lagging` blocks answer "header not found" once. */
 function chain(state) {
   const calls = [];
   const lagging = new Set(state.lagging ?? []);
@@ -29,7 +28,7 @@ function chain(state) {
     const [first, block] = body.params ?? [];
     if (typeof block === "string" && lagging.has(block)) { lagging.delete(block); return fail("header not found"); }
     switch (body.method) {
-      case "eth_chainId": return answer(hex(state.chainId ?? 1952));
+      case "eth_chainId": return answer(hex(state.chainId ?? 84532));
       case "eth_blockNumber": return answer(hex(state.block));
       case "eth_getBalance": return answer(hex(state.gas ?? 10n ** 15n));
       case "eth_getTransactionReceipt": return answer(state.receipts?.shift() ?? null);
@@ -89,7 +88,7 @@ test("a stale or missing NAV is a reason to show, not a failure", async () => {
   const account = await readFundAccount(ALICE, { rpc });
   assert.equal(account.nav.navMicros, null);
   assert.match(account.nav.reason, /over an hour old/);
-  await assert.rejects(readFundAccount(ALICE, { rpc: chain({ block: 5, chainId: 196 }).rpc }), /does not match X Layer Testnet/);
+  await assert.rejects(readFundAccount(ALICE, { rpc: chain({ block: 5, chainId: 196 }).rpc }), /does not match Base Sepolia/);
 });
 
 test("fund totals come from the contract; a dry run surfaces the revert reason", async () => {
@@ -121,7 +120,7 @@ test("the pool is quoted with its own arithmetic, and an order goes where it get
   assert.equal(poolAmountOut(0n, 1n, 1n), 0n);
   assert.equal(poolAmountOut(5n, 0n, 1n), 0n);
   const nav = 100_000_000n;
-  // Buying $100: the fund gives 1.000000 USTX, the $5,000 pool 0.980103 after its fee and the order's 2% price impact.
+  // Buying $100: the fund gives 1.000000 MAG7, the $5,000 pool 0.980103 after its fee and the order's 2% price impact.
   assert.deepEqual(routeOrder("buy", 100_000_000n, nav, pool), { fund: 1_000_000n, pool: 980_103n, best: "fund" });
   // 6% below the NAV, the pool is the better buy and the fund the better place to sell.
   const cheap = { sharesMicros: 50_000_000n, dollarsMicros: 4_700_000_000n };
@@ -187,8 +186,8 @@ test("a mined order is read back from the fund's event", async () => {
 
 test("wallet and RPC errors read as a customer would need them", () => {
   assert.equal(fundErrorMessage({ code: 4001, message: "User rejected the request." }), "You cancelled the request in your wallet.");
-  assert.match(fundErrorMessage({ code: -32000, message: "insufficient funds for gas * price + value" }), /test OKB/);
-  // MetaMask nests the revert under data; OKX Wallet under data.originalError.
+  assert.match(fundErrorMessage({ code: -32000, message: "insufficient funds for gas * price + value" }), /test ETH/);
+  // MetaMask nests the revert under data; some other wallets under data.originalError.
   assert.match(fundErrorMessage({ code: -32603, message: "Internal JSON-RPC error.", data: { code: 3, message: "execution reverted", data: "0x860b82a9" } }), /minimum order is \$10/);
   assert.match(fundErrorMessage({ code: -32603, message: "failed", data: { originalError: { data: "0x854f3dd0" + word(1n) } } }), /last 24 hours/);
   assert.equal(fundErrorMessage({ message: "execution reverted" }), "The contract rejected this order.");
@@ -204,30 +203,28 @@ test("a stored read of the wallets' totals is validated", () => {
 test("each NAV record carries the shares in wallets, and the last wallet read when the chain is down", async (t) => {
   const rows = new Map();
   const repo = { async getState(key) { return rows.has(key) ? { value: rows.get(key) } : null; }, async setState(key, value) { rows.set(key, value); }, async saveSettlement() {}, async deleteStatesWithPrefix() {} };
-  const addresses = XSTOCKS_CONSTITUENTS.map((item, i) => ({ ...item, address: "0x" + String(i + 1).repeat(40) }));
-  const configured = { OKX_API_KEY: "k", OKX_API_SECRET: "s", OKX_API_PASSPHRASE: "p", XSTOCKS_ADDRESSES: addresses.map((item) => `${item.symbol}=${item.address}`).join(",") };
-  const at = new Date().toISOString();
-  // Each cycle gets prices stamped at its own time, as OnchainOS stamps the response.
+  // Monday 30 Nov 2026, in the US session; each cycle reads a block stamped at its own time.
+  const at = "2026-11-30T15:00:00.000Z";
   let quoteTime = at;
-  const prices = async () => Response.json({ code: "0", data: addresses.map((item) => ({ chainIndex: "196", tokenContractAddress: item.address, price: "100", time: quoteTime })) });
+  const prices = baseMarket({ blockTime: () => quoteTime, updatedAt: "2026-11-30T14:30:00.000Z" }).fetcher;
   let rpcUp = true;
   const { fetcher } = chain({ block: 50, supply: 2_005_480n, investors: 1n });
-  t.mock.method(globalThis, "fetch", async (url, init) => url === FUND_DEPLOYMENT.rpcUrl ? (rpcUp ? fetcher(url, init) : Promise.reject(new TypeError("fetch failed"))) : prices());
+  t.mock.method(globalThis, "fetch", async (url, init) => url === FUND_DEPLOYMENT.rpcUrl ? (rpcUp ? fetcher(url, init) : Promise.reject(new TypeError("fetch failed"))) : prices(url, init));
   const sent = [];
   const settlement = { async settle(request) { sent.push(request); return { status: "confirmed", txHash: `0x${String(sent.length).padStart(64, "0")}`, error: null }; } };
 
-  await runXStocksCycle(configured, repo, settlement, at);
+  await runStocksCycle({}, repo, settlement, at);
   assert.equal(sent.at(-1).sharesOutstandingMicros, "2005480", "the shares the fund contract has issued");
   assert.equal(JSON.parse(rows.get(STATE_WALLET_SHARES)).sharesMicros, "2005480");
 
   rpcUp = false;
   quoteTime = new Date(Date.parse(at) + 300_000).toISOString();
-  const result = await runXStocksCycle(configured, repo, settlement, quoteTime);
+  const result = await runStocksCycle({}, repo, settlement, quoteTime);
   assert.equal(sent.at(-1).sharesOutstandingMicros, "2005480", "the last value read stands in");
   assert.ok(result.warnings.some((warning) => /wallet shares could not be read/.test(warning)));
 });
 
-test("the fund totals come from X Layer Testnet only: shares in wallets, the wallets holding them, the last day's orders at the fund", async (t) => {
+test("the fund totals come from Base Sepolia only: shares in wallets, the wallets holding them, the last day's orders at the fund", async (t) => {
   const now = Date.now();
   const at = (hoursAgo) => new Date(now - hoursAgo * 3_600_000).toISOString();
   const row = (kind, block, hoursAgo, dollarsMicros) => ({ kind, hash: `0x${String(block).padStart(64, "0")}`, block, logIndex: 0, at: at(hoursAgo), account: ALICE, dollarsMicros, sharesMicros: 1_000_000n, navMicros: 100_000_000n, dollarsOutMicros: null, boughtInPool: null, borrower: null });

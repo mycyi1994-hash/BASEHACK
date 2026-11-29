@@ -1,10 +1,10 @@
 /**
- * Activates the USTX lending market that `npm run deploy:lending` recorded: the
+ * Activates the MAG7 lending market that `npm run deploy:lending` recorded: the
  * administrator calls unpause(), after the same call has run as a simulation
  * against the latest block. Activating needs the user's approval (AGENTS.md).
  *
  * Supplying the first demo dollars to lend is left to lenders; this script only
- * unpauses. Demo dollars and USTX have no value.
+ * unpauses. Demo dollars and MAG7 have no value.
  *
  * Run: npm run activate:lending
  */
@@ -15,9 +15,9 @@ import { deploymentPath, loadDeployment, railFor } from "./_deployment";
 
 async function main() {
   const rail = railFor(hre.network.name);
-  if (rail.key !== "xlayer-testnet") throw new Error("The lending market runs on X Layer Testnet only.");
+  if (rail.key !== "base-sepolia") throw new Error("The lending market runs on Base Sepolia only.");
   const deployment = loadDeployment(rail);
-  const record = deployment.contracts.GanymedeLendingMarket;
+  const record = deployment.contracts.GrabitLendingMarket;
   if (!record) throw new Error("No lending market is recorded. Run `npm run deploy:lending` first.");
   const [admin] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
@@ -28,7 +28,7 @@ async function main() {
   const chainId = await publicClient.getChainId();
   if (chainId !== rail.chainId) throw new Error(`RPC reports chain ${chainId}, expected ${rail.name} (${rail.chainId}).`);
 
-  const market = await hre.viem.getContractAt("GanymedeLendingMarket", record.address as Address);
+  const market = await hre.viem.getContractAt("GrabitLendingMarket", record.address as Address);
   console.log(`network      ${rail.name} (chainId ${chainId})`);
   console.log(`admin        ${adminAddress}`);
   console.log(`market       ${market.address}\n`);

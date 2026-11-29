@@ -1,5 +1,5 @@
 {
-  "name": "ganymede",
+  "name": "grabit",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -13,11 +13,13 @@
     "test": "npm run typecheck && npm run build && node --experimental-loader ./tests/cloudflare-loader.mjs --test tests/*.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
-    "xstocks:check": "node --env-file-if-exists=.env --experimental-loader ./tests/cloudflare-loader.mjs scripts/xstocks-check.mjs",
-    "verify:evidence": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/verify-evidence.mjs",
-    "basket:publish": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/basket-publish.mjs"
+    "stocks:check": "node --env-file-if-exists=.env --experimental-loader ./tests/cloudflare-loader.mjs scripts/stocks-check.mjs",
+    "deploy:check": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/deploy-check.mjs",
+    "verify:evidence": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/verify-evidence.mjs"
   },
   "dependencies": {
+    "@base-org/account": "2.6.0",
+    "@farcaster/miniapp-sdk": "0.4.0",
     "drizzle-orm": "0.45.2",
     "next": "16.3.6",
     "react": "19.2.8",

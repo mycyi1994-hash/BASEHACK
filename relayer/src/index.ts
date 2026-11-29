@@ -1,21 +1,19 @@
 /**
- * Ganymede settlement relayer.
+ * Grabit settlement relayer.
  *
  * Implements exactly the API the engine already expects (lib/engine/settlement.ts):
  *
  *   POST /v1/settlements                        Bearer + Idempotency-Key
- *   GET  /v1/eligibility/{address}              Bearer
- *   GET  /v1/dojang/verified-address/{address}  Bearer (alias of the above)
  *
- * Signs for the chain named by SETTLEMENT_CHAIN — X Layer testnet by default.
+ * Signs for the chain named by SETTLEMENT_CHAIN — Base Sepolia by default.
  *
  * This is the only component in the system that holds an EVM private key. It is
  * deployed separately from the application for that reason.
  */
-import { createPublicClient, http, type Address } from "viem";
+import { createPublicClient, http } from "viem";
 import { settlementChain } from "./chain";
 import type { Env } from "./env";
-import { FUND_SHARE_ABI, RequestError, type SettlementRequest } from "./contracts";
+import { RequestError, type SettlementRequest } from "./contracts";
 import { idempotencyKey } from "./ids";
 import { readSettlement } from "./store";
 
@@ -31,7 +29,7 @@ function authorize(request: Request, env: Env): boolean {
   const supplied = header.slice(7);
   const expected = env.RELAYER_API_TOKEN ?? "";
   if (!expected || supplied.length !== expected.length) return false;
-  // Constant-time compare — this token is the only thing gating share issuance.
+  // Constant-time compare — this token is the only thing gating NAV publication.
   let mismatch = 0;
   for (let index = 0; index < expected.length; index += 1) {
     mismatch |= supplied.charCodeAt(index) ^ expected.charCodeAt(index);
@@ -53,11 +51,6 @@ const worker = {
 
     if (url.pathname === "/v1/settlements" && request.method === "POST") {
       return handleSettlement(request, env);
-    }
-
-    const eligibility = url.pathname.match(/^\/v1\/(?:eligibility|dojang\/verified-address)\/(0x[a-fA-F0-9]{40})$/);
-    if (eligibility && request.method === "GET") {
-      return handleEligibility(eligibility[1] as Address, env);
     }
 
     return Response.json({ error: "Not found" }, { status: 404 });
@@ -127,55 +120,6 @@ function publicClient(env: Env) {
   return createPublicClient({ chain, transport: http(env.SETTLEMENT_RPC_URL || chain.rpcUrls.default.http[0]) });
 }
 
-/**
- * Can this wallet receive fund shares?
- *
- * X Layer: reads the share ledger's own allowlist. That is the exact check a
- * mint enforces, so the answer is truthful rather than a stub.
- *
- * GIWA Sepolia: carries no real Upbit Korea Verified Address attestation, so it
- * checks DOJANG_TESTNET_ALLOWLIST and reports `source: "testnet-stub"` so a
- * caller can never mistake it for a real attestation. Mainnet replaces this
- * with a read against the Dojang scroll.
- */
-async function handleEligibility(address: Address, env: Env): Promise<Response> {
-  const { key } = settlementChain(env.SETTLEMENT_CHAIN);
-
-  if (key === "giwa-sepolia") {
-    const allowlist = (env.DOJANG_TESTNET_ALLOWLIST ?? "")
-      .split(",")
-      .map((entry) => entry.trim().toLowerCase())
-      .filter(Boolean);
-    const verified = allowlist.includes(address.toLowerCase());
-    return Response.json({
-      verified,
-      source: "testnet-stub",
-      reason: verified ? null : "not in the testnet Dojang allowlist",
-    });
-  }
-
-  const shareAddress = env.FUND_SHARE_ADDRESS ?? "";
-  if (!/^0x[a-fA-F0-9]{40}$/.test(shareAddress)) {
-    return Response.json({ error: "FUND_SHARE_ADDRESS is not configured", code: "contract_unconfigured" }, { status: 500 });
-  }
-  try {
-    const verified = await publicClient(env).readContract({
-      address: shareAddress as Address,
-      abi: FUND_SHARE_ABI,
-      functionName: "isAllowed",
-      args: [address],
-    });
-    return Response.json({
-      verified,
-      source: "onchain-allowlist",
-      reason: verified ? null : "not allowlisted on the fund share ledger",
-    });
-  } catch (error) {
-    console.error("Eligibility read failed", error);
-    return Response.json({ error: "RPC unreachable", code: "rpc_unavailable" }, { status: 503 });
-  }
-}
-
 async function handleHealth(env: Env): Promise<Response> {
   let key: string;
   try {
@@ -195,7 +139,6 @@ async function handleHealth(env: Env): Promise<Response> {
       chainId,
       blockNumber: blockNumber.toString(),
       contracts: {
-        fundShare: env.FUND_SHARE_ADDRESS ?? null,
         navRegistry: env.NAV_REGISTRY_ADDRESS ?? null,
       },
       signerConfigured: /^0x[0-9a-fA-F]{64}$/.test(env.RELAYER_PRIVATE_KEY ?? ""),

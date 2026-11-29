@@ -6,542 +6,622 @@
  * its order column) reach the panel's edges on thin rules, as the console's usage page lays them out.
  * It restyles product.css, loaded just before it.
  */
-.gmd-app {
-  --gmd-bg: #f3f3f3; --gmd-surface: #fff; --gmd-ink: #0d0d0d; --gmd-copy: #5d5d5d;
-  --gmd-line: #e5e5e5; --gmd-soft: #f4f4f4; --gmd-accent: #6e4fe0; --gmd-warn: #9a5b00;
-  --gmd-ustx: #7c5cfc; --gmd-dusd: #e19a3b; --gmd-chart: #7c5cfc;
+.grb-app {
+  --grb-bg: #f3f3f3; --grb-surface: #fff; --grb-ink: #0d0d0d; --grb-copy: #5d5d5d;
+  --grb-line: #e5e5e5; --grb-soft: #f4f4f4; --grb-accent: #6e4fe0; --grb-warn: #9a5b00;
+  --grb-mag7: #7c5cfc; --grb-dusd: #e19a3b; --grb-chart: #7c5cfc;
   /* A chosen row or option: the accent at a tint, on a line of it. */
-  --gmd-tint: #f3f1fd; --gmd-tint-line: #ccc1f4;
+  --grb-tint: #f3f1fd; --grb-tint-line: #ccc1f4;
   font: 400 14px/1.55 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 /* One family everywhere, as the console uses; code keeps its own. */
-.gmd-app *:not(code, pre, kbd, samp) { font-family: inherit !important; }
-.gmd-app :is(h1,h2,h3) { font-weight: 600; letter-spacing: -.01em; }
-.gmd-app h1 { font-size: 26px; }
-.gmd-app h2 { font-size: 20px; }
-.gmd-app h3 { font-size: 17px; }
-.gmd-app .gmd-positive { color: #0f8a5f; }
-.gmd-app .gmd-negative { color: #d4373a; }
-.gmd-app :is(a,button,input,select,summary):focus-visible { outline: 2px solid var(--gmd-ink); outline-offset: 2px; }
+.grb-app *:not(code, pre, kbd, samp) { font-family: inherit !important; }
+.grb-app :is(h1,h2,h3) { font-weight: 600; letter-spacing: -.01em; }
+.grb-app h1 { font-size: 26px; }
+.grb-app h2 { font-size: 20px; }
+.grb-app h3 { font-size: 17px; }
+.grb-app .grb-positive { color: #0f8a5f; }
+.grb-app .grb-negative { color: #d4373a; }
+.grb-app :is(a,button,input,select,summary):focus-visible { outline: 2px solid var(--grb-ink); outline-offset: 2px; }
 
 /* The top bar across the canvas: brand and network on the left, the wallet on the right. */
-.gmd-app .gmd-testnet-bar { background: #e9e9e9; color: #4d4d4d; font-size: 14px; padding: 5px 16px; }
-.gmd-header { background: transparent; color: var(--gmd-ink); }
-.gmd-header-inner { max-width: none; min-height: 62px; padding-inline: 20px 24px; gap: 14px; }
-.gmd-brand { font-size: 17px; gap: 8px; }
-.gmd-brand svg { width: 26px; height: 26px; }
-.gmd-header-end { gap: 10px; font-size: 15px; }
-.gmd-network { color: var(--gmd-copy); border: 1px solid var(--gmd-line); background: #fff; font-size: 14px; padding: 6px 12px; }
-.gmd-network i { background: #10a37f; }
-.gmd-environment { color: var(--gmd-copy); }
-.gmd-app .gmd-wallet-connect { background: var(--gmd-ink); color: #fff; min-height: 42px; padding: 9px 16px; border-radius: 10px; font-size: 15px; font-weight: 600; }
-.gmd-app .gmd-wallet-chip { color: var(--gmd-ink); border-color: var(--gmd-line); background: #fff; min-height: 42px; padding: 9px 16px; font-size: 15px; }
-.gmd-wallet-chip i { background: #10a37f; }
-.gmd-account summary, .gmd-example-account { color: var(--gmd-ink); border-color: var(--gmd-line); background: #fff; min-height: 42px; padding: 9px 16px; font-size: 15px; }
-.gmd-account[open] summary { background: var(--gmd-soft); }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-wallet-connect:hover { background: #2e2e2e; } }
+.grb-app .grb-testnet-bar { background: #e9e9e9; color: #4d4d4d; font-size: 14px; padding: 5px 16px; }
+.grb-header { background: transparent; color: var(--grb-ink); }
+.grb-header-inner { max-width: none; min-height: 62px; padding-inline: 20px 24px; gap: 14px; }
+.grb-brand { font-size: 17px; gap: 8px; }
+.grb-brand svg { width: 26px; height: 26px; }
+.grb-header-end { gap: 10px; font-size: 15px; }
+.grb-network { color: var(--grb-copy); border: 1px solid var(--grb-line); background: #fff; font-size: 14px; padding: 6px 12px; }
+.grb-network i { background: #10a37f; }
+.grb-environment { color: var(--grb-copy); }
+.grb-app .grb-wallet-connect { background: var(--grb-ink); color: #fff; min-height: 42px; padding: 9px 16px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+.grb-app .grb-wallet-chip { color: var(--grb-ink); border-color: var(--grb-line); background: #fff; min-height: 42px; padding: 9px 16px; font-size: 15px; }
+.grb-wallet-chip i { background: #10a37f; }
+.grb-account summary, .grb-example-account { color: var(--grb-ink); border-color: var(--grb-line); background: #fff; min-height: 42px; padding: 9px 16px; font-size: 15px; }
+.grb-account[open] summary { background: var(--grb-soft); }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-wallet-connect:hover { background: #2e2e2e; } }
 
 /* Below the bar: the sidebar on the canvas, and the page in a white panel. */
-.gmd-frame { display: grid; grid-template-columns: 244px minmax(0,1fr); align-items: start; }
-.gmd-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; gap: 20px; min-height: calc(100dvh - 94px); padding: 6px 12px 20px 14px; font-size: 16px; }
-.gmd-sidebar-group { display: grid; gap: 1px; }
-.gmd-sidebar-label { padding: 4px 12px; font-size: 14px; font-weight: 500; color: #8a8a8a; }
-.gmd-app .gmd-sidebar a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: 10px; color: #303030; }
-.gmd-sidebar a svg { width: 20px; height: 20px; }
-.gmd-sidebar a svg { color: #5d5d5d; }
-.gmd-app .gmd-sidebar a[aria-current] { background: #e4e4e4; color: var(--gmd-ink); font-weight: 500; }
-.gmd-app .gmd-sidebar-note { margin-top: auto; padding: 12px 14px; border: 1px solid var(--gmd-line); border-radius: 12px; background: #fff; font-size: 14px; line-height: 1.5; color: var(--gmd-copy); }
-.gmd-sidebar-note b { display: block; margin-bottom: 2px; color: var(--gmd-ink); }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-sidebar a:not([aria-current]):hover { background: #eaeaea; } }
-.gmd-workspace { --gmd-pad: 32px; min-width: 0; min-height: calc(100dvh - 94px); background: #fff; border: 1px solid #e2e2e2; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
-/* The page spans the panel; --gmd-pad is its side margin, which the edge-to-edge regions step back over. */
-.gmd-main { max-width: none; padding: 0 var(--gmd-pad) 56px; min-height: 0; }
+.grb-frame { display: grid; grid-template-columns: 244px minmax(0,1fr); align-items: start; }
+.grb-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; gap: 20px; min-height: calc(100dvh - 94px); padding: 6px 12px 20px 14px; font-size: 16px; }
+.grb-sidebar-group { display: grid; gap: 1px; }
+.grb-sidebar-label { padding: 4px 12px; font-size: 14px; font-weight: 500; color: #6b6b6b; }
+.grb-app .grb-sidebar a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: 10px; color: #303030; }
+.grb-sidebar a svg { width: 20px; height: 20px; }
+.grb-sidebar a svg { color: #5d5d5d; }
+.grb-app .grb-sidebar a[aria-current] { background: #e4e4e4; color: var(--grb-ink); font-weight: 500; }
+.grb-app .grb-sidebar-note { margin-top: auto; padding: 12px 14px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fff; font-size: 14px; line-height: 1.5; color: var(--grb-copy); }
+.grb-sidebar-note b { display: block; margin-bottom: 2px; color: var(--grb-ink); }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-sidebar a:not([aria-current]):hover { background: #eaeaea; } }
+.grb-workspace { --grb-pad: 32px; min-width: 0; min-height: calc(100dvh - 94px); background: #fff; border: 1px solid #e2e2e2; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+/* The page spans the panel; --grb-pad is its side margin, which the edge-to-edge regions step back over. */
+.grb-main { max-width: none; padding: 0 var(--grb-pad) 56px; min-height: 0; }
 /* The footer's last line ends above the corner chat button, so nothing at the page's end sits under it. */
-.gmd-footer { max-width: none; padding: 22px var(--gmd-pad) 96px; font-size: 15px; }
+.grb-footer { max-width: none; padding: 22px var(--grb-pad) 96px; font-size: 15px; }
 /* The sidebar holds the pages on a wide screen; below that the header's own links stay. */
-@media (min-width: 931px) { .gmd-header .gmd-navigation { display: none; } }
+@media (min-width: 931px) { .grb-header .grb-navigation { display: none; } }
 @media (max-width: 930px) {
-  .gmd-frame { display: block; }
-  .gmd-sidebar { display: none; }
-  .gmd-workspace { --gmd-pad: 24px; border: 0; border-radius: 0; min-height: 0; }
-  .gmd-header { background: #fff; border-bottom: 1px solid var(--gmd-line); }
-  .gmd-navigation a { color: var(--gmd-copy); }
-  .gmd-navigation a[aria-current] { color: var(--gmd-ink); border-bottom-color: var(--gmd-ink); }
+  .grb-frame { display: block; }
+  .grb-sidebar { display: none; }
+  .grb-workspace { --grb-pad: 24px; border: 0; border-radius: 0; min-height: 0; }
+  .grb-header { background: #fff; border-bottom: 1px solid var(--grb-line); }
+  .grb-navigation a { color: var(--grb-copy); }
+  .grb-navigation a[aria-current] { color: var(--grb-ink); border-bottom-color: var(--grb-ink); }
 }
 @media (max-width: 600px) {
-  .gmd-workspace { --gmd-pad: 16px; }
-  .gmd-app .gmd-navigation a[aria-current] { color: var(--gmd-ink); background: #ececec; }
-  .gmd-main { padding-bottom: 36px; }
-  .gmd-footer { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .grb-workspace { --grb-pad: 16px; }
+  .grb-app .grb-navigation a[aria-current] { color: var(--grb-ink); background: #ececec; }
+  .grb-main { padding-bottom: 36px; }
+  .grb-footer { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 }
 
 /* The title bar: the page's name and one line under it on the left, its pills on the right, on a
    rule across the panel. A breadcrumb sits small above the name; tabs, where a page has them, sit
    under it and carry the rule instead. */
-.gmd-app .gmd-main > :is(.gmd-page-heading, .gmd-product-heading) { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; min-height: 88px; margin: 0 calc(-1 * var(--gmd-pad)) 24px; padding: 22px var(--gmd-pad) 18px; border-bottom: 1px solid var(--gmd-line); }
-.gmd-app .gmd-main > :is(.gmd-page-heading, .gmd-product-heading) h1 { font-size: 28px; line-height: 1.25; letter-spacing: -.02em; }
-.gmd-app .gmd-main > .gmd-page-heading h1 + p { margin-top: 4px; font-size: 16px; }
-.gmd-app .gmd-main > .gmd-page-heading .gmd-ticker { margin-bottom: 2px; font-size: 14px; }
-.gmd-app .gmd-main > .gmd-breadcrumb { display: flex; width: max-content; margin: 0; padding-top: 18px; gap: 6px; font-size: 15px; }
-.gmd-app .gmd-main > .gmd-breadcrumb svg { width: 16px; height: 16px; }
-.gmd-app .gmd-main > .gmd-breadcrumb + :is(.gmd-page-heading, .gmd-product-heading) { min-height: 0; padding-top: 4px; }
-.gmd-app .gmd-main > .gmd-breadcrumb:not(:has(+ :is(.gmd-page-heading, .gmd-product-heading))) { margin-bottom: 16px; }
-.gmd-app .gmd-main > :is(.gmd-page-heading, .gmd-product-heading):has(+ :is(.gmd-categories, .gmd-product-sections)) { margin-bottom: 0; padding-bottom: 8px; border-bottom: 0; }
-.gmd-page-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.gmd-app .gmd-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 16px; border: 1px solid var(--gmd-line); border-radius: 999px; background: #fff; color: var(--gmd-ink); font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none; }
-.gmd-pill svg { color: var(--gmd-copy); }
-.gmd-app .gmd-page-actions .gmd-button { min-height: 42px; padding: 8px 18px; }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-pill:hover { background: var(--gmd-soft); } }
+.grb-app .grb-main > :is(.grb-page-heading, .grb-product-heading) { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; min-height: 88px; margin: 0 calc(-1 * var(--grb-pad)) 24px; padding: 22px var(--grb-pad) 18px; border-bottom: 1px solid var(--grb-line); }
+.grb-app .grb-main > :is(.grb-page-heading, .grb-product-heading) h1 { font-size: 28px; line-height: 1.25; letter-spacing: -.02em; }
+.grb-app .grb-main > .grb-page-heading h1 + p { margin-top: 4px; font-size: 16px; }
+.grb-app .grb-main > .grb-page-heading .grb-ticker { margin-bottom: 2px; font-size: 14px; }
+.grb-app .grb-main > .grb-breadcrumb { display: flex; width: max-content; margin: 0; padding-top: 18px; gap: 6px; font-size: 15px; }
+.grb-app .grb-main > .grb-breadcrumb svg { width: 16px; height: 16px; }
+.grb-app .grb-main > .grb-breadcrumb + :is(.grb-page-heading, .grb-product-heading) { min-height: 0; padding-top: 4px; }
+.grb-app .grb-main > .grb-breadcrumb:not(:has(+ :is(.grb-page-heading, .grb-product-heading))) { margin-bottom: 16px; }
+.grb-app .grb-main > :is(.grb-page-heading, .grb-product-heading):has(+ :is(.grb-categories, .grb-product-sections)) { margin-bottom: 0; padding-bottom: 8px; border-bottom: 0; }
+.grb-page-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.grb-app .grb-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 16px; border: 1px solid var(--grb-line); border-radius: 999px; background: #fff; color: var(--grb-ink); font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none; }
+.grb-pill svg { color: var(--grb-copy); }
+.grb-app .grb-page-actions .grb-button { min-height: 42px; padding: 8px 18px; }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-pill:hover { background: var(--grb-soft); } }
 /* A product's name in the bar: its mark small, the name with its ticker beside it, the line under. */
-.gmd-main > .gmd-product-heading .gmd-product-identity { gap: 12px; }
-.gmd-main > .gmd-product-heading .gmd-product-monogram { width: 50px; height: 54px; padding: 9px 7px; gap: 3px; border-radius: 10px; }
-.gmd-main > .gmd-product-heading .gmd-product-monogram i { width: 4px; }
-.gmd-main > .gmd-product-heading .gmd-product-identity > div:last-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
-.gmd-main > .gmd-product-heading .gmd-product-identity h1 { order: 1; }
-.gmd-app .gmd-main > .gmd-product-heading .gmd-ticker { order: 2; margin: 0; padding: 1px 8px; border-radius: 999px; background: var(--gmd-tint); color: var(--gmd-accent); font-size: 14px; }
-.gmd-main > .gmd-product-heading .gmd-ticker span { margin-inline-start: 4px; color: var(--gmd-copy); }
-.gmd-app .gmd-main > .gmd-product-heading .gmd-product-identity p { order: 3; flex-basis: 100%; max-width: none; margin-top: 2px; font-size: 15px; }
+.grb-main > .grb-product-heading .grb-product-identity { gap: 12px; }
+.grb-main > .grb-product-heading .grb-product-monogram { width: 50px; height: 54px; padding: 9px 7px; gap: 3px; border-radius: 10px; }
+.grb-main > .grb-product-heading .grb-product-monogram i { width: 4px; }
+.grb-main > .grb-product-heading .grb-product-identity > div:last-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.grb-main > .grb-product-heading .grb-product-identity h1 { order: 1; }
+.grb-app .grb-main > .grb-product-heading .grb-ticker { order: 2; margin: 0; padding: 1px 8px; border-radius: 999px; background: var(--grb-tint); color: var(--grb-accent); font-size: 14px; }
+.grb-main > .grb-product-heading .grb-ticker span { margin-inline-start: 4px; color: var(--grb-copy); }
+.grb-app .grb-main > .grb-product-heading .grb-product-identity p { order: 3; flex-basis: 100%; max-width: none; margin-top: 2px; font-size: 15px; }
 /* Tabs under the title: the console's underlined ones, the first marked. */
-.gmd-app .gmd-main > :is(.gmd-categories, .gmd-product-sections) { display: flex; flex-wrap: nowrap; gap: 2px; margin: 0 calc(-1 * var(--gmd-pad)) 20px; padding: 0 calc(var(--gmd-pad) - 16px); border-bottom: 1px solid var(--gmd-line); border-radius: 0; background: transparent; overflow-x: auto; scrollbar-width: none; font-size: 16px; }
-.gmd-app .gmd-main > :is(.gmd-categories, .gmd-product-sections) > :is(a, button) { display: inline-flex; align-items: center; gap: 6px; padding: 12px 16px 13px; margin: 0 0 -1px; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; box-shadow: none; color: var(--gmd-copy); font-weight: 500; white-space: nowrap; text-decoration: none; }
-.gmd-app .gmd-categories button b { font-size: 16px; font-weight: 500; color: inherit; }
-.gmd-app .gmd-categories button small { display: none; }
-.gmd-app .gmd-main > .gmd-categories > button[aria-pressed="true"], .gmd-app .gmd-main > .gmd-product-sections > a:first-child { border-bottom-color: var(--gmd-ink); background: transparent; box-shadow: none; color: var(--gmd-ink); }
-.gmd-app .gmd-categories button[aria-pressed="true"] b { color: var(--gmd-ink); }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-main > :is(.gmd-categories, .gmd-product-sections) > :is(a, button):hover { color: var(--gmd-ink); } }
+.grb-app .grb-main > :is(.grb-categories, .grb-product-sections) { display: flex; flex-wrap: nowrap; gap: 2px; margin: 0 calc(-1 * var(--grb-pad)) 20px; padding: 0 calc(var(--grb-pad) - 16px); border-bottom: 1px solid var(--grb-line); border-radius: 0; background: transparent; overflow-x: auto; scrollbar-width: none; font-size: 16px; }
+.grb-app .grb-main > :is(.grb-categories, .grb-product-sections) > :is(a, button) { display: inline-flex; align-items: center; gap: 6px; padding: 12px 16px 13px; margin: 0 0 -1px; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; box-shadow: none; color: var(--grb-copy); font-weight: 500; white-space: nowrap; text-decoration: none; }
+.grb-app .grb-categories button b { font-size: 16px; font-weight: 500; color: inherit; }
+.grb-app .grb-categories button small { display: none; }
+.grb-app .grb-main > .grb-categories > button[aria-pressed="true"], .grb-app .grb-main > .grb-product-sections > a:first-child { border-bottom-color: var(--grb-ink); background: transparent; box-shadow: none; color: var(--grb-ink); }
+.grb-app .grb-categories button[aria-pressed="true"] b { color: var(--grb-ink); }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-main > :is(.grb-categories, .grb-product-sections) > :is(a, button):hover { color: var(--grb-ink); } }
 @media (max-width: 600px) {
-  .gmd-app .gmd-main > :is(.gmd-page-heading, .gmd-product-heading) { flex-wrap: wrap; align-items: flex-start; min-height: 0; padding-block: 14px 12px; }
-  .gmd-app .gmd-main > .gmd-breadcrumb + :is(.gmd-page-heading, .gmd-product-heading) { padding-top: 4px; }
-  .gmd-app .gmd-main > :is(.gmd-page-heading, .gmd-product-heading) h1 { font-size: 20px; }
-  .gmd-main > .gmd-product-heading .gmd-product-monogram { width: 32px; height: 34px; padding: 6px 5px; }
-  .gmd-page-actions { width: 100%; }
-  .gmd-page-actions .gmd-button { margin-inline-start: auto; }
+  .grb-app .grb-main > :is(.grb-page-heading, .grb-product-heading) { flex-wrap: wrap; align-items: flex-start; min-height: 0; padding-block: 14px 12px; }
+  .grb-app .grb-main > .grb-breadcrumb + :is(.grb-page-heading, .grb-product-heading) { padding-top: 4px; }
+  .grb-app .grb-main > :is(.grb-page-heading, .grb-product-heading) h1 { font-size: 20px; }
+  .grb-main > .grb-product-heading .grb-product-monogram { width: 32px; height: 34px; padding: 6px 5px; }
+  .grb-page-actions { width: 100%; flex-wrap: wrap; flex-shrink: 1; }
+  .grb-page-actions .grb-button { margin-inline-start: auto; }
 }
-/* Below the bar: the notice when the NAV record is late, then Ask USTX. */
-.gmd-app .gmd-delay-notice { margin: 0 0 16px; border-radius: 10px; }
+/* Below the bar: the notice when the NAV record is late, then Ask Grabit. */
+.grb-app .grb-delay-notice { margin: 0 0 16px; border-radius: 10px; }
 
 /* Type: copy at 14px, captions at 12px. */
-.gmd-app .gmd-section-heading { margin-bottom: 16px; }
-.gmd-app .gmd-section-heading h2 { font-size: 18px; }
-.gmd-app .gmd-section-heading p { font-size: 15px; margin-top: 3px; }
-.gmd-app p { color: var(--gmd-copy); }
-.gmd-app .gmd-caption { font-size: 14px; }
+.grb-app .grb-section-heading { margin-bottom: 16px; }
+.grb-app .grb-section-heading h2 { font-size: 18px; }
+.grb-app .grb-section-heading p { font-size: 15px; margin-top: 3px; }
+.grb-app p { color: var(--grb-copy); }
+.grb-app .grb-caption { font-size: 14px; }
 
 /* Buttons: black pills; the secondary ones white with a thin border. */
-.gmd-app .gmd-button { gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 10px; background: var(--gmd-ink); border-color: var(--gmd-ink); color: #fff; font-size: 15px; font-weight: 500; box-shadow: none; }
-.gmd-app .gmd-button.is-secondary, .gmd-app .gmd-small-button { background: #fff; color: var(--gmd-ink); border: 1px solid var(--gmd-line); border-radius: 10px; min-height: 40px; padding: 8px 16px; font-size: 15px; }
-.gmd-feature-title > .gmd-button { min-height: 44px; padding: 10px 18px; }
+.grb-app .grb-button { gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 10px; background: var(--grb-ink); border-color: var(--grb-ink); color: #fff; font-size: 15px; font-weight: 500; box-shadow: none; }
+.grb-app .grb-button.is-secondary, .grb-app .grb-small-button { background: #fff; color: var(--grb-ink); border: 1px solid var(--grb-line); border-radius: 10px; min-height: 40px; padding: 8px 16px; font-size: 15px; }
+.grb-feature-title > .grb-button { min-height: 44px; padding: 10px 18px; }
 @media (hover:hover) and (pointer:fine) {
-  .gmd-app .gmd-button:hover { background: #2e2e2e; border-color: #2e2e2e; }
-  .gmd-app .gmd-button.is-secondary:hover, .gmd-app .gmd-small-button:hover { background: var(--gmd-soft); }
-  .gmd-activity-rows > a:hover, .gmd-app .gmd-activity-list li > a:hover, .gmd-app .gmd-constituent:hover:not(:disabled), .gmd-app .gmd-drawer-nav button:hover, .gmd-flow-steps button:hover, .gmd-app .gmd-range-history .gmd-icon-button:hover:not(:disabled), .gmd-shape-chip button:hover { background: var(--gmd-soft); }
+  .grb-app .grb-button:hover { background: #2e2e2e; border-color: #2e2e2e; }
+  .grb-app .grb-button.is-secondary:hover, .grb-app .grb-small-button:hover { background: var(--grb-soft); }
+  .grb-activity-rows > a:hover, .grb-app .grb-activity-list li > a:hover, .grb-app .grb-constituent:hover:not(:disabled), .grb-app .grb-drawer-nav button:hover, .grb-flow-steps button:hover, .grb-app .grb-range-history .grb-icon-button:hover:not(:disabled), .grb-shape-chip button:hover { background: var(--grb-soft); }
 }
-.gmd-inline-link { color: var(--gmd-ink) !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #c4c4c4; }
-.gmd-app .gmd-text-button { font-size: 15px; }
+.grb-inline-link { color: var(--grb-ink) !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #c4c4c4; }
+.grb-app .grb-text-button { font-size: 15px; }
 
 /* Cards: white, a thin grey border, 12px corners, 20px inside; no coloured rule on top. */
-.gmd-app :is(.gmd-fund, .gmd-fund-list, .gmd-market-pulse, .gmd-pools-more, .gmd-pool-list, .gmd-order-panel) { border-color: var(--gmd-line); border-radius: 12px; }
-.gmd-app .gmd-order-panel { border-top: 1px solid var(--gmd-line); }
-.gmd-app :is(.gmd-fund, .gmd-fund-list, .gmd-market-pulse) { padding: 20px 22px; margin-top: 20px; }
-.gmd-app .gmd-price-confidence { margin-block: 20px; padding: 22px; border-color: var(--gmd-line); border-radius: 12px; }
-.gmd-badge { border-radius: 999px; padding: 2px 9px; font-size: 14px; background: #fff; }
-@media (max-width: 600px) { .gmd-app :is(.gmd-fund, .gmd-fund-list, .gmd-market-pulse, .gmd-price-confidence) { padding: 16px; } }
+.grb-app :is(.grb-fund, .grb-fund-list, .grb-market-pulse, .grb-pools-more, .grb-pool-list, .grb-order-panel) { border-color: var(--grb-line); border-radius: 12px; }
+.grb-app .grb-order-panel { border-top: 1px solid var(--grb-line); }
+.grb-app :is(.grb-fund, .grb-fund-list, .grb-market-pulse) { padding: 20px 22px; margin-top: 20px; }
+.grb-app .grb-price-confidence { margin-block: 20px; padding: 22px; border-color: var(--grb-line); border-radius: 12px; }
+.grb-badge { border-radius: 999px; padding: 2px 9px; font-size: 14px; background: #fff; }
+@media (max-width: 600px) { .grb-app :is(.grb-fund, .grb-fund-list, .grb-market-pulse, .grb-price-confidence) { padding: 16px; } }
 
 /* Figures in a row: one bordered strip, its cells on hairlines, as the console's stats. */
-.gmd-app :is(.gmd-fund-grid, .gmd-pools-summary-stats, .gmd-strategy-facts, .gmd-activity-day) { gap: 1px; background: var(--gmd-line); border: 1px solid var(--gmd-line); border-radius: 10px; overflow: hidden; }
-.gmd-app :is(.gmd-fund-grid article, .gmd-pools-summary-stats > div, .gmd-strategy-facts > div, .gmd-activity-day > div) { background: #fff; border: 0; border-radius: 0; padding: 16px 20px; }
-.gmd-fund-grid strong { font-size: 24px; }
-.gmd-pools-summary-stats strong { font-size: 24px; }
-.gmd-strategy-facts dd { font-size: 18px; }
+.grb-app :is(.grb-fund-grid, .grb-pools-summary-stats, .grb-strategy-facts, .grb-activity-day) { gap: 1px; background: var(--grb-line); border: 1px solid var(--grb-line); border-radius: 10px; overflow: hidden; }
+.grb-app :is(.grb-fund-grid article, .grb-pools-summary-stats > div, .grb-strategy-facts > div, .grb-activity-day > div) { background: #fff; border: 0; border-radius: 0; padding: 16px 20px; }
+.grb-fund-grid strong { font-size: 24px; }
+.grb-pools-summary-stats strong { font-size: 24px; }
+.grb-strategy-facts dd { font-size: 18px; }
 
 /* Segmented controls: a grey track with the chosen one raised in white. */
-.gmd-segmented { background: #efefef; border-radius: 8px; }
-.gmd-segmented button { border-radius: 6px; color: var(--gmd-copy); }
-.gmd-segmented button[aria-pressed=true] { color: var(--gmd-ink); font-weight: 500; box-shadow: 0 1px 2px #0000001f; }
+.grb-segmented { background: #efefef; border-radius: 8px; }
+.grb-segmented button { border-radius: 6px; color: var(--grb-copy); }
+.grb-segmented button[aria-pressed=true] { color: var(--grb-ink); font-weight: 500; box-shadow: 0 1px 2px #0000001f; }
 
 /* Tables: small uppercase headings in grey, rows on thin dividers. */
-.gmd-app .gmd-table { font-size: 16px; }
-.gmd-app .gmd-table :is(th,td) { padding-block: 15px; }
-.gmd-app .gmd-table thead th { font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #6b6b6b; padding-block: 8px 12px; }
+.grb-app .grb-table { font-size: 16px; }
+.grb-app .grb-table :is(th,td) { padding-block: 15px; }
+.grb-app .grb-table thead th { font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #6b6b6b; padding-block: 8px 12px; }
 
 /* A chosen option or row: the accent's tint; marks and states in the accent, not the old green. */
-.gmd-app .gmd-check-chip.is-matched { border-color: var(--gmd-tint-line); background: var(--gmd-tint); }
-.gmd-order-presets button[aria-pressed=true], .gmd-lending-actions button[aria-pressed=true], .gmd-route-out em { background: var(--gmd-tint); }
-.gmd-route label.is-selected, .gmd-pool-list tbody tr[aria-current] :is(th,td) { background: var(--gmd-tint); }
-.gmd-fund-list li.is-selected { background: var(--gmd-tint); }
-.gmd-app .gmd-strategy-options button[aria-checked="true"] { background: var(--gmd-tint); }
-.gmd-mini-monogram { border-color: var(--gmd-line); background: var(--gmd-soft); }
-.gmd-evidence-summary.is-matched .gmd-evidence-icon, .gmd-flow-local i { background: var(--gmd-tint); }
-.gmd-liquidity-position, .gmd-liquidity-waiting.is-ready { border-color: var(--gmd-line); background: var(--gmd-soft); }
-.gmd-flow-step-number, .gmd-flow-calculation select { border-color: #cfcfcf; }
-.gmd-price-source.is-browser { border-top-color: var(--gmd-accent); background: var(--gmd-tint); }
-.gmd-document-menu a[aria-current] { background: var(--gmd-soft); color: var(--gmd-ink); border-color: var(--gmd-ink); }
-.gmd-live i { background: #10a37f; }
-.gmd-live i::after { border-color: #10a37f; }
-.gmd-income-done { fill: color-mix(in srgb, var(--gmd-ustx) 7%, transparent); }
-.gmd-income-meter span { background: linear-gradient(90deg, color-mix(in srgb, var(--gmd-ustx) 20%, transparent), color-mix(in srgb, var(--gmd-ustx) 67%, transparent)); }
-.gmd-lq-legend i.is-zone-call { background: color-mix(in srgb, var(--gmd-ustx) 15%, transparent); border-color: color-mix(in srgb, var(--gmd-ustx) 40%, transparent); }
-.gmd-autocall-zone { fill: color-mix(in srgb, var(--gmd-ustx) 11%, transparent); }
-.gmd-autocall-stepper-bar i { background: linear-gradient(180deg, color-mix(in srgb, var(--gmd-ustx) 40%, transparent), color-mix(in srgb, var(--gmd-ustx) 13%, transparent)); }
-.gmd-autocall-stepper li.is-called { background: color-mix(in srgb, var(--gmd-ustx) 6%, transparent); }
+.grb-app .grb-check-chip.is-matched { border-color: var(--grb-tint-line); background: var(--grb-tint); }
+.grb-order-presets button[aria-pressed=true], .grb-lending-actions button[aria-pressed=true], .grb-route-out em { background: var(--grb-tint); }
+.grb-route label.is-selected, .grb-pool-list tbody tr[aria-current] :is(th,td) { background: var(--grb-tint); }
+.grb-fund-list li.is-selected { background: var(--grb-tint); }
+.grb-app .grb-strategy-options button[aria-checked="true"] { background: var(--grb-tint); }
+.grb-mini-monogram { border-color: var(--grb-line); background: var(--grb-soft); }
+.grb-evidence-summary.is-matched .grb-evidence-icon, .grb-flow-local i { background: var(--grb-tint); }
+.grb-liquidity-position, .grb-liquidity-waiting.is-ready { border-color: var(--grb-line); background: var(--grb-soft); }
+.grb-flow-step-number, .grb-flow-calculation select { border-color: #cfcfcf; }
+.grb-price-source.is-browser { border-top-color: var(--grb-accent); background: var(--grb-tint); }
+.grb-document-menu a[aria-current] { background: var(--grb-soft); color: var(--grb-ink); border-color: var(--grb-ink); }
+.grb-live i { background: #10a37f; }
+.grb-live i::after { border-color: #10a37f; }
+.grb-income-done { fill: color-mix(in srgb, var(--grb-mag7) 7%, transparent); }
+.grb-income-meter span { background: linear-gradient(90deg, color-mix(in srgb, var(--grb-mag7) 20%, transparent), color-mix(in srgb, var(--grb-mag7) 67%, transparent)); }
+.grb-lq-legend i.is-zone-call { background: color-mix(in srgb, var(--grb-mag7) 15%, transparent); border-color: color-mix(in srgb, var(--grb-mag7) 40%, transparent); }
+.grb-autocall-zone { fill: color-mix(in srgb, var(--grb-mag7) 11%, transparent); }
+.grb-autocall-stepper-bar i { background: linear-gradient(180deg, color-mix(in srgb, var(--grb-mag7) 40%, transparent), color-mix(in srgb, var(--grb-mag7) 13%, transparent)); }
+.grb-autocall-stepper li.is-called { background: color-mix(in srgb, var(--grb-mag7) 6%, transparent); }
 
-/* Charts and colour tints: violet for USTX, amber for demo dollars. */
-.gmd-grid-col.is-dollars rect.is-off { fill: color-mix(in srgb, var(--gmd-dusd) 12%, transparent); }
-.gmd-grid-col.is-shares rect.is-off { fill: color-mix(in srgb, var(--gmd-ustx) 12%, transparent); }
-.gmd-strategy-near { fill: color-mix(in srgb, var(--gmd-ustx) 5%, transparent); stroke: color-mix(in srgb, var(--gmd-ustx) 30%, transparent); }
-.gmd-strategy-near-label { fill: var(--gmd-ustx); }
-.gmd-lq-legend i.is-cp { background: linear-gradient(90deg, color-mix(in srgb, var(--gmd-dusd) 40%, transparent), color-mix(in srgb, var(--gmd-ustx) 40%, transparent)); }
-.gmd-premium { background: var(--gmd-soft); }
-.gmd-premium-band { background: color-mix(in srgb, var(--gmd-ustx) 22%, transparent); }
+/* Charts and colour tints: violet for MAG7, amber for demo dollars. */
+.grb-grid-col.is-dollars rect.is-off { fill: color-mix(in srgb, var(--grb-dusd) 12%, transparent); }
+.grb-grid-col.is-shares rect.is-off { fill: color-mix(in srgb, var(--grb-mag7) 12%, transparent); }
+.grb-strategy-near { fill: color-mix(in srgb, var(--grb-mag7) 5%, transparent); stroke: color-mix(in srgb, var(--grb-mag7) 30%, transparent); }
+.grb-strategy-near-label { fill: var(--grb-mag7); }
+.grb-lq-legend i.is-cp { background: linear-gradient(90deg, color-mix(in srgb, var(--grb-dusd) 40%, transparent), color-mix(in srgb, var(--grb-mag7) 40%, transparent)); }
+.grb-premium { background: var(--grb-soft); }
+.grb-premium-band { background: color-mix(in srgb, var(--grb-mag7) 22%, transparent); }
 
-/* Ask USTX is the one thing in the AI colours, a violet running into blue, wherever it shows: the guide
+/* Ask Grabit is the one thing in the AI colours, a violet running into blue, wherever it shows: the guide
    under the title (its figures, three questions and a next step), the chat button in the corner, the
    chat itself and the explain buttons on Pools. */
-.gmd-app { --gmd-ai: #6d4aff; --gmd-ai-2: #2f6bff; --gmd-ai-ink: #2d1b84; --gmd-ai-line: #d8ccff; --gmd-ai-wash: linear-gradient(110deg, #f5f1ff 0%, #eef2ff 55%, #ecf7ff 100%); --gmd-ai-fill: linear-gradient(135deg, var(--gmd-ai), var(--gmd-ai-2)); }
-.gmd-app .gmd-ask-guide { grid-template-columns: minmax(0,1fr); gap: 12px; margin: 0 0 24px; padding: 16px 18px; border: 1px solid var(--gmd-ai-line); border-radius: 12px; background: var(--gmd-ai-wash); }
-.gmd-ask-guide-head { align-items: center; gap: 10px; }
-.gmd-app .gmd-ask-guide-mark { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; background: var(--gmd-ai-fill); color: #fff; box-shadow: 0 2px 8px #6d4aff47; }
-.gmd-app .gmd-ask-guide h2 { font-size: 18px; color: var(--gmd-ai-ink); }
-.gmd-app .gmd-ask-guide h2 small { background: var(--gmd-ai-fill); color: #fff; }
-.gmd-app .gmd-ask-guide-head p { margin-top: 2px; font-size: 16px; color: #4b4470; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.gmd-app .gmd-ask-guide-head p.is-open { display: block; overflow: visible; }
-.gmd-ask-guide-actions { gap: 6px; }
-.gmd-app .gmd-ask-guide-actions button { min-height: 40px; padding: 8px 15px; font-size: 15px; color: var(--gmd-ai-ink); border-color: var(--gmd-ai-line) !important; background: #ffffffcc !important; }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-ask-guide-actions button:hover { border-color: var(--gmd-ai) !important; background: #fff !important; } }
-.gmd-app .gmd-ask-guide-step { min-height: 40px; padding: 8px 16px; font-size: 15px; font-weight: 600; background: var(--gmd-ai-fill); }
-.gmd-app :is(.gmd-pool-ask, .gmd-strategy-ask) { border-color: var(--gmd-ai-line); background: var(--gmd-ai-wash); }
-.gmd-app :is(.gmd-pool-ask, .gmd-strategy-ask) b { color: var(--gmd-ai-ink); }
-.gmd-app .gmd-lq-explain { border-color: var(--gmd-ai-line) !important; background: #f5f1ff !important; color: var(--gmd-ai-ink); }
-.gmd-app .gmd-lq-explain svg { color: var(--gmd-ai); }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-lq-explain:hover { border-color: var(--gmd-ai) !important; } }
+.grb-app { --grb-ai: #6d4aff; --grb-ai-2: #2f6bff; --grb-ai-ink: #2d1b84; --grb-ai-line: #d8ccff; --grb-ai-wash: linear-gradient(110deg, #f5f1ff 0%, #eef2ff 55%, #ecf7ff 100%); --grb-ai-fill: linear-gradient(135deg, var(--grb-ai), var(--grb-ai-2)); }
+.grb-app .grb-ask-guide { grid-template-columns: minmax(0,1fr); gap: 12px; margin: 0 0 24px; padding: 16px 18px; border: 1px solid var(--grb-ai-line); border-radius: 12px; background: var(--grb-ai-wash); }
+.grb-ask-guide-head { align-items: center; gap: 10px; }
+.grb-app .grb-ask-guide-mark { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; background: var(--grb-ai-fill); color: #fff; box-shadow: 0 2px 8px #6d4aff47; }
+.grb-app .grb-ask-guide h2 { font-size: 18px; color: var(--grb-ai-ink); }
+.grb-app .grb-ask-guide h2 small { background: var(--grb-ai-fill); color: #fff; }
+.grb-app .grb-ask-guide-head p { margin-top: 2px; font-size: 16px; color: #4b4470; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.grb-app .grb-ask-guide-head p.is-open { display: block; overflow: visible; }
+.grb-ask-guide-actions { gap: 6px; }
+.grb-app .grb-ask-guide-actions button { min-height: 40px; padding: 8px 15px; font-size: 15px; color: var(--grb-ai-ink); border-color: var(--grb-ai-line) !important; background: #ffffffcc !important; }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-ask-guide-actions button:hover { border-color: var(--grb-ai) !important; background: #fff !important; } }
+.grb-app .grb-ask-guide-step { min-height: 40px; padding: 8px 16px; font-size: 15px; font-weight: 600; background: var(--grb-ai-fill); }
+.grb-app :is(.grb-pool-ask, .grb-strategy-ask) { border-color: var(--grb-ai-line); background: var(--grb-ai-wash); }
+.grb-app :is(.grb-pool-ask, .grb-strategy-ask) b { color: var(--grb-ai-ink); }
+.grb-app .grb-lq-explain { border-color: var(--grb-ai-line) !important; background: #f5f1ff !important; color: var(--grb-ai-ink); }
+.grb-app .grb-lq-explain svg { color: var(--grb-ai); }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-lq-explain:hover { border-color: var(--grb-ai) !important; } }
 
 /* The chat button in the bottom-right corner, over the phone's bottom bar there. */
-.gmd-app .gmd-ask-launcher { position: fixed; z-index: 41; right: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 12px 20px 12px 18px; border: 0; border-radius: 999px; background: var(--gmd-ai-fill); color: #fff; font-size: 17px; font-weight: 600; box-shadow: 0 10px 28px #4c30d659, 0 2px 6px #0000001f; transition: transform 160ms var(--gmd-ease-out), box-shadow 160ms; }
-.gmd-ask-launcher small { padding: 1px 6px; border-radius: 999px; background: #ffffff38; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-ask-launcher:hover { transform: translateY(-1px); box-shadow: 0 14px 34px #4c30d670, 0 2px 6px #0000001f; } }
-.gmd-app .gmd-ask-launcher:focus-visible { outline: 2px solid var(--gmd-ai-ink); outline-offset: 3px; }
+.grb-app .grb-ask-launcher { position: fixed; z-index: 41; right: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 12px 20px 12px 18px; border: 0; border-radius: 999px; background: var(--grb-ai-fill); color: #fff; font-size: 17px; font-weight: 600; box-shadow: 0 10px 28px #4c30d659, 0 2px 6px #0000001f; transition: transform 160ms var(--grb-ease-out), box-shadow 160ms; }
+.grb-ask-launcher small { padding: 1px 6px; border-radius: 999px; background: #ffffff38; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-ask-launcher:hover { transform: translateY(-1px); box-shadow: 0 14px 34px #4c30d670, 0 2px 6px #0000001f; } }
+.grb-app .grb-ask-launcher:focus-visible { outline: 2px solid var(--grb-ai-ink); outline-offset: 3px; }
 /* On a phone the button is a round mark, so it covers less of the page. */
-@media (max-width: 600px) { .gmd-app .gmd-ask-launcher { right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); width: 56px; height: 56px; min-height: 0; padding: 0; justify-content: center; } .gmd-ask-launcher span, .gmd-ask-launcher small { display: none; } .gmd-ask-launcher svg { width: 24px; height: 24px; } }
-@media print { .gmd-ask-launcher { display: none; } }
+@media (max-width: 600px) { .grb-app .grb-ask-launcher { right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); width: 56px; height: 56px; min-height: 0; padding: 0; justify-content: center; } .grb-ask-launcher span, .grb-ask-launcher small { display: none; } .grb-ask-launcher svg { width: 24px; height: 24px; } }
+@media print { .grb-ask-launcher { display: none; } }
 
 /* The fund's mark: black, grey and violet bars. */
-.gmd-product-monogram { background: var(--gmd-soft); }
-.gmd-product-monogram i { background: var(--gmd-ink); }
-.gmd-product-monogram i:nth-child(2n) { background: #b9b9b9; }
-.gmd-product-monogram i:nth-child(3n) { background: var(--gmd-ustx); }
-.gmd-app .gmd-skip { border-color: var(--gmd-ink); }
+.grb-product-monogram { background: var(--grb-soft); }
+.grb-product-monogram i { background: var(--grb-ink); }
+.grb-product-monogram i:nth-child(2n) { background: #b9b9b9; }
+.grb-product-monogram i:nth-child(3n) { background: var(--grb-mag7); }
+.grb-app .grb-skip { border-color: var(--grb-ink); }
 
 /* Markets: the featured fund across the panel, as the console's usage page lays out its spend: the NAV,
    the fund's figures and the chart on the left, and the basket in a column on the right behind a hairline. */
-.gmd-app .gmd-main > .gmd-market-feature { grid-template-columns: minmax(0,1fr) 400px; margin-inline: calc(-1 * var(--gmd-pad)); border-inline: 0; border-radius: 0; }
-.gmd-market-feature:focus-visible { outline-offset: -2px; }
-.gmd-market-primary { padding: 20px var(--gmd-pad) 18px; }
-.gmd-market-primary .gmd-value { font-size: 46px; letter-spacing: -.02em; }
-.gmd-market-primary .gmd-nav-summary { margin-top: 16px; margin-bottom: 14px; }
-.gmd-market-primary .gmd-feature-bottom { margin-top: 16px; padding-top: 14px; border-top-color: var(--gmd-line); }
-.gmd-market-primary .gmd-product-monogram { width: 50px; height: 54px; padding: 9px 7px; gap: 3px; }
-.gmd-market-primary .gmd-product-monogram i { width: 4px; }
-.gmd-market-primary .gmd-feature-title :is(h1,h2) { font-size: 24px; }
-.gmd-market-primary .gmd-feature-title p { font-size: 15px; margin-top: 2px; }
-.gmd-market-primary .gmd-ticker { font-size: 14px; margin-bottom: 2px; }
+.grb-app .grb-main > .grb-market-feature { grid-template-columns: minmax(0,1fr) 400px; margin-inline: calc(-1 * var(--grb-pad)); border-inline: 0; border-radius: 0; }
+.grb-market-feature:focus-visible { outline-offset: -2px; }
+.grb-market-primary { padding: 20px var(--grb-pad) 18px; }
+.grb-market-primary .grb-value { font-size: 46px; letter-spacing: -.02em; }
+.grb-market-primary .grb-nav-summary { margin-top: 16px; margin-bottom: 14px; }
+.grb-market-primary .grb-feature-bottom { margin-top: 16px; padding-top: 14px; border-top-color: var(--grb-line); }
+.grb-market-primary .grb-product-monogram { width: 50px; height: 54px; padding: 9px 7px; gap: 3px; }
+.grb-market-primary .grb-product-monogram i { width: 4px; }
+.grb-market-primary .grb-feature-title :is(h1,h2) { font-size: 24px; }
+.grb-market-primary .grb-feature-title p { font-size: 15px; margin-top: 2px; }
+.grb-market-primary .grb-ticker { font-size: 14px; margin-bottom: 2px; }
 /* The fund's figures under its NAV: one strip of three on hairlines; the pools' gaps on the line under. */
-.gmd-app .gmd-market-primary .gmd-fund-stats { gap: 1px; margin: 0 0 12px; padding: 0; border: 1px solid var(--gmd-line); border-radius: 10px; background: var(--gmd-line); overflow: hidden; }
-.gmd-app .gmd-market-primary .gmd-fund-stats > div { padding: 14px 18px; background: #fff; }
-.gmd-app .gmd-market-primary .gmd-fund-stats dd { font-size: 24px; }
-.gmd-app .gmd-market-primary .gmd-pool-gaps { margin: 0 0 6px; font-size: 15px; }
-.gmd-app .gmd-market-composition { padding: 16px 20px; border-inline-start: 1px solid var(--gmd-line); background: #fff; }
-.gmd-market-composition .gmd-section-heading { margin-bottom: 10px; }
-.gmd-app .gmd-market-composition .gmd-section-heading h2 { font-size: 17px; }
-.gmd-fund-list .gmd-section-heading { margin-bottom: 8px; }
-@media (max-width: 1180px) { .gmd-app .gmd-main > .gmd-market-feature { grid-template-columns: minmax(0,1fr) 360px; } }
+.grb-app .grb-market-primary .grb-fund-stats { gap: 1px; margin: 0 0 12px; padding: 0; border: 1px solid var(--grb-line); border-radius: 10px; background: var(--grb-line); overflow: hidden; }
+.grb-app .grb-market-primary .grb-fund-stats > div { padding: 14px 18px; background: #fff; }
+.grb-app .grb-market-primary .grb-fund-stats dd { font-size: 24px; }
+.grb-app .grb-market-primary .grb-pool-gaps { margin: 0 0 6px; font-size: 15px; }
+.grb-app .grb-market-composition { padding: 16px 20px; border-inline-start: 1px solid var(--grb-line); background: #fff; }
+.grb-market-composition .grb-section-heading { margin-bottom: 10px; }
+.grb-app .grb-market-composition .grb-section-heading h2 { font-size: 17px; }
+.grb-fund-list .grb-section-heading { margin-bottom: 8px; }
+@media (max-width: 1180px) { .grb-app .grb-main > .grb-market-feature { grid-template-columns: minmax(0,1fr) 360px; } }
 @media (max-width: 930px) {
-  .gmd-app .gmd-main > .gmd-market-feature { grid-template-columns: minmax(0,1fr); }
-  .gmd-app .gmd-market-composition { border-inline-start: 0; border-top: 1px solid var(--gmd-line); }
+  .grb-app .grb-main > .grb-market-feature { grid-template-columns: minmax(0,1fr); }
+  .grb-app .grb-market-composition { border-inline-start: 0; border-top: 1px solid var(--grb-line); }
 }
 @media (max-width: 600px) {
-  .gmd-market-primary { padding: 16px var(--gmd-pad); }
-  .gmd-app .gmd-market-primary .gmd-fund-stats > div { padding: 9px 10px; }
-  .gmd-app .gmd-market-primary .gmd-fund-stats dd { font-size: 17px; }
-  .gmd-app .gmd-market-composition { padding-inline: var(--gmd-pad); }
+  .grb-market-primary { padding: 16px var(--grb-pad); }
+  .grb-app .grb-market-primary .grb-fund-stats > div { padding: 9px 10px; }
+  .grb-app .grb-market-primary .grb-fund-stats dd { font-size: 17px; }
+  .grb-app .grb-market-composition { padding-inline: var(--grb-pad); }
 }
 
 /* A product page and Pools: the page across the panel in two columns, the content on the left and
    the order or liquidity panel in a column on the right, behind one hairline down the panel. */
-.gmd-app .gmd-main > .gmd-detail-layout { --gmd-aside: 360px; grid-template-columns: minmax(0,1fr) var(--gmd-aside); gap: 0; margin-inline: calc(-1 * var(--gmd-pad)); border-block: 1px solid var(--gmd-line); background: linear-gradient(var(--gmd-line), var(--gmd-line)) no-repeat calc(100% - var(--gmd-aside)) 0 / 1px 100%; }
-.gmd-app .gmd-main > .gmd-detail-layout > .gmd-detail-content { padding: 20px var(--gmd-pad) 28px; }
-.gmd-app .gmd-main > .gmd-detail-layout > .gmd-detail-aside { top: 0; margin: 0; }
-.gmd-app .gmd-main > .gmd-detail-layout > .gmd-detail-aside > .gmd-order-panel { border: 0; border-radius: 0; padding: 20px 22px 24px; background: transparent; }
-.gmd-app .gmd-main > .gmd-pools-layout > .gmd-detail-aside { max-height: 100dvh; }
-.gmd-app .gmd-main > .gmd-detail-layout .gmd-price-surface { padding: 0 0 4px; border: 0; border-radius: 0; background: transparent; }
-.gmd-app .gmd-main > .gmd-detail-layout .gmd-price-surface .gmd-value { font-size: 46px; letter-spacing: -.02em; }
-.gmd-app .gmd-main > .gmd-detail-layout .gmd-composition-surface { margin-top: 20px; }
-.gmd-app .gmd-order-heading { margin-bottom: 16px; }
-.gmd-app .gmd-order-heading h2 { font-size: 18px; }
-.gmd-app .gmd-main > .gmd-pools-layout .gmd-pools-summary { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.gmd-app .gmd-pools-summary h2 { font-size: 18px; }
-.gmd-app .gmd-pools-more { margin-top: 20px; }
-@media (max-width: 1180px) { .gmd-app .gmd-main > .gmd-detail-layout { --gmd-aside: 320px; } }
+.grb-app .grb-main > .grb-detail-layout { --grb-aside: 360px; grid-template-columns: minmax(0,1fr) var(--grb-aside); gap: 0; margin-inline: calc(-1 * var(--grb-pad)); border-block: 1px solid var(--grb-line); background: linear-gradient(var(--grb-line), var(--grb-line)) no-repeat calc(100% - var(--grb-aside)) 0 / 1px 100%; }
+.grb-app .grb-main > .grb-detail-layout > .grb-detail-content { padding: 20px var(--grb-pad) 28px; }
+.grb-app .grb-main > .grb-detail-layout > .grb-detail-aside { top: 0; margin: 0; }
+.grb-app .grb-main > .grb-detail-layout > .grb-detail-aside > .grb-order-panel { border: 0; border-radius: 0; padding: 20px 22px 24px; background: transparent; }
+.grb-app .grb-main > .grb-pools-layout > .grb-detail-aside { max-height: 100dvh; }
+.grb-app .grb-main > .grb-detail-layout .grb-price-surface { padding: 0 0 4px; border: 0; border-radius: 0; background: transparent; }
+.grb-app .grb-main > .grb-detail-layout .grb-price-surface .grb-value { font-size: 46px; letter-spacing: -.02em; }
+.grb-app .grb-main > .grb-detail-layout .grb-composition-surface { margin-top: 20px; }
+.grb-app .grb-order-heading { margin-bottom: 16px; }
+.grb-app .grb-order-heading h2 { font-size: 18px; }
+.grb-app .grb-main > .grb-pools-layout .grb-pools-summary { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.grb-app .grb-pools-summary h2 { font-size: 18px; }
+.grb-app .grb-pools-more { margin-top: 20px; }
+@media (max-width: 1180px) { .grb-app .grb-main > .grb-detail-layout { --grb-aside: 320px; } }
 @media (max-width: 930px) {
-  .gmd-app .gmd-main > .gmd-detail-layout { background: none; }
-  .gmd-app .gmd-main > .gmd-detail-layout > * + * { border-top: 1px solid var(--gmd-line); }
-  .gmd-app .gmd-main > .gmd-detail-layout > .gmd-detail-aside > .gmd-order-panel { padding: 18px var(--gmd-pad) 22px; }
+  .grb-app .grb-main > .grb-detail-layout { background: none; }
+  .grb-app .grb-main > .grb-detail-layout > * + * { border-top: 1px solid var(--grb-line); }
+  .grb-app .grb-main > .grb-detail-layout > .grb-detail-aside > .grb-order-panel { padding: 18px var(--grb-pad) 22px; }
 }
 @media (max-width: 600px) {
-  .gmd-app .gmd-main > .gmd-detail-layout > .gmd-detail-content { padding: 16px var(--gmd-pad) 22px; }
-  .gmd-app .gmd-main > .gmd-detail-layout .gmd-price-surface .gmd-value { font-size: 36px; }
+  .grb-app .grb-main > .grb-detail-layout > .grb-detail-content { padding: 16px var(--grb-pad) 22px; }
+  .grb-app .grb-main > .grb-detail-layout .grb-price-surface .grb-value { font-size: 36px; }
 }
 
 /* The documents: the side menu as the console's settings list, small and grey. */
-.gmd-document-layout { gap: 48px; }
-.gmd-document-menu > span { font-size: 14px; color: #8a8a8a; margin-bottom: 6px; }
-.gmd-app .gmd-document-menu a { min-height: 32px; padding: 6px 10px; border-radius: 7px; border-inline-start: 0; font-size: 15px; color: #303030; }
-.gmd-document header h1 { font-size: 30px; }
-.gmd-document header p { font-size: 18px; margin-top: 10px; }
-.gmd-document section h2 { font-size: 22px; }
+.grb-document-layout { gap: 48px; }
+.grb-document-menu > span { font-size: 14px; color: #6b6b6b; margin-bottom: 6px; }
+.grb-app .grb-document-menu a { min-height: 32px; padding: 6px 10px; border-radius: 7px; border-inline-start: 0; font-size: 15px; color: #303030; }
+.grb-document header h1 { font-size: 30px; }
+.grb-document header p { font-size: 18px; margin-top: 10px; }
+.grb-document section h2 { font-size: 22px; }
 
 /* The NAV over a chart, as the console heads one: the label, the figure, then one line of when it was
    recorded and when the next one is due, the price source last. The fund's name carries its ticker beside it. */
-.gmd-app :is(.gmd-market-primary, .gmd-price-surface) .gmd-nav-summary { flex-direction: column; align-items: flex-start; gap: 6px; }
-.gmd-app :is(.gmd-market-primary, .gmd-price-surface) .gmd-nav-summary .gmd-value { margin-top: 2px; }
-.gmd-app :is(.gmd-market-primary, .gmd-price-surface) .gmd-nav-meta { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 0; }
-.gmd-app :is(.gmd-market-primary, .gmd-price-surface) .gmd-nav-meta > :first-child { order: 9; }
-.gmd-app :is(.gmd-market-primary, .gmd-price-surface) .gmd-nav-meta time { font-size: 15px; }
-.gmd-market-primary .gmd-product-identity > div:last-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
-.gmd-market-primary .gmd-product-identity :is(h1,h2) { order: 1; }
-.gmd-app .gmd-market-primary .gmd-ticker { order: 2; margin: 0; padding: 1px 8px; border-radius: 999px; background: var(--gmd-tint); color: var(--gmd-accent); }
-.gmd-market-primary .gmd-ticker span { margin-inline-start: 4px; color: var(--gmd-copy); }
-.gmd-app .gmd-market-primary .gmd-product-identity p { order: 3; flex-basis: 100%; max-width: 64ch; }
+.grb-app :is(.grb-market-primary, .grb-price-surface) .grb-nav-summary { flex-direction: column; align-items: flex-start; gap: 6px; }
+.grb-app :is(.grb-market-primary, .grb-price-surface) .grb-nav-summary .grb-value { margin-top: 2px; }
+.grb-app :is(.grb-market-primary, .grb-price-surface) .grb-nav-meta { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 0; }
+.grb-app :is(.grb-market-primary, .grb-price-surface) .grb-nav-meta > :first-child { order: 9; }
+.grb-app :is(.grb-market-primary, .grb-price-surface) .grb-nav-meta time { font-size: 15px; }
+.grb-market-primary .grb-product-identity > div:last-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.grb-market-primary .grb-product-identity :is(h1,h2) { order: 1; }
+.grb-app .grb-market-primary .grb-ticker { order: 2; margin: 0; padding: 1px 8px; border-radius: 999px; background: var(--grb-tint); color: var(--grb-accent); }
+.grb-market-primary .grb-ticker span { margin-inline-start: 4px; color: var(--grb-copy); }
+.grb-app .grb-market-primary .grb-product-identity p { order: 3; flex-basis: 100%; max-width: 64ch; }
 
 /* Checks that pass read green, as the console marks a healthy service; a failed one stays red. */
-.gmd-app :is(.gmd-price-check.is-matched, .gmd-check-chip.is-matched) { color: #0f8a5f; }
-.gmd-app .gmd-check-chip.is-matched { border-color: #bfe3d2; background: #f0faf5; }
-.gmd-app :is(.gmd-price-outcome.is-matched, .gmd-evidence-summary.is-matched) { border-color: #bfe3d2; background: #f0faf5; }
-.gmd-app :is(.is-matched > .gmd-price-outcome-icon, .gmd-evidence-summary.is-matched .gmd-evidence-icon) { background: #fff; color: #0f8a5f; }
+.grb-app :is(.grb-price-check.is-matched, .grb-check-chip.is-matched) { color: #0f8a5f; }
+.grb-app .grb-check-chip.is-matched { border-color: #bfe3d2; background: #f0faf5; }
+.grb-app :is(.grb-price-outcome.is-matched, .grb-evidence-summary.is-matched) { border-color: #bfe3d2; background: #f0faf5; }
+.grb-app :is(.is-matched > .grb-price-outcome-icon, .grb-evidence-summary.is-matched .grb-evidence-icon) { background: #fff; color: #0f8a5f; }
 
 /* Transparency's price check: a card of three sources on hairlines, its title at 20px, no coloured
    rules; the browser's own result in the accent's tint. */
-.gmd-app .gmd-price-eyebrow { color: #8a8a8a; font-size: 13px; letter-spacing: .06em; margin-bottom: 4px; }
-.gmd-app .gmd-price-confidence-heading { margin-bottom: 18px; }
-.gmd-app .gmd-price-confidence-heading h2 { font-size: 25px; letter-spacing: -.01em; }
-.gmd-app .gmd-price-confidence.is-compact .gmd-price-confidence-heading h2 { font-size: 20px; }
-.gmd-app .gmd-price-confidence-heading p { margin-top: 3px; font-size: 15px; }
-.gmd-app .gmd-price-path { gap: 12px; }
-.gmd-app .gmd-price-source { padding: 16px 18px; border: 1px solid var(--gmd-line); background: #fff; }
-.gmd-app .gmd-price-source.is-browser { border-color: var(--gmd-tint-line); background: var(--gmd-tint); }
-.gmd-app .gmd-price-source-label { margin-bottom: 10px; }
-.gmd-app .gmd-price-source h3 { font-size: 17px; }
-.gmd-app .gmd-price-source > strong { margin-top: 10px; font-size: 30px; letter-spacing: -.02em; }
-.gmd-app .gmd-price-source p { font-size: 15px; margin-bottom: 12px; }
-.gmd-price-path-join svg { stroke: #c4c4c4; }
-.gmd-app .gmd-price-outcome { padding: 16px 18px; }
-.gmd-app .gmd-price-outcome h3 { font-size: 18px; }
-.gmd-app .gmd-price-outcome p { font-size: 15px; }
-.gmd-app .gmd-price-difference b { font-size: 26px; }
-.gmd-app .gmd-price-tabs { gap: 2px; padding-top: 0; }
-.gmd-app .gmd-price-tabs button { padding: 9px 12px; margin-bottom: -1px; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--gmd-copy); font-size: 15px; font-weight: 500; }
-.gmd-app .gmd-price-tabs button[aria-pressed="true"] { background: transparent; color: var(--gmd-ink); border-bottom-color: var(--gmd-ink); }
-.gmd-app .gmd-price-tabs { border-top: 0; border-bottom: 1px solid var(--gmd-line); margin-top: 6px; }
-.gmd-app .gmd-price-detail { padding-top: 18px; }
-.gmd-app .gmd-price-detail-heading h3 { font-size: 18px; }
-.gmd-app :is(.gmd-price-gauge, .gmd-price-totals) { background: var(--gmd-soft); }
-.gmd-price-gauge-track { background: #e4e4e4; }
-.gmd-price-gauge-band { background: color-mix(in srgb, var(--gmd-ustx) 25%, transparent); }
-.gmd-price-gauge-dot { box-shadow: 0 0 0 1px var(--gmd-accent); }
-.gmd-app .gmd-price-totals strong { font-size: 26px; }
-.gmd-app .gmd-evidence-summary { padding: 18px 20px; gap: 14px; grid-template-columns: 40px 1fr auto; }
-.gmd-app .gmd-evidence-summary h2 { font-size: 18px; }
-.gmd-app .gmd-evidence-summary p { font-size: 15px; margin-top: 4px; }
-.gmd-app .gmd-evidence-icon { width: 40px; height: 40px; }
+.grb-app .grb-price-eyebrow { color: #6b6b6b; font-size: 13px; letter-spacing: .06em; margin-bottom: 4px; }
+.grb-app .grb-price-confidence-heading { margin-bottom: 18px; }
+.grb-app .grb-price-confidence-heading h2 { font-size: 25px; letter-spacing: -.01em; }
+.grb-app .grb-price-confidence.is-compact .grb-price-confidence-heading h2 { font-size: 20px; }
+.grb-app .grb-price-confidence-heading p { margin-top: 3px; font-size: 15px; }
+.grb-app .grb-price-path { gap: 12px; }
+.grb-app .grb-price-source { padding: 16px 18px; border: 1px solid var(--grb-line); background: #fff; }
+.grb-app .grb-price-source.is-browser { border-color: var(--grb-tint-line); background: var(--grb-tint); }
+.grb-app .grb-price-source-label { margin-bottom: 10px; }
+.grb-app .grb-price-source h3 { font-size: 17px; }
+.grb-app .grb-price-source > strong { margin-top: 10px; font-size: 30px; letter-spacing: -.02em; }
+.grb-app .grb-price-source p { font-size: 15px; margin-bottom: 12px; }
+.grb-price-path-join svg { stroke: #c4c4c4; }
+.grb-app .grb-price-outcome { padding: 16px 18px; }
+.grb-app .grb-price-outcome h3 { font-size: 18px; }
+.grb-app .grb-price-outcome p { font-size: 15px; }
+.grb-app .grb-price-difference b { font-size: 26px; }
+.grb-app .grb-price-tabs { gap: 2px; padding-top: 0; }
+.grb-app .grb-price-tabs button { padding: 9px 12px; margin-bottom: -1px; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--grb-copy); font-size: 15px; font-weight: 500; }
+.grb-app .grb-price-tabs button[aria-pressed="true"] { background: transparent; color: var(--grb-ink); border-bottom-color: var(--grb-ink); }
+.grb-app .grb-price-tabs { border-top: 0; border-bottom: 1px solid var(--grb-line); margin-top: 6px; }
+.grb-app .grb-price-detail { padding-top: 18px; }
+.grb-app .grb-price-detail-heading h3 { font-size: 18px; }
+.grb-app :is(.grb-price-gauge, .grb-price-totals) { background: var(--grb-soft); }
+.grb-price-gauge-track { background: #e4e4e4; }
+.grb-price-gauge-band { background: color-mix(in srgb, var(--grb-mag7) 25%, transparent); }
+.grb-price-gauge-dot { box-shadow: 0 0 0 1px var(--grb-accent); }
+.grb-app .grb-price-totals strong { font-size: 26px; }
+.grb-app .grb-evidence-summary { padding: 18px 20px; gap: 14px; grid-template-columns: 40px 1fr auto; }
+.grb-app .grb-evidence-summary h2 { font-size: 18px; }
+.grb-app .grb-evidence-summary p { font-size: 15px; margin-top: 4px; }
+.grb-app .grb-evidence-icon { width: 40px; height: 40px; }
 
-/* A fund's page: the same two columns across the panel as USTX's, the order panel in the right one. */
-.gmd-app .gmd-main > .gmd-fund-layout { --gmd-aside: 340px; grid-template-columns: minmax(0,1fr) var(--gmd-aside); gap: 0; margin: 0 calc(-1 * var(--gmd-pad)); border-block: 1px solid var(--gmd-line); background: linear-gradient(var(--gmd-line), var(--gmd-line)) no-repeat calc(100% - var(--gmd-aside)) 0 / 1px 100%; }
-@media (max-width: 1180px) { .gmd-app .gmd-main > .gmd-fund-layout { --gmd-aside: 300px; } }
-.gmd-app .gmd-main > .gmd-fund-layout > .gmd-fund-main { min-width: 0; padding: 20px var(--gmd-pad) 28px; }
-.gmd-app .gmd-main > .gmd-fund-layout > .gmd-fund-order { top: 0; border: 0; border-radius: 0; padding: 20px 22px 24px; background: transparent; }
-.gmd-app .gmd-fund-order h2 { font-size: 18px; }
-.gmd-app .gmd-main > .gmd-fund-layout .gmd-fund-hero { padding: 0 0 4px; border: 0; border-radius: 0; background: transparent; }
-.gmd-app .gmd-fund-hero strong { font-size: 42px; }
+/* A fund's page: the same two columns across the panel as MAG7's, the order panel in the right one. */
+.grb-app .grb-main > .grb-fund-layout { --grb-aside: 340px; grid-template-columns: minmax(0,1fr) var(--grb-aside); gap: 0; margin: 0 calc(-1 * var(--grb-pad)); border-block: 1px solid var(--grb-line); background: linear-gradient(var(--grb-line), var(--grb-line)) no-repeat calc(100% - var(--grb-aside)) 0 / 1px 100%; }
+@media (max-width: 1180px) { .grb-app .grb-main > .grb-fund-layout { --grb-aside: 300px; } }
+.grb-app .grb-main > .grb-fund-layout > .grb-fund-main { min-width: 0; padding: 20px var(--grb-pad) 28px; }
+.grb-app .grb-main > .grb-fund-layout > .grb-fund-order { top: 0; border: 0; border-radius: 0; padding: 20px 22px 24px; background: transparent; }
+.grb-app .grb-fund-order h2 { font-size: 18px; }
+.grb-app .grb-main > .grb-fund-layout .grb-fund-hero { padding: 0 0 4px; border: 0; border-radius: 0; background: transparent; }
+.grb-app .grb-fund-hero strong { font-size: 42px; }
 @media (max-width: 930px) {
-  .gmd-app .gmd-main > .gmd-fund-layout { grid-template-columns: minmax(0,1fr); background: none; }
-  .gmd-app .gmd-main > .gmd-fund-layout > * + * { border-top: 1px solid var(--gmd-line); }
-  .gmd-app .gmd-main > .gmd-fund-layout > .gmd-fund-order { padding: 18px var(--gmd-pad) 22px; }
+  .grb-app .grb-main > .grb-fund-layout { grid-template-columns: minmax(0,1fr); background: none; }
+  .grb-app .grb-main > .grb-fund-layout > * + * { border-top: 1px solid var(--grb-line); }
+  .grb-app .grb-main > .grb-fund-layout > .grb-fund-order { padding: 18px var(--grb-pad) 22px; }
 }
-@media (max-width: 600px) { .gmd-app .gmd-main > .gmd-fund-layout > .gmd-fund-main { padding: 16px var(--gmd-pad) 22px; } .gmd-app .gmd-fund-hero strong { font-size: 36px; } }
+@media (max-width: 600px) { .grb-app .grb-main > .grb-fund-layout > .grb-fund-main { padding: 16px var(--grb-pad) 22px; } .grb-app .grb-fund-hero strong { font-size: 36px; } }
 
 /* The order and liquidity columns stay in the window as the page scrolls. One taller than the window
    (the order panel is, with a wallet connected) scrolls on its own, so Review order stays in reach,
    and its end clears the corner chat button. */
-@media (min-width: 931px) { .gmd-app .gmd-main > .gmd-detail-layout > .gmd-detail-aside { max-height: 100dvh; overflow-y: auto; scrollbar-width: thin; padding-bottom: 96px; } }
-@media (min-width: 961px) { .gmd-app .gmd-main > .gmd-fund-layout > .gmd-fund-order { max-height: 100dvh; overflow-y: auto; scrollbar-width: thin; padding-bottom: 96px; } }
+@media (min-width: 931px) { .grb-app .grb-main > .grb-detail-layout > .grb-detail-aside { max-height: 100dvh; overflow-y: auto; scrollbar-width: thin; padding-bottom: 96px; } }
+@media (min-width: 961px) { .grb-app .grb-main > .grb-fund-layout > .grb-fund-order { max-height: 100dvh; overflow-y: auto; scrollbar-width: thin; padding-bottom: 96px; } }
 
 /* A document's title bar: where it sits, as the console's breadcrumb, over the side menu and the text. */
-.gmd-crumbs { display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--gmd-copy); }
-.gmd-app .gmd-crumbs a { color: var(--gmd-copy); }
-.gmd-crumbs [aria-current] { color: var(--gmd-ink); font-weight: 600; }
-.gmd-crumbs > span[aria-hidden] { color: #b5b5b5; }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-crumbs a:hover { color: var(--gmd-ink); } }
+.grb-crumbs { display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--grb-copy); }
+.grb-app .grb-crumbs a { color: var(--grb-copy); }
+.grb-crumbs [aria-current] { color: var(--grb-ink); font-weight: 600; }
+.grb-crumbs > span[aria-hidden] { color: #b5b5b5; }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-crumbs a:hover { color: var(--grb-ink); } }
 
 /* A fund's name in the bar carries its ticker beside it, as the product page's does. */
-.gmd-main > .gmd-page-heading > div:has(> .gmd-ticker) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
-.gmd-main > .gmd-page-heading > div:has(> .gmd-ticker) h1 { order: 1; }
-.gmd-app .gmd-main > .gmd-page-heading > div > .gmd-ticker { order: 2; margin: 0; padding: 1px 8px; border-radius: 999px; background: var(--gmd-tint); color: var(--gmd-accent); }
-.gmd-main > .gmd-page-heading > div > .gmd-ticker span { margin-inline-start: 4px; color: var(--gmd-copy); }
-.gmd-app .gmd-main > .gmd-page-heading > div:has(> .gmd-ticker) p { order: 3; flex-basis: 100%; }
+.grb-main > .grb-page-heading > div:has(> .grb-ticker) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.grb-main > .grb-page-heading > div:has(> .grb-ticker) h1 { order: 1; }
+.grb-app .grb-main > .grb-page-heading > div > .grb-ticker { order: 2; margin: 0; padding: 1px 8px; border-radius: 999px; background: var(--grb-tint); color: var(--grb-accent); }
+.grb-main > .grb-page-heading > div > .grb-ticker span { margin-inline-start: 4px; color: var(--grb-copy); }
+.grb-app .grb-main > .grb-page-heading > div:has(> .grb-ticker) p { order: 3; flex-basis: 100%; }
 
-/* The Ask USTX chat: its header in the AI colours, the question in an AI bubble, the answer on a pale one. */
-.gmd-app .gmd-ask { border-color: var(--gmd-ai-line); border-radius: 16px; box-shadow: 0 18px 48px #2d1b8433; }
-.gmd-app .gmd-ask > header { background: var(--gmd-ai-fill); color: #fff; border-bottom: 0; }
-.gmd-app .gmd-ask > header strong svg { color: #fff; }
-.gmd-app .gmd-ask > header span { color: #ffffffcc; }
-.gmd-app .gmd-ask > header button { color: #fff; }
-.gmd-app .gmd-ask > header .gmd-ask-reset { border-color: #ffffff66; }
-.gmd-app .gmd-ask-turn p { font-size: 16px; }
-.gmd-app .gmd-ask-turn.is-user { background: var(--gmd-ai-fill); }
-.gmd-app .gmd-ask-turn.is-user p { color: #fff; }
-.gmd-app .gmd-ask-turn.is-assistant { background: #f5f3fc; }
-.gmd-app .gmd-ask-turn small { color: #5b4fa3; }
-.gmd-app .gmd-ask-intro li button { border-color: var(--gmd-ai-line) !important; background: #faf8ff !important; color: var(--gmd-ai-ink); font-size: 15px; }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-ask-intro li button:hover { border-color: var(--gmd-ai) !important; } }
-.gmd-app .gmd-ask textarea:focus { border-color: var(--gmd-ai); outline: none; }
-.gmd-app .gmd-ask form button { background: var(--gmd-ai-fill) !important; }
-.gmd-app .gmd-ask form button:disabled { background: #cfc8ea !important; }
-.gmd-app .gmd-ask-note a { color: var(--gmd-ai-ink); }
+/* The Ask Grabit chat: its header in the AI colours, the question in an AI bubble, the answer on a pale one. */
+.grb-app .grb-ask { border-color: var(--grb-ai-line); border-radius: 16px; box-shadow: 0 18px 48px #2d1b8433; }
+.grb-app .grb-ask > header { background: var(--grb-ai-fill); color: #fff; border-bottom: 0; }
+.grb-app .grb-ask > header strong svg { color: #fff; }
+.grb-app .grb-ask > header span { color: #ffffffcc; }
+.grb-app .grb-ask > header button { color: #fff; }
+.grb-app .grb-ask > header .grb-ask-reset { border-color: #ffffff66; }
+.grb-app .grb-ask-turn p { font-size: 16px; }
+.grb-app .grb-ask-turn.is-user { background: var(--grb-ai-fill); }
+.grb-app .grb-ask-turn.is-user p { color: #fff; }
+.grb-app .grb-ask-turn.is-assistant { background: #f5f3fc; }
+.grb-app .grb-ask-turn small { color: #5b4fa3; }
+.grb-app .grb-ask-intro li button { border-color: var(--grb-ai-line) !important; background: #faf8ff !important; color: var(--grb-ai-ink); font-size: 15px; }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-ask-intro li button:hover { border-color: var(--grb-ai) !important; } }
+.grb-app .grb-ask textarea:focus { border-color: var(--grb-ai); outline: none; }
+.grb-app .grb-ask form button { background: var(--grb-ai-fill) !important; }
+.grb-app .grb-ask form button:disabled { background: #cfc8ea !important; }
+.grb-app .grb-ask-note a { color: var(--grb-ai-ink); }
 
 /* Rows of a table at the console's density where a mouse points; a touch screen keeps its taller targets. */
-@media (pointer: fine) { .gmd-app .gmd-asset-open { min-height: 0; } }
-/* Ask USTX's mark keeps its square where it sits in a grid rather than a row. */
-.gmd-app :is(.gmd-strategy-ask, .gmd-pool-ask) .gmd-ask-guide-mark { width: 30px; height: 30px; flex: 0 0 30px; }
+@media (pointer: fine) { .grb-app .grb-asset-open { min-height: 0; } }
+/* Ask Grabit's mark keeps its square where it sits in a grid rather than a row. */
+.grb-app :is(.grb-strategy-ask, .grb-pool-ask) .grb-ask-guide-mark { width: 30px; height: 30px; flex: 0 0 30px; }
 
 /* Borrow, as Aave's and Venus's dashboards: the wallet's position in a band across the panel, what it
    supplied and borrowed and what it can supply and borrow in four tables, the market's terms under
    them, and each action in a dialog with its amount and a transaction overview. */
-.gmd-lending { display: grid; gap: 20px; }
-.gmd-app .gmd-lending-summary { margin: 0 calc(-1 * var(--gmd-pad)); padding: 14px var(--gmd-pad) 18px; border-block: 1px solid var(--gmd-line); background: #fafafa; }
-.gmd-app .gmd-lending-summary h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #6b6b6b; }
-.gmd-lending-summary dl { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); margin: 0; }
-.gmd-lending-summary dl > div { min-width: 0; padding: 2px 18px; border-inline-start: 1px solid var(--gmd-line); }
-.gmd-lending-summary dl > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
-.gmd-lending-summary dt { font-size: 14px; color: var(--gmd-copy); }
-.gmd-lending-summary dd { display: grid; gap: 5px; margin: 4px 0 0; }
-.gmd-lending-summary strong { font-size: 25px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--gmd-ink); }
-.gmd-lending-summary small { font-size: 14px; color: var(--gmd-copy); }
-.gmd-lending-meter { display: block; height: 8px; border-radius: 4px; background: #e6e6e6; overflow: hidden; }
-.gmd-lending-meter i { display: block; height: 100%; border-radius: 3px; background: var(--gmd-ustx); transition: width 420ms var(--gmd-ease-out); }
-.gmd-lending-health.is-safe strong { color: #0f8a5f; }
-.gmd-lending-health.is-caution strong { color: var(--gmd-warn); }
-.gmd-lending-health.is-danger strong { color: #d4373a; }
-.gmd-app .gmd-lending-gate.is-page { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; border: 1px solid var(--gmd-line); border-radius: 12px; background: #fff; }
-.gmd-app .gmd-lending-gate.is-page p { flex: 1 1 320px; margin: 0; font-size: 16px; }
-.gmd-app .gmd-lending-gate.is-page .gmd-caption { flex-basis: 100%; }
-.gmd-lending-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; align-items: start; }
-.gmd-app .gmd-lending-card { min-width: 0; padding: 16px 18px 6px; border: 1px solid var(--gmd-line); border-radius: 12px; background: #fff; }
-.gmd-lending-card > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.gmd-app .gmd-lending-card h3 { font-size: 17px; }
-.gmd-lending-card > header span { font-size: 14px; color: var(--gmd-copy); white-space: nowrap; }
-.gmd-lending-card > header b { color: var(--gmd-ink); font-weight: 600; }
-.gmd-lending-empty { margin: 4px 0 10px; padding: 18px 0; border-top: 1px solid var(--gmd-line); text-align: center; font-size: 15px; color: var(--gmd-copy); }
-.gmd-app .gmd-lending-card .gmd-data-table-scroll { margin-top: 0; }
-.gmd-app .gmd-lending-table :is(th,td) { padding: 15px 10px; vertical-align: middle; text-align: left; }
-.gmd-app .gmd-lending-table :is(th,td):first-child { padding-inline-start: 0; }
-.gmd-app .gmd-lending-table tbody th { font-weight: 400; }
-.gmd-app .gmd-lending-table td:last-child { width: 1%; padding-inline-end: 0; white-space: nowrap; text-align: right; }
-.gmd-app .gmd-lending-table tbody tr:last-child :is(th,td) { border-bottom: 0; }
-.gmd-lending-table td b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
-.gmd-lending-table td small { display: block; font-size: 13px; color: var(--gmd-copy); }
-.gmd-lending-row-actions > button + button { margin-inline-start: 6px; }
-.gmd-app .gmd-small-button.is-primary { background: var(--gmd-ink); border-color: var(--gmd-ink); color: #fff; }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-small-button.is-primary:hover { background: #2e2e2e; } }
-.gmd-lending-yes { display: inline-flex; align-items: center; gap: 4px; color: #0f8a5f; font-weight: 500; }
-.gmd-token { display: inline-flex; align-items: center; gap: 10px; }
-.gmd-token > span:last-child { display: grid; line-height: 1.25; }
-.gmd-token b { font-weight: 600; }
-.gmd-token small { font-size: 13px; color: var(--gmd-copy); }
-.gmd-token-mark { display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; font-weight: 700; color: #fff; }
-.gmd-token-mark.is-ustx { background: var(--gmd-ustx); }
-.gmd-token-mark.is-dusd { background: var(--gmd-dusd); }
-.gmd-app .gmd-lending-market { padding: 18px 20px; border: 1px solid var(--gmd-line); border-radius: 12px; background: #fff; }
-.gmd-app .gmd-lending-market .gmd-fund-facts { margin-top: 16px; }
+.grb-lending { display: grid; gap: 20px; }
+.grb-app .grb-lending-summary { margin: 0 calc(-1 * var(--grb-pad)); padding: 14px var(--grb-pad) 18px; border-block: 1px solid var(--grb-line); background: #fafafa; }
+.grb-app .grb-lending-summary h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #6b6b6b; }
+.grb-lending-summary dl { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); margin: 0; }
+.grb-lending-summary dl > div { min-width: 0; padding: 2px 18px; border-inline-start: 1px solid var(--grb-line); }
+.grb-lending-summary dl > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.grb-lending-summary dt { font-size: 14px; color: var(--grb-copy); }
+.grb-lending-summary dd { display: grid; gap: 5px; margin: 4px 0 0; }
+.grb-lending-summary strong { font-size: 25px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--grb-ink); }
+.grb-lending-summary small { font-size: 14px; color: var(--grb-copy); }
+.grb-lending-meter { display: block; height: 8px; border-radius: 4px; background: #e6e6e6; overflow: hidden; }
+.grb-lending-meter i { display: block; height: 100%; border-radius: 3px; background: var(--grb-mag7); transition: width 420ms var(--grb-ease-out); }
+.grb-lending-health.is-safe strong { color: #0f8a5f; }
+.grb-lending-health.is-caution strong { color: var(--grb-warn); }
+.grb-lending-health.is-danger strong { color: #d4373a; }
+.grb-app .grb-lending-gate.is-page { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fff; }
+.grb-app .grb-lending-gate.is-page p { flex: 1 1 320px; margin: 0; font-size: 16px; }
+.grb-app .grb-lending-gate.is-page .grb-caption { flex-basis: 100%; }
+.grb-lending-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; align-items: start; }
+.grb-app .grb-lending-card { min-width: 0; padding: 16px 18px 6px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fff; }
+.grb-lending-card > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.grb-app .grb-lending-card h3 { font-size: 17px; }
+.grb-lending-card > header span { font-size: 14px; color: var(--grb-copy); white-space: nowrap; }
+.grb-lending-card > header b { color: var(--grb-ink); font-weight: 600; }
+.grb-lending-empty { margin: 4px 0 10px; padding: 18px 0; border-top: 1px solid var(--grb-line); text-align: center; font-size: 15px; color: var(--grb-copy); }
+.grb-app .grb-lending-card .grb-data-table-scroll { margin-top: 0; }
+.grb-app .grb-lending-table :is(th,td) { padding: 15px 10px; vertical-align: middle; text-align: left; }
+.grb-app .grb-lending-table :is(th,td):first-child { padding-inline-start: 0; }
+.grb-app .grb-lending-table tbody th { font-weight: 400; }
+.grb-app .grb-lending-table td:last-child { width: 1%; padding-inline-end: 0; white-space: nowrap; text-align: right; }
+.grb-app .grb-lending-table tbody tr:last-child :is(th,td) { border-bottom: 0; }
+.grb-lending-table td b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.grb-lending-table td small { display: block; font-size: 13px; color: var(--grb-copy); }
+.grb-lending-row-actions > button + button { margin-inline-start: 6px; }
+.grb-app .grb-small-button.is-primary { background: var(--grb-ink); border-color: var(--grb-ink); color: #fff; }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-small-button.is-primary:hover { background: #2e2e2e; } }
+.grb-lending-yes { display: inline-flex; align-items: center; gap: 4px; color: #0f8a5f; font-weight: 500; }
+.grb-token { display: inline-flex; align-items: center; gap: 10px; }
+.grb-token > span:last-child { display: grid; line-height: 1.25; }
+.grb-token b { font-weight: 600; }
+.grb-token small { font-size: 13px; color: var(--grb-copy); }
+.grb-token-mark { display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; font-weight: 700; color: #fff; }
+.grb-token-mark.is-mag7 { background: var(--grb-mag7); }
+.grb-token-mark.is-dusd { background: var(--grb-dusd); }
+.grb-app .grb-lending-market { padding: 18px 20px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fff; }
+.grb-app .grb-lending-market .grb-fund-facts { margin-top: 16px; }
 /* A loan's health reads green while it is under the borrow limit. */
-.gmd-loan-health.is-safe .gmd-loan-health-head span { color: #0f8a5f; }
-.gmd-loan-health-track { background: linear-gradient(90deg, #e3f3ea 0 62.5%, #fbefd9 62.5% 81.25%, #fbe3e2 81.25%); }
-.gmd-loan-health.is-safe .gmd-loan-health-track > i { background: #0f8a5f; }
+.grb-loan-health.is-safe .grb-loan-health-head span { color: #0f8a5f; }
+.grb-loan-health-track { background: linear-gradient(90deg, #e3f3ea 0 62.5%, #fbefd9 62.5% 81.25%, #fbe3e2 81.25%); }
+.grb-loan-health.is-safe .grb-loan-health-track > i { background: #0f8a5f; }
 /* The dialog an action opens, centred; on a phone it rises from the bottom. */
-.gmd-lending-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: #0d0d0d6b; }
-.gmd-app .gmd-lending-dialog { width: min(500px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 16px 20px 20px; border-radius: 16px; background: #fff; box-shadow: 0 24px 60px #00000040; }
-.gmd-lending-dialog:focus { outline: none; }
-.gmd-lending-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.gmd-app .gmd-lending-dialog h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; }
-.gmd-app .gmd-lending-close { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 8px; color: var(--gmd-copy); }
-@media (hover:hover) and (pointer:fine) { .gmd-app .gmd-lending-close:hover:not(:disabled) { background: var(--gmd-soft); color: var(--gmd-ink); } }
-.gmd-app .gmd-lending-tabs { width: 100%; margin-bottom: 16px; }
-.gmd-app .gmd-lending-tabs button { flex: 1; min-height: 40px; font-size: 16px; }
-.gmd-lending-amount label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--gmd-copy); }
-.gmd-lending-amount-box { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--gmd-line); border-radius: 12px; background: #fafafa; }
-.gmd-lending-amount-box:focus-within { border-color: var(--gmd-ink); background: #fff; }
-.gmd-app .gmd-lending-amount-box input { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 32px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--gmd-ink); }
-.gmd-app .gmd-lending-amount-box input:focus, .gmd-app .gmd-lending-amount-box input:focus-visible { outline: none; }
-.gmd-token-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border: 1px solid var(--gmd-line); border-radius: 999px; background: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; }
-.gmd-token-chip .gmd-token-mark { flex-basis: 26px; width: 26px; height: 26px; font-size: 13px; }
-.gmd-app .gmd-lending-amount p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: var(--gmd-copy); }
-.gmd-app .gmd-lending-amount p b { color: var(--gmd-ink); font-weight: 600; }
-.gmd-app .gmd-lending-amount p.is-problem { color: #b4232a; }
-.gmd-app .gmd-lending-max { margin-inline-start: auto; padding: 1px 9px; border: 1px solid var(--gmd-line); border-radius: 999px; background: #fff; color: var(--gmd-ink); font-size: 13px; font-weight: 600; text-decoration: none; }
-.gmd-lending-overview { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--gmd-line); border-radius: 12px; }
-.gmd-app .gmd-lending-overview h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--gmd-copy); }
-.gmd-lending-overview dl { display: grid; gap: 7px; margin: 0; }
-.gmd-lending-overview dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
-.gmd-lending-overview dt { color: var(--gmd-copy); }
-.gmd-lending-overview dd { display: inline-flex; align-items: center; gap: 6px; margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.gmd-lending-overview dd svg { color: var(--gmd-copy); }
-.gmd-lending-overview .gmd-loan-health { margin-top: 12px; }
-.gmd-app .gmd-lending-dialog .gmd-caption { margin-top: 12px; }
-.gmd-app .gmd-lending-submit { width: 100%; min-height: 52px; margin-top: 18px; font-size: 17px; }
-.gmd-app .gmd-lending-dialog .gmd-lending-done { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 0; color: #0f8a5f; font-size: 16px; }
-.gmd-app .gmd-lending-dialog .gmd-lending-done:focus { outline: none; }
-.gmd-app .gmd-lending-gate p { margin: 0 0 12px; font-size: 16px; }
-.gmd-app .gmd-lending-gate .gmd-button { width: 100%; }
-.gmd-app .gmd-lending-gate.is-page .gmd-button { width: auto; }
+.grb-lending-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: #0d0d0d6b; }
+.grb-app .grb-lending-dialog { width: min(500px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 16px 20px 20px; border-radius: 16px; background: #fff; box-shadow: 0 24px 60px #00000040; }
+.grb-lending-dialog:focus { outline: none; }
+.grb-lending-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.grb-app .grb-lending-dialog h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.grb-app .grb-lending-close { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 8px; color: var(--grb-copy); }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-lending-close:hover:not(:disabled) { background: var(--grb-soft); color: var(--grb-ink); } }
+.grb-app .grb-lending-tabs { width: 100%; margin-bottom: 16px; }
+.grb-app .grb-lending-tabs button { flex: 1; min-height: 40px; font-size: 16px; }
+.grb-lending-amount label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--grb-copy); }
+.grb-lending-amount-box { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fafafa; }
+.grb-lending-amount-box:focus-within { border-color: var(--grb-ink); background: #fff; }
+.grb-app .grb-lending-amount-box input { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 32px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--grb-ink); }
+.grb-app .grb-lending-amount-box input:focus, .grb-app .grb-lending-amount-box input:focus-visible { outline: none; }
+.grb-token-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border: 1px solid var(--grb-line); border-radius: 999px; background: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.grb-token-chip .grb-token-mark { flex-basis: 26px; width: 26px; height: 26px; font-size: 13px; }
+.grb-app .grb-lending-amount p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: var(--grb-copy); }
+.grb-app .grb-lending-amount p b { color: var(--grb-ink); font-weight: 600; }
+.grb-app .grb-lending-amount p.is-problem { color: #b4232a; }
+.grb-app .grb-lending-max { margin-inline-start: auto; padding: 1px 9px; border: 1px solid var(--grb-line); border-radius: 999px; background: #fff; color: var(--grb-ink); font-size: 13px; font-weight: 600; text-decoration: none; }
+.grb-lending-overview { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--grb-line); border-radius: 12px; }
+.grb-app .grb-lending-overview h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--grb-copy); }
+.grb-lending-overview dl { display: grid; gap: 7px; margin: 0; }
+.grb-lending-overview dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.grb-lending-overview dt { color: var(--grb-copy); }
+.grb-lending-overview dd { display: inline-flex; align-items: center; gap: 6px; margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.grb-lending-overview dd svg { color: var(--grb-copy); }
+.grb-lending-overview .grb-loan-health { margin-top: 12px; }
+.grb-app .grb-lending-dialog .grb-caption { margin-top: 12px; }
+.grb-app .grb-lending-submit { width: 100%; min-height: 52px; margin-top: 18px; font-size: 17px; }
+.grb-app .grb-lending-dialog .grb-lending-done { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 0; color: #0f8a5f; font-size: 16px; }
+.grb-app .grb-lending-dialog .grb-lending-done:focus { outline: none; }
+.grb-app .grb-lending-gate p { margin: 0 0 12px; font-size: 16px; }
+.grb-app .grb-lending-gate .grb-button { width: 100%; }
+.grb-app .grb-lending-gate.is-page .grb-button { width: auto; }
 @media (max-width: 1180px) {
-  .gmd-lending-summary dl { grid-template-columns: repeat(3, minmax(0,1fr)); row-gap: 14px; }
-  .gmd-lending-summary dl > div:nth-child(4) { padding-inline-start: 0; border-inline-start: 0; }
-  .gmd-lending-grid { grid-template-columns: minmax(0,1fr); }
+  .grb-lending-summary dl { grid-template-columns: repeat(3, minmax(0,1fr)); row-gap: 14px; }
+  .grb-lending-summary dl > div:nth-child(4) { padding-inline-start: 0; border-inline-start: 0; }
+  .grb-lending-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 600px) {
-  .gmd-lending-summary dl { grid-template-columns: 1fr 1fr; }
-  .gmd-lending-summary dl > div:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
-  .gmd-lending-summary dl > div:nth-child(even) { padding-inline: 12px 0; border-inline-start: 1px solid var(--gmd-line); }
-  .gmd-app .gmd-lending-summary strong { font-size: 20px; }
-  .gmd-app .gmd-lending-card { padding-inline: 14px; }
-  .gmd-lending-overlay { place-items: end stretch; padding: 0; }
-  .gmd-app .gmd-lending-dialog { width: 100%; max-height: 90dvh; border-radius: 16px 16px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .grb-lending-summary dl { grid-template-columns: 1fr 1fr; }
+  .grb-lending-summary dl > div:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
+  .grb-lending-summary dl > div:nth-child(even) { padding-inline: 12px 0; border-inline-start: 1px solid var(--grb-line); }
+  .grb-app .grb-lending-summary strong { font-size: 20px; }
+  .grb-app .grb-lending-card { padding-inline: 14px; }
+  .grb-lending-overlay { place-items: end stretch; padding: 0; }
+  .grb-app .grb-lending-dialog { width: 100%; max-height: 90dvh; border-radius: 16px 16px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
   /* Five pages share the phone's bottom bar in equal parts. */
-  .gmd-app .gmd-navigation { gap: 2px; padding-inline: 6px; justify-content: space-between; }
-  .gmd-app .gmd-navigation a { flex: 1 1 0; min-width: 0; padding-inline: 2px; }
+  .grb-app .grb-navigation { gap: 2px; padding-inline: 6px; justify-content: space-between; }
+  .grb-app .grb-navigation a { flex: 1 1 0; min-width: 0; padding-inline: 2px; }
 }
 
 /* Larger at a glance: the assets' marks and names in tables, the phone's bar sized to fit five pages. */
-.gmd-app .gmd-table .gmd-asset-mark { width: 40px; height: 40px; border-radius: 10px; }
-.gmd-app .gmd-table .gmd-asset-mark img { width: 26px; height: 26px; }
+.grb-app .grb-table .grb-asset-mark { width: 40px; height: 40px; border-radius: 10px; }
+.grb-app .grb-table .grb-asset-mark img { width: 26px; height: 26px; }
 /* The products list's row of marks keeps to its column: the marks a little larger, the column wider. */
-@media (min-width: 961px) { .gmd-app .gmd-fund-row { grid-template-columns: minmax(170px,1.2fr) 196px minmax(0,1.3fr) 128px 120px 44px; } }
-.gmd-app .gmd-basket-asset { gap: 14px; }
-.gmd-app .gmd-asset-open { font-size: 16px; }
-.gmd-app .gmd-basket-asset a { font-size: 14px; }
-.gmd-app .gmd-weight-track { height: 4px; width: 72px; }
+@media (min-width: 961px) { .grb-app .grb-fund-row { grid-template-columns: minmax(170px,1.2fr) 196px minmax(0,1.3fr) 128px 120px 44px; } }
+.grb-app .grb-basket-asset { gap: 14px; }
+.grb-app .grb-asset-open { font-size: 16px; }
+.grb-app .grb-basket-asset a { font-size: 14px; }
+.grb-app .grb-weight-track { height: 4px; width: 72px; }
 @media (max-width: 600px) {
-  .gmd-app .gmd-navigation a { font-size: 12px; }
-  .gmd-app .gmd-main > :is(.gmd-page-heading, .gmd-product-heading) h1 { font-size: 24px; }
-  .gmd-app .gmd-table { font-size: 15px; }
-  .gmd-app .gmd-table :is(th,td) { padding-block: 12px; }
-  .gmd-market-primary .gmd-value, .gmd-app .gmd-main > .gmd-detail-layout .gmd-price-surface .gmd-value { font-size: 38px; }
-  .gmd-app .gmd-table .gmd-asset-mark { width: 32px; height: 32px; }
-  .gmd-app .gmd-table .gmd-asset-mark img { width: 21px; height: 21px; }
+  .grb-app .grb-navigation a { font-size: 12px; }
+  .grb-app .grb-main > :is(.grb-page-heading, .grb-product-heading) h1 { font-size: 24px; }
+  .grb-app .grb-table { font-size: 15px; }
+  .grb-app .grb-table :is(th,td) { padding-block: 12px; }
+  .grb-market-primary .grb-value, .grb-app .grb-main > .grb-detail-layout .grb-price-surface .grb-value { font-size: 38px; }
+  .grb-app .grb-table .grb-asset-mark { width: 32px; height: 32px; }
+  .grb-app .grb-table .grb-asset-mark img { width: 21px; height: 21px; }
 }
-@media (max-width: 420px) { .gmd-app .gmd-basket-table .gmd-table { font-size: 13px; } .gmd-app .gmd-basket-table .gmd-table :is(th,td) { padding-block: 10px; } }
+@media (max-width: 420px) { .grb-app .grb-basket-table .grb-table { font-size: 13px; } .grb-app .grb-basket-table .grb-table :is(th,td) { padding-block: 10px; } }
 /* The basket beside Markets' chart: the name keeps the room its larger type needs. */
-.gmd-app .gmd-holdings.is-compact .gmd-constituents-head { grid-template-columns: minmax(0,1fr) 84px 72px 14px; gap: 8px; }
-.gmd-app .gmd-holdings.is-compact .gmd-constituent { grid-template-columns: 34px minmax(0,1fr) 84px 72px 14px; gap: 8px; }
-.gmd-app .gmd-holdings.is-compact .gmd-constituent-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grb-app .grb-holdings.is-compact .grb-constituents-head { grid-template-columns: minmax(0,1fr) 84px 72px 14px; gap: 8px; }
+.grb-app .grb-holdings.is-compact .grb-constituent { grid-template-columns: 34px minmax(0,1fr) 84px 72px 14px; gap: 8px; }
+.grb-app .grb-holdings.is-compact .grb-constituent-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* On a phone a price source's name keeps one line beside its figure. */
-@media (max-width: 600px) { .gmd-app .gmd-price-source > strong { font-size: 23px; } .gmd-app .gmd-price-source h3 { font-size: 16px; } }
+@media (max-width: 600px) { .grb-app .grb-price-source > strong { font-size: 23px; } .grb-app .grb-price-source h3 { font-size: 16px; } }
+
+/* Below 931px the sidebar is hidden: the header's menu button opens every page of it as a sheet. */
+.grb-mobile-menu { display: none; }
+@media (max-width: 930px) {
+  .grb-header { position: relative; }
+  .grb-mobile-menu { display: block; }
+  .grb-app .grb-mobile-menu-button { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--grb-line); border-radius: 999px; background: #fff; color: var(--grb-ink); cursor: pointer; }
+  .grb-mobile-menu-panel { position: absolute; inset-inline: 0; top: 100%; z-index: 60; display: grid; gap: 14px; max-height: calc(100dvh - 210px); overflow-y: auto; padding: 12px 16px 20px; background: #fff; border-bottom: 1px solid var(--grb-line); box-shadow: 0 18px 30px #0000001a; }
+  .grb-mobile-menu-panel[hidden] { display: none; }
+  .grb-app .grb-mobile-menu-panel a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: 10px; color: #303030; }
+  .grb-app .grb-mobile-menu-panel a[aria-current] { background: #e4e4e4; color: var(--grb-ink); font-weight: 500; }
+}
+/* A wallet address form keeps to a phone's width. */
+.grb-app .grb-wallet-form { min-width: 0; flex-basis: min(320px, 100%); grid-template-columns: minmax(0, 1fr); }
+
+/* The quick start (/start): numbered steps, each with its state from the app now. */
+.grb-app .grb-pill.is-start { background: var(--grb-ink); color: #fff; border-color: var(--grb-ink); }
+.grb-start-steps { list-style: none; margin: 0 0 32px; padding: 0; display: grid; gap: 14px; }
+.grb-start-step { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 20px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fff; }
+.grb-start-number { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #ececec; color: var(--grb-ink); font-weight: 600; }
+.grb-start-step.is-done .grb-start-number { background: #10a37f; color: #fff; }
+.grb-start-body { min-width: 0; display: grid; gap: 10px; }
+.grb-start-body > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.grb-app .grb-start-body h2 { margin: 0; font-size: 19px; }
+.grb-app .grb-start-body p { margin: 0; overflow-wrap: anywhere; }
+.grb-start-state { border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 500; background: #ececec; color: #3d3d3d; }
+.grb-start-step.is-done .grb-start-state { background: #e3f5ee; color: #0b6e50; }
+.grb-start-step.is-unavailable .grb-start-state { background: #fff4e0; color: #7a4b00; }
+.grb-start-why { display: flex; gap: 8px; align-items: flex-start; color: var(--grb-copy); font-size: 15px; }
+.grb-start-why svg { flex: none; margin-top: 3px; }
+.grb-start-fact { font-size: 15px; }
+.grb-start-actions { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.grb-start-feeds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.grb-start-feeds li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--grb-line); border-radius: 8px; font-size: 14px; }
+.grb-start-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.grb-start-options li { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--grb-line); border-radius: 10px; }
+.grb-start-options span { color: var(--grb-copy); font-size: 15px; }
+@media (max-width: 600px) { .grb-start-step { grid-template-columns: 1fr; padding: 16px; gap: 10px; } }
+
+/* Usage since launch: on Markets and the quick start. */
+.grb-launch-usage { margin-top: 28px; padding: 20px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fff; }
+.grb-app .grb-launch-usage h2 { margin: 0; font-size: 19px; }
+.grb-app .grb-launch-usage .grb-section-heading p { margin: 4px 0 0; color: var(--grb-copy); font-size: 15px; }
+.grb-launch-usage-reason { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; color: var(--grb-copy); }
+.grb-launch-usage-reason svg { flex: none; margin-top: 4px; }
+.grb-launch-usage-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 0 0 12px; }
+.grb-launch-usage-figures dt { font-size: 14px; color: var(--grb-copy); }
+.grb-launch-usage-figures dd { margin: 2px 0 0; font-size: 22px; font-weight: 600; }
+.grb-app .grb-launch-usage-figures dd.grb-launch-usage-note { font-size: 13px; font-weight: 400; color: var(--grb-copy); }
+@media (max-width: 600px) { .grb-launch-usage { padding: 16px; } }
+
+/* What's new on Base (/developers#base): one card per Base primitive, with its state now. */
+.grb-base-panel { margin-bottom: 32px; }
+.grb-base-grid { display: grid; gap: 14px; margin-top: 14px; }
+.grb-base-item { min-width: 0; display: grid; gap: 8px; padding: 18px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fff; }
+.grb-base-item > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.grb-app .grb-base-item h3 { margin: 0; font-size: 18px; }
+.grb-base-chain { font-size: 14px; color: var(--grb-copy); }
+.grb-app .grb-base-item p { margin: 0; }
+.grb-app .grb-base-item .grb-base-state { font-size: 15px; color: var(--grb-copy); overflow-wrap: anywhere; }
+.grb-base-item .grb-code { margin: 4px 0 0; min-width: 0; }
+.grb-base-item pre { overflow-x: auto; }
+
+/* One-click basket buy on Base mainnet (app/product-ui/OneClickBuy.tsx): disabled preview by default. */
+.grb-app .grb-one-click { margin-top: 28px; }
+.grb-app .grb-one-click .grb-one-click-off { margin-bottom: 16px; }
+.grb-app .grb-one-click .grb-one-click-off b { font-weight: 600; }
+.grb-app .grb-one-click .grb-one-click-live { margin-bottom: 16px; align-items: flex-start; }
+.grb-app .grb-one-click .grb-one-click-live b { font-weight: 600; }
+.grb-app .grb-one-click .grb-one-click-connect p { margin-bottom: 4px; }
+.grb-app .grb-one-click .grb-one-click-review { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--grb-line, #e6e1d8); }
+.grb-app .grb-one-click .grb-one-click-review h3 { font-size: 18px; font-weight: 600; }
+.grb-app .grb-one-click .grb-one-click-minimums { list-style: none; margin: 0; padding: 0; }
+.grb-app .grb-one-click .grb-one-click-terms { margin-top: 10px; }
+.grb-app .grb-one-click .grb-one-click-terms b { font-weight: 600; }
+.grb-app .grb-one-click .grb-one-click-amount { max-width: 420px; margin-bottom: 16px; }
+.grb-app .grb-one-click .grb-inline-error ul { margin: 6px 0 0; padding-inline-start: 20px; }
+.grb-app .grb-one-click .grb-facts { margin-block: 16px; }
+.grb-app .grb-one-click .grb-button { margin-block: 8px; }
+.grb-app .grb-one-click .grb-one-click-amount p { display: block; }

@@ -1,26 +1,28 @@
 /**
- * Ganymede's MCP server: the Model Context Protocol over Streamable HTTP, one JSON response per
- * request, no session. AI agents (an OKX.AI A2MCP client, Claude, ChatGPT and others) call its
- * tools to read USTX on X Layer: the NAV recorded there, the check of that record against its
+ * Grabit's MCP server: the Model Context Protocol over Streamable HTTP, one JSON response per
+ * request, no session. AI agents (Claude, ChatGPT and others) call its
+ * tools to read MAG7 on Base Sepolia: the NAV recorded there, the check of that record against its
  * document, the holdings behind a share, quotes at the fund and the three pools, the unsigned
  * transactions a wallet would sign for an order, the pools' results for their providers, and the
  * market's latest activity.
  *
  * Every tool reads; none signs, sends or writes. An order still needs the user's own wallet to sign
- * it. Demo dollars and USTX on X Layer Testnet have no value.
+ * it. Demo dollars and MAG7 on Base Sepolia have no value.
  */
 
+import { isNotDeployed } from "../deployment";
+
 export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
-export const MCP_SERVER_INFO = { name: "ganymede-ustx", title: "Ganymede USTX", version: "1.0.0" } as const;
+export const MCP_SERVER_INFO = { name: "grabit-mag7", title: "Grabit MAG7", version: "1.0.0" } as const;
 
 export const MCP_INSTRUCTIONS = [
-  "Ganymede runs USTX, the US Tech Basket: one share tracks nine tokenized US tech stocks (AAPLx, MSFTx, NVDAx, AMZNx, METAx, TSLAx, GOOGLx, ORCLx, PLTRx) on X Layer.",
-  "Every five minutes the xStocks are priced through OKX OnchainOS and the NAV, with a SHA-256 fingerprint of its full document, is recorded in a registry on X Layer Testnet.",
-  "Use get_ustx_nav for the latest NAV and whether it is still valid, verify_ustx_nav to check that record against its document, get_ustx_holdings for what one share holds,",
-  "quote_ustx_order to compare the fund at the NAV with the three USTX/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins), prepare_ustx_order for the unsigned transactions a user's wallet would sign for such an order, get_ustx_pools for the pools and their results for liquidity providers, and get_ustx_market_activity for the latest trades.",
-  "Before saying an order can be placed now, check usableForOrders from get_ustx_nav: while the NAV record is over an hour old the fund, the lending market and the two NAV-guarded pools refuse orders, and the constant-product pool's price drifts from the NAV.",
-  "Markets also lists five more baskets, two covered-call funds and a step-down autocallable note: list_funds lists every product, and get_fund reads one (a basket's weights, the month's call, the note's levels and knock-in). Only USTX can be bought.",
-  "All tools read only, and prepare_ustx_order returns transactions unsigned. Investing uses demo dollars with no value on X Layer Testnet; nothing here is investment advice or an offer. Orders are placed by the user's own wallet, on https://ganymede-xlayer.gana003.workers.dev/products/ustx or from the transactions prepare_ustx_order returns. Each address may make about 30 tool calls a minute.",
+  "Grabit runs MAG7, the Magnificent 7 Basket: one share tracks seven Coinbase tokenized US tech stocks on Base (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc).",
+  "Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base and the NAV, with a SHA-256 fingerprint of its full document, is recorded in a registry on Base Sepolia.",
+  "Use get_mag7_nav for the latest NAV and whether it is still valid, verify_mag7_nav to check that record against its document, get_mag7_holdings for what one share holds,",
+  "quote_mag7_order to compare the fund at the NAV with the three MAG7/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins), prepare_mag7_order for the unsigned transactions a user's wallet would sign for such an order, get_mag7_pools for the pools and their results for liquidity providers, get_mag7_market_activity for the latest trades, get_index for the stock indexes users created on Base mainnet with their on-chain NAV, get_mag7_calls for the covered call desk (its terms, the current weekly epoch, the price of a call now and settled epochs), and get_mag7_puts for the cash-secured put desk (the same for puts written against demo-dollar collateral).",
+  "Before saying an order can be placed now, check usableForOrders from get_mag7_nav: while the NAV record is over an hour old the fund, the lending market and the two NAV-guarded pools refuse orders, and the constant-product pool's price drifts from the NAV.",
+  "While a contract a tool needs is not deployed on Base Sepolia yet, the tool says exactly that.",
+  "All tools read only, and prepare_mag7_order returns transactions unsigned. Investing uses demo dollars with no value on Base Sepolia; nothing here is investment advice or an offer. Orders are placed by the user's own wallet, on this site's /products/mag7 page or from the transactions prepare_mag7_order returns. Each address may make about 30 tool calls a minute.",
 ].join(" ");
 
 export type JsonSchema = { type: "object"; properties: Record<string, unknown>; required?: string[]; additionalProperties?: boolean };
@@ -47,7 +49,7 @@ const CORS = {
 const MAX_BODY_BYTES = 64 * 1024;
 /** A batch, which the 2025-06-18 protocol no longer sends, holds at most this many messages, answered one after another. */
 const MAX_BATCH = 4;
-/** Tool calls one address may make a minute, counted per server instance: each can read X Layer several times. */
+/** Tool calls one address may make a minute, counted per server instance: each can read the chain several times. */
 export const MCP_TOOL_CALLS_PER_MINUTE = 30;
 const toolCalls = new Map<string, number[]>();
 
@@ -108,8 +110,8 @@ async function handleMessage(message: JsonRpcRequest, tools: readonly McpTool[],
       } catch (error) {
         // A wrong argument or an unreadable chain is the tool's result, which the model can act on;
         // upstream details stay in the operator log.
-        if (!(error instanceof ToolInputError)) console.error(`MCP tool ${tool.name} failed`, (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[url]"));
-        const text = error instanceof ToolInputError ? error.message : "X Layer could not be read right now. Try again in a minute.";
+        if (!(error instanceof ToolInputError) && !isNotDeployed(error)) console.error(`MCP tool ${tool.name} failed`, (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[url]"));
+        const text = error instanceof ToolInputError || isNotDeployed(error) ? (error as Error).message : "Base Sepolia could not be read right now. Try again in a minute.";
         return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], isError: true } };
       }
     }

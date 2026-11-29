@@ -17,15 +17,49 @@
     "moduleTypes": {
       "../relayer/src/ids.ts": "cjs",
       // The app's fund client, pinned against the compiled contracts in test/AppFundClient.test.ts.
-      "../lib/xstocks/fund.ts": "cjs",
-      "../lib/xstocks/lending.ts": "cjs",
-      "../lib/xstocks/liquidity.ts": "cjs",
-      "../lib/xstocks/v4-liquidity.ts": "cjs",
-      "../lib/xstocks/activity.ts": "cjs",
-      "../lib/xstocks/lp-markout.ts": "cjs",
-      "../lib/xstocks/range-liquidity.ts": "cjs",
-      "../lib/xstocks/lp-strategy.ts": "cjs",
-      "../lib/chains.ts": "cjs"
+      "../lib/stocks/fund.ts": "cjs",
+      "../lib/stocks/lending.ts": "cjs",
+      "../lib/stocks/liquidity.ts": "cjs",
+      "../lib/stocks/v4-liquidity.ts": "cjs",
+      "../lib/stocks/activity.ts": "cjs",
+      "../lib/stocks/lp-markout.ts": "cjs",
+      "../lib/stocks/range-liquidity.ts": "cjs",
+      "../lib/stocks/lp-strategy.ts": "cjs",
+      // The app's basket arithmetic and feed reader, compared with GrabitFeedNav in
+      // test/GrabitFeedNav.test.ts and scripts/fork-feed-nav.ts.
+      "../lib/stocks/basket.ts": "cjs",
+      "../lib/stocks/constituents.ts": "cjs",
+      "../lib/stocks/chainlink-prices.ts": "cjs",
+      "../lib/stocks/mainnet.ts": "cjs",
+      "../lib/stocks/pool-prices.ts": "cjs",
+      "../lib/stocks/prices.ts": "cjs",
+      "../lib/stocks/coinbase-api.ts": "cjs",
+      // Coinbase's OracleRegistry reader, run against the real registry in scripts/fork-oracle-registry.ts.
+      "../lib/stocks/oracle-registry.ts": "cjs",
+      // The US session calendar, compared with GrabitSessionGuard in test/GrabitSessionGuard.test.ts.
+      "../lib/stocks/market-session.ts": "cjs",
+      "../lib/stocks/session-guard.ts": "cjs",
+      // The pools' closed-market rule, compared with both v4 hooks in test/ClosedMarketPools.test.ts.
+      "../lib/stocks/closed-market.ts": "cjs",
+      // The index builder's arithmetic and readers, compared with GrabitIndexFactory.
+      "../lib/stocks/index-builder.ts": "cjs",
+      "../lib/stocks/index-universe.ts": "cjs",
+      "../lib/engine/fixed.ts": "cjs",
+      "../lib/chains.ts": "cjs",
+      "../lib/deployment.ts": "cjs",
+      // The pins the deploy scripts generate (onchain/scripts/_pins.ts), which lib/deployment.ts reads.
+      "../lib/deployment-generated.ts": "cjs",
+      // The relayer's settlement planner, which the rehearsal and the first-record bootstrap send NAV records through.
+      "../relayer/src/contracts.ts": "cjs",
+      // The Builder Code suffix, appended to calldata in test/BuilderCodeSuffix.test.ts.
+      "../lib/builder-code.ts": "cjs",
+      // The covered call desk's client and Black–Scholes, compared with GrabitCallDesk in
+      // test/GrabitCallDesk.test.ts.
+      "../lib/calls/black-scholes.ts": "cjs",
+      "../lib/calls/desk.ts": "cjs",
+      // The put desk's client, compared with GrabitPutDesk in test/GrabitPutDesk.test.ts.
+      "../lib/puts/desk.ts": "cjs",
+      "../lib/stocks/onchain.ts": "cjs"
     }
   },
   "include": [
@@ -34,10 +68,18 @@
     "./hardhat.config.ts",
     // Only the id module — the rest of relayer/src targets the Workers runtime.
     "../relayer/src/ids.ts",
-    "../lib/xstocks/fund.ts",
-    "../lib/xstocks/lending.ts",
-    "../lib/xstocks/liquidity.ts",
-    "../lib/xstocks/v4-liquidity.ts",
+    "../lib/stocks/fund.ts",
+    "../lib/stocks/lending.ts",
+    "../lib/stocks/liquidity.ts",
+    "../lib/stocks/v4-liquidity.ts",
+    "../lib/stocks/basket.ts",
+    "../lib/stocks/chainlink-prices.ts",
+    "../lib/stocks/prices.ts",
+    "../lib/stocks/market-session.ts",
+    "../lib/builder-code.ts",
+    "../lib/calls/black-scholes.ts",
+    "../lib/calls/desk.ts",
+    "../lib/puts/desk.ts",
     // hardhat-viem writes contract types here on `npm run build`.
     "./artifacts/**/*.d.ts"
   ]

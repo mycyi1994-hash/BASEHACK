@@ -1,143 +1,99 @@
-# Static analysis and fuzzing of the contracts
+# Static analysis
 
-The contracts in `contracts/` are not audited. This file records what an automated pass found and
-why each High and Medium finding does or does not need a change. Run it again with:
+`npm run analyze` in `onchain/` runs Slither on every contract in `contracts/` (`onchain/scripts/slither.sh`).
+This page records the triage of the High and Medium findings on the contracts added since the script
+was written, and of every High finding; a finding fixed in the code is not listed.
 
-```bash
-pip install slither-analyzer && solc-select install 0.8.28 && solc-select use 0.8.28
-cd onchain && npm run analyze   # scripts/slither.sh: one report per contract in onchain/slither/
-```
+## CI gate
 
-## Slither 0.11.6, 2 October 2026
+CI (`.github/workflows/ci.yml`, job `slither`) runs Slither 0.11.6 with solc 0.8.28 and then
+`onchain/scripts/slither-gate.py`, which fails on any High finding that is not in
+`onchain/slither-triage.json`. Each entry there names one detector, one file and one function, so a
+new High of the same detector elsewhere still fails; nothing is disabled by detector. Medium and lower
+findings are not gated: they are triaged below by hand.
 
-Every contract in `contracts/`, compiled with solc 0.8.28 as Hardhat builds them (optimizer, 200
-runs), Uniswap v4-core's own code left out: 135 findings.
+Run on 28 Nov 2026: 295 findings (287 before the OracleRegistry check in `GrabitFeedNav`), 10 High, all triaged:
 
-| Impact | Detector | Count | Outcome |
+| Detector | File | Function | Triage |
 | --- | --- | --- | --- |
-| High | reentrancy-balance | 3 | False positive: guarded |
-| Medium | reentrancy-no-eth | 12 | False positive: guarded, trusted callee |
-| Medium | unused-return | 23 | Intended |
-| Medium | incorrect-equality | 13 | Intended |
-| Medium | divide-before-multiply | 11 | Intended rounding |
-| Medium | uninitialized-local | 2 | Intended |
-| Low | reentrancy-events, reentrancy-benign, timestamp, calls-loop | 60 | Reviewed, no change |
-| Informational, Optimization | assembly, low-level-calls, naming, digits, inheritance, array length | 11 | No change |
+| `weak-prng` | `GrabitSessionGuard.sol` | `_stateAt`, `_newYork`, `_nextOpen`, `_nthSunday` (5 results) | False positive: calendar arithmetic (`(day + 4) % 7` is the weekday, `local % DAY` the time of day, `(7 − weekday) % 7` the days to Sunday). Nothing is drawn from `block.timestamp`; see the guard's section below. |
+| `reentrancy-balance` | `GrabitBasketVault.sol` | `create` (3 results) | False positive. The balance read before `transferFrom` and compared after it is the deliberate fee-on-transfer check (the vault must receive what it is owed). `create` and `redeem` are `nonReentrant`, the tokens are the fixed constituents set at construction, and the vault runs only on a fork (`npm run fork:vault`). |
+| `reentrancy-balance` | `GrabitRangeArbitrage.sol` | `arbitrage` | False positive. The balance read is the amount of MAG7 left over, sent to the caller in the same line; nothing reads it after the transfer, and the contract keeps no balance between calls. |
+| `arbitrary-send-erc20` | `GrabitRangeArbitrage.sol` | `_draw` | False positive. `caller` is the `msg.sender` of `arbitrage()`, encoded into `PoolManager.unlock`; the PoolManager calls back only the contract that unlocked it, and `unlockCallback` refuses any caller but the PoolManager, so no one can name another account to draw from. |
 
-**reentrancy-balance (High, 3), `GanymedeBasketVault.create`.** The vault reads each token's balance,
-pulls the token with `transferFrom`, and requires the balance to have risen by what is owed. Slither
-flags that a token calling back into `create` during the transfer could be counted twice. `create`
-and `redeem` both carry the contract's `nonReentrant` guard, which Slither does not model, so the
-callback reverts. The vault is not deployed; it runs only on a fork (`npm run fork:vault`).
+## GrabitSessionGuard
 
-**reentrancy-no-eth (Medium, 12), `GanymedeRwaLiquidityHook` and the vault.** State written after
-calls to the pool manager in `_deposit`, `_withdraw`, `_repeg`, `_remove`. Every external entry point
-of the hook (`deposit`, `cancelDeposit`, `claimShares`, `withdraw`, `repeg`) is `nonReentrant`, the
-pool manager's callbacks (`beforeSwap`, `afterSwap`, `beforeAddLiquidity`, `beforeInitialize`) accept
-only the pool manager, and the only other calls are `transferFrom` on USTX and dUSD, which have no
-hooks. Uniswap's pool manager itself locks between `unlock` and settlement.
+Slither 0.11 on 28 Nov 2026, `--optimize --optimize-runs 200 --evm-version cancun`.
 
-**unused-return (Medium, 23).** Tuple fields left unread on purpose: the registry's and the feed's
-records (only the NAV and its time are used), `getSlot0` (only price and tick), `modifyLiquidity`'s
-fee delta, `settle()`'s amount (the balance check is the pool manager's). None of them carries an
-error that is dropped; the calls revert on failure.
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| High | `weak-prng` | `(day + 4) % 7`, `local % DAY` | False positive. The modulo is calendar arithmetic (the weekday and the minute of the day), not randomness; nothing is drawn from `block.timestamp`. |
+| Medium | `divide-before-multiply` | `_days`, `_civil` | Intended. These are Howard Hinnant's `days_from_civil` and `civil_from_days`, whose integer divisions (eras of 400 years, 5-month groups) are the algorithm. The tests check every hour of 2026 and 2027 against the app's `Intl`-based calendar. |
+| Medium | `incorrect-equality` | `_isHoliday`, `_nextOpen` | Intended. A holiday is an exact day number; `ahead == 0` is the loop's first day. No balance or amount is compared. |
 
-**incorrect-equality (Medium, 13).** Comparisons with zero (`debt == 0`, `last == 0`, `burned == 0`,
-`elapsed == 0`) and one exact-division check in the vault. None compares a balance an attacker can
-nudge to a value it must equal.
+Low and informational findings: `timestamp` (the guard is about the time; that is its purpose).
 
-**divide-before-multiply (Medium, 11).** Rounding chosen on purpose and in the protocol's favour:
-- The lending market rounds repayments and interest down, and seizes collateral for the amount
-  actually repaid.
-- `GanymedeNavArbitrage.quote` approximates the trade size with an integer square root. The trade
-  runs against the pool and reverts unless it earns its minimum, so the approximation can only cost
-  the arbitrageur some of the gap.
-- The hook's `_center` rounds the NAV tick to the spacing and corrects truncation toward zero for
-  negative ticks (`if (tick < center) center -= TICK_SPACING`).
-- The constant-product pool's `addLiquidity` takes the smaller side.
+## SessionAwareConsumer (example)
 
-**uninitialized-local (Medium, 2).** `fees0` and `fees1` in `_collectFees` start at zero and add
-each range's fees; zero is the intended start.
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `unused-return` | `latestRoundData()`, `sessionStatus()` | Intended. Only the answer and `updatedAt` of the round, and the state and next open of the session, are needed; the rest is destructured away. |
 
-No finding led to a change in the contracts.
+## GrabitCallDesk and GrabitBlackScholes
 
-## Slither 0.11.6, 6 October 2026: the range pool
+Fixed in the code: the call price multiplied the strike's discounted value before the CDF after a
+division (now one division at the end), and `_ceilDiv` compared with zero (now `(a + b − 1) / b`).
+No High finding.
 
-`GanymedeRangeLiquidityHook` and `GanymedeRangeArbitrage` came after that pass. The deployed versions
-(hook `0x8e489d68…`, arbitrage `0xaee2ffbb…`, both matched exactly on Sourcify) were analysed with the
-same settings: 31 findings.
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `divide-before-multiply` | `GrabitBlackScholes.normalCdf`, `ln` | Intended. 18-decimal fixed point divides by 1e18 after every product, so a Horner step (`B + t·poly/1e18`) and the atanh series (`z = (m − 1)/(m + 1)`, then `z²`) multiply results of divisions by design. Each division loses at most 1e-18; the tests compare `N`, `ln` and the price with the app's double-precision functions (largest price difference 0.9995 micros, from rounding down to the micro). |
+| Medium | `incorrect-equality` | `GrabitCallDesk.quote` (`premiumMicros == 0`) | Intended. A sale whose premium rounds to zero micros is refused (`PremiumTooSmall`) rather than given away; it compares a computed amount, not a balance. |
+| Medium | `unused-return` | `GrabitCallDesk.submitLatestSettlement` | Intended. The record's `publishedAt` is not part of the payload hash the desk checks against the registry's `publishedPayload`, so it is left out. |
 
-| Contract | Impact | Detector | Count | Outcome |
-| --- | --- | --- | --- | --- |
-| `GanymedeRangeArbitrage` | High | arbitrary-send-erc20 | 1 | False positive: the payer is the caller |
-| `GanymedeRangeArbitrage` | High | reentrancy-balance | 1 | False positive: trusted callee |
-| both | Medium | unused-return | 17 | Intended |
-| `GanymedeRangeLiquidityHook` | Medium | divide-before-multiply | 1 | Intended rounding |
-| both | Low | reentrancy-events, timestamp, calls-loop | 7 | Reviewed, no change |
-| `GanymedeRangeLiquidityHook` | Informational | too-many-digits, low-level-calls | 4 | No change |
+## GrabitPutDesk and GrabitBlackScholes.putPrice
 
-**arbitrary-send-erc20 (High, 1), `GanymedeRangeArbitrage._draw`.** `transferFrom(caller, …)` takes
-demo dollars from an address decoded from the pool manager's callback data. That data is written only
-by `arbitrage()`, as its own `msg.sender`; `unlockCallback` refuses any caller but the pool manager,
-and the pool manager calls back only the contract that called `unlock`, with that contract's data. So
-the payer is always the wallet calling `arbitrage()`. It pays at most a rounding remainder when the
-contract buys in the pool, or, when it sells into the pool, what the pool paid short of the fund's $10
-minimum, for which it receives the extra USTX bought.
+Slither 0.11.6 on 28 Nov 2026, same settings, compared finding by finding with `GrabitCallDesk`. No
+High finding, and no kind of finding the call desk does not already have.
 
-**reentrancy-balance (High, 1), `GanymedeRangeArbitrage.arbitrage`.** The contract reads its USTX
-balance and sends all of it to the caller. The token is the fund itself, Ganymede's own ERC-20 with no
-transfer callbacks, so nothing can run between the read and the transfer.
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `divide-before-multiply` | `GrabitBlackScholes.normalCdf`, `ln` (9 findings) | The same library code as for the call desk (above); `putPrice` adds no division before a multiplication of its own: it calls `normalCdf(−d1)` and `normalCdf(σ√T − d1)` and divides once at the end. Largest put difference from the app's double-precision function 0.9984 micros over 1,620 inputs; on-chain put–call parity holds within 0.9964 micros. |
+| Medium | `incorrect-equality` | `GrabitPutDesk.quote` (`premiumMicros == 0`) | Intended, as in the call desk: a sale whose premium rounds to zero is refused (`PremiumTooSmall`). It compares a computed amount, not a balance. |
+| Medium | `unused-return` | `GrabitPutDesk.submitLatestSettlement` | Intended, as in the call desk: `publishedAt` is not part of the payload hash checked against `publishedPayload`. |
 
-**unused-return (Medium, 17).** Calls whose other results are not needed: `getSlot0`, `currentNav`,
-`nav`, `latestRoundData` and `getPositionInfo` read only some fields; `settle()` returns the amount the
-contract has just synced and paid; `initialize` returns the opening tick, read again later; and
-`modifyLiquidity`'s second result repeats fees already counted in its first. `fund.invest(invest,
-owedShares)` returns the shares issued, which the fund guarantees are at least `owedShares`; any more go
-to the caller with the contract's balance.
+Low: `timestamp` in `quote`, `buyPuts`, `submitSettlement`, `settle`, `voidEpoch` and `_claim` (expiry, sales close, the challenge window and the void delay are about the time; the call desk has the same six). No reentrancy finding: every state change precedes the one dUSD transfer of each function, behind the lock.
 
-**divide-before-multiply (Medium, 1), `GanymedeRangeLiquidityHook._floor`.** `(tick / TICK_SPACING) *
-TICK_SPACING` rounds a tick down to the spacing, stepping once more for negative ticks; the loss of the
-remainder is the point.
+## GrabitIndexFactory
 
-No finding led to a change in the contracts.
+Slither 0.11 on 28 Nov 2026, same settings. No High findings.
 
-## Invariant fuzzing
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `divide-before-multiply` | `_units`: `priceMicros = answer / 100`, then `100e6 × weight × 1e18 / (10,000 × priceMicros)` | Intended: it is the app's `fixBasket` arithmetic (the answer truncated to micro-dollars first), reproduced exactly so the app and the contract fix the same units. The rounding it causes is bounded and documented in the contract (launch NAV in [100 − n, 100 + Σ ⌈…⌉] at 8 decimals) and tested against the app's function. |
+| Medium | `unused-return` | `_launchNav`: `navStatus()` | Intended: the oldest update time and the round ID are not needed at creation. |
 
-`onchain/test/GanymedeRwaLiquidityHook.test.ts` runs two randomised runs against Uniswap's compiled
-PoolManager, each seed deterministic so a failure replays:
+Low findings: `calls-loop` (reads of at most 10 allowlisted feeds, all `staticcall` views, and of at most 32 at construction; a feed that reverts makes the creation revert, which is the wanted refusal) and `timestamp` (the staleness check, inherited from `GrabitFeedNav`).
 
-- **The books** (140 steps of deposits, cancellations, trades both ways, records within ±2%, re-pegs
-  and withdrawals). After every step:
-  - the hook's claims at the pool manager equal its idle balances and cover the waiting deposits;
-  - the waiting deposits add up;
-  - claimable shares are held by the hook;
-  - every holder could withdraw at once.
+## Weekend-aware v4 hooks (GrabitRwaLiquidityHook, GrabitRangeLiquidityHook) and GrabitSessionGuard._stateAt
 
-  At the end everyone leaves and less than 10 cents stays.
-- **The providers against trades at the NAV** (3 seeds × 40 steps by default; `HOOK_FUZZ_SEEDS=10
-  HOOK_FUZZ_STEPS=100` ran 1,000 steps on 2 October 2026 and passed). NAV records up to 3% either
-  way, re-pegs, deposits and orders of up to about 4% of the pool. Since each record:
-  - what the providers own, valued at that NAV, has not fallen beyond 2,000 micros of rounding;
-  - what the app counts for them (`lib/xstocks/lp-markout.ts`) adds up to no loss;
-  - for every trade, the app's count equals what the trader gave up at the NAV, to 2 micros.
+Slither 0.11.6 on 28 Nov 2026, same settings, compared finding by finding with the contracts before
+the session guard was added. No High finding in either hook.
 
-  Between records the pool trades like any concentrated-liquidity pool, so a trade that reverses
-  an earlier one can show a loss on its own; liquidity is worth least at the NAV when the pool's
-  price is at the NAV, which the hook moves it to at each record, so the trades since a record can
-  only add to what the providers own.
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| High | `weak-prng` | `GrabitSessionGuard._stateAt`: `(day + 4) % 7` | False positive, as for the rest of the guard: the weekday, moved into `_stateAt` so `isSessionOpen()` computes the state alone. |
+| Medium | `incorrect-equality` | `GrabitSessionGuard._stateAt` | Intended: the weekday and holiday day numbers are exact. |
+| Medium | `incorrect-equality` | 15 in `GrabitRwaLiquidityHook` (`_cancel`, `_claim`, `_convert`, `_deposit`, `_sharesFor`, `_receive`, `_add`, `_remove`, `claimableShares`, …) | Not new comparisons: these are the hook's existing zero checks and epoch matches (`amount == 0`, `waiting.epoch == epoch`, `supply == 0`), unchanged. Slither did not report them on the version before the guard and does now (the new code adds no equality of its own); none compares a balance an outsider can move. |
+| Medium | `unused-return` | Both constructors: `isSessionOpen()`; `_navWithin`, `_slot0`, `_swapFee`, `afterSwap`: `latestRoundData()`, `getSlot0()` | Intended. The constructor calls `isSessionOpen()` only to refuse an address that is not a guard; the reads destructure the fields they need, as before (the findings moved with the code into `_navWithin` and `_slot0`). |
 
-What this does not cover: a formal verification, a third-party audit, or trades made before a NAV
-record lands by someone who knows it (see docs/UNISWAP_V4_LIQUIDITY.md, "What this does not cover").
+Informational: `assembly` (the `tstore`/`tload` of the NAV price a closed-market swap toward the NAV may not pass; it is cleared in `afterSwap`, which runs in every swap, and a revert discards it) and `too-many-digits` (the transient slot constants, `keccak256("grabit.rwa-hook.toward-nav")` and `keccak256("grabit.range-hook.toward-nav")`). Low: `timestamp` (the NAV's age and the session are about the time).
 
-## Lending market fuzzing, 3 October 2026
+## GrabitFeedNav with Coinbase's OracleRegistry
 
-`onchain/test/GanymedeLendingMarket.test.ts` drives the market with random lending, withdrawals,
-collateral, borrowing (sometimes past the limit), repayment, liquidation, NAV moves from 15% down to 9%
-up, time jumps of up to two weeks and administrator pauses. After every step it checks that each
-account's principal and collateral add up to the market's totals, that the market holds every USTX
-posted, and that the dUSD it holds and is owed covers what it owes its lenders; that no borrow or
-collateral withdrawal leaves a loan past its limit; that only loans past the liquidation threshold are
-liquidated, at most half at a time, and every such loan can be; and that a pause never stops an exit. At
-the end every borrower repays and every lender withdraws in full, leaving only the market's reserves. A
-run of 10 seeds × 200 steps (`LENDING_FUZZ_SEEDS=10 LENDING_FUZZ_STEPS=200`) passed with 74 loans, 8
-liquidations and 98 repayments among 2,000 steps.
+Slither 0.11.6 on 28 Nov 2026, same settings, after the optional registry check. No High or Medium
+finding in `GrabitFeedNav`. New Low and informational results: `calls-loop` (one `staticcall` of the
+immutable registry per constituent, at most 32, in `navStatus()` and the constructor; a registry that
+reverts is the wanted `RegistryCallFailed`, not a stuck loop) and `low-level-calls` (`_pauseStatus`
+uses `staticcall` so a failing registry becomes a status instead of reverting `navStatus()`, as
+`_readFeed` does for the feeds).

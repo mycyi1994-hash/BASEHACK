@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   ContractFunctionExecutionError, ContractFunctionRevertedError, encodeAbiParameters, encodeErrorResult, keccak256, parseAbi, parseTransaction, toFunctionSelector,
 } from "viem";
-import { MIN_PROFIT_MICROS, RANGE_OPEN_GAP, nonceSender, revertReason, runKeeper, runRangeArbitrage, runRepeg, xlayerKeeperChain } from "../src/keeper.ts";
+import { MIN_PROFIT_MICROS, NOT_DEPLOYED, RANGE_OPEN_GAP, nonceSender, revertReason, runKeeper, runRangeArbitrage, runRepeg, settlementKeeperChain } from "../src/keeper.ts";
 
 const USD = 1_000_000n;
 const MAX = 2n ** 256n - 1n;
@@ -41,7 +41,7 @@ function fakeChain(state) {
   };
 }
 
-// The live arbitrage on X Layer Testnet: the pool 17% below the NAV.
+// A recorded testnet arbitrage: the pool 17% below the NAV.
 const discount = { buyInPool: true, dollarsIn: 447_824_215n, dollarsOut: 491_800_048n };
 
 test("does nothing while the pool is within its fee of the NAV", async () => {
@@ -96,7 +96,7 @@ test("trades what it holds when it cannot claim yet", async () => {
 });
 
 test("ignores a gap that earns under a cent, without claiming for it", async () => {
-  // The keeper's first quote on X Layer Testnet: $1.83 in for $0.000576 of profit.
+  // A recorded testnet quote: $1.83 in for $0.000576 of profit.
   const { chain, calls } = fakeChain({ quote: { buyInPool: true, dollarsIn: 1_834_955n, dollarsOut: 1_835_531n }, balance: 0n });
   const outcome = await runKeeper(chain);
   assert.equal(outcome.action, "none");
@@ -138,7 +138,7 @@ test("stops when a claim or an approval reverts, and reports a reverted trade", 
 
 test("names the contract error a simulated trade reverts with", () => {
   const abi = parseAbi(["function buyAndRedeem(uint256 dollarsIn, uint256 minProfit) returns (uint256)", "error Unprofitable(uint256 dollarsIn, uint256 dollarsOut)"]);
-  // The revert data of the keeper's first trade on X Layer Testnet.
+  // The revert data of a recorded testnet trade.
   const data = "0x4482de3e00000000000000000000000000000000000000000000000000000000001bffcb00000000000000000000000000000000000000000000000000000000001bffbf";
   const reverted = new ContractFunctionRevertedError({ abi, data, functionName: "buyAndRedeem" });
   const error = new ContractFunctionExecutionError(reverted, { abi, functionName: "buyAndRedeem", args: [1_834_955n, 0n] });
@@ -147,18 +147,18 @@ test("names the contract error a simulated trade reverts with", () => {
 });
 
 test("the Worker refuses to start without its key and addresses", (t) => {
-  assert.throws(() => xlayerKeeperChain({}), /KEEPER_PRIVATE_KEY is not set/);
+  assert.throws(() => settlementKeeperChain({}), /KEEPER_PRIVATE_KEY is not set/);
   const key = `0x${"1".repeat(64)}`;
-  assert.throws(() => xlayerKeeperChain({ KEEPER_PRIVATE_KEY: key }), /ARBITRAGE_ADDRESS is not set/);
-  assert.throws(() => xlayerKeeperChain({ KEEPER_PRIVATE_KEY: key, ARBITRAGE_ADDRESS: "0x1234" }), /ARBITRAGE_ADDRESS is not an address/);
-  assert.throws(() => xlayerKeeperChain({ KEEPER_PRIVATE_KEY: key, ARBITRAGE_ADDRESS: `0x${"a".repeat(40)}` }), /DOLLAR_ADDRESS is not set/);
+  assert.throws(() => settlementKeeperChain({ KEEPER_PRIVATE_KEY: key }), /ARBITRAGE_ADDRESS is not set/);
+  assert.throws(() => settlementKeeperChain({ KEEPER_PRIVATE_KEY: key, ARBITRAGE_ADDRESS: "0x1234" }), /ARBITRAGE_ADDRESS is not an address/);
+  assert.throws(() => settlementKeeperChain({ KEEPER_PRIVATE_KEY: key, ARBITRAGE_ADDRESS: `0x${"a".repeat(40)}` }), /DOLLAR_ADDRESS is not set/);
   // The v4 pool is left alone until its hook is configured. A malformed hook address is reported, and
   // the arbitrage still runs: the v4 pool is optional.
   const env = { KEEPER_PRIVATE_KEY: key, ARBITRAGE_ADDRESS: `0x${"a".repeat(40)}`, DOLLAR_ADDRESS: `0x${"b".repeat(40)}` };
-  assert.equal(xlayerKeeperChain(env).v4, null);
-  assert.equal(typeof xlayerKeeperChain({ ...env, V4_HOOK_ADDRESS: `0x${"c".repeat(36)}28c0` }).v4.repeg, "function");
+  assert.equal(settlementKeeperChain(env).v4, null);
+  assert.equal(typeof settlementKeeperChain({ ...env, V4_HOOK_ADDRESS: `0x${"c".repeat(36)}28c0` }).v4.repeg, "function");
   const errors = t.mock.method(console, "error", () => {});
-  const misconfigured = xlayerKeeperChain({ ...env, V4_HOOK_ADDRESS: "0x1234" });
+  const misconfigured = settlementKeeperChain({ ...env, V4_HOOK_ADDRESS: "0x1234" });
   assert.equal(misconfigured.v4, null);
   assert.equal(typeof misconfigured.claim, "function");
   assert.match(String(errors.mock.calls[0].arguments[0]), /V4_HOOK_ADDRESS is not an address/);
@@ -202,12 +202,12 @@ test("a write that fails before it is mined leaves no nonce gap for the next one
   const sent = [];
   let counts = 0;
   let failNext = true;
-  // X Layer Testnet's JSON-RPC: the account's next nonce is 7; the first broadcast is lost.
+  // A testnet JSON-RPC: the account's next nonce is 7; the first broadcast is lost.
   t.mock.method(globalThis, "fetch", async (_url, init) => {
     const body = JSON.parse(init.body);
     const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     switch (body.method) {
-      case "eth_chainId": return answer("0x7a0");
+      case "eth_chainId": return answer("0x14a34");
       case "eth_getTransactionCount": counts += 1; return answer("0x7");
       case "eth_getBlockByNumber": return answer({ number: "0x10", hash: `0x${"1".repeat(64)}`, timestamp: "0x1", baseFeePerGas: "0x1", transactions: [] });
       case "eth_maxPriorityFeePerGas": case "eth_gasPrice": return answer("0x1");
@@ -224,7 +224,7 @@ test("a write that fails before it is mined leaves no nonce gap for the next one
       default: throw new Error(`unexpected ${body.method}`);
     }
   });
-  const chain = xlayerKeeperChain({
+  const chain = settlementKeeperChain({
     KEEPER_PRIVATE_KEY: `0x${"1".repeat(64)}`, ARBITRAGE_ADDRESS: `0x${"a".repeat(40)}`, DOLLAR_ADDRESS: `0x${"b".repeat(40)}`, V4_HOOK_ADDRESS: `0x${"c".repeat(36)}28c0`,
     SETTLEMENT_RPC_URL: "https://rpc.example/key",
   });
@@ -267,7 +267,7 @@ test("the range pool's arbitrage is sent when it pays a cent, insisting on half 
   }
   assert.deepEqual(sent, [325_000n, 0n]);
   // ...and is sent, insisting on half of it, once the price is too far for them: a few dollars of
-  // USTX over a pool 3% under the NAV earn about a third of a cent, and nothing else moves it.
+  // MAG7 over a pool 3% under the NAV earn about a third of a cent, and nothing else moves it.
   assert.deepEqual(await runRangeArbitrage(chain({ profit: 3_301n }, -0.029)), { action: "recentre", profit: "3301", ...landed });
   assert.deepEqual(await runRangeArbitrage(chain({ profit: 1n }, 0.0096)), { action: "recentre", profit: "1", ...landed });
   assert.deepEqual(sent, [325_000n, 0n, 1_650n, 0n]);
@@ -310,13 +310,13 @@ test("the keeper claims demo dollars for the range arbitrage when it holds under
 });
 
 test("reads the range pool's price against the NAV from the hook and Uniswap's PoolManager", async (t) => {
-  // The pool on X Layer Testnet as `npm run deploy:range` recorded it (lib/xstocks/range-liquidity.ts).
-  const arbitrage = "0xaee2ffbb9b3c3dbb5bda350d5df7314978b045dc";
-  const hook = "0x8e489d68cf8cbb9199105e3f0c32fc08936e28c0";
-  const manager = "0xe83eee508ce92832488dd9f574ad329a1203641c";
+  // A range pool as `npm run deploy:range` would record it; addresses made up for the test.
+  const arbitrage = "0x00000000000000000000000000000000000a4b17";
+  const hook = "0x00000000000000000000000000000000000028c0";
+  const manager = "0x00000000000000000000000000000000000000aa";
   const poolId = "0xcdf2037d5744c2bc575bc595e109ac0cb942bcdec8d229c3cf0517edb9bb2942";
   const stateSlot = "0x82e0159c7e66a997561511741bdb0118e92b14965af4fd7e84f15ce23d8a0791";
-  // A NAV of $100 (USTX and demo dollars both have six decimals) and a pool 1% under it in square-root terms.
+  // A NAV of $100 (MAG7 and demo dollars both have six decimals) and a pool 1% under it in square-root terms.
   const navSqrt = 10n * 2n ** 96n;
   const poolSqrt = navSqrt * 99n / 100n;
   const state = { assetIsCurrency0: true, nav: "ok" };
@@ -343,13 +343,13 @@ test("reads the range pool's price against the NAV from the hook and Uniswap's P
     }
     throw new Error(`unexpected call ${call}`);
   });
-  const chain = xlayerKeeperChain({
+  const chain = settlementKeeperChain({
     KEEPER_PRIVATE_KEY: `0x${"1".repeat(64)}`, ARBITRAGE_ADDRESS: `0x${"a".repeat(40)}`, DOLLAR_ADDRESS: `0x${"b".repeat(40)}`, RANGE_ARBITRAGE_ADDRESS: arbitrage,
     SETTLEMENT_RPC_URL: "https://rpc.example/key",
   });
-  // USTX at 0.99² of the NAV: 1.99% under it.
+  // MAG7 at 0.99² of the NAV: 1.99% under it.
   assert.ok(Math.abs(await chain.range.navGap() - (0.9801 - 1)) < 1e-12);
-  // With USTX as currency1 the pool's price is demo dollars per USTX's inverse: 2.03% over the NAV.
+  // With MAG7 as currency1 the pool's price is demo dollars per MAG7's inverse: 2.03% over the NAV.
   state.assetIsCurrency0 = false;
   assert.ok(Math.abs(await chain.range.navGap() - (1 / 0.9801 - 1)) < 1e-12);
   // A NAV the hook will not use: no gap to act on.
@@ -357,7 +357,7 @@ test("reads the range pool's price against the NAV from the hook and Uniswap's P
   assert.equal(await chain.range.navGap(), null);
 });
 
-// After the X Layer Testnet stall of 6 October 2026 the keeper's count stood at 1445 while nodes counted 1520.
+// After a testnet stall the keeper's count stood at 1445 while nodes counted 1520.
 test("a keeper run starts from the chain's own count and outbids the writes a node still counts", async () => {
   let latest = 1445;
   const client = {
@@ -416,4 +416,16 @@ test("a keeper run with nothing counted beyond the chain pays the network's own 
   await send(write);
   await send(write);
   assert.deepEqual(calls, [{ nonce: 12 }, { nonce: 13 }]);
+});
+
+test("a scheduled run before the contracts are deployed logs that and does nothing else", async (t) => {
+  const { default: keeper } = await import("../src/keeper.ts");
+  const logs = t.mock.method(console, "log", () => {});
+  const errors = t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("no request is made"); });
+  const pending = [];
+  await keeper.scheduled({}, { KEEPER_PRIVATE_KEY: `0x${"1".repeat(64)}` }, { waitUntil: (promise) => pending.push(promise) });
+  await Promise.all(pending);
+  assert.deepEqual(logs.mock.calls.map((call) => JSON.parse(call.arguments[0])), [{ action: "none", reason: NOT_DEPLOYED }]);
+  assert.equal(errors.mock.callCount(), 0);
 });

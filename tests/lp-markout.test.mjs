@@ -1,18 +1,19 @@
+import { MARKOUT_FIRST_BLOCK, MARKOUT_REGISTRY, V4_POOL_DEPLOYMENT } from "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { env } from "cloudflare:workers";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_EVENTS, fundRpc } from "../lib/xstocks/fund.ts";
-import { ACTIVITY_EVENTS } from "../lib/xstocks/activity.ts";
-import { NAV_PUBLISHED_TOPIC } from "../lib/xstocks/evidence.ts";
-import { XSTOCKS_PRODUCT_KEY } from "../lib/xstocks/onchain.ts";
-import { PROOF_DEPLOYMENT } from "../lib/xstocks/proof.ts";
-import { V4_EVENTS, V4_POOL_DEPLOYMENT } from "../lib/xstocks/v4-liquidity.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, POOL_EVENTS, fundRpc } from "../lib/stocks/fund.ts";
+import { ACTIVITY_EVENTS } from "../lib/stocks/activity.ts";
+import { NAV_PUBLISHED_TOPIC } from "../lib/stocks/evidence.ts";
+import { STOCKS_PRODUCT_KEY } from "../lib/stocks/onchain.ts";
+import { PROOF_DEPLOYMENT } from "../lib/stocks/proof.ts";
+import { V4_EVENTS } from "../lib/stocks/v4-liquidity.ts";
 import {
-  MARKOUT_FIRST_BLOCK, MARKOUT_MARGIN, MARKOUT_NAV_TOPIC, MARKOUT_PRODUCT_KEY, MARKOUT_REGISTRY, V4_SWAP_TOPIC, annualizedPer, lpMarkoutJson, parseLpMarkout, serializeLpMarkout, updateLpMarkout,
-} from "../lib/xstocks/lp-markout.ts";
-import { STATE_LP_MARKOUT, runLpMarkout } from "../lib/xstocks/activity-index.ts";
+  MARKOUT_MARGIN, MARKOUT_NAV_TOPIC, MARKOUT_PRODUCT_KEY, V4_SWAP_TOPIC, annualizedPer, lpMarkoutJson, parseLpMarkout, serializeLpMarkout, updateLpMarkout,
+} from "../lib/stocks/lp-markout.ts";
+import { STATE_LP_MARKOUT, runLpMarkout } from "../lib/stocks/activity-index.ts";
 
 const F = MARKOUT_FIRST_BLOCK;
 const D = V4_POOL_DEPLOYMENT;
@@ -29,7 +30,7 @@ function log(address, topics, values, { block, index, hash, removed = false }) {
   return { address, topics, data: `0x${values.map(word).join("")}`, blockNumber: hex(block), logIndex: hex(index), transactionHash: hash, removed };
 }
 
-/** X Layer Testnet with `logs` on chain and the fund's NAV $100 before counting starts. */
+/** Base Sepolia with `logs` on chain and the fund's NAV $100 before counting starts. */
 function chain({ head, logs = [], failAt = null }) {
   const calls = [];
   const fetcher = async (_url, init) => {
@@ -38,7 +39,7 @@ function chain({ head, logs = [], failAt = null }) {
     const answer = (result) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     const [first, tag] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(head));
       case "eth_call": {
         assert.equal(first.to, FUND_DEPLOYMENT.fund);
@@ -60,22 +61,22 @@ function chain({ head, logs = [], failAt = null }) {
   return { rpc: fundRpc({ fetcher }), calls };
 }
 
-// USTX is currency0 of the v4 pool on X Layer Testnet: a swap's amount0 is USTX, amount1 demo dollars,
+// MAG7 is currency0 of the v4 pool on Base Sepolia: a swap's amount0 is MAG7, amount1 demo dollars,
 // both the swapper's: negative is what they paid in.
-const swap = (sender, ustx, dusd, at, poolId = D.poolId) => log(D.poolManager, [V4_SWAP_TOPIC, poolId, topic(sender)], [ustx, dusd, 0, 0, 0, 3_000], at);
+const swap = (sender, mag7, dusd, at, poolId = D.poolId) => log(D.poolManager, [V4_SWAP_TOPIC, poolId, topic(sender)], [mag7, dusd, 0, 0, 0, 3_000], at);
 const MARKET = [
-  // A purchase at $100: $100 in for 0.997 USTX, worth $99.70. The providers keep the $0.30 fee.
+  // A purchase at $100: $100 in for 0.997 MAG7, worth $99.70. The providers keep the $0.30 fee.
   log(FUND_DEPLOYMENT.pool, [POOL_EVENTS.bought, topic(ALICE)], [100n * USD, 997_000n], { block: F + 10, index: 0, hash: tx(1) }),
-  // A record at $101, and another product's record in the same registry that does not price USTX.
+  // A record at $101, and another product's record in the same registry that does not price MAG7.
   log(MARKOUT_REGISTRY, [MARKOUT_NAV_TOPIC, MARKOUT_PRODUCT_KEY, `0x${"1".repeat(64)}`], [101n * USD, 0, TIME], { block: F + 20, index: 0, hash: tx(2) }),
   log(MARKOUT_REGISTRY, [MARKOUT_NAV_TOPIC, OTHER_PRODUCT, `0x${"1".repeat(64)}`], [5n * USD, 0, TIME], { block: F + 20, index: 1, hash: tx(3) }),
-  // The keeper's arbitrage buys 0.5 USTX for $50 at the old price: worth $50.50 at the new NAV.
+  // The keeper's arbitrage buys 0.5 MAG7 for $50 at the old price: worth $50.50 at the new NAV.
   log(FUND_DEPLOYMENT.pool, [POOL_EVENTS.bought, topic(FUND_DEPLOYMENT.arbitrage)], [50n * USD, 500_000n], { block: F + 23, index: 4, hash: tx(4) }),
   log(FUND_DEPLOYMENT.arbitrage, [ACTIVITY_EVENTS.arbitraged, topic(FUND_DEPLOYMENT.keeper)], [1, 50n * USD, 50_490_000n, 101n * USD], { block: F + 23, index: 7, hash: tx(4) }),
-  // A sale of 1 USTX for $100.70: worth $101 at the NAV, the providers keep $0.30.
+  // A sale of 1 MAG7 for $100.70: worth $101 at the NAV, the providers keep $0.30.
   log(FUND_DEPLOYMENT.pool, [POOL_EVENTS.sold, topic(ALICE)], [USD, 100_700_000n], { block: F + 24, index: 0, hash: tx(5) }),
   // The hook moves its empty pool to $101 with a swap of its own, and says so; then someone buys
-  // 0.99 USTX for $100 in the v4 pool: worth $99.99, so the providers keep a cent.
+  // 0.99 MAG7 for $100 in the v4 pool: worth $99.99, so the providers keep a cent.
   swap(D.hook, 0, 0, { block: F + 30, index: 0, hash: tx(6) }),
   log(D.hook, [V4_EVENTS.repegged, `0x${word(TIME)}`], [101n * 100_000_000n, 0, 0, 0, 0, 0, 0, 0], { block: F + 30, index: 1, hash: tx(6) }),
   swap(D.router, 990_000n, -100n * USD, { block: F + 31, index: 0, hash: tx(7) }),
@@ -87,7 +88,7 @@ const MARKET = [
 
 test("the registry, product key and record topic repeated here are the app's own", () => {
   assert.equal(MARKOUT_REGISTRY, PROOF_DEPLOYMENT.registry);
-  assert.equal(MARKOUT_PRODUCT_KEY, XSTOCKS_PRODUCT_KEY);
+  assert.equal(MARKOUT_PRODUCT_KEY, STOCKS_PRODUCT_KEY);
   assert.equal(MARKOUT_NAV_TOPIC, NAV_PUBLISHED_TOPIC);
 });
 

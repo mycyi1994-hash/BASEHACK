@@ -1,14 +1,15 @@
+import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/xstocks/fund.ts";
-import { V4_DYNAMIC_FEE, V4_SELECTORS, V4_SWAPPED_TOPIC, V4_TICK_SPACING, readV4Quote, v4SwapCalls, v4SwapFill } from "../lib/xstocks/v4-liquidity.ts";
+import { FUND_DEPLOYMENT, FUND_SELECTORS, fundRpc } from "../lib/stocks/fund.ts";
+import { V4_DYNAMIC_FEE, V4_SELECTORS, V4_SWAPPED_TOPIC, V4_TICK_SPACING, readV4Quote, v4SwapCalls, v4SwapFill } from "../lib/stocks/v4-liquidity.ts";
 
 const USD = 1_000_000n;
 const ALICE = "0x00000000000000000000000000000000000a11ce";
 const word = (value) => (BigInt(value) & ((1n << 256n) - 1n)).toString(16).padStart(64, "0");
 const hex = (value) => `0x${BigInt(value).toString(16)}`;
 const pad = (address) => address.slice(2).padStart(64, "0");
-// USTX (the fund) is currency0 on X Layer Testnet; FLIPPED is the same pool with the dollar first.
+// MAG7 (the fund) is currency0 on Base Sepolia; FLIPPED is the same pool with the dollar first.
 const D = {
   poolManager: "0x00000000000000000000000000000000000000aa", hook: "0x00000000000000000000000000000000000028c0", router: "0x00000000000000000000000000000000000000bb",
   asset: FUND_DEPLOYMENT.fund, dollar: FUND_DEPLOYMENT.dollar, assetIsCurrency0: true, poolId: `0x${"4".repeat(64)}`, stateSlot: `0x${"5".repeat(64)}`,
@@ -21,19 +22,19 @@ const key = (deployment) => {
 
 test("swaps go through the router with the pool key, the direction by the pool's currency order", () => {
   const calls = v4SwapCalls(D);
-  // Buying USTX pays demo dollars, currency1 here: not zero for one.
+  // Buying MAG7 pays demo dollars, currency1 here: not zero for one.
   assert.deepEqual(calls.swap("buy", 25n * USD, 248_000n, 1_790_000_600), {
     to: D.router, data: `${V4_SELECTORS.swapExactInput}${key(D)}${word(0)}${word(25n * USD)}${word(248_000n)}${word(1_790_000_600)}`,
   });
-  assert.equal(calls.swap("sell", USD, 0n, 1).data.slice(10 + 5 * 64, 10 + 6 * 64), word(1), "selling USTX, currency0, is zero for one");
+  assert.equal(calls.swap("sell", USD, 0n, 1).data.slice(10 + 5 * 64, 10 + 6 * 64), word(1), "selling MAG7, currency0, is zero for one");
   assert.equal(v4SwapCalls(FLIPPED).swap("buy", USD, 0n, 1).data, `${V4_SELECTORS.swapExactInput}${key(FLIPPED)}${word(1)}${word(USD)}${word(0)}${word(1)}`);
   // Approvals are the router's, which takes the input with transferFrom.
   assert.deepEqual(calls.approveDollars(5n), { to: D.dollar, data: `${FUND_SELECTORS.approve}${pad(D.router)}${word(5)}` });
   assert.deepEqual(calls.approveShares(6n), { to: D.asset, data: `${FUND_SELECTORS.approve}${pad(D.router)}${word(6)}` });
 });
 
-/** The router quotes $25 for 0.249877 USTX; with `stale`, the hook refuses the swap, and `dust` quotes nothing. */
-function chain({ stale = false, dust = false } = {}) {
+/** The router quotes $25 for 0.249877 MAG7; with `stale`, the hook refuses the swap, `dust` quotes nothing, and `closed` follows a guard that says the weekend. */
+function chain({ stale = false, dust = false, closed = false } = {}) {
   const calls = [];
   const fetcher = async (_url, init) => {
     const body = JSON.parse(init.body);
@@ -42,7 +43,7 @@ function chain({ stale = false, dust = false } = {}) {
     const revert = (data) => Response.json({ jsonrpc: "2.0", id: body.id, error: { code: 3, message: "execution reverted", data } });
     const [first] = body.params ?? [];
     switch (body.method) {
-      case "eth_chainId": return answer(hex(1952));
+      case "eth_chainId": return answer(hex(84532));
       case "eth_blockNumber": return answer(hex(70));
       case "eth_call": {
         const selector = first.data.slice(0, 10);
@@ -50,7 +51,13 @@ function chain({ stale = false, dust = false } = {}) {
           assert.equal(first.data, `${V4_SELECTORS.quoteExactInput}${key(D)}${word(0)}${word(25n * USD)}`);
           return stale ? revert(`0xfad298ff${word(1_790_000_000n)}`) : answer(`0x${word(dust ? 0n : 249_877n)}`);
         }
-        if (first.to === D.hook && selector === V4_SELECTORS.currentFee) return stale ? revert(`0xfad298ff${word(1_790_000_000n)}`) : answer(`0x${word(3_421n)}`);
+        if (first.to === D.hook && selector === V4_SELECTORS.swapFee) {
+          // A purchase sells demo dollars: currency1 when MAG7 is currency0, so swapFee(false).
+          assert.equal(first.data, `${V4_SELECTORS.swapFee}${word(0)}`);
+          return stale ? revert(`0xfad298ff${word(1_790_000_000n)}`) : answer(`0x${word(closed ? 31_000n : 3_421n)}`);
+        }
+        if (first.to === D.hook && selector === V4_SELECTORS.sessionGuard) return answer(`0x${word(closed ? 0x5e5n : 0n)}`);
+        if (closed && first.to === "0x00000000000000000000000000000000000005e5" && first.data === "0x8d680ecc") return answer(`0x${word(1n)}${word(1_796_634_000n)}${word(0n)}`);
         if (first.to === D.dollar && selector === FUND_SELECTORS.allowance) {
           assert.equal(first.data, `${FUND_SELECTORS.allowance}${pad(ALICE)}${pad(D.router)}`);
           return answer(`0x${word(7n * USD)}`);
@@ -65,7 +72,10 @@ function chain({ stale = false, dust = false } = {}) {
 
 test("an order is quoted by the router's dry run, with the fee and the wallet's allowance, at one block", async () => {
   const { rpc, calls } = chain();
-  assert.deepEqual(await readV4Quote(D, "buy", 25n * USD, ALICE, { rpc, minBlock: 80 }), { block: 80, amountOut: 249_877n, reason: null, feePips: 3_421, allowanceMicros: 7n * USD });
+  assert.deepEqual(await readV4Quote(D, "buy", 25n * USD, ALICE, { rpc, minBlock: 80 }), { block: 80, amountOut: 249_877n, reason: null, feePips: 3_421, marketClosed: false, allowanceMicros: 7n * USD });
+  // While the pool's guard says the market is closed, the quote carries this direction's closed-market fee.
+  const closed = await readV4Quote(D, "buy", 25n * USD, ALICE, { rpc: chain({ closed: true }).rpc });
+  assert.deepEqual([closed.marketClosed, closed.feePips], [true, 31_000]);
   assert.ok(calls.filter(call => call.method === "eth_call").every(call => call.params[1] === hex(80)), "every read is pinned to one block");
   // A stale NAV stops swaps: the quote says why rather than failing.
   const stale = await readV4Quote(D, "buy", 25n * USD, ALICE, { rpc: chain({ stale: true }).rpc });

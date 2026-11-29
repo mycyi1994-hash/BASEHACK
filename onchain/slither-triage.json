@@ -1,0 +1,12 @@
+{
+  "about": "High Slither findings accepted after triage, each by detector, file and function. The reasons are in docs/STATIC_ANALYSIS.md. onchain/scripts/slither-gate.py fails on any High finding not listed here.",
+  "high": [
+    { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_stateAt", "reason": "Calendar arithmetic: (day + 4) % 7 is the weekday, not randomness." },
+    { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_newYork", "reason": "Calendar arithmetic: local / DAY and local % DAY are the day and the time of day." },
+    { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_nextOpen", "reason": "Calendar arithmetic: (candidate + 4) % 7 is the weekday." },
+    { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_nthSunday", "reason": "Calendar arithmetic: the weekday and the days to the next Sunday." },
+    { "check": "reentrancy-balance", "file": "contracts/GrabitBasketVault.sol", "function": "create", "reason": "The balance delta around transferFrom is the fee-on-transfer check; create and redeem are nonReentrant and the tokens are the fixed constituents." },
+    { "check": "reentrancy-balance", "file": "contracts/GrabitRangeArbitrage.sol", "function": "arbitrage", "reason": "The balance read is the amount being sent to the caller; nothing reads it after the transfer and the contract keeps no balance between calls." },
+    { "check": "arbitrary-send-erc20", "file": "contracts/GrabitRangeArbitrage.sol", "function": "_draw", "reason": "The from address is the msg.sender of arbitrage(), carried through PoolManager.unlock, whose callback only reaches this contract for its own unlock; unlockCallback refuses any caller but the PoolManager." }
+  ]
+}

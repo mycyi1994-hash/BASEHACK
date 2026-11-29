@@ -7,7 +7,7 @@ const SETTLEMENT_TIMEOUT_MS = 45_000;
 
 /**
  * A short, public-safe description of a relayer error. Relayer and RPC messages can
- * carry provider URLs with keys in them, and this text is served by /api/xstocks.
+ * carry provider URLs with keys in them, and this text is served by /api/stocks.
  */
 async function relayerErrorSummary(response: Response): Promise<string> {
   const text = await response.text().catch(() => "");
@@ -22,16 +22,13 @@ async function relayerErrorSummary(response: Response): Promise<string> {
 }
 
 export type SettlementRequest = {
-  entityType: "nav" | "subscription" | "redemption" | "rebalance";
+  entityType: "nav" | "rebalance";
   entityId: string;
-  action: "publish_nav" | "mint_subscription" | "burn_redemption" | "publish_rebalance";
-  walletAddress?: string | null;
+  action: "publish_nav" | "publish_rebalance";
   productId: string;
-  amount?: string;
   navPerShareMicros?: string;
-  /** Required by GanymedeNavRegistry.publishNav; omitted the relayer publishes 0. */
+  /** Required by GrabitNavRegistry.publishNav; omitted the relayer publishes 0. */
   sharesOutstandingMicros?: string;
-  sharesMicros?: string;
   holdingsHash?: string;
   effectiveAt: string;
 };
@@ -62,7 +59,7 @@ async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promis
 /**
  * Talks to the external settlement relayer (relayer/). The relayer holds the
  * signing key; this client never does. SETTLEMENT_CHAIN picks the rail —
- * X Layer testnet by default.
+ * Base Sepolia by default.
  */
 export class SettlementClient {
   private readonly env: EngineEnv;
@@ -80,7 +77,7 @@ export class SettlementClient {
       chain: this.chain.key,
       chainName: this.chain.name,
       explorerUrl: this.chain.explorerUrl,
-      configured: Boolean(this.env.FUND_SHARE_ADDRESS || this.env.NAV_REGISTRY_ADDRESS),
+      configured: Boolean(this.env.NAV_REGISTRY_ADDRESS),
       relayer: Boolean(this.env.SETTLEMENT_RELAYER_URL && this.env.SETTLEMENT_RELAYER_TOKEN),
     };
     try {
@@ -110,24 +107,6 @@ export class SettlementClient {
     }
   }
 
-  async verifyAddress(walletAddress: string): Promise<{ verified: boolean; source: "relayer" | "unavailable"; reason: string | null }> {
-    if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) return { verified: false, source: "unavailable", reason: "Invalid EVM address" };
-    if (!this.env.SETTLEMENT_RELAYER_URL || !this.env.SETTLEMENT_RELAYER_TOKEN) {
-      return { verified: false, source: "unavailable", reason: "Settlement relayer is not configured" };
-    }
-    try {
-      const response = await fetch(`${this.env.SETTLEMENT_RELAYER_URL.replace(/\/$/, "")}/v1/eligibility/${walletAddress}`, {
-        signal: AbortSignal.timeout(10_000),
-        headers: { Authorization: `Bearer ${this.env.SETTLEMENT_RELAYER_TOKEN}`, Accept: "application/json" },
-      });
-      if (!response.ok) throw new Error(`Relayer ${response.status}`);
-      const payload = await response.json() as { verified?: boolean; reason?: string | null };
-      return { verified: payload.verified === true, source: "relayer", reason: payload.verified ? null : payload.reason ?? "Wallet is not eligible to hold fund shares" };
-    } catch (error) {
-      return { verified: false, source: "unavailable", reason: error instanceof Error ? error.message : "Verification failed" };
-    }
-  }
-
   async settle(request: SettlementRequest): Promise<SettlementResult> {
     const payloadHash = await sha256Hex(stableJson(request));
     const id = newId("stl");
@@ -141,7 +120,6 @@ export class SettlementClient {
         headers: { Authorization: `Bearer ${this.env.SETTLEMENT_RELAYER_TOKEN}`, "Content-Type": "application/json", "Idempotency-Key": `${request.entityType}:${request.entityId}:${request.action}` },
         body: JSON.stringify({
           chainId: this.chain.chainId,
-          shareContract: this.env.FUND_SHARE_ADDRESS ?? null,
           navRegistry: this.env.NAV_REGISTRY_ADDRESS ?? null,
           payloadHash,
           ...request,
