@@ -59,7 +59,9 @@
       "../lib/calls/desk.ts": "cjs",
       // The put desk's client, compared with GrabitPutDesk in test/GrabitPutDesk.test.ts.
       "../lib/puts/desk.ts": "cjs",
-      "../lib/stocks/onchain.ts": "cjs"
+      "../lib/stocks/onchain.ts": "cjs",
+      // The slot the app's chain readers take their fetch from (plain fetch here: nothing installs a transport).
+      "../lib/rpc/transport.ts": "cjs"
     }
   },
   "include": [

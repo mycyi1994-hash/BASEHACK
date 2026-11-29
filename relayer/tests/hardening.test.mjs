@@ -114,7 +114,10 @@ test("the RPC endpoint: the BASE_SEPOLIA_RPC_URL secret, then the older SETTLEME
 });
 
 test("health and the keeper read through the private endpoint when the secret is set, and never echo it", async (t) => {
+  // Requests by host. A client of an earlier test can still be retrying in the background, so each
+  // check counts the hosts it is about rather than expecting no other request at all.
   const asked = [];
+  const to = (host) => asked.filter((url) => new URL(url).host === host);
   t.mock.method(globalThis, "fetch", async (url, init) => {
     asked.push(String(url));
     const { id, method } = JSON.parse(init.body);
@@ -127,18 +130,21 @@ test("health and the keeper read through the private endpoint when the secret is
   assert.equal(JSON.parse(text).ready, true);
   assert.equal(JSON.parse(text).rpc, "BASE_SEPOLIA_RPC_URL");
   assert.doesNotMatch(text, /SECRET-KEY|OLD-KEY|provider\.test|https?:/);
-  assert.ok(asked.length >= 2 && asked.every((url) => url === "https://new.provider.test/v2/SECRET-KEY"), "every read went to the private endpoint");
+  assert.ok(to("new.provider.test").length >= 2 && to("new.provider.test").every((url) => url === "https://new.provider.test/v2/SECRET-KEY"), "the reads went to the private endpoint");
+  assert.equal(to("sepolia.base.org").length + to("old.provider.test").length, 0, "nothing went to the public RPC or the older setting");
   // Without a secret the same reads go to the chain's public RPC.
   asked.length = 0;
   const open = await (await worker.fetch(new Request("https://relayer.test/v1/health"), { SETTLEMENT_CHAIN: "base-sepolia" })).json();
   assert.equal(open.rpc, "public");
-  assert.ok(asked.length >= 2 && asked.every((url) => new URL(url).href === "https://sepolia.base.org/"));
+  assert.ok(to("sepolia.base.org").length >= 2);
+  assert.equal(to("new.provider.test").length, 0);
   // The keeper signs through the same endpoint.
   asked.length = 0;
   const { settlementKeeperChain } = await import("../src/keeper.ts");
   const keeper = settlementKeeperChain({ KEEPER_PRIVATE_KEY: `0x${"1".repeat(64)}`, ARBITRAGE_ADDRESS: `0x${"a".repeat(40)}`, DOLLAR_ADDRESS: `0x${"b".repeat(40)}`, BASE_SEPOLIA_RPC_URL: "https://new.provider.test/v2/SECRET-KEY" });
   await keeper.dollarBalance().catch(() => {});
-  assert.ok(asked.length >= 1 && asked.every((url) => url === "https://new.provider.test/v2/SECRET-KEY"));
+  assert.ok(to("new.provider.test").length >= 1 && to("new.provider.test").every((url) => url === "https://new.provider.test/v2/SECRET-KEY"));
+  assert.equal(to("sepolia.base.org").length, 0);
 });
 
 // A testnet stall: the transactions sent meanwhile never reached the chain,
