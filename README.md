@@ -336,9 +336,9 @@ and needs the owner's approval.
 
 | Suite | Command | Result (29 Nov 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 367 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 465 passing, 0 failing |
 | Contracts (Hardhat) | `cd onchain && npx hardhat test` | 255 passing, 0 failing |
-| Relayer | `cd relayer && npm test` | 43 passing, 0 failing |
+| Relayer | `cd relayer && npm test` | 45 passing, 0 failing |
 
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the three suites above and Slither
   on every push and pull request. The tests need no network: Base reads come from recorded fixtures.

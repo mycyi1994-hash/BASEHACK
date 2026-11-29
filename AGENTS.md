@@ -198,7 +198,7 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   "NAV feed frozen since <time> (US market closed)"; an unreadable feed or pool makes it
   UNAVAILABLE with the reason; with no basket fixing yet only the basket line is unavailable. The
   fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged.
-- **Who can do what** (`/permissions`, `app/product-ui/Permissions.tsx`, `lib/stocks/permissions.ts`; linked from Risks, Integrations and the footer): every contract, deployed or not, with the keys that exist for it, what each can do, and what nobody can do with the test or source line behind it. Holders and pause flags are read from Base Sepolia in the browser for deployed contracts; the rest say "Not deployed on Base Sepolia yet". `GET /api/v1/permissions` serves the same (200 with `status: "not_deployed"` per contract while nothing is deployed).
+- **Who can do what** (`/permissions`, `app/product-ui/Permissions.tsx`, `lib/stocks/permissions.ts`; linked from Risks, Integrations, the footer and the sidebar's Verify group, as "Permissions"): every contract, deployed or not, with the keys that exist for it, what each can do, and what nobody can do with the test or source line behind it. Holders and pause flags are read from Base Sepolia in the browser for deployed contracts; the rest say "Not deployed on Base Sepolia yet". `GET /api/v1/permissions` serves the same (200 with `status: "not_deployed"` per contract while nothing is pinned), reading through `fundRpc`, so through the server's RPC failover.
 - **Status** (`/status`, `app/product-ui/Status.tsx`, `lib/status.ts`; also `GET /api/v1/status`):
   whether the system is alive now. The last NAV record and its age (from the once-a-minute registry
   snapshot, else this server's log of confirmed records), the last record attempt with its outcome
@@ -859,7 +859,13 @@ one-page threat model. Rules that came out of it and must stay:
   restructuring code over adding a triage entry.
 - `GrabitRwaLiquidityHook` is 22,665 bytes of the 24,576 allowed; measure it after any change
   (the artifact's `deployedBytecode`), and keep the swap path free of new external calls.
-- The full Hardhat suite needs about 8 GB of memory.
+- Memory of the Hardhat suite. Hardhat keeps a trace of every call, so a test that puts hundreds of
+  computations in one `eth_call` takes gigabytes: the desks' 1,620-price grids ask 20 prices a call
+  (180 a call took 4.6 GB for the put desk alone). Measured per file on 29 Nov 2026: everything
+  but the session guard's file peaks at 4.0 GB in one process (the v4 hook's long random run is the
+  largest, 3.3 GB); `GrabitSessionGuard.test.ts` alone takes 7.4 GB for its hour-by-hour comparison,
+  400 moments a call, until those batches are made smaller too. Keep new tests' calls small, and
+  every test file able to run alone (`import "./_deployment"` where the app's modules read pins).
 
 ## Security rules that must stay
 

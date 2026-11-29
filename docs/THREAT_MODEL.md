@@ -36,9 +36,18 @@ The contracts are unaudited and the Base Sepolia stack holds demo funds only.
   sender, the receiver and the caller, which their issuer controls. Nothing deployed here holds
   them. `GrabitBasketVault` would: blocklisted, it could pay nothing out, for any holder (it is
   not deployed, and this is one reason).
-- **Public RPCs.** One endpoint per chain (`mainnet.base.org`, `sepolia.base.org`); this branch has
-  no failover. The publisher reads the feeds through it, and the browser's checks read through the
-  same one, so an RPC that lies to both would not be caught. An RPC that is down stops records.
+- **RPC endpoints.** The browser reads the chains' own public RPCs (`mainnet.base.org`,
+  `sepolia.base.org`). The server reads through a failover (`lib/rpc/`): a private endpoint from a
+  Worker secret when one is set, then the chain's public RPC, then pinned third-party public
+  fallbacks (bloXroute and two Pocket gateways for Base; publicnode and Tenderly for Base Sepolia).
+  Each endpoint must first answer the chain's id. A third-party endpoint can answer anything, so
+  when a fallback served the feeds the publisher reads them again from a second, different endpoint
+  and records nothing if they differ (the two-endpoint rule; with only the two Pocket gateways
+  answering, both reads come from one network, which is weaker); the comparison with the pools and
+  the browser's own re-check against Base are the other defences. The one-click server quote, which
+  sets the minimum of a real swap, never reads through a third-party fallback: the operator's own
+  endpoint or Base's RPC only. No endpoint URL is published or logged (a private one carries its
+  key). The relayer and the keeper use one endpoint each. Every endpoint down stops records.
 - **The relayer key.** A stolen key, or a wrong request the relayer signs, records a wrong NAV.
   The fund issues and redeems at it, the lending market values collateral at it, the desks settle on
   it. The registry refuses a record dated ahead of the chain or before the last one, and nothing
@@ -64,7 +73,7 @@ outside it.
 | **NYSE holiday** | As a weekend, by the 2026–2027 calendar in the app and in the guard. | Yes for listed holidays. **No for a closure the calendar does not list** (an unscheduled closing; the hours after one of NYSE's early closes): the frozen feed answer would be recorded as fresh every five minutes, and the guard would report the session open. From 2028 both the app and the guard report closed. |
 | **Feed pause** (a corporate action in flight) | The feed keeps answering its last value. The publisher reads the OracleRegistry's pause flag and the API and records nothing; `GrabitFeedNav` reports `ConstituentPaused`; the one-click buy is refused. | Yes for MAG7. **No for indexes** made by the factory, which do not read the pause flag and keep answering. |
 | **Multiplier change** (a split, a dividend) | The feed's answer already includes the multiplier, so the NAV is continuous across the change. The app pins each token's multiplier and stops recording when the API reports another, until the pin is updated. | Yes: records stop until a person confirms the new multiplier. |
-| **Publisher or RPC down** | No record. The contracts stop an hour later as on a weekend; in session the v4 pools stop too. | Yes. |
+| **Publisher or every RPC endpoint down** | No record. The contracts stop an hour later as on a weekend; in session the v4 pools stop too. One endpoint down or rate limited moves the server to the next. | Yes. |
 
 ## Out of scope
 
