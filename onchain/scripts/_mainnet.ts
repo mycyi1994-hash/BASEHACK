@@ -34,8 +34,8 @@ import { estimateCost, eth, readEthUsd, usdOf, type EthUsd, type PlannedTx } fro
 
 export const FEED_NAV_DESCRIPTION = "Grabit MAG7 / USD";
 export const MAX_FEED_AGE_SECONDS = BigInt(FEED_MAX_AGE_MS / 1000);
-/** The guard's deployment cost on the Sepolia rehearsal, with headroom: it cannot be estimated before the GrabitFeedNav it wraps exists. */
-const GUARD_GAS_ESTIMATE = 1_050_000n;
+/** The guard's deployment cost (1,060,348 gas on Hardhat with the 2026–2028 calendar), with headroom: it cannot be estimated before the GrabitFeedNav it wraps exists. */
+const GUARD_GAS_ESTIMATE = 1_150_000n;
 const FEED_ABI = parseAbi([
   "function description() view returns (string)",
   "function decimals() view returns (uint8)",

@@ -22,6 +22,8 @@ type State = { tone: "live" | "stale" | "unavailable" | "checking"; text: string
 const LABEL = { live: "LIVE", stale: "STALE", unavailable: "UNAVAILABLE", checking: "Checking…" } as const;
 
 const AAPL = COINBASE_STOCKS[0];
+/** The integrator guide for the session guard and its adapters, in the public source. */
+const GUARD_GUIDE = "https://github.com/mycyi1994-hash/BASEHACK/blob/main/docs/INTEGRATING_SESSION_GUARD.md";
 const mainnetLink = (address: string) => `${BASE_MAINNET.explorerUrl}/address/${address}`;
 const solidity = (address: string | null, what: string) => address ? getAddress(address) : `address(0) /* ${what}: ${NOT_DEPLOYED_MAINNET.toLowerCase()} */`;
 const sepoliaSolidity = (address: string | null, what: string) => address ? getAddress(address) : `address(0) /* ${what}: ${NOT_DEPLOYED.toLowerCase()} */`;
@@ -95,10 +97,22 @@ const [, answer, , updatedAt] = await client.readContract({
 try guarded.latestRoundData() returns (uint80, int256 answer, uint256, uint256, uint80) {
   // The US session is open: settle at answer.
 } catch (bytes memory reason) {
-  // Reverts MarketClosed(SessionState state, uint256 nextOpen) on weekends, NYSE holidays
-  // and outside 04:00–20:00 New York. isSessionOpen() and sessionStatus() never revert.
+  // Reverts MarketClosed(SessionState state, uint256 nextOpen) on weekends, NYSE holidays,
+  // outside 04:00–20:00 New York and from 17:00 on NYSE early-close days (calendar 2026–2028).
+  // isSessionOpen() and sessionStatus() never revert.
 }`}>
-        Wraps any Chainlink feed and computes the US equity session on chain, NYSE holidays and daylight saving included. A protocol that must not settle on a frozen weekend price reads through it and gets a revert instead of a stale number.
+        Wraps any Chainlink feed and computes the US equity session on chain, NYSE holidays, early closes and daylight saving included. A protocol that must not settle on a frozen weekend price reads through it and gets a revert instead of a stale number.
+      </Primitive>
+
+      <Primitive id="guard-adapters" name="Session guard adapters" chain="Base mainnet · per integration" state={{ tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Each lending market deploys its own; tested on a Base mainnet fork around the Coinbase NVDA feed.` }} link={{ href: GUARD_GUIDE, label: "Integrator guide in the public source" }}
+        code={`// A Morpho Blue market's IOracle: NVDAc (8 decimals) collateral, USDC (6 decimals) loan token.
+GrabitMorphoOracle oracle = new GrabitMorphoOracle(guard, address(0), 8, 6, 24 hours + 15 minutes, 0, false);
+uint256 price = oracle.price(); // scaled by 1e36; reverts MarketClosed(state, nextOpen) while closed
+
+// A source for an oracle that reads Chainlink's latestAnswer(): the same revert, never zero.
+GrabitGuardedAggregator source = new GrabitGuardedAggregator(guard, 24 hours + 15 minutes, false);
+int256 answer = source.latestAnswer();`}>
+        Two small contracts put the guard under lending protocols as they are: an oracle in Morpho Blue’s interface and a price source with Chainlink’s older latestAnswer() read. While the US session is closed the price read reverts, so borrowing and liquidations wait for the next session instead of using a frozen price. Grabit is not affiliated with those protocols.
       </Primitive>
 
       <Primitive id="index-factory" name="GrabitIndexFactory" chain="Base mainnet" state={indexFactory ? { tone: "live", text: "Pinned. Its indexes are listed on Indexes and at GET /api/v1/indexes." } : { tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. The Indexes page still previews any index live from the feeds.` }}

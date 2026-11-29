@@ -1,6 +1,6 @@
 # Static analysis
 
-`npm run analyze` in `onchain/` runs Slither on every contract in `contracts/` (`onchain/scripts/slither.sh`).
+`npm run analyze` in `onchain/` runs Slither on every contract in `contracts/` and `contracts/adapters/` (`onchain/scripts/slither.sh`).
 This page records the triage of the High and Medium findings on the contracts added since the script
 was written, and of every High finding; a finding fixed in the code is not listed.
 
@@ -105,3 +105,17 @@ immutable registry per constituent, at most 32, in `navStatus()` and the constru
 reverts is the wanted `RegistryCallFailed`, not a stuck loop) and `low-level-calls` (`_pauseStatus`
 uses `staticcall` so a failing registry becomes a status instead of reverting `navStatus()`, as
 `_readFeed` does for the feeds).
+
+## Session guard adapters (contracts/adapters)
+
+Slither 0.11.6 on 29 Nov 2026, same settings; `onchain/scripts/slither.sh` now scans
+`contracts/adapters/*.sol` as well, so the CI gate covers them. No High finding.
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `unused-return` | `GrabitGuardedRead.latest`: `guard.latestRoundData()` | Intended. While the session is closed in strict mode the guard's strict read is called only so that its `MarketClosed(state, nextOpen)` revert reaches the caller; if it ever returned, the next line reverts `SessionClosed`. |
+| Medium | `unused-return` | `GrabitMorphoOracle.price`, `GrabitGuardedAggregator.getAnswer` / `getTimestamp` | Intended. Only the answer (and, for the quote feed, `updatedAt`) of a round is needed; `GrabitGuardedRead.latest` has already checked the rest. |
+| Medium | `unused-return` | Both constructors: `decimals()`, `isSessionOpen()` | Intended. Called to refuse an address that is not a session guard; the deployment reverts if either cannot answer. |
+
+Low: `timestamp` (the staleness limits). Informational: `naming-convention` (`SCALE_FACTOR`, the name
+Morpho's own oracle gives the same immutable).

@@ -69,6 +69,15 @@ Each string was checked for:
 | Risks (`ProductGuide.tsx`, `/limitations`), while it is on | "No real money moves … Orders run only on Base Sepolia" | "Apart from buying the stocks directly, described next, no real money moves …", and a new section "Buying the stocks directly uses real funds" (what it buys, that it cannot be undone, pool prices and failed swaps, other parties’ unaudited contracts, not yet used with a real wallet, Grabit holds and issues nothing, not for U.S. persons) | 3, 5 |
 | `README.md`, `docs/submission/FORM.md` (29 Nov 2026) | "Demo funds only"; "Base mainnet use is read-only … built but disabled"; "No US users, no real money." | the demo with one named exception, the one-click basket buy, with who holds what, the caps, the gates, the geoblock and that it is untested with a real wallet | 3, 5 |
 
+Added 29 Nov 2026 (session guard adapters and the weekend indicative value), checked against the same six points:
+
+- `/developers#base`, "Session guard adapters": names Morpho Blue's oracle interface and Chainlink's
+  `latestAnswer()` as the interfaces the two contracts implement, says "Grabit is not affiliated with
+  those protocols", shows no address (nothing is deployed) and links the guide in the public source.
+- `docs/INTEGRATING_SESSION_GUARD.md`: opens with "not affiliated with, endorsed by or sponsored by
+  Coinbase, Base, Chainlink, Morpho, Aave or NYSE", "unaudited" and "nothing here is deployed yet";
+  it describes what a lending market does while the US session is closed, with no return or yield.
+
 Left as they are, on purpose:
 
 - "Coinbase tokenized stocks", "Coinbase’s Chainlink NAV feeds", "Aerodrome pools", "Base Account

@@ -59,7 +59,9 @@
       "../lib/calls/desk.ts": "cjs",
       // The put desk's client, compared with GrabitPutDesk in test/GrabitPutDesk.test.ts.
       "../lib/puts/desk.ts": "cjs",
-      "../lib/stocks/onchain.ts": "cjs"
+      "../lib/stocks/onchain.ts": "cjs",
+      // The Morpho oracle adapter's arithmetic, compared with GrabitMorphoOracle in test/GuardAdapters.test.ts.
+      "../lib/stocks/morpho-oracle.ts": "cjs"
     }
   },
   "include": [

@@ -53,6 +53,7 @@ Grabit adds what a protocol needs to build on those feeds:
 | --- | --- | --- |
 | `GrabitFeedNav` | Basket NAV computed on chain from the Coinbase NAV feeds, served as a Chainlink `AggregatorV3Interface`; optionally refuses a constituent Coinbase's OracleRegistry marks paused (`ConstituentPaused`). No owner, no setters. | [`contracts/GrabitFeedNav.sol`](contracts/GrabitFeedNav.sol) |
 | `GrabitSessionGuard` | Wraps any Chainlink feed and computes the US equity session on chain (NYSE holidays and early closes 2026–2028). Strict read reverts `MarketClosed`. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol) |
+| Session guard adapters | The guard under existing lending protocols: a Morpho Blue `IOracle` and an Aave-style `latestAnswer()` source that revert `MarketClosed` while the US session is closed. One per integration; with an integrator guide. | [`contracts/adapters/`](contracts/adapters/), [`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) |
 | `GrabitIndexFactory` | Anyone creates an index of 1 to 10 of 13 Coinbase tokenized stocks; each index is its own `GrabitFeedNav`. | [`contracts/GrabitIndexFactory.sol`](contracts/GrabitIndexFactory.sol), [`app/product-ui/Indexes.tsx`](app/product-ui/Indexes.tsx) |
 | Weekend-aware v4 hooks | While the session guard says closed, swaps away from the last NAV pay 1% rising to 5%; swaps toward it pay 0.30%. | [`contracts/GrabitRwaLiquidityHook.sol`](contracts/GrabitRwaLiquidityHook.sol), [`contracts/GrabitRangeLiquidityHook.sol`](contracts/GrabitRangeLiquidityHook.sol), [`lib/stocks/closed-market.ts`](lib/stocks/closed-market.ts) |
 | `GrabitCallDesk` | Weekly covered calls on MAG7, priced by Black–Scholes on chain, settled on the first NAV record at or after expiry. No administrator. | [`contracts/GrabitCallDesk.sol`](contracts/GrabitCallDesk.sol), [`contracts/GrabitBlackScholes.sol`](contracts/GrabitBlackScholes.sol), [`lib/calls/`](lib/calls/) |
@@ -185,6 +186,15 @@ contract Settler {
 
 A full example with a staleness check is in
 [`contracts/examples/SessionAwareConsumer.sol`](contracts/examples/SessionAwareConsumer.sol).
+
+**Lending protocols.** [`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) is the
+integrator guide: the session and its limits, gas, and two adapters deployed per integration.
+[`GrabitMorphoOracle`](contracts/adapters/GrabitMorphoOracle.sol) is a Morpho Blue `IOracle` (1e36-scaled
+`price()`, Morpho's own scale factor) over a guarded feed: while the US session is closed it reverts
+`MarketClosed`, so the market's borrows and liquidations wait for the next session.
+[`GrabitGuardedAggregator`](contracts/adapters/GrabitGuardedAggregator.sol) adds `latestAnswer()` for
+Aave-style oracles, with the same revert and never a zero answer. `npm run fork:guard-adapters` in
+`onchain/` runs both around the real Coinbase NVDA feed on a Base mainnet fork.
 From 2029-01-01 00:00 New York the guard reports `CalendarExpired` and stays closed; a later calendar
 is a new deployment.
 

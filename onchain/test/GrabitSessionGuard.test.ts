@@ -47,10 +47,15 @@ async function deploy() {
 
 type Deployed = Awaited<ReturnType<typeof deploy>>;
 
-/** Compares the contract with the app over `timestamps`, 400 to a call; returns how many were checked. */
+/**
+ * Moments asked in one call. Hardhat keeps the trace of every nested call of an eth_call in memory:
+ * 400 to a call peaked at 8.4 GB for this file, 25 at 2.8 GB, and ran faster.
+ */
+const BATCH = 25;
+/** Compares the contract with the app over `timestamps`, BATCH to a call; returns how many were checked. */
 async function compare({ guard, probe }: Deployed, timestamps: number[]): Promise<number> {
-  for (let start = 0; start < timestamps.length; start += 400) {
-    const batch = timestamps.slice(start, start + 400);
+  for (let start = 0; start < timestamps.length; start += BATCH) {
+    const batch = timestamps.slice(start, start + BATCH);
     const [states, nextOpens, closes] = await probe.read.statusMany([guard.address, batch.map(BigInt)]);
     batch.forEach((unix, index) => {
       const [state, nextOpen, closesAt] = expected(unix);

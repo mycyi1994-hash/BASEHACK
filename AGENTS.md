@@ -491,6 +491,30 @@ frozen; it does report closed overnight while they update. Widening the session 
 hours is the owner's decision (it changes when records, orders and liquidations are taken) and is not
 done.
 
+### Session guard adapters (`contracts/adapters/`)
+
+Per-integration contracts that put a `GrabitSessionGuard` under existing lending protocols; **not
+deployed and not in the mainnet deploy set** (an integrator deploys one per market).
+
+- `GrabitMorphoOracle`: Morpho Blue's `IOracle.price()` (1e36-scaled; interface and scale factor
+  from morpho-org/morpho-blue `f8631a2` and morpho-blue-oracles `198d2b1`, cited in the NatSpec)
+  from a guarded base feed and an optional quote feed. Strict mode reverts `MarketClosed` while the
+  session is closed, so a Morpho market's `borrow`, `withdrawCollateral` (with debt) and `liquidate`
+  revert off-hours; `serveLastPriceWhileClosed` (immutable) serves the last answer instead.
+- `GrabitGuardedAggregator`: the guard has no `latestAnswer()`, which Aave v3's `AaveOracle` reads
+  (aave-dao/aave-v3-origin `8305565`); this adds Chainlink's `AggregatorInterface` reads, reverts
+  `MarketClosed` off-hours and `InvalidPrice` rather than answer zero (Aave would fall back to another
+  oracle), and adds a staleness limit.
+- Both read through `GrabitGuardedRead` (positive answer, `maxAge` while open). The app's mirror of
+  the Morpho arithmetic is `lib/stocks/morpho-oracle.ts`.
+- Tests: `onchain/test/GuardAdapters.test.ts`; `npm run fork:guard-adapters` in `onchain/` around the
+  real Coinbase NVDA feed at three pinned blocks (in session 63015124: `price()` =
+  1.4722615619e36; early-close evening 63141124 and weekend 63438124: `MarketClosed`), fixture
+  `guard-adapters-fork-run.json`.
+- `docs/INTEGRATING_SESSION_GUARD.md` is the integrator guide (linked from the README and from the
+  "Session guard adapters" card of `/developers#base`, which names no address). Slither scans
+  `contracts/adapters/` too (`onchain/scripts/slither.sh`).
+
 ### Covered call desk (`contracts/GrabitCallDesk.sol`)
 
 `GrabitCallDesk` runs weekly covered calls on MAG7 on Base Sepolia. Holders `deposit` MAG7 for the

@@ -1,0 +1,236 @@
+{
+  "ranAt": "2026-11-29T17:00:24.223Z",
+  "rpc": "https://mainnet.base.org",
+  "chainId": 8453,
+  "collateral": {
+    "symbol": "NVDAc",
+    "token": "0xb20000000000000000000078ee7ce2fe4908108c",
+    "decimals": 8
+  },
+  "loanToken": {
+    "symbol": "USDC",
+    "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "decimals": 6
+  },
+  "maxBaseAgeSeconds": 87300,
+  "maxQuoteAgeSeconds": 90000,
+  "note": "price() is Morpho Blue's IOracle.price(): 1 base unit of NVDAc in base units of USDC, scaled by 1e36. Strict mode reverts the guard's MarketClosed(state, nextOpen) while the US session is closed; last-price mode serves the feed's last answer.",
+  "runs": [
+    {
+      "forkBlock": 63015124,
+      "forkBlockTime": "2026-11-27T15:30:00.000Z",
+      "readAtLocalBlock": 63015130,
+      "readAtTime": "2026-11-27T15:30:07.000Z",
+      "feed": {
+        "symbol": "NVDAc",
+        "address": "0x04689a41629776563E6822F76f2e57D148d28513",
+        "description": "Coinbase NVDA",
+        "roundId": "36893488147419105199",
+        "answer": "14722615619",
+        "updatedAt": "2026-11-27T15:12:10.000Z",
+        "ageSeconds": 1077
+      },
+      "quoteFeed": {
+        "address": "0x7e860098F58bBFC8648a4311b374B1D669a2bc6B",
+        "description": "USDC / USD",
+        "decimals": 8,
+        "answer": "99982964",
+        "updatedAt": "2026-11-27T13:02:48.000Z"
+      },
+      "guard": {
+        "state": "Open",
+        "stateCode": 0,
+        "nextOpen": "2026-11-27T09:00:00.000Z",
+        "closesAt": "2026-11-27T22:00:00.000Z"
+      },
+      "app": {
+        "session": {
+          "open": true,
+          "reason": null,
+          "holiday": null,
+          "nextOpenAt": "2026-11-27T09:00:00.000Z",
+          "closesAt": "2026-11-27T22:00:00.000Z"
+        },
+        "morphoOraclePrice": "1472261561900000000000000000000000000",
+        "morphoOraclePriceWithUsdcUsd": "1472512419115720554153605608251421712",
+        "maxBorrowOf10NvdacAt625Lltv": "920163475"
+      },
+      "morphoOracle": {
+        "scaleFactor": "100000000000000000000000000",
+        "scaleFactorWithUsdcUsd": "10000000000000000000000000000000000",
+        "strict": {
+          "value": "1472261561900000000000000000000000000"
+        },
+        "strictWithUsdcUsd": {
+          "value": "1472512419115720554153605608251421712"
+        },
+        "lastPriceMode": {
+          "value": "1472261561900000000000000000000000000"
+        },
+        "priceGasEstimate": 53008
+      },
+      "guardedAggregator": {
+        "latestAnswer": {
+          "value": "14722615619"
+        }
+      },
+      "agrees": {
+        "session": true,
+        "prices": true,
+        "lastPriceMode": true
+      }
+    },
+    {
+      "forkBlock": 63141124,
+      "forkBlockTime": "2026-11-27T22:30:00.000Z",
+      "readAtLocalBlock": 63141130,
+      "readAtTime": "2026-11-27T22:30:07.000Z",
+      "feed": {
+        "symbol": "NVDAc",
+        "address": "0x04689a41629776563E6822F76f2e57D148d28513",
+        "description": "Coinbase NVDA",
+        "roundId": "36893488147419105210",
+        "answer": "14961143864",
+        "updatedAt": "2026-11-27T18:35:16.000Z",
+        "ageSeconds": 14091
+      },
+      "quoteFeed": {
+        "address": "0x7e860098F58bBFC8648a4311b374B1D669a2bc6B",
+        "description": "USDC / USD",
+        "decimals": 8,
+        "answer": "99982964",
+        "updatedAt": "2026-11-27T13:02:48.000Z"
+      },
+      "guard": {
+        "state": "EarlyClose",
+        "stateCode": 6,
+        "nextOpen": "2026-11-30T09:00:00.000Z",
+        "closesAt": null
+      },
+      "app": {
+        "session": {
+          "open": false,
+          "reason": "early_close",
+          "holiday": null,
+          "nextOpenAt": "2026-11-30T09:00:00.000Z",
+          "closesAt": null
+        },
+        "morphoOraclePrice": "1496114386400000000000000000000000000",
+        "morphoOraclePriceWithUsdcUsd": "1496369307875289634342106521266963039",
+        "maxBorrowOf10NvdacAt625Lltv": "935071491"
+      },
+      "morphoOracle": {
+        "scaleFactor": "100000000000000000000000000",
+        "scaleFactorWithUsdcUsd": "10000000000000000000000000000000000",
+        "strict": {
+          "revert": "MarketClosed",
+          "args": [
+            "6",
+            "1796029200"
+          ]
+        },
+        "strictWithUsdcUsd": {
+          "revert": "MarketClosed",
+          "args": [
+            "6",
+            "1796029200"
+          ]
+        },
+        "lastPriceMode": {
+          "value": "1496114386400000000000000000000000000"
+        },
+        "priceGasEstimate": null
+      },
+      "guardedAggregator": {
+        "latestAnswer": {
+          "revert": "MarketClosed",
+          "args": [
+            "6",
+            "1796029200"
+          ]
+        }
+      },
+      "agrees": {
+        "session": true,
+        "prices": true,
+        "lastPriceMode": true
+      }
+    },
+    {
+      "forkBlock": 63438124,
+      "forkBlockTime": "2026-11-28T15:00:00.000Z",
+      "readAtLocalBlock": 63438130,
+      "readAtTime": "2026-11-28T15:00:07.000Z",
+      "feed": {
+        "symbol": "NVDAc",
+        "address": "0x04689a41629776563E6822F76f2e57D148d28513",
+        "description": "Coinbase NVDA",
+        "roundId": "36893488147419105210",
+        "answer": "14961143864",
+        "updatedAt": "2026-11-27T18:35:16.000Z",
+        "ageSeconds": 73491
+      },
+      "quoteFeed": {
+        "address": "0x7e860098F58bBFC8648a4311b374B1D669a2bc6B",
+        "description": "USDC / USD",
+        "decimals": 8,
+        "answer": "99991033",
+        "updatedAt": "2026-11-28T13:03:07.000Z"
+      },
+      "guard": {
+        "state": "Weekend",
+        "stateCode": 1,
+        "nextOpen": "2026-11-30T09:00:00.000Z",
+        "closesAt": null
+      },
+      "app": {
+        "session": {
+          "open": false,
+          "reason": "weekend",
+          "holiday": null,
+          "nextOpenAt": "2026-11-30T09:00:00.000Z",
+          "closesAt": null
+        },
+        "morphoOraclePrice": "1496114386400000000000000000000000000",
+        "morphoOraclePriceWithUsdcUsd": "1496248555007927560864382709197533742",
+        "maxBorrowOf10NvdacAt625Lltv": "935071491"
+      },
+      "morphoOracle": {
+        "scaleFactor": "100000000000000000000000000",
+        "scaleFactorWithUsdcUsd": "10000000000000000000000000000000000",
+        "strict": {
+          "revert": "MarketClosed",
+          "args": [
+            "1",
+            "1796029200"
+          ]
+        },
+        "strictWithUsdcUsd": {
+          "revert": "MarketClosed",
+          "args": [
+            "1",
+            "1796029200"
+          ]
+        },
+        "lastPriceMode": {
+          "value": "1496114386400000000000000000000000000"
+        },
+        "priceGasEstimate": null
+      },
+      "guardedAggregator": {
+        "latestAnswer": {
+          "revert": "MarketClosed",
+          "args": [
+            "1",
+            "1796029200"
+          ]
+        }
+      },
+      "agrees": {
+        "session": true,
+        "prices": true,
+        "lastPriceMode": true
+      }
+    }
+  ]
+}
