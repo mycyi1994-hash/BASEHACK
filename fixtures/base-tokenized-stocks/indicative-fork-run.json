@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-11-29T17:37:29.314Z",
+  "ranAt": "2026-11-29T18:11:01.521Z",
   "rpc": "https://mainnet.base.org",
   "chainId": 8453,
   "windowSeconds": 1800,
@@ -79,7 +79,7 @@
       ],
       "contract": {
         "description": "Grabit MAG7 / USD indicative (DEX TWAP)",
-        "deployGas": 3052098,
+        "deployGas": 3052142,
         "constructorArgs": [
           "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae",
           "0x37bB0699E9810C66366358795d36D55480abAEcF",
@@ -222,7 +222,7 @@
         },
         "gasEstimate": {
           "indicativeStatus": 764583,
-          "sessionAwareValue": 775853
+          "sessionAwareValue": 775859
         }
       },
       "app": {
@@ -367,7 +367,7 @@
       ],
       "contract": {
         "description": "Grabit MAG7 / USD indicative (DEX TWAP)",
-        "deployGas": 3042502,
+        "deployGas": 3042546,
         "constructorArgs": [
           "0x7679D40aA37eB000AAbAED470DB7ba59334Fd594",
           "0x361bB3AB969F78934f25F9F2C9954efcBcb8F73F",
@@ -510,7 +510,7 @@
         },
         "gasEstimate": {
           "indicativeStatus": 751179,
-          "sessionAwareValue": 212720
+          "sessionAwareValue": 212784
         }
       },
       "app": {

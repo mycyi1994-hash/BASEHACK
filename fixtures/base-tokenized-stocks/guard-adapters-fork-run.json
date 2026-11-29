@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-11-29T17:37:33.204Z",
+  "ranAt": "2026-11-29T18:10:55.975Z",
   "rpc": "https://mainnet.base.org",
   "chainId": 8453,
   "collateral": {
@@ -67,7 +67,7 @@
         "lastPriceMode": {
           "value": "1472261561900000000000000000000000000"
         },
-        "priceGasEstimate": 53008
+        "priceGasEstimate": 53093
       },
       "guardedAggregator": {
         "latestAnswer": {

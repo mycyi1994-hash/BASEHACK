@@ -8,7 +8,11 @@
  *                       at the latest block when the run starts; that block, every answer and the
  *                       units are recorded under `fixing`. It reads each token's pause flag from
  *                       Coinbase's OracleRegistry (lib/stocks/oracle-registry.ts)
- *   GrabitSessionGuard  around that GrabitFeedNav (BASE_MAINNET_DEPLOYMENT.sessionGuard)
+ *   GrabitSessionGuard  around that GrabitFeedNav, twice, one per session mode: Extended, US trading
+ *                       hours (BASE_MAINNET_DEPLOYMENT.sessionGuard, the one the app has always
+ *                       pinned), and FeedHours, the hours the feeds are live
+ *                       (BASE_MAINNET_DEPLOYMENT.sessionGuardFeedHours), for an integrator that
+ *                       wants "closed" to mean the feed is frozen, not that New York is asleep
  *   GrabitIndexFactory  with the 13-feed universe of lib/stocks/index-universe.ts as its allowlist
  *
  * Optionally (`withIndicative`, the deploy's `--with-indicative`; never part of the default set), a
@@ -35,15 +39,15 @@ import { ORACLE_REGISTRY } from "../../lib/stocks/oracle-registry";
 import { feedQuotes } from "../../lib/stocks/prices";
 import type { Deployment, StepRecord } from "./_deployment";
 import type { MainnetRecord } from "./_pins";
-import { Runner, gitSource, type StackOptions } from "./_stack";
+import { Runner, SESSION_MODE, gitSource, type StackOptions } from "./_stack";
 import { estimateCost, eth, readEthUsd, usdOf, type EthUsd, type PlannedTx } from "./_gas";
 import { growthCost, indicativeArguments, indicativeConstituents, indicativePreflight } from "./_indicative";
 import { INDICATIVE, INDICATIVE_STATUS } from "../../lib/stocks/indicative";
 
 export const FEED_NAV_DESCRIPTION = "Grabit MAG7 / USD";
 export const MAX_FEED_AGE_SECONDS = BigInt(FEED_MAX_AGE_MS / 1000);
-/** The guard's deployment cost (1,060,348 gas on Hardhat with the 2026–2028 calendar), with headroom: it cannot be estimated before the GrabitFeedNav it wraps exists. */
-const GUARD_GAS_ESTIMATE = 1_150_000n;
+/** One guard's deployment cost (about 1.26 million gas on Hardhat with the 2026–2028 calendar and both session modes), with headroom: it cannot be estimated before the GrabitFeedNav it wraps exists. */
+const GUARD_GAS_ESTIMATE = 1_400_000n;
 const FEED_ABI = parseAbi([
   "function description() view returns (string)",
   "function decimals() view returns (uint8)",
@@ -143,7 +147,7 @@ export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: M
   const estimates: Record<string, bigint> = {};
   const limit = (id: string, fallback: bigint) => ((estimates[id] ?? fallback) * 13n) / 10n;
   const c = record.contracts;
-  if (!c.GrabitFeedNav || !c.GrabitSessionGuard || !c.GrabitIndexFactory) {
+  if (!c.GrabitFeedNav || !c.GrabitSessionGuard || !c.GrabitSessionGuardFeedHours || !c.GrabitIndexFactory) {
     // Every feed of the universe (MAG7's seven are among them): description, decimals and a fresh answer.
     const head = await publicClient.getBlock();
     const feeds: PreflightSummary["feeds"] = [];
@@ -197,7 +201,8 @@ export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: M
     };
     if (!c.GrabitFeedNav) await add("feedNav", "GrabitFeedNav", feedNavArgs, true);
     const predictedFeedNav = c.GrabitFeedNav?.address ?? getContractAddress({ from: deployer, nonce: BigInt(nonce) });
-    if (!c.GrabitSessionGuard) await add("sessionGuard", "GrabitSessionGuard", [predictedFeedNav], Boolean(c.GrabitFeedNav));
+    if (!c.GrabitSessionGuard) await add("sessionGuard", "GrabitSessionGuard", [predictedFeedNav, SESSION_MODE.Extended], Boolean(c.GrabitFeedNav));
+    if (!c.GrabitSessionGuardFeedHours) await add("sessionGuardFeedHours", "GrabitSessionGuard", [predictedFeedNav, SESSION_MODE.FeedHours], Boolean(c.GrabitFeedNav));
     if (!c.GrabitIndexFactory) await add("indexFactory", "GrabitIndexFactory", factoryArguments(), true);
     const cost = await estimateCost(publicClient, plan);
     const balance = await publicClient.getBalance({ address: deployer });
@@ -227,8 +232,13 @@ export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: M
   }
   const feedNav = getAddress(c.GrabitFeedNav.address);
   if (!c.GrabitSessionGuard) {
-    const { address, step } = await runner.deploy("sessionGuard", "GrabitSessionGuard", [feedNav], limit("sessionGuard", GUARD_GAS_ESTIMATE));
-    c.GrabitSessionGuard = { address, ...at(step), constructorArgs: [feedNav] };
+    const { address, step } = await runner.deploy("sessionGuard", "GrabitSessionGuard", [feedNav, SESSION_MODE.Extended], limit("sessionGuard", GUARD_GAS_ESTIMATE));
+    c.GrabitSessionGuard = { address, ...at(step), constructorArgs: [feedNav, SESSION_MODE.Extended] };
+    o.save(record);
+  }
+  if (!c.GrabitSessionGuardFeedHours) {
+    const { address, step } = await runner.deploy("sessionGuardFeedHours", "GrabitSessionGuard", [feedNav, SESSION_MODE.FeedHours], limit("sessionGuardFeedHours", GUARD_GAS_ESTIMATE));
+    c.GrabitSessionGuardFeedHours = { address, ...at(step), constructorArgs: [feedNav, SESSION_MODE.FeedHours] };
     o.save(record);
   }
   if (!c.GrabitIndexFactory) {
@@ -300,7 +310,7 @@ const feedNavArguments = (fixing: NonNullable<MainnetRecord["fixing"]>) =>
   ] as const;
 const factoryArguments = () => [INDEX_UNIVERSE.map(stock => getAddress(stock.feed)), INDEX_UNIVERSE.map(stock => stock.description)] as const;
 
-/** Reads the three contracts back and compares GrabitFeedNav with the app's arithmetic at the same block. */
+/** Reads the contracts back and compares GrabitFeedNav with the app's arithmetic at the same block. */
 export async function checkMainnet(runner: Runner, record: MainnetRecord, publicClient: PublicClient): Promise<string[]> {
   const c = record.contracts;
   const fixing = record.fixing!;
@@ -337,10 +347,14 @@ export async function checkMainnet(runner: Runner, record: MainnetRecord, public
     if (getAddress(token) !== tokenOf(fixing.holdings[index].symbol)) throw new Error(`GrabitFeedNav constituent ${index} asks the registry about ${token}`);
   });
   lines.push(`GrabitFeedNav asks Coinbase's OracleRegistry ${registry} for each of the ${tokens.length} tokens' pause flag`);
-  const wrapped = await runner.read<Address>(guard, "GrabitSessionGuard", "feed");
-  if (getAddress(wrapped) !== feedNav) throw new Error(`GrabitSessionGuard wraps ${wrapped}`);
-  const [state, nextOpen] = await runner.read<readonly [number, bigint, bigint]>(guard, "GrabitSessionGuard", "sessionStatus");
-  lines.push(`GrabitSessionGuard ${guard} wraps GrabitFeedNav; session state ${state}${nextOpen ? `, next open ${new Date(Number(nextOpen) * 1000).toISOString()}` : ""}`);
+  for (const [address, mode, name] of [[guard, SESSION_MODE.Extended, "Extended"], [getAddress(c.GrabitSessionGuardFeedHours!.address), SESSION_MODE.FeedHours, "FeedHours"]] as const) {
+    const wrapped = await runner.read<Address>(address, "GrabitSessionGuard", "feed");
+    if (getAddress(wrapped) !== feedNav) throw new Error(`GrabitSessionGuard ${address} wraps ${wrapped}`);
+    const itsMode = await runner.read<number>(address, "GrabitSessionGuard", "mode");
+    if (itsMode !== mode) throw new Error(`GrabitSessionGuard ${address} has session mode ${itsMode}, not ${name}`);
+    const [state, nextOpen] = await runner.read<readonly [number, bigint, bigint]>(address, "GrabitSessionGuard", "sessionStatus");
+    lines.push(`GrabitSessionGuard ${address} (${name}) wraps GrabitFeedNav; session state ${state}${nextOpen ? `, next open ${new Date(Number(nextOpen) * 1000).toISOString()}` : ""}`);
+  }
   const allowed = await runner.read<readonly Address[]>(factory, "GrabitIndexFactory", "allowedFeeds");
   const expected = INDEX_UNIVERSE.map(stock => getAddress(stock.feed));
   if (allowed.length !== expected.length || allowed.some((feed, index) => getAddress(feed) !== expected[index])) throw new Error(`GrabitIndexFactory allows ${allowed.join(", ")}`);

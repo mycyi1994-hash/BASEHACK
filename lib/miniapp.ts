@@ -31,13 +31,14 @@
 export const MINIAPP_NAME = "Grabit";
 export const MINIAPP_SPLASH_BACKGROUND = "#f7f8fa";
 export const MINIAPP_COPY = {
-  subtitle: "MAG7 basket on Base",
-  description: "A demo basket tracking seven Coinbase tokenized stocks on Base from their NAV feeds; it holds none. Demo dollars on Base Sepolia, no value. Not for U.S. persons.",
-  tagline: "A checkable stock basket",
-  ogTitle: "Grabit · MAG7 on Base",
-  ogDescription: "Tracks seven Coinbase tokenized stocks, holds none; every NAV checkable. Demo, no value.",
+  subtitle: "Programmable stock markets",
+  // The project's one sentence (lib/positioning.ts), cut to the manifest's 170 characters, with what a store listing must say of the demo.
+  description: "Programmable stock markets on Base, built for when the NAV feeds freeze. Demo basket MAG7 tracks seven stocks and holds none. Demo funds, no value. Not for U.S. persons.",
+  tagline: "Correct when the oracle sleeps",
+  ogTitle: "Grabit · Stock markets on Base",
+  ogDescription: "Stock markets on Base built for the hours the NAV feeds are frozen. Demo funds, no value.",
   buttonTitle: "Open Grabit",
-  tags: ["base", "stocks", "basket", "nav", "demo"],
+  tags: ["base", "stocks", "oracle", "nav", "demo"],
 } as const;
 /** Base Sepolia (the demo) and Base mainnet (prices, Portfolio, Indexes), as CAIP-2. */
 export const MINIAPP_CHAINS = ["eip155:84532", "eip155:8453"] as const;

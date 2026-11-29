@@ -15,8 +15,9 @@ NYSE. The contracts are unaudited. Nothing here is deployed yet.
 
 | Contract | Base mainnet (8453) |
 | --- | --- |
-| `GrabitSessionGuard` around `GrabitFeedNav` (MAG7) | after deploy (`BASE_MAINNET_DEPLOYMENT.sessionGuard` in `lib/deployment.ts`, `null` now) |
-| `GrabitSessionGuard` around a single Coinbase NAV feed | deploy your own: `new GrabitSessionGuard(feed)`, about 1.0 million gas |
+| `GrabitSessionGuard` around `GrabitFeedNav` (MAG7), `Extended` | after deploy (`BASE_MAINNET_DEPLOYMENT.sessionGuard` in `lib/deployment.ts`, `null` now) |
+| `GrabitSessionGuard` around `GrabitFeedNav` (MAG7), `FeedHours` | after deploy (`BASE_MAINNET_DEPLOYMENT.sessionGuardFeedHours`, `null` now) |
+| `GrabitSessionGuard` around a single Coinbase NAV feed | deploy your own: `new GrabitSessionGuard(feed, mode)`, about 1.25 million gas |
 | `GrabitMorphoOracle`, `GrabitGuardedAggregator` | per integration: one per market or price source, deployed by the integrator |
 
 The seven MAG7 feeds are pinned in `lib/stocks/constituents.ts` (for example Coinbase NVDA,
@@ -24,24 +25,50 @@ The seven MAG7 feeds are pinned in `lib/stocks/constituents.ts` (for example Coi
 `fixtures/base-tokenized-stocks/nav-feeds.json`. A guard is bound to one feed for life; a guard for
 another feed is another deployment.
 
-## The session
+## The session, and which mode to choose
 
-| | |
-| --- | --- |
-| Open | Monday to Friday, 04:00 to 20:00 America/New_York (pre-market through after-hours) |
-| Closed | weekends; NYSE full-day holidays; before 04:00 and from 20:00; from **17:00** on NYSE early-close days |
-| Daylight saving | computed on chain: EDT from the second Sunday of March 02:00 to the first Sunday of November 02:00 |
-| Calendar | New York 2026, 2027 and 2028: 29 holidays, 5 early closes (27 Nov and 24 Dec 2026, 26 Nov 2027, 3 Jul and 24 Nov 2028) |
-| After the calendar | from 2029-01-01 00:00 New York (`CALENDAR_END`), and before 2026: `CalendarExpired`, closed for good |
+A guard's mode is fixed at deployment (`SessionMode`, readable as `mode()`). Both use the same
+calendar: New York time with daylight saving computed on chain, NYSE's full-day holidays and early
+closes for 2026, 2027 and 2028.
+
+| | `Extended` (0): US trading hours | `FeedHours` (1): the feed is live |
+| --- | --- | --- |
+| Open | Monday to Friday, 04:00 to 20:00 New York (pre-market through after-hours) | from 20:00 New York the evening before each trading day to that day's close: Sunday 20:00 to Friday 20:00 without a break in an ordinary week |
+| Nights | closed 20:00 to 04:00 | open |
+| Weekend | closed Friday 20:00 to Monday 04:00 | closed Friday 20:00 to Sunday 20:00 |
+| Full-day holiday | closed all day | closed from 20:00 the evening before to 20:00 on the holiday |
+| Early-close day | closed from 17:00 | closed from 17:00 |
+| Choose it when | your rule is about the US market's own hours: a publisher that records "in session", a pool that widens its fee when New York is closed (Grabit's own pools and publisher use this one) | your rule is "never use a frozen feed": a lending market that should keep liquidating whenever the price is moving, and stop only when it is not |
+
+Why two. The Coinbase NAV feeds are 24/5 feeds. Chainlink publishes the schedule of its 24/5 US
+equities data (docs.chain.link/data-streams/market-hours): weekly open "20:00 Sun", weekly close
+"20:00 Fri", no daily breaks, the NYSE holiday calendar, with an overnight session "8:00pm–4:00am Sun
+evening–Fri morning". The feeds on Base follow it: of the 1,941 rounds the seven MAG7 feeds wrote
+from 15 to 27 November 2026 (`fixtures/base-tokenized-stocks/feed-rounds-history.json`), every one
+falls inside `FeedHours`, with no exception: none on a Saturday, none on a Sunday before 20:00, none
+between Wednesday 20:00 and 20:00 on Thanksgiving, and all seven within a minute of each of those
+20:00 reopenings. 254 of them fall outside `Extended`, all between 20:00 and 04:00. A lending market
+behind an `Extended` guard cannot liquidate for eight hours every night although the price is live;
+behind a `FeedHours` guard it stops only when the feed does.
+
+What neither mode knows: that the feeds resume at 20:00 on a holiday's evening is observed once
+(Thanksgiving 2026), not stated in Chainlink's docs; an unscheduled closure is in no calendar. Keep a
+staleness limit in either mode.
+
+After the calendar, from 2029-01-01 00:00 New York (`CALENDAR_END`), and before 2026, both modes
+report `CalendarExpired` and stay closed.
 
 ```solidity
 interface IGrabitSessionGuard {
     // 0 Open, 1 Weekend, 2 Holiday, 3 BeforeOpen, 4 AfterClose, 5 CalendarExpired, 6 EarlyClose
     error MarketClosed(uint8 state, uint256 nextOpen); // nextOpen: unix seconds, 0 when none is known
 
-    function isSessionOpen() external view returns (bool);
+    function mode() external view returns (uint8);                       // 0 Extended, 1 FeedHours
+    function isSessionOpen() external view returns (bool);               // in this guard's mode
     function sessionStatus() external view returns (uint8 state, uint256 nextOpen, uint256 closesAt);
-    function sessionStatusAt(uint256 timestamp) external pure returns (uint8 state, uint256 nextOpen, uint256 closesAt);
+    function sessionStatusAt(uint256 timestamp) external view returns (uint8 state, uint256 nextOpen, uint256 closesAt);
+    // Either mode from any guard. In FeedHours closesAt is the end of the unbroken stretch (Friday 20:00 in an ordinary week).
+    function sessionStatusFor(uint8 mode, uint256 timestamp) external pure returns (uint8 state, uint256 nextOpen, uint256 closesAt);
     function isHoliday(uint256 dayNumber) external pure returns (bool);       // days since 1970-01-01, New York date
     function isEarlyCloseDay(uint256 dayNumber) external pure returns (bool);
 
@@ -108,7 +135,8 @@ price        = SCALE_FACTOR × baseAnswer / quoteAnswer        (quoteAnswer = 1 
 
 ```solidity
 // Collateral NVDAc (8 decimals), loan token USDC (6 decimals).
-GrabitSessionGuard guard = new GrabitSessionGuard(NVDA_FEED);          // Coinbase NVDA, 8 decimals
+// FeedHours: the market's oracle answers whenever the feed is live, nights included.
+GrabitSessionGuard guard = new GrabitSessionGuard(NVDA_FEED, GrabitSessionGuard.SessionMode.FeedHours); // Coinbase NVDA, 8 decimals
 GrabitMorphoOracle oracle = new GrabitMorphoOracle(
     address(guard),
     address(0),        // quote feed: none, USDC counts as $1 (or Chainlink USDC / USD to price it)
@@ -125,14 +153,17 @@ morpho.createMarket(MarketParams(USDC, NVDAC, address(oracle), irm, lltv));
 **What a closed session means for the market.** Morpho Blue reads the oracle in `borrow` and
 `withdrawCollateral` (through `_isHealthy`, and only for an account that has debt) and in
 `liquidate`. In strict mode `price()` reverts `MarketClosed(state, nextOpen)` while the session is
-closed, so on weekends, holidays, overnight and after an early close:
+closed. The adapter has no mode of its own; it follows the guard it is given. With a `FeedHours`
+guard that is from Friday 20:00 to Sunday 20:00 New York, around a holiday and after an early close;
+with an `Extended` guard it is also every night from 20:00 to 04:00. While closed:
 
 - no new borrowing, no collateral out of an indebted position, **no liquidation**: that is the point;
 - supplying, withdrawing supplied liquidity, repaying and adding collateral never read the oracle
   and keep working; an account with no debt can always take its collateral out;
 - interest keeps accruing and the underlying can gap at the next open, so a position can be under
   water when the session reopens and is liquidated at the first price of that session. Choose the
-  LLTV for a gap of a whole weekend (the longest closure in the calendar is 83 hours).
+  LLTV for a gap of a whole weekend (the longest closure in the calendar is 83 hours in `Extended`
+  and 75 hours in `FeedHours`: Thursday 24 December 2026 17:00 to Sunday 20:00).
 
 The constructor flag `serveLastPriceWhileClosed = true` is the other mode: while the session is
 closed `price()` returns the feed's last answer however old (still never a non-positive one), so
@@ -232,16 +263,19 @@ Measured on Hardhat with a mock feed (`onchain/test/GrabitSessionGuard.test.ts`,
 
 | Read | Gas |
 | --- | --- |
-| `isSessionOpen()` before 17:00 New York | 8,648 |
-| `isSessionOpen()` from 17:00 (also asks whether the day is an early close) | 8,830 |
-| `sessionStatus()` while open | 24,100 |
-| `sessionStatus()` on a Thursday night before a Friday holiday (the longest next-open search) | 19,676 |
-| guard `latestRoundData()` while open, with the mock feed's read | 38,687 |
-| `GrabitMorphoOracle.price()` strict, no quote feed | 27,731 |
-| `GrabitMorphoOracle.price()` with a quote feed | 42,425 |
-| `GrabitGuardedAggregator.latestAnswer()` | 27,660 |
+| `isSessionOpen()`, `Extended`, before 17:00 New York | 8,711 |
+| `isSessionOpen()`, `Extended`, from 17:00 (also asks whether the day is an early close) | 8,893 |
+| `isSessionOpen()`, `FeedHours`, by day | 8,714 |
+| `isSessionOpen()`, `FeedHours`, from 20:00 (asks whether tomorrow is a trading day) | 8,783 |
+| `sessionStatus()`, `Extended`, while open | 24,324 |
+| `sessionStatus()`, `FeedHours`, on a Monday night (its close is Friday's, four days on) | 28,321 |
+| `sessionStatus()` on a Thursday night before a Friday holiday (the longest next-open search) | 19,900 (`Extended`), 19,821 (`FeedHours`) |
+| guard `latestRoundData()` while open, with the mock feed's read | 38,889 (`Extended`), 42,886 (`FeedHours`, at night) |
+| `GrabitMorphoOracle.price()` strict, no quote feed | 27,816 |
+| `GrabitMorphoOracle.price()` with a quote feed | 42,510 |
+| `GrabitGuardedAggregator.latestAnswer()` | 27,745 |
 
-Against the real Coinbase NVDA feed on a Base mainnet fork, `price()` was estimated at 53,008 gas
+Against the real Coinbase NVDA feed on a Base mainnet fork, `price()` was estimated at 53,093 gas
 with the base (`npm run fork:guard-adapters`).
 
 ## What was run against Base
@@ -270,10 +304,9 @@ last NVDA answer ($149.61143864, updated 13:35 New York).
 - **Early closes are closed from 17:00.** NYSE's core session ends at 13:00 and its late sessions at
   17:00 on those days. The feeds' own rounds on Base for Fri 27 Nov 2026 show updates after 13:00,
   the last at 14:27 New York, and none later (`fixtures/base-tokenized-stocks/feed-rounds-history.json`).
-- **The session is narrower than the feeds' live hours.** The same rounds show the feeds updating
-  from Sunday 20:00 to Friday 20:00 New York, overnight included, and from 20:00 on the evening of a
-  holiday. The guard reports closed overnight (20:00 to 04:00) although the feeds move: conservative,
-  never open on a frozen feed.
+- **`Extended` is narrower than the feeds' live hours.** It reports closed overnight (20:00 to 04:00)
+  although the feeds move: conservative, never open on a frozen feed, and wrong for a rule that
+  should run whenever the price is live. Use a `FeedHours` guard for that.
 - **Open is not fresh.** The feeds write on a 0.5% move or a 24-hour heartbeat, so `updatedAt` is
   often hours old in session. The adapters' limits are for a feed that has stopped.
 - **Timestamps.** The session comes from `block.timestamp`; a sequencer can move it by seconds, which

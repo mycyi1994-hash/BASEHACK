@@ -6,6 +6,7 @@
  * with code not_deployed.
  */
 import { cachedRead } from "../read-cache";
+import { rpcFetch } from "../rpc/transport";
 import { BASE_MAINNET } from "./constituents";
 import { mainnetDeployment, NOT_DEPLOYED_MAINNET } from "../deployment";
 import { FactoryNotDeployedError, INDEX_LAUNCH_NAV, baseAddressUrl, readIndex, readIndexList, type IndexDetail, type IndexList } from "./index-builder";
@@ -31,7 +32,7 @@ export const factoryNotDeployedBody = () => ({
   universe: INDEX_UNIVERSE.map(stock => ({ symbol: stock.symbol, name: stock.name, token: stock.token, feed: stock.feed, description: stock.description })),
 });
 
-const timed = (fetcher: typeof fetch = fetch): typeof fetch => (input, init) => fetcher(input, { ...init, signal: AbortSignal.timeout(8_000) });
+const timed = (fetcher: typeof fetch = rpcFetch): typeof fetch => (input, init) => fetcher(input, { ...init, signal: AbortSignal.timeout(8_000) });
 const clean = (error: unknown) => (error instanceof Error ? error.message : "Base could not be read.").replace(/https?:\/\/\S+/g, "[rpc]");
 
 export async function indexListResponse(fetcher?: typeof fetch): Promise<Response> {

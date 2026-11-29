@@ -1,20 +1,21 @@
 /**
  * The Base mainnet read-only set in one command (scripts/_mainnet.ts): GrabitFeedNav with a fresh
- * MAG7 fixing, GrabitSessionGuard around it, and GrabitIndexFactory with the 13-feed allowlist.
+ * MAG7 fixing, two GrabitSessionGuards around it (one per session mode: Extended, US trading hours,
+ * and FeedHours, the feeds' live hours), and GrabitIndexFactory with the 13-feed allowlist.
  * They hold nothing and have no owner; this costs real gas, a few cents, and needs the user's
  * approval (AGENTS.md). Rehearse it first: `npm run rehearse` runs the same routine on a Base
  * mainnet fork.
  *
  * Keys come from onchain/.env only: DEPLOYER_PRIVATE_KEY, a key of its own that is never one of the
  * Base Sepolia keys; it pays the gas and gets no role. ETHERSCAN_API_KEY (optional) verifies the
- * three on Basescan at the end. BASE_MAINNET_RPC_URL overrides https://mainnet.base.org.
+ * four on Basescan at the end. BASE_MAINNET_RPC_URL overrides https://mainnet.base.org.
  *
  * It shows the pre-flight (feeds, fixing, ETH/USD, cost in ETH and USD, balance) and asks for the
  * typed phrase "deploy base mainnet" unless --yes is passed. It writes deployments/base-mainnet.json
  * after every transaction (a rerun resumes), regenerates lib/deployment-generated.ts
  * (BASE_MAINNET_DEPLOYMENT) and the Basescan upload files.
  *
- * `--with-indicative` adds a fourth, optional contract after the set: GrabitIndicativeNav, the
+ * `--with-indicative` adds a fifth, optional contract after the set: GrabitIndicativeNav, the
  * weekend indicative value from the pinned Aerodrome pools' TWAP (never a NAV). Before anything is
  * sent it reads each pool's observation ring; if one cannot cover the 30-minute window it prints the
  * increaseObservationCardinalityNext calls that would be needed with their cost and stops, sending
@@ -24,7 +25,8 @@
  * Run: npm run deploy:mainnet-readonly [-- --yes] [-- --with-indicative]
  */
 import hre from "hardhat";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import type { PublicClient, WalletClient } from "viem";
 import { BASE_MAINNET } from "./_deployment";
 import { MAINNET_RECORD_PATH, pinsFromMainnet, writeGeneratedPins, type MainnetRecord } from "./_pins";
@@ -46,7 +48,7 @@ async function main() {
   console.log(`pre-flight (${BASE_MAINNET.name}, deployer ${deployerAddress}${existsSync(MAINNET_RECORD_PATH) ? `, resuming ${MAINNET_RECORD_PATH}` : ""})`);
   const { preflight } = await runMainnetReadonly({
     hre, publicClient, deployer, record, live: true, fetcher: providerFetch(hre.network.provider),
-    save: value => writeFileSync(MAINNET_RECORD_PATH, `${JSON.stringify(value, null, 2)}\n`),
+    save: value => { mkdirSync(dirname(MAINNET_RECORD_PATH), { recursive: true }); writeFileSync(MAINNET_RECORD_PATH, `${JSON.stringify(value, null, 2)}\n`); },
     log: line => console.log(line),
     withIndicative: flag("WITH_INDICATIVE"),
     confirmIndicative: async summary => {
@@ -70,7 +72,8 @@ async function main() {
   console.log(`
 ── done ──────────────────────────────────────────────────────────────────────
 GrabitFeedNav       ${record.contracts.GrabitFeedNav!.address}
-GrabitSessionGuard  ${pins.sessionGuard}
+GrabitSessionGuard  ${pins.sessionGuard} (Extended: US trading hours)
+GrabitSessionGuard  ${pins.sessionGuardFeedHours} (FeedHours: the feeds' live hours)
 GrabitIndexFactory  ${pins.indexFactory} (block ${pins.indexFactoryBlock})
 GrabitIndicativeNav ${pins.indicativeNav ?? "not deployed (optional: rerun with -- --with-indicative)"}
 ${preflight ? `pre-flight estimate ${preflight.estimate.eth} ETH ($${preflight.estimate.usd.toFixed(4)})` : "(resumed: no pre-flight)"}

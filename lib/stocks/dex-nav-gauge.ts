@@ -25,6 +25,7 @@ import { COINBASE_STOCKS } from "./constituents";
 import { INDICATIVE, indicativeReason, indicativeValue, readIndicativeContract, readPoolTwaps, type IndicativeContractRead, type PoolTwaps } from "./indicative";
 import { marketSession, type MarketSession } from "./market-session";
 import { comparePrices, differenceBps, readPoolPrices, STOCK_POOLS, type PoolPrices } from "./pool-prices";
+import { rpcFetch } from "../rpc/transport";
 import { mainnetDeployment } from "../deployment";
 
 const mainnetDeploymentAddress = () => mainnetDeployment().indicativeNav;
@@ -180,7 +181,7 @@ const message = (error: unknown, what: string) => `${what}: ${error instanceof E
  * second), and returns the gauge or why it is unavailable. `pools` reuses a pool read already made.
  */
 export async function readDexNavGauge(units: GaugeUnits | null, options: { fetcher?: typeof fetch; pools?: PoolPrices; now?: () => number } = {}): Promise<GaugeRead> {
-  const fetcher = options.fetcher ?? ((input, init) => fetch(input, init));
+  const fetcher = options.fetcher ?? rpcFetch;
   let feeds: ChainlinkPrices;
   try { feeds = await readChainlinkPrices(fetcher); } catch (error) { return { state: "unavailable", reason: message(error, "The NAV feeds on Base could not be read") }; }
   let pools: PoolPrices;

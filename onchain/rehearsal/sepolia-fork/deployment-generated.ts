@@ -8,48 +8,48 @@
 import type { Deployment, MainnetDeployment } from "./deployment";
 
 export const GENERATED_BASE_SEPOLIA: Deployment | null = {
-  "registry": "0xd2bff37ca6ada5f1fec48d4ea5d67df073f20d06",
-  "dollar": "0x2954af4418024d1530e8fd8bddb596c2222ceda0",
-  "fund": "0xc61ff333d8a6f874812bafd30dd02e2a259f0ccb",
-  "feed": "0x371b6a5fd0e0e67edeef78ff7eb4660b60fd716f",
-  "pool": "0xcf110fabe930148f21acdbb662fdbe4342cf775c",
-  "arbitrage": "0x7a7316be396596020d61e922f30c6b6a406f6c06",
-  "lending": "0xff38eada25267661b3885b772b6ec3e2067a202c",
-  "callDesk": "0x023c4d7b7e3598db97903bcf082b7342afa5fadd",
-  "putDesk": "0x325c7ecd91c148b66fbd06bba40b05bbab9b3623",
-  "sessionGuard": "0xde290961060a32b8c4a01b21a75fd14b79b7a5d4",
+  "registry": "0x2954af4418024d1530e8fd8bddb596c2222ceda0",
+  "dollar": "0xc61ff333d8a6f874812bafd30dd02e2a259f0ccb",
+  "fund": "0xd223d4ab783b814d0e4cde4f1f9128cc576918a2",
+  "feed": "0xde290961060a32b8c4a01b21a75fd14b79b7a5d4",
+  "pool": "0x7a7316be396596020d61e922f30c6b6a406f6c06",
+  "arbitrage": "0xa30289198e0db0fc54e312d6c76d6c78cecdba17",
+  "lending": "0x023c4d7b7e3598db97903bcf082b7342afa5fadd",
+  "callDesk": "0x325c7ecd91c148b66fbd06bba40b05bbab9b3623",
+  "putDesk": "0xcf110fabe930148f21acdbb662fdbe4342cf775c",
+  "sessionGuard": "0xff38eada25267661b3885b772b6ec3e2067a202c",
   "administrator": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
   "relayer": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
   "keeper": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc",
   "faucet": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
   "blocks": {
-    "fund": 64849470,
-    "pool": 64849485,
-    "v4Hook": 64849486,
-    "callDesk": 64849475,
-    "putDesk": 64849476
+    "fund": 65269975,
+    "pool": 65269990,
+    "v4Hook": 65269991,
+    "callDesk": 65269980,
+    "putDesk": 65269981
   },
-  "poolLaunchedAt": "2026-11-28T18:49:46.000Z",
+  "poolLaunchedAt": "2026-11-29T18:11:29.000Z",
   "v4Pool": {
     "poolManager": "0x05e73354cfdd6745c338b50bcfdfa3aa6fa03408",
-    "hook": "0x76932cd6c761003caed47b459e926b44f83b68c0",
-    "router": "0x6038a596cb012a05dfe01a6e31e9a2d970287e74",
-    "asset": "0xc61ff333d8a6f874812bafd30dd02e2a259f0ccb",
-    "dollar": "0x2954af4418024d1530e8fd8bddb596c2222ceda0",
+    "hook": "0xcd18dd397c089701b125a8cb17208cb1a08328c0",
+    "router": "0xd6172a04c034839511cfe9297b06fb62eb6bcffc",
+    "asset": "0xd223d4ab783b814d0e4cde4f1f9128cc576918a2",
+    "dollar": "0xc61ff333d8a6f874812bafd30dd02e2a259f0ccb",
     "assetIsCurrency0": false,
-    "poolId": "0x98d0160e2525dea8a2e36844b6ebca45cd77d68a6fd1a0a933ad360269e2563f",
-    "stateSlot": "0x986d0db5c75172111180b34026f46e64c54cb9c1692610ba847dbd35e311529c"
+    "poolId": "0x2a49b0936265c17454a5651dbf1b09130d5b745151073feec6b78da36877f94c",
+    "stateSlot": "0xd1a14ae915d12a6a6d56da9382e249235dfda803dffff49418e4dae1a50e399c"
   },
   "rangePool": {
     "poolManager": "0x05e73354cfdd6745c338b50bcfdfa3aa6fa03408",
-    "hook": "0x5249550cad6718a4973ed1f1850ff9d5887a28c0",
-    "router": "0x6038a596cb012a05dfe01a6e31e9a2d970287e74",
-    "asset": "0xc61ff333d8a6f874812bafd30dd02e2a259f0ccb",
-    "dollar": "0x2954af4418024d1530e8fd8bddb596c2222ceda0",
+    "hook": "0x9cba42ad86700bdd0a7b509472535822cb0b68c0",
+    "router": "0xd6172a04c034839511cfe9297b06fb62eb6bcffc",
+    "asset": "0xd223d4ab783b814d0e4cde4f1f9128cc576918a2",
+    "dollar": "0xc61ff333d8a6f874812bafd30dd02e2a259f0ccb",
     "assetIsCurrency0": false,
-    "poolId": "0xa5555d05e75cde705782c684ed86c109bd80d71692fce3bd9aea7c33f515e76d",
-    "stateSlot": "0xe7b16a356c53352ecbf9fa732e5672c19ce14f3210549858594d747e4e427c8a",
-    "arbitrage": "0x378916d2c3608d257534579c39db309a2a2bea4b"
+    "poolId": "0x85e7a95539e7f6fedc7b646ec8896e80f32063da31205811456e7fd56117d5ed",
+    "stateSlot": "0x12b55cf39ef0a43d6f8afd19962e6d9dabb7c385b56880e1cc0b18cf28945570",
+    "arbitrage": "0xd350e708d1b051a36bb4b97d944690451b8aa433"
   }
 };
 

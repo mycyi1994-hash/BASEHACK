@@ -1,10 +1,10 @@
 import { expect } from "chai";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CalendarExpiredError, nextEarlyClose, nextTradingWeeks, nextWeekdayHoliday, nyAt } from "../scripts/_calendar";
 import { GENERATED_PINS_PATH, MAINNET_RECORD_PATH, SEPOLIA_RECORD_PATH, pinsFromMainnet, pinsFromSepolia, renderPins, sepoliaComplete, type MainnetRecord } from "../scripts/_pins";
-import { KEEPER_CONFIG_PATH, writeKeeperVars } from "../scripts/_operator";
+import { KEEPER_CONFIG_PATH, archiveRecord, contractsChangedSince, contractsHash, writeKeeperVars } from "../scripts/_operator";
 import { typedArgs } from "../scripts/_verify";
 import { REHEARSAL_DIR } from "../scripts/_rehearsal";
 import type { Deployment } from "../scripts/_deployment";
@@ -85,6 +85,47 @@ describe("Deploy tooling (scripts/_calendar.ts, _pins.ts, _operator.ts, _verify.
       const after = readFileSync(copy, "utf8");
       expect(after).to.contain(`"V4_HOOK_ADDRESS": "${address(3)}"`);
       expect(after.split("\n").filter(line => line.trim().startsWith("//"))).to.deep.equal(before.split("\n").filter(line => line.trim().startsWith("//")));
+    });
+  });
+
+  describe("a fresh deploy and a resumed one (deploy:sepolia --fresh)", () => {
+    it("archives the existing record beside the deployments, keeping every byte, and never overwrites an archive", () => {
+      const directory = mkdtempSync(join(tmpdir(), "grabit-archive-"));
+      const path = join(directory, "base-sepolia.json");
+      const first = JSON.stringify({ chainId: 84532, contracts: { GrabitSessionGuard: { address: "0x073148BB1b79CE641E2601ef055A09A5A63BC475" } } });
+      writeFileSync(path, first);
+      const at = new Date("2026-11-30T14:05:09.123Z");
+      const archived = archiveRecord(path, at);
+      expect(archived).to.equal(join(directory, "archive", "base-sepolia-2026-11-30T14-05-09Z.json"));
+      expect(existsSync(path)).to.equal(false, "the way is clear for a new record");
+      expect(readFileSync(archived, "utf8")).to.equal(first);
+      // The same second again (a second --fresh): a second file, the first untouched.
+      writeFileSync(path, "{}");
+      expect(archiveRecord(path, at)).to.equal(join(directory, "archive", "base-sepolia-2026-11-30T14-05-09Z-2.json"));
+      expect(readFileSync(archived, "utf8")).to.equal(first);
+    });
+
+    it("tells a record started from these contract sources from one started from others", () => {
+      const now = contractsHash();
+      expect(now).to.match(/^0x[0-9a-f]{64}$/);
+      expect(contractsChangedSince({ commit: "0".repeat(40), contracts: now })).to.equal(false, "the record's own hash decides");
+      expect(contractsChangedSince({ commit: "0".repeat(40), contracts: `0x${"1".repeat(64)}` })).to.equal(true);
+      // A record without a hash (one from before this check): git decides; an unknown commit counts as changed.
+      expect(contractsChangedSince({ commit: "0".repeat(40) })).to.equal(true);
+      expect(contractsChangedSince({ commit: "unknown" })).to.equal(true);
+      expect(contractsChangedSince(undefined)).to.equal(true);
+      // The hash covers every source: one changed byte in a copy changes it.
+      const copy = mkdtempSync(join(tmpdir(), "grabit-contracts-"));
+      writeFileSync(join(copy, "A.sol"), "contract A {}");
+      const before = contractsHash(copy);
+      writeFileSync(join(copy, "A.sol"), "contract A { }");
+      expect(contractsHash(copy)).to.not.equal(before);
+    });
+
+    it("the first stage recorded on 29 Nov 2026 is from older sources, so resuming it is refused in favour of --fresh", () => {
+      const record = readJson<Deployment>(SEPOLIA_RECORD_PATH);
+      if (!record || record.completedAt || record.source?.contracts) return; // superseded by a fresh, complete deploy
+      expect(contractsChangedSince(record.source)).to.equal(true);
     });
   });
 

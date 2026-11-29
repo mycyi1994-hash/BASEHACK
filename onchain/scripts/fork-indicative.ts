@@ -80,7 +80,7 @@ async function runAt(forkBlock: bigint) {
   await nextBlockAt(3n);
   const nav = await hre.viem.deployContract("GrabitFeedNav", [stocks.map(stock => stock.feed as Address), basket.holdings.map(holding => holding.unitsWad), stocks.map(stock => stock.description), DESCRIPTION, MAX_FEED_AGE, zeroAddress, []]);
   await nextBlockAt(4n);
-  const guard = await hre.viem.deployContract("GrabitSessionGuard", [nav.address]);
+  const guard = await hre.viem.deployContract("GrabitSessionGuard", [nav.address, 0]);
   const args = indicativeArguments(nav.address, guard.address, basket.holdings.map(holding => holding.symbol));
   await nextBlockAt(5n);
   const indicative = await hre.viem.deployContract("GrabitIndicativeNav", args as never);

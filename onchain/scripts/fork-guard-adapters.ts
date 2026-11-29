@@ -93,7 +93,7 @@ async function runAt(forkBlock: bigint) {
   let offset = 2n;
   const nextBlock = () => hre.network.provider.request({ method: "evm_setNextBlockTimestamp", params: [Number(forked.timestamp + ++offset)] });
   await nextBlock();
-  const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed]);
+  const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed, 0]);
   const morpho = async (quoteFeed: Address, lastPrice: boolean) => {
     await nextBlock();
     return hre.viem.deployContract("GrabitMorphoOracle", [guard.address, quoteFeed, CTOKEN_DECIMALS, USDC.decimals, MAX_AGE, MAX_QUOTE_AGE, lastPrice]);

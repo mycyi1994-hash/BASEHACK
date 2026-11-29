@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { CALENDAR_YEARS, closedSessionText, marketSession, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, newYorkInstant, sessionCloseMinute } from "../lib/stocks/market-session.ts";
+import { CALENDAR_YEARS, closedSessionText, marketSession, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, SESSION_MODES, newYorkInstant, sessionCloseMinute } from "../lib/stocks/market-session.ts";
 
 const open = (iso) => marketSession(iso).open;
 
@@ -151,4 +151,56 @@ test("a date past the calendar fails closed", () => {
   assert.deepEqual(marketSession("2028-12-30T02:00:00.000Z"), { open: false, reason: "after_close", holiday: null, nextOpenAt: null, closesAt: null });
   // The year boundary inside the calendar: Friday 31 December 2027 reopens Monday 3 January 2028.
   assert.equal(marketSession("2028-01-01T02:00:00.000Z").nextOpenAt, "2028-01-03T09:00:00.000Z");
+});
+
+test("feed hours: Sunday 20:00 to Friday 20:00 New York without a break, a holiday from the evening before to its own evening", () => {
+  const feed = (iso) => marketSession(iso, "feed_hours");
+  // The week of 16 Nov 2026 (EST): open from Sunday 15 Nov 20:00 (01:00Z Monday) to Friday 20 Nov 20:00.
+  assert.deepEqual(feed("2026-11-16T00:59:59.000Z"), { open: false, reason: "weekend", holiday: null, nextOpenAt: "2026-11-16T01:00:00.000Z", closesAt: null });
+  assert.deepEqual(feed("2026-11-16T01:00:00.000Z"), { open: true, reason: null, holiday: null, nextOpenAt: "2026-11-16T01:00:00.000Z", closesAt: "2026-11-21T01:00:00.000Z" });
+  assert.equal(feed("2026-11-17T07:00:00.000Z").open, true, "Tuesday 02:00 New York");
+  assert.equal(open("2026-11-17T07:00:00.000Z"), false, "the US session is closed then");
+  assert.deepEqual(feed("2026-11-19T03:00:00.000Z"), { open: true, reason: null, holiday: null, nextOpenAt: "2026-11-19T01:00:00.000Z", closesAt: "2026-11-21T01:00:00.000Z" });
+  assert.deepEqual(feed("2026-11-21T01:00:00.000Z"), { open: false, reason: "after_close", holiday: null, nextOpenAt: "2026-11-23T01:00:00.000Z", closesAt: null });
+  assert.equal(feed("2026-11-21T15:00:00.000Z").reason, "weekend");
+  // Thanksgiving week: closed Wednesday 20:00 to Thursday 20:00, then Friday's session to its 17:00 early close.
+  assert.equal(feed("2026-11-25T15:00:00.000Z").closesAt, "2026-11-26T01:00:00.000Z");
+  assert.deepEqual(feed("2026-11-26T15:00:00.000Z"), { open: false, reason: "holiday", holiday: "Thanksgiving Day", nextOpenAt: "2026-11-27T01:00:00.000Z", closesAt: null });
+  assert.deepEqual(feed("2026-11-27T01:00:00.000Z"), { open: true, reason: null, holiday: null, nextOpenAt: "2026-11-27T01:00:00.000Z", closesAt: "2026-11-27T22:00:00.000Z" });
+  assert.deepEqual(feed("2026-11-27T22:00:00.000Z"), { open: false, reason: "early_close", holiday: null, nextOpenAt: "2026-11-30T01:00:00.000Z", closesAt: null });
+  // In EDT: Sunday 20:00 is 00:00Z Monday.
+  assert.equal(feed("2026-07-12T23:59:59.000Z").open, false);
+  assert.equal(feed("2026-07-13T00:00:00.000Z").open, true);
+  // The calendar's ends fail closed in this mode too.
+  assert.deepEqual(feed("2029-01-01T01:00:00.000Z"), { open: false, reason: "weekend", holiday: null, nextOpenAt: null, closesAt: null });
+  assert.equal(feed("2029-01-02T15:00:00.000Z").reason, "calendar");
+  // The default is the US trading hours, unchanged.
+  assert.deepEqual(marketSession("2026-11-17T07:00:00.000Z"), marketSession("2026-11-17T07:00:00.000Z", "extended"));
+  assert.deepEqual([...SESSION_MODES], ["extended", "feed_hours"]);
+});
+
+test("every recorded round of the seven NAV feeds falls inside feed hours; the US session misses the overnight ones", () => {
+  const recorded = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/feed-rounds-history.json", import.meta.url), "utf8"));
+  const rounds = recorded.feeds.flatMap(feed => feed.rounds.map(round => ({ symbol: feed.symbol, ...round })));
+  assert.equal(rounds.length, 1941);
+  // No exception and no tolerance at the edges.
+  const outside = rounds.filter(round => !marketSession(round.updatedAt, "feed_hours").open).map(round => `${round.symbol} ${round.updatedAt}`);
+  assert.deepEqual(outside, []);
+  // How close the rounds come to the model's edges: the first after an open is 20 seconds in (Sunday
+  // and Thanksgiving evenings at 20:00:20 New York), the last before a close 36 minutes before it.
+  const afterOpen = Math.min(...rounds.map(round => Date.parse(round.updatedAt) - Date.parse(marketSession(round.updatedAt, "feed_hours").nextOpenAt)));
+  const beforeClose = Math.min(...rounds.map(round => Date.parse(marketSession(round.updatedAt, "feed_hours").closesAt) - Date.parse(round.updatedAt)));
+  assert.equal(afterOpen, 20_000);
+  assert.equal(beforeClose, 2_163_000);
+  // Each closure the model has in those two weeks is empty of rounds, and each reopening is used at once.
+  const between = (from, to) => rounds.filter(round => round.updatedAt >= from && round.updatedAt < to).length;
+  assert.equal(between("2026-11-21T01:00:00.000Z", "2026-11-23T01:00:00.000Z"), 0, "Friday 20 Nov 20:00 to Sunday 22 Nov 20:00");
+  assert.equal(between("2026-11-26T01:00:00.000Z", "2026-11-27T01:00:00.000Z"), 0, "Wednesday 20:00 to Thanksgiving 20:00");
+  assert.equal(between("2026-11-27T22:00:00.000Z", "2026-11-30T01:00:00.000Z"), 0, "after Friday's 17:00 early close");
+  assert.equal(between("2026-11-23T01:00:00.000Z", "2026-11-23T01:01:00.000Z"), 7, "all seven within a minute of Sunday 20:00");
+  assert.equal(between("2026-11-27T01:00:00.000Z", "2026-11-27T01:01:00.000Z"), 7, "all seven within a minute of 20:00 on Thanksgiving");
+  // The US trading hours are a subset: 254 of the rounds were written between 20:00 and 04:00 New York.
+  const overnight = rounds.filter(round => !marketSession(round.updatedAt).open);
+  assert.equal(overnight.length, 254);
+  for (const round of overnight) assert.ok(round.newYorkTime >= "20:00" || round.newYorkTime < "04:00", `${round.symbol} ${round.updatedAt}`);
 });

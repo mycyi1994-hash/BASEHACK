@@ -14,7 +14,7 @@ const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 
 async function stack() {
   const feed = await hre.viem.deployContract("MockAggregator", [8, "Coinbase NVDA"]);
-  const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed.address]);
+  const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed.address, 0]);
   const quote = await hre.viem.deployContract("MockAggregator", [8, "USDC / USD"]);
   /** A new round of the collateral feed and of the loan token's feed, answered now. */
   const fresh = async (answer = NVDA) => {

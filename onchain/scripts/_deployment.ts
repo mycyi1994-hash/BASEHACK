@@ -68,7 +68,8 @@ export interface Deployment {
   /** The orchestrated deployment's transactions by step id (`npm run deploy:sepolia`). */
   steps?: Record<string, StepRecord>;
   /** The commit the contracts were compiled from, and whether the tree had changes. */
-  source?: { commit: string; dirty: boolean };
+  /** The commit the record was started on, whether the tree had changes, and the SHA-256 of the contract sources then. */
+  source?: { commit: string; dirty: boolean; contracts?: string };
   completedAt?: string;
   contracts: {
     GrabitNavRegistry: { address: string; constructorArgs: unknown[]; block?: number; deploymentTransaction?: string };

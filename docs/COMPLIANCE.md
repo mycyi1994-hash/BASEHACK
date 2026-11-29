@@ -24,7 +24,7 @@ Worker (every page under `app/`, no wallet connected, nothing deployed):
 
 | Surface | Where |
 | --- | --- |
-| Pages | `/`, `/start`, `/products/mag7`, `/products/mag7/transparency`, `/pools`, `/borrow`, `/options` (`/calls` redirects there), `/options/puts`, `/indexes`, `/indexes/<address>`, `/portfolio`, `/methodology`, `/limitations`, `/developers`, `/issuers`, `/embed/mag7`, the footer and header of `ProductShell` |
+| Pages | `/`, `/weekend`, `/primitives`, `/start`, `/products/mag7`, `/products/mag7/transparency`, `/pools`, `/borrow`, `/options` (`/calls` redirects there), `/options/puts`, `/indexes`, `/indexes/<address>`, `/portfolio`, `/methodology`, `/limitations`, `/developers`, `/issuers`, `/embed/mag7`, the footer and header of `ProductShell` |
 | Assistant | the prompts and the action labels of `app/product-ui/AskGrabit.tsx` |
 | API messages | `lib/geoblock.ts` (451 message), `NOT_DEPLOYED`, the OpenAPI document (`app/api/v1/openapi.json/route.ts`) |
 | MCP | `MCP_INSTRUCTIONS` (`lib/mcp/server.ts`) and every tool's title, description and input schema (`app/mcp/tools.ts`) |
@@ -84,6 +84,12 @@ Added 29 Nov 2026 (session guard adapters and the weekend indicative value), che
   thin market, not what the stocks will open at", and that "no order, loan or settlement here uses
   it". It is shown only while the US session is closed and is replaced by a reason, never a number,
   when it cannot be trusted. It names Aerodrome as the pools' venue, with no claim of a relationship.
+
+The home page, `/weekend` and `/primitives` (added 29 Nov 2026) were written to the same rules: they
+name Coinbase's NAV feeds and the Aerodrome pools as data the contracts read, with no claim of a
+relationship; "protect liquidity providers" describes a fee rule and promises nothing; the story page's
+hypothetical cases are marked "Example" and its figures are dated recordings, not forecasts; each
+primitive says "Not deployed …" while its pin is `null`. All three are in the rendered-page scans.
 
 Left as they are, on purpose:
 

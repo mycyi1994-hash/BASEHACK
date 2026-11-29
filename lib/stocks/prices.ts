@@ -16,6 +16,7 @@ import { coinbaseListingGate, MAX_COOLDOWN_MS } from "./coinbase-api";
 import { COINBASE_STOCKS } from "./constituents";
 import { oracleRegistryGate, type OracleRegistryRead } from "./oracle-registry";
 import type { Quote } from "./basket";
+import { rpcFetch } from "../rpc/transport";
 
 export { MAX_COOLDOWN_MS };
 export const PRICE_SOURCE = "coinbase-chainlink-nav-feed-base";
@@ -54,7 +55,7 @@ export function feedQuotes(read: ChainlinkPrices, constituents: Array<{ symbol: 
 }
 
 /** Reads the feeds and the Coinbase API together; never throws. */
-export async function fetchStockQuotes(constituents: Array<{ symbol: string; address: string | null }>, fetcher: typeof fetch = fetch): Promise<QuoteResult> {
+export async function fetchStockQuotes(constituents: Array<{ symbol: string; address: string | null }>, fetcher: typeof fetch = rpcFetch): Promise<QuoteResult> {
   const unpinned = constituents.filter(constituent => !CHAINLINK_FEEDS.some(feed => feed.symbol === constituent.symbol)).map(constituent => constituent.symbol);
   const [gate, feeds] = await Promise.all([
     coinbaseListingGate(fetcher),

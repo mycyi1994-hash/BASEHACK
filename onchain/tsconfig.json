@@ -65,7 +65,9 @@
       // The weekend indicative value's arithmetic and readers, compared with GrabitIndicativeNav in
       // test/GrabitIndicativeNav.test.ts and scripts/fork-indicative.ts, and the gauge that shows it.
       "../lib/stocks/indicative.ts": "cjs",
-      "../lib/stocks/dex-nav-gauge.ts": "cjs"
+      "../lib/stocks/dex-nav-gauge.ts": "cjs",
+      // The slot the app's chain readers take their fetch from (plain fetch here: nothing installs a transport).
+      "../lib/rpc/transport.ts": "cjs"
     }
   },
   "include": [

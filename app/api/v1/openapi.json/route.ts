@@ -91,6 +91,7 @@ export const OPENAPI = {
             basket: { type: "object", required: ["state"], properties: {
               state: { enum: ["live", "frozen", "unavailable"] }, reason: { type: "string" }, unitsFixedAt: iso, navMicros: micros, dexMicros: micros, gapBps: { type: "number" },
             } },
+            rpc: { type: "object", description: "The RPC endpoint(s) this server read Base mainnet through for this answer.", properties: { chainId: { type: "integer" }, hosts: { type: "array", items: { type: "string", description: "A host name, or private:<provider's domain> for the operator's own endpoint; never a URL." } } } },
             indicative: { type: ["object", "null"], required: ["state"], description: "Indicative only, not a NAV; nothing settles on it. Null while the US session is open or no basket is fixed. While it is closed: the basket's units at each pool's time-weighted average price (a DEX TWAP, USDC counted as $1) beside the frozen NAV, or state unavailable with the reason and no number.", properties: {
               state: { enum: ["indicative", "unavailable"] }, reason: { type: "string" }, label: { type: "string" }, notANav: { type: "boolean" },
               value8: { type: "string", description: "Σ floor(units × TWAP price / 1e18), 8 decimals." }, valueMicros: micros, valueUsd: { type: "string" },

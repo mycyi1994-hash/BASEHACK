@@ -12,7 +12,9 @@ Two chains are involved:
   token (`lib/stocks/chainlink-prices.ts`, `lib/stocks/prices.ts`); the deepest c-token/USDC
   Aerodrome Slipstream pools are the second check (`lib/stocks/pool-prices.ts`); Portfolio values
   any wallet's c-tokens there (`lib/stocks/wallet.ts`, `lib/stocks/mainnet.ts`). The public RPC
-  allows 25 calls a second, so batches go one at a time. The app sends nothing to Base mainnet itself
+  allows 25 calls a second, so batches go one at a time; the browser reads it directly, and the
+  Worker reads through its failover transport ("Base RPC endpoints" below), because that RPC refuses
+  Cloudflare's shared addresses. The app sends nothing to Base mainnet itself
   and holds no key for it. It asks a wallet to send there in two cases: a user's own `createIndex`
   (Indexes, below), only once the factory is deployed, and the one-click basket buy (below), which
   asks the visitor's wallet to buy c-tokens with its own USDC. The one-click buy is **enabled by the
@@ -49,26 +51,118 @@ nothing:
   registry that cannot be read, stops the record.
 - The basket valued at the Base pools is within 1% of the feed NAV (`POOL_TOLERANCE`). An
   unreadable pool RPC leaves a warning, not a block.
+- When a fallback RPC endpoint served the feeds, a second, different endpoint returns the same
+  `latestRoundData()` for all seven at the same block (`lib/stocks/feed-source.ts`; see "Base RPC
+  endpoints"). A difference stops the record; no second endpoint leaves a warning.
 
 The feed answer is used as it stands: it already includes the multiplier, which is checked but
 never applied again (see `docs/BASE_PLAN.md` §1). The fund and the lending market refuse a NAV more
 than one hour old, so outside the session cash orders and new loans close until the next record.
 `npm run stocks:check` reads the pinned tokens, feeds and pools live.
 
+### Base RPC endpoints (`lib/rpc/`)
+
+`https://mainnet.base.org` limits requests per caller address, and a Worker leaves Cloudflare from
+addresses it shares with every other Worker: on 29 Nov 2026 the deployed app's server-side reads
+were all refused (HTTP 429, `-32007`), while a visitor's browser read the same RPC without trouble.
+So every **server-side** read of Base (8453) and Base Sepolia (84532) goes through one transport:
+
+- `lib/rpc/transport.ts` is a slot and `rpcFetch`, the default fetch of every chain reader (feeds,
+  pools, oracle registry, gauge, wallet and index reads, the one-click quote, `fundRpc`, the
+  registry and receipt reads, the settlement health check, the faucet's sender). In the browser the
+  slot is empty: readers use the page's fetch and the public RPC they name, and the bundle carries no
+  endpoint list and no secret name (tested). `worker/index.ts` fills the slot with
+  `installServerRpc(env)` before each request and cron. New readers must default to `rpcFetch`, never
+  a bare `fetch` (`tests/rpc-failover.test.mjs` scans `lib/`, `app/api/`, `app/mcp/` and `worker/`).
+- `lib/rpc/server.ts` gives the order per chain: a private endpoint from a Worker **secret** when
+  set (`BASE_MAINNET_RPC_URL`; `BASE_SEPOLIA_RPC_URL`, or the older `SETTLEMENT_RPC_URL`), then the
+  chain's own public RPC, then pinned public fallbacks: `base.rpc.blxrbdn.com` (bloXroute),
+  `base-pokt.nodies.app` and `base.api.pocket.network` (two gateways of the Pocket network) for
+  Base; `base-sepolia-rpc.publicnode.com` and `base-sepolia.gateway.tenderly.co` for Base Sepolia. A
+  secret must be an https URL without credentials, else it is ignored and the log names the variable.
+- `lib/rpc/failover.ts`: a rate limit, a refusal, an HTTP error, a timeout (5 s an endpoint) or an
+  answer that is not the JSON-RPC answer to the request moves on to the next endpoint and leaves the
+  failing one alone for 60 s; a revert is an answer and goes back as it is. Each endpoint must first
+  answer `eth_chainId` with the chain's id (kept for the isolate), so a wrong-chain endpoint is never
+  read. One upstream request at a time; when every endpoint is rate limited the reader gets a 429
+  and its own pause-and-retry runs as before. A request that sends a transaction (the faucet) goes
+  to a second endpoint only after a plain refusal, never after a timeout or a server error.
+- **No URL is ever published or logged**: a private endpoint's URL carries its key. Errors, logs and
+  answers carry labels: a public endpoint's host, or `private:<provider's domain>` (for example
+  `private:alchemy.com`). `GET /api/v1/mag7/dex-gauge` says which endpoint(s) served it
+  (`rpc.hosts`), `/api/health` which served the Base Sepolia check (`settlement.rpcHost`), and the NAV
+  state and each publication carry `feedSource` (`hosts`, `fallback`, `crossCheck`), served by
+  `/api/stocks`.
+- **Trust.** A third-party endpoint can answer anything. The publisher's defences: the pools within
+  1%, the browser's own re-check against Base, and the two-endpoint rule above (one batch of seven
+  calls). With bloXroute serving, the second read comes from a Pocket gateway; if only the two Pocket
+  gateways answer, the two reads come from the same network, which is weaker. The **one-click server
+  quote** sets the minimum a visitor's real swap must return, so it never reads through a
+  third-party fallback (`RpcTransport.own`, `readOwnQuote` in `lib/oneclick/server.ts`): only the
+  private endpoint or Base's own RPC. That is part of the one-click gates: do not loosen it without
+  the owner's approval.
+- **What answers a Worker** (measured 29 Nov 2026 from a remote preview session, eight batches of ten
+  calls, several passes; `fixtures/base-tokenized-stocks/rpc-cloudflare-egress.json`):
+  `mainnet.base.org` 0–2 of 8, `base-rpc.publicnode.com` 0–2 of 8 (and about three seconds for each
+  refusal), `base.gateway.tenderly.co` and `base.meowrpc.com` 0 of 8, the three pinned fallbacks 8 of
+  8 every pass; Base Sepolia's three endpoints all answer. Public endpoints change their limits
+  without notice: **the owner should set `BASE_MAINNET_RPC_URL`** to a private Base endpoint (a CDP or
+  Alchemy node, for example) with `npx wrangler secret put BASE_MAINNET_RPC_URL --name grabit-base`.
+  Until then the gauge, the indexes and the NAV publisher run on the public fallbacks, and the
+  one-click server quote answers 503 ("Base could not be read") whenever Base's own RPC refuses the
+  Worker, so no one-click order can be prepared.
+- The relayer and the keeper use one endpoint each (`relayer/src/rpc.ts`): the public Base Sepolia
+  RPC, or the secret `BASE_SEPOLIA_RPC_URL` (older name `SETTLEMENT_RPC_URL`). No rotation there: the
+  nonce queue relies on one node's counts, and a timed-out send must not go out again elsewhere.
+
 ### Pages
 
+**The one sentence** (`lib/positioning.ts`): "Programmable stock markets on Base, built to stay
+correct when the oracle sleeps." Coinbase's NAV feeds freeze outside US market hours while the pools
+trade around the clock; Grabit is the set of primitives built for that gap (`lib/primitives.ts`: the
+session guard, the basket NAV feed, the weekend-aware pools, the session-settled options, the
+publisher's gates, the index factory), and MAG7, Borrow, the options desks and the index builder are
+the demonstrations of them, not separate products. The line and its three-sentence explanation are
+the same on the home page, the page title and description, `/start`, the README's first lines,
+`public/llms.txt`, the mini app manifest and `docs/submission/` (`tests/positioning.test.mjs`): change
+them in `lib/positioning.ts` and in those files together.
+
 The header carries one testnet notice ("You are on Base Sepolia. Balances are demo funds with no
-real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in 3 minutes), Invest, Verify and Build (Indexes, Integrations, For issuers)
-(`app/product-ui/ProductShell.tsx`); below 931px the header's menu button lists the same groups.
+real value.") and "Connect wallet". The sidebar groups pages around that story
+(`app/product-ui/ProductShell.tsx`): Start here (Overview, Try it in 3 minutes, When the market
+closes), Primitives (Session Guard & feeds, Weekend-aware pools, Options desk, Index builder), Demo
+market (MAG7, Borrow, Portfolio), Verify (Transparency; Status and Permissions only when
+`app/status/page.tsx` and `app/permissions/page.tsx` exist in the build, which `app/layout.tsx` checks
+with `import.meta.glob`) and About (Methodology, Risks, Integrations, For issuers). Below 931px the
+header's menu button lists the same groups and the bottom bar has Home, Weekend, Pools, MAG7 and
+Portfolio. The styles of the home, story and primitives pages are `app/product-ui/story.css`.
+
+- **Home** (`/`, `app/product-ui/Home.tsx`): the line and its explanation; "Right now"
+  (`app/product-ui/MarketNow.tsx`, `lib/story/market-now.ts`): the US session with the time to the
+  next open or close (the app's calendar, plus the on-chain guard once pinned), how long the NAV feeds
+  have been frozen (from the feeds' `updatedAt`) and the widest pool-to-feed gap of the seven stocks,
+  read from `GET /api/v1/mag7/dex-gauge` (LIVE, or STALE with its time) or, when the API cannot
+  answer, by the browser from Base, else UNAVAILABLE with the reason; four primitive cards with what
+  is deployed (`app/product-ui/Primitives.tsx`, from the pins); "Built with them"; then the MAG7 demo
+  market (`MarketSection` in `ProductScreens.tsx`, what the page used to be).
+- **What happens when the market closes** (`/weekend`, `app/product-ui/Weekend.tsx`): one recorded
+  weekend, Friday 27 to Monday 30 Nov 2026, in four stops. Every figure is a recording in
+  `fixtures/base-tokenized-stocks/` copied into `lib/story/weekend-record.ts`
+  (`tests/weekend-record.test.mjs` compares each with its file), shown with the time it was read; a
+  hypothetical case is marked "Example"; each rule links to its source and its test on GitHub. Nothing
+  was recorded at Monday's open and the page says so. "If this were now" is the live reading with what
+  each primitive's rule gives at that moment. Add a figure there only from a fixture or a live read.
+- **Primitives** (`/primitives`): all eight primitives with their state, source and tests (the six
+  of `lib/primitives.ts` before, plus "Session guard adapters" and "Weekend indicative value").
 
 - **Try it in 3 minutes** (`/start`, `app/product-ui/Start.tsx`): the judge's quick start, linked from
-  Markets and the sidebar. Six steps in order (what MAG7 is with the seven feeds read live from Base;
+  the home page and the sidebar. Six steps in order (what MAG7 is with the seven feeds read live from Base;
   a wallet on Base Sepolia; test ETH and demo dollars; invest; Portfolio and Transparency; one
   programmable piece), each marked done, to do or unavailable from the wallet, the chains and the pins
   now, never from anything stored; unavailable steps give the reason (not deployed, US geoblock, market
-  closed and when it reopens). It ends with "Usage since launch" (`app/product-ui/Usage.tsx`), also on Markets.
-- **Markets** (`/`): MAG7 with its NAV, the price source, the two-source price comparison, the
-  market's latest activity and a detail panel for each constituent.
+  closed and when it reopens). It ends with "Usage since launch" (`app/product-ui/Usage.tsx`), also on the home page.
+- **The MAG7 market on the home page** (`/#demo-market`): MAG7 with its NAV, the price source, the
+  two-source price comparison, the market's latest activity and a detail panel for each constituent.
 - **MAG7** (`/products/mag7`): order panel (wallet only; routed to the fund or the pools at the
   best price), fund overview, market activity from the contracts' events, holdings, About. While
   the fund is not deployed it says so and shows no figures.
@@ -472,11 +566,33 @@ side of 04:00, 17:00 and 20:00 on every day, and around every clock change, holi
 (`onchain/test/GrabitSessionGuard.test.ts`). `contracts/examples/SessionAwareConsumer.sol` shows a
 consumer that settles only through the strict read; the lending market is unchanged (its NAV from
 the fund is refused after an hour, which already stops loans and liquidations after each close).
-`isSessionOpen()` computes the state alone (8,648 gas with the call before 17:00 New York, 8,830
-after, when it also asks whether the day is an early close; 8,613 before the 2028 calendar), for the
-v4 hooks below.
-The app pins it for Base mainnet in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.sessionGuard`,
-`null` now); once pinned, the "US market closed" notice adds what the contract says
+`isSessionOpen()` computes the state alone (8,711 gas with the call before 17:00 New York, 8,893
+after, when it also asks whether the day is an early close; 8,613 with the first two-year calendar),
+for the v4 hooks below.
+
+**Session modes** (`SessionMode`, an immutable constructor argument; `mode()`): `Extended` (0) is the
+session above, US trading hours, and stays what the app's publisher gate, the fund, the Sepolia stack
+and both v4 hooks use; **nothing about them changed**. `FeedHours` (1) is the hours the feeds are
+live: each trading day's session starts at 20:00 New York the evening before, so Sunday 20:00 to
+Friday 20:00 without a break in an ordinary week; a full-day holiday is closed from 20:00 the evening
+before to 20:00 on the holiday; an early-close day ends at 17:00. It is for an integrator such as a
+lending market, for whom "closed" should mean the feed is frozen, not that New York is asleep
+(Extended closes eight hours every night while the feeds update). `sessionStatusFor(mode, t)` (pure)
+answers for either mode from any guard; `sessionStatus()`/`sessionStatusAt(t)` use the guard's own. In
+FeedHours `nextOpen` is the 20:00 that starts the next (or the current) trading day's session and
+`closesAt` the end of the unbroken stretch (Friday 20:00 in an ordinary week). The app mirrors it:
+`marketSession(t, "feed_hours")` (default `"extended"`), and the Solidity/TS equivalence tests run
+both modes over the whole calendar. Sources: Chainlink's published schedule for its 24/5 US equities
+data (docs.chain.link/data-streams/market-hours: weekly open "20:00 Sun", weekly close "20:00 Fri", no
+daily breaks, NYSE holiday calendar) and the feeds' own rounds: **all 1,941 recorded rounds fall
+inside FeedHours with no exception and no tolerance** (the nearest to an edge is 20 s after a 20:00
+open and 36 min before a close; 254 of them fall outside Extended, all between 20:00 and 04:00),
+checked in `tests/market-session.test.mjs` and on chain in `onchain/test/GrabitSessionGuard.test.ts`.
+FeedHours costs the same to ask (8,714 gas by day, 8,783 from 20:00).
+The app pins two guards around `GrabitFeedNav` for Base mainnet in `lib/deployment.ts`
+(`BASE_MAINNET_DEPLOYMENT.sessionGuard`, Extended, and `sessionGuardFeedHours`, FeedHours; both
+`null` now); the session tile, `/primitives` and the `/developers#base` card add a "Feed hours" line
+from the app's calendar (`feedHoursLine` in `lib/story/market-now.ts`). Once pinned, the "US market closed" notice adds what the contract says
 (`lib/stocks/session-guard.ts`), or that it could not be read. While `null`, nothing extra is shown.
 It is **not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval.
 
@@ -490,9 +606,8 @@ latest time an NYSE venue trades that day. **The same rounds show the feeds also
 from Sunday 20:00 New York through Friday 20:00, and from 20:00 on the evening of a holiday (all seven
 updated within a minute of 20:00 on Sun 22 Nov and on Thanksgiving, Thu 26 Nov), so the session here
 (04:00–20:00) is a subset of when the feeds are live. It never reports open while the feeds are
-frozen; it does report closed overnight while they update. Widening the session to the feeds' own
-hours is the owner's decision (it changes when records, orders and liquidations are taken) and is not
-done.
+frozen; it does report closed overnight while they update. That is what the `FeedHours` mode above is
+for; the app's own session (the publisher gate, orders, the pools) stays `Extended`.
 
 ### Session guard adapters (`contracts/adapters/`)
 
@@ -508,6 +623,10 @@ deployed and not in the mainnet deploy set** (an integrator deploys one per mark
   (aave-dao/aave-v3-origin `8305565`); this adds Chainlink's `AggregatorInterface` reads, reverts
   `MarketClosed` off-hours and `InvalidPrice` rather than answer zero (Aave would fall back to another
   oracle), and adds a staleness limit.
+- The adapters take any guard and have no mode of their own: a lending market that should run
+  whenever the feed is live takes a `FeedHours` guard (liquidations stop only from Friday 20:00 to
+  Sunday 20:00 New York, on holidays and after an early close); one that should follow US trading
+  hours takes an `Extended` guard.
 - Both read through `GrabitGuardedRead` (positive answer, `maxAge` while open). The app's mirror of
   the Morpho arithmetic is `lib/stocks/morpho-oracle.ts`.
 - Tests: `onchain/test/GuardAdapters.test.ts`; `npm run fork:guard-adapters` in `onchain/` around the
@@ -627,7 +746,9 @@ files for Cancun. `npm run deploy:sepolia` deploys one guard around `GrabitNavFe
 - **Any administrator action** on a deployed contract: pausing or unpausing, naming a publisher
   or minter, allowlisting, handing over administration, or anything on the Uniswap PoolManager.
 - **Any key**: creating, funding or setting the administrator, relayer, keeper, faucet or
-  OpenAI keys, or any Worker secret. Never print or commit a key or `.env*` (only `.env.example`).
+  OpenAI keys, or any Worker secret (the private RPC URLs `BASE_MAINNET_RPC_URL` and
+  `BASE_SEPOLIA_RPC_URL` included: they carry a provider's key). Never print or commit a key or
+  `.env*` (only `.env.example`).
 - Sending any transaction.
 - **Any change to the one-click basket buy's caps or gates** (`ONE_CLICK_MAX_USD`,
   `ONE_CLICK_DAILY_USD`, `ONE_CLICK_MAX_SLIPPAGE_BPS`, `oneClickGates`, the geoblock and attestation),
@@ -666,14 +787,24 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
    stops there (exit 2) until the relayer publishes one, or `-- --publish-first-record` publishes it
    from the relayer key in the US session. It writes the pins (`lib/deployment-generated.ts`), the
    keeper's addresses (`relayer/wrangler.keeper.jsonc`) and the Basescan files, verifies with
-   `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 32M gas, 0.00028 test ETH at
+   `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 32.7M gas (34 transactions, rehearsed 29 Nov 2026), 0.00028 test ETH at
    the fees of 28 Nov 2026 (with the L1 data fee's upper bound).
+   **The first stage sent on 29 Nov 2026 is superseded**: its record
+   (`onchain/deployments/base-sepolia.json`, 11 contracts up to the MAG7/dUSD pool, among them a
+   session guard with the 2026–2027 calendar and no modes) is from older contract sources. The plan is
+   a fresh full deploy from final `main`: `npm run deploy:sepolia -- --fresh` moves that record to
+   `onchain/deployments/archive/base-sepolia-<timestamp>.json` (kept, never deleted; its contracts stay
+   on chain unused) and deploys everything again. Without `--fresh` the script now refuses to resume
+   an incomplete record whose contract sources differ from today's (the record's own hash of
+   `contracts/`, or git for a record from before that hash), since that would finish a stack from two
+   versions; `--resume-mixed` overrides. The pins stay `null` until the new record is complete.
 3. `npm run deploy:mainnet-readonly` in `onchain/` (`DEPLOYER_PRIVATE_KEY`, a key of its own):
    `GrabitFeedNav` with a fresh MAG7 fixing from the app's `evaluateBasket` at the deploy block,
-   `GrabitSessionGuard` around it and `GrabitIndexFactory` with the 13-feed allowlist, after checking
-   every feed, Coinbase's OracleRegistry (no MAG7 token paused), ETH/USD and the cost in ETH and USD, and a typed confirmation. About 7.1M gas, $0.08 at
+   two `GrabitSessionGuard`s around it (Extended, pinned as `sessionGuard`, and FeedHours, pinned as
+   `sessionGuardFeedHours`) and `GrabitIndexFactory` with the 13-feed allowlist, after checking
+   every feed, Coinbase's OracleRegistry (no MAG7 token paused), ETH/USD and the cost in ETH and USD, and a typed confirmation. Four transactions, about 8.5M gas, $0.10 at
    the fees of 29 Nov 2026. Weekdays only: the feeds must be under 24 h 15 min old.
-   `-- --with-indicative` adds the optional fourth contract, `GrabitIndicativeNav` (about 3.0M gas),
+   `-- --with-indicative` adds the optional fifth contract, `GrabitIndicativeNav` (about 3.0M gas),
    on that run or later to a finished set: it first reads each pinned pool's observation ring and, if
    one cannot cover the 30-minute window, prints the `increaseObservationCardinalityNext` call it
    would need with its cost and stops without sending anything; then its own cost and a second typed
@@ -688,17 +819,23 @@ compiled in.
 
 ### The app Worker
 
-The app Worker has not been deployed for Base. Build from a clean tree (`rm -rf .vinext dist`) with
+The app Worker is `grabit-base` (https://grabit-base.gana003.workers.dev, D1 `grabit-base`), first
+deployed on 29 Nov 2026. Build from a clean tree (`rm -rf .vinext dist`) with
 `CLOUDFLARE_WORKER_NAME`, `CLOUDFLARE_D1_DATABASE_NAME` and `CLOUDFLARE_D1_DATABASE_ID` set
-(`vite.config.ts`; for example `grabit-base`), then run
-`npx wrangler deploy -c dist/server/wrangler.json --keep-vars`. Never reuse an older `dist`. Once
-a Worker exists, compare it (`npx wrangler deployments list --name <worker>`) against the proposed
-build first, and record the source commit and the prior version in the deployment message.
+(`vite.config.ts`), then run
+`npx wrangler deploy -c dist/server/wrangler.json --keep-vars`. Never reuse an older `dist`.
+Compare the Worker (`npx wrangler deployments list --name <worker>`) against the proposed
+build first, and record the source commit and the prior version in the deployment message
+(`--message "source <short sha>, prior version <id>"`).
 When a deployment adds or changes a cron, confirm each cron runs in the Worker's logs; a new cron
 can register without running until `npx wrangler triggers deploy -c dist/server/wrangler.json`.
 
-After deploying, verify Markets, Pools, MAG7, Borrow, Transparency, Portfolio and the legacy
-redirects on the public URL, and check the NAV cron's outcome.
+After deploying, verify the home page, `/weekend`, Pools, MAG7, Borrow, Transparency, Portfolio and the legacy
+redirects on the public URL, and check the NAV cron's outcome. Check the server's own reads too:
+`GET /api/v1/mag7/dex-gauge` must answer 200 and name its endpoint in `rpc.hosts` (frozen outside the
+US session), `/api/health` must say `connected: true`, and the Worker's log
+(`npx wrangler tail <worker>`) shows a line "Base RPC: <endpoint> <reason>; trying the next
+endpoint" for each endpoint that refused and "no endpoint answered" when all did.
 
 ## Security rules that must stay
 

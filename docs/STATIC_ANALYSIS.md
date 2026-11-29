@@ -14,7 +14,8 @@ findings are not gated: they are triaged below by hand.
 
 Run on 28 Nov 2026: 295 findings (287 before the OracleRegistry check in `GrabitFeedNav`), 10 High, all triaged.
 Run on 29 Nov 2026, with the 2026–2028 session guard, `contracts/adapters/` and `GrabitIndicativeNav`
-(22 files scanned): 361 findings, the same 10 High and no new one:
+(22 files scanned): 364 findings, 11 High: the 10 above and one more `weak-prng` of the same kind in
+the guard's `_isTradingDay`, added with its session modes (triaged in its section below):
 
 | Detector | File | Function | Triage |
 | --- | --- | --- | --- |
@@ -30,7 +31,7 @@ Slither 0.11 on 28 Nov 2026, `--optimize --optimize-runs 200 --evm-version cancu
 | Impact | Detector | Where | Triage |
 | --- | --- | --- | --- |
 | High | `weak-prng` | `(day + 4) % 7`, `local % DAY` | False positive. The modulo is calendar arithmetic (the weekday and the minute of the day), not randomness; nothing is drawn from `block.timestamp`. |
-| Medium | `divide-before-multiply` | `_days`, `_civil` | Intended. These are Howard Hinnant's `days_from_civil` and `civil_from_days`, whose integer divisions (eras of 400 years, 5-month groups) are the algorithm. The tests check every hour of 2026 and 2027 against the app's `Intl`-based calendar. |
+| Medium | `divide-before-multiply` | `_days`, `_civil` | Intended. These are Howard Hinnant's `days_from_civil` and `civil_from_days`, whose integer divisions (eras of 400 years, 5-month groups) are the algorithm. The tests check every hour of 2026 to 2028 against the app's `Intl`-based calendar. |
 | Medium | `incorrect-equality` | `_isHoliday`, `_nextOpen` | Intended. A holiday is an exact day number; `ahead == 0` is the loop's first day. No balance or amount is compared. |
 
 Low and informational findings: `timestamp` (the guard is about the time; that is its purpose).
@@ -42,6 +43,14 @@ in the guard, the same 5 High `weak-prng` results at the same four functions (al
 | Impact | Detector | Where | Triage |
 | --- | --- | --- | --- |
 | Medium | `incorrect-equality` | `_isEarlyClose` (and `sessionStatusAt`, `isSessionOpen`, which compare the state it feeds) | Intended, as for `_isHoliday`: an early close is one of five exact day numbers. No balance or amount is compared. |
+
+29 Nov 2026, after the session modes (`SessionMode`, `sessionStatusFor`, `_isTradingDay`,
+`_nextFeedOpen`, `_feedClose`): 35 findings in the guard and one new High, triaged:
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| High | `weak-prng` | `_isTradingDay`: `(day + 4) % 7` | False positive, as in `_stateAt`, `_nextOpen` and `_nthSunday`: the weekday of a day number, here to tell whether the next day trades (FeedHours opens the evening before a trading day). Nothing is drawn from `block.timestamp`. Added to `onchain/slither-triage.json`. |
+| Medium | `incorrect-equality` | `sessionStatusFor`, `_stateAt` (`sessionMode == SessionMode.FeedHours`, `state == SessionState.Open`) | Intended: comparisons of the contract's own enum values. |
 
 ## SessionAwareConsumer (example)
 

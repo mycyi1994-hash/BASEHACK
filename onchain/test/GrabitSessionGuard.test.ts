@@ -2,7 +2,9 @@ import { expect } from "chai";
 import hre from "hardhat";
 import { reset, time } from "@nomicfoundation/hardhat-network-helpers";
 import { encodeFunctionData, getAddress, zeroAddress } from "viem";
-import { marketSession, newYorkInstant, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, type ClosedReason } from "../../lib/stocks/market-session";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { marketSession, newYorkInstant, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, SESSION_MODES, type ClosedReason, type SessionMode } from "../../lib/stocks/market-session";
 import { decodeSessionStatus, GUARD_STATES, SESSION_STATUS_SELECTOR } from "../../lib/stocks/session-guard";
 import { nextEarlyClose, nextTradingWeeks, nextWeekdayHoliday, nyAt, type TradingWeeks } from "../scripts/_calendar";
 
@@ -14,9 +16,12 @@ const DAY = 86_400;
 const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 const iso = (unix: number) => new Date(unix * 1000).toISOString();
 
+/** GrabitSessionGuard.SessionMode, in declaration order. */
+const MODE = { extended: 0, feed_hours: 1 } as const;
+
 /** The app's answer for a unix time, in the contract's shape. */
-function expected(unix: number): [number, bigint, bigint] {
-  const session = marketSession(unix * 1000);
+function expected(unix: number, mode: SessionMode = "extended"): [number, bigint, bigint] {
+  const session = marketSession(unix * 1000, mode);
   return [
     STATE[session.reason ?? "open"],
     session.nextOpenAt ? BigInt(seconds(session.nextOpenAt)) : 0n,
@@ -37,10 +42,10 @@ function lcg(seed: number) {
   return () => (state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0) / 2 ** 32;
 }
 
-async function deploy() {
+async function deploy(mode: SessionMode = "extended") {
   const feed = await hre.viem.deployContract("MockAggregator", [8, "Coinbase NVDA"]);
   await feed.write.setRound([(1n << 64n) + 7n, 18_000_000_000n, BigInt(await time.latest()), (1n << 64n) + 7n]);
-  const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed.address]);
+  const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed.address, MODE[mode]]);
   const probe = await hre.viem.deployContract("SessionGuardProbe", []);
   return { feed, guard, probe };
 }
@@ -52,18 +57,23 @@ type Deployed = Awaited<ReturnType<typeof deploy>>;
  * 400 to a call peaked at 8.4 GB for this file, 25 at 2.8 GB, and ran faster.
  */
 const BATCH = 25;
-/** Compares the contract with the app over `timestamps`, BATCH to a call; returns how many were checked. */
+/**
+ * Compares the contract with the app over `timestamps` in both session modes (every guard answers
+ * for either through sessionStatusFor), BATCH to a call; returns how many moments were checked.
+ */
 async function compare({ guard, probe }: Deployed, timestamps: number[]): Promise<number> {
-  for (let start = 0; start < timestamps.length; start += BATCH) {
-    const batch = timestamps.slice(start, start + BATCH);
-    const [states, nextOpens, closes] = await probe.read.statusMany([guard.address, batch.map(BigInt)]);
-    batch.forEach((unix, index) => {
-      const [state, nextOpen, closesAt] = expected(unix);
-      const got = [states[index], nextOpens[index], closes[index]];
-      if (got[0] !== state || got[1] !== nextOpen || got[2] !== closesAt) {
-        throw new Error(`${iso(unix)}: contract ${NAMES[Number(got[0])]} next ${got[1]} closes ${got[2]}; app ${NAMES[state]} next ${nextOpen} closes ${closesAt}`);
-      }
-    });
+  for (const mode of SESSION_MODES) {
+    for (let start = 0; start < timestamps.length; start += BATCH) {
+      const batch = timestamps.slice(start, start + BATCH);
+      const [states, nextOpens, closes] = await probe.read.statusMany([guard.address, MODE[mode], batch.map(BigInt)]);
+      batch.forEach((unix, index) => {
+        const [state, nextOpen, closesAt] = expected(unix, mode);
+        const got = [states[index], nextOpens[index], closes[index]];
+        if (got[0] !== state || got[1] !== nextOpen || got[2] !== closesAt) {
+          throw new Error(`${mode} ${iso(unix)}: contract ${NAMES[Number(got[0])]} next ${got[1]} closes ${got[2]}; app ${NAMES[state]} next ${nextOpen} closes ${closesAt}`);
+        }
+      });
+    }
   }
   return timestamps.length;
 }
@@ -84,10 +94,10 @@ describe("GrabitSessionGuard", () => {
   // Time travel in these tests must not leak into the other test files.
   afterEach(async () => { await hre.network.provider.request({ method: "evm_revert", params: [snapshot] }); });
 
-  describe("calendar, against the app's lib/stocks/market-session.ts", () => {
+  describe("calendar, against the app's lib/stocks/market-session.ts, in both session modes", () => {
     it("agrees at every hour boundary from 30 Dec 2025 to 2 Jan 2029", async function () {
-      // 26,377 moments in 1,056 calls: about 30 seconds alone, longer on a busy machine.
-      this.timeout(240_000);
+      // 26,377 moments in each mode, 2,112 calls: about a minute alone, longer on a busy machine.
+      this.timeout(480_000);
       const deployed = await deploy();
       const hours: number[] = [];
       for (let unix = seconds("2025-12-30T00:00:00Z"); unix <= seconds("2029-01-02T00:00:00Z"); unix += HOUR) hours.push(unix);
@@ -95,7 +105,7 @@ describe("GrabitSessionGuard", () => {
     });
 
     it("agrees one second either side of 04:00, 17:00 and 20:00 New York time on every day of 2026, 2027 and 2028", async function () {
-      this.timeout(120_000);
+      this.timeout(240_000);
       const deployed = await deploy();
       const edges = calendarDates().flatMap(date => {
         const open = newYorkInstant(date, 4 * 60).getTime() / 1000;
@@ -107,8 +117,9 @@ describe("GrabitSessionGuard", () => {
     });
 
     it("agrees across every daylight-saving change, the calendar's ends, every holiday and a random sample", async function () {
-      this.timeout(120_000);
-      const deployed = await deploy();
+      this.timeout(240_000);
+      // A FeedHours guard this time: either guard answers for both modes.
+      const deployed = await deploy("feed_hours");
       // Changes at 02:00 local: 07:00Z in March, 06:00Z in November.
       const changes = ["2025-03-09T07:00:00Z", "2025-11-02T06:00:00Z", "2026-03-08T07:00:00Z", "2026-11-01T06:00:00Z", "2027-03-14T07:00:00Z", "2027-11-07T06:00:00Z", "2028-03-12T07:00:00Z", "2028-11-05T06:00:00Z", "2029-03-11T07:00:00Z"];
       // The calendar is New York's 2026 to 2028: from 2026-01-01 00:00 EST to 2029-01-01 00:00 EST.
@@ -209,6 +220,111 @@ describe("GrabitSessionGuard", () => {
     });
   });
 
+  describe("FeedHours: the hours the feeds are live", () => {
+    it("names the state through a week: open from Sunday 20:00 to Friday 20:00, nights included", async () => {
+      const { guard } = await deploy("feed_hours");
+      expect(await guard.read.mode()).to.equal(MODE.feed_hours);
+      const status = async (when: string) => guard.read.sessionStatusAt([BigInt(seconds(when))]);
+      const sunday = BigInt(seconds("2026-11-16T01:00:00Z")); // Sunday 15 Nov 2026 20:00 New York (EST)
+      const friday = BigInt(seconds("2026-11-21T01:00:00Z")); // Friday 20 Nov 2026 20:00 New York
+      expect(await status("2026-11-16T00:59:59Z")).to.deep.equal([STATE.weekend, sunday, 0n]);
+      // Open from Sunday 20:00: that evening is Monday's session; the stretch runs to Friday 20:00.
+      expect(await status("2026-11-16T01:00:00Z")).to.deep.equal([STATE.open, sunday, friday]);
+      expect(await status("2026-11-16T07:00:00Z")).to.deep.equal([STATE.open, sunday, friday], "Monday 02:00 New York");
+      // Wednesday 22:00 New York is Thursday's session, opened Wednesday 20:00.
+      expect(await status("2026-11-19T03:00:00Z")).to.deep.equal([STATE.open, BigInt(seconds("2026-11-19T01:00:00Z")), friday]);
+      expect(await status("2026-11-21T00:59:59Z")).to.deep.equal([STATE.open, BigInt(seconds("2026-11-20T01:00:00Z")), friday]);
+      const nextSunday = BigInt(seconds("2026-11-23T01:00:00Z"));
+      expect(await status("2026-11-21T01:00:00Z")).to.deep.equal([STATE.after_close, nextSunday, 0n]);
+      expect(await status("2026-11-21T15:00:00Z")).to.deep.equal([STATE.weekend, nextSunday, 0n]);
+      // The same moments in Extended, from the same guard: closed overnight.
+      const extended = async (when: string) => (await guard.read.sessionStatusFor([MODE.extended, BigInt(seconds(when))]))[0];
+      expect(await extended("2026-11-16T01:00:00Z")).to.equal(STATE.weekend);
+      expect(await extended("2026-11-16T07:00:00Z")).to.equal(STATE.before_open);
+      expect(await extended("2026-11-19T03:00:00Z")).to.equal(STATE.after_close);
+      expect(await extended("2026-11-19T15:00:00Z")).to.equal(STATE.open);
+    });
+
+    it("closes for a holiday from 20:00 the evening before to 20:00 on the holiday, and at 17:00 on an early close", async () => {
+      const { guard } = await deploy("feed_hours");
+      const status = async (when: string) => guard.read.sessionStatusAt([BigInt(seconds(when))]);
+      // Thanksgiving, Thursday 26 Nov 2026: Wednesday's stretch ends 20:00 (01:00Z Thursday).
+      const wednesdayClose = BigInt(seconds("2026-11-26T01:00:00Z"));
+      const thursdayEvening = BigInt(seconds("2026-11-27T01:00:00Z"));
+      const earlyClose = BigInt(seconds("2026-11-27T22:00:00Z")); // Friday 27 Nov 17:00 New York
+      expect(await status("2026-11-25T15:00:00Z")).to.deep.equal([STATE.open, BigInt(seconds("2026-11-25T01:00:00Z")), wednesdayClose]);
+      expect(await status("2026-11-26T01:00:00Z")).to.deep.equal([STATE.after_close, thursdayEvening, 0n]);
+      expect(await status("2026-11-26T15:00:00Z")).to.deep.equal([STATE.holiday, thursdayEvening, 0n]);
+      expect(await status("2026-11-27T00:59:59Z")).to.deep.equal([STATE.holiday, thursdayEvening, 0n]);
+      // 20:00 on the holiday: Friday's session, which is an early close.
+      expect(await status("2026-11-27T01:00:00Z")).to.deep.equal([STATE.open, thursdayEvening, earlyClose]);
+      expect(await status("2026-11-27T21:59:59Z")).to.deep.equal([STATE.open, thursdayEvening, earlyClose]);
+      const sunday = BigInt(seconds("2026-11-30T01:00:00Z"));
+      expect(await status("2026-11-27T22:00:00Z")).to.deep.equal([STATE.early_close, sunday, 0n]);
+      expect(await status("2026-11-28T02:00:00Z")).to.deep.equal([STATE.early_close, sunday, 0n], "Friday 21:00: no evening session before a weekend");
+      // Monday 3 Jul 2028, an early close before a Tuesday holiday: closed 17:00 Monday to 20:00 Tuesday.
+      expect(await status("2028-07-03T21:00:00Z")).to.deep.equal([STATE.early_close, BigInt(seconds("2028-07-05T00:00:00Z")), 0n]);
+      expect(await status("2028-07-04T15:00:00Z")).to.deep.equal([STATE.holiday, BigInt(seconds("2028-07-05T00:00:00Z")), 0n]);
+      expect((await status("2028-07-05T00:00:00Z"))[0]).to.equal(STATE.open);
+      // A Monday holiday (MLK Day, 18 Jan 2027): the week opens Monday 20:00, not Sunday.
+      expect(await status("2027-01-18T02:00:00Z")).to.deep.equal([STATE.weekend, BigInt(seconds("2027-01-19T01:00:00Z")), 0n]);
+      expect((await status("2027-01-19T01:00:00Z"))[0]).to.equal(STATE.open);
+      // The calendar's ends: Sunday 31 Dec 2028 20:00 opens nothing; nothing is known after Friday 29 Dec.
+      expect(await status("2029-01-01T01:00:00Z")).to.deep.equal([STATE.weekend, 0n, 0n]);
+      expect(await status("2028-12-30T02:00:00Z")).to.deep.equal([STATE.after_close, 0n, 0n]);
+      expect(await status("2029-01-01T05:00:00Z")).to.deep.equal([STATE.calendar, 0n, 0n]);
+      // The first session of the calendar: Friday 2 Jan 2026 opens Thursday 1 Jan (a holiday) at 20:00.
+      expect(await status("2026-01-02T00:59:59Z")).to.deep.equal([STATE.holiday, BigInt(seconds("2026-01-02T01:00:00Z")), 0n]);
+      expect(await status("2026-01-02T01:00:00Z")).to.deep.equal([STATE.open, BigInt(seconds("2026-01-02T01:00:00Z")), BigInt(seconds("2026-01-03T01:00:00Z"))]);
+    });
+
+    it("holds every one of the 1,941 recorded rounds of the seven NAV feeds inside its open hours", async function () {
+      this.timeout(120_000);
+      const deployed = await deploy("feed_hours");
+      const recorded = JSON.parse(readFileSync(join(__dirname, "../../fixtures/base-tokenized-stocks/feed-rounds-history.json"), "utf8")) as { feeds: { symbol: string; rounds: { updatedAt: string }[] }[] };
+      const rounds = recorded.feeds.flatMap(feed => feed.rounds.map(round => ({ symbol: feed.symbol, unix: seconds(round.updatedAt) })));
+      expect(rounds.length).to.equal(1_941);
+      const outside: string[] = [];
+      let overnight = 0;
+      for (let start = 0; start < rounds.length; start += BATCH) {
+        const batch = rounds.slice(start, start + BATCH);
+        const [feedHours] = await deployed.probe.read.statusMany([deployed.guard.address, MODE.feed_hours, batch.map(round => BigInt(round.unix))]);
+        const [extended] = await deployed.probe.read.statusMany([deployed.guard.address, MODE.extended, batch.map(round => BigInt(round.unix))]);
+        batch.forEach((round, index) => {
+          if (feedHours[index] !== STATE.open) outside.push(`${round.symbol} ${iso(round.unix)} ${NAMES[feedHours[index]]}`);
+          if (extended[index] !== STATE.open) overnight += 1;
+        });
+      }
+      // No exception and no tolerance: the earliest round after an open is 20 seconds past 20:00.
+      expect(outside).to.deep.equal([]);
+      // What Extended misses: the rounds written between 20:00 and 04:00 New York.
+      expect(overnight).to.equal(254);
+    });
+
+    it("on chain: open on a Sunday evening and overnight, closed on a Saturday with the Sunday open in the revert", async () => {
+      const { feed, guard } = await deploy("feed_hours");
+      const extended = (await deploy()).guard;
+      // The Sunday before the week, 20:00 New York.
+      await time.increaseTo(week.at(-1, "20:00"));
+      expect(await guard.read.isSessionOpen()).to.equal(true);
+      expect(await extended.read.isSessionOpen()).to.equal(false);
+      expect(await guard.read.latestRoundData()).to.deep.equal(await feed.read.latestRoundData());
+      expect(await guard.read.sessionStatus()).to.deep.equal([STATE.open, BigInt(week.at(-1, "20:00")), BigInt(week.at(4, "20:00"))]);
+      // Tuesday 02:00 New York: the feeds are live, the US session is not.
+      await time.increaseTo(week.at(1, "02:00"));
+      expect([await guard.read.isSessionOpen(), await extended.read.isSessionOpen()]).to.deep.equal([true, false]);
+      await expect(extended.read.latestRoundData()).to.be.rejectedWith(/MarketClosed\(3, /);
+      // Friday 20:00: both closed; the FeedHours guard reopens Sunday 20:00, the Extended one Monday 04:00.
+      await time.increaseTo(week.at(4, "20:00"));
+      expect([await guard.read.isSessionOpen(), await extended.read.isSessionOpen()]).to.deep.equal([false, false]);
+      await expect(guard.read.latestRoundData()).to.be.rejectedWith(new RegExp(`MarketClosed\\(4, ${week.at(6, "20:00")}\\)`));
+      await time.increaseTo(week.at(5, "12:00"));
+      await expect(guard.read.latestRoundData()).to.be.rejectedWith(new RegExp(`MarketClosed\\(1, ${week.at(6, "20:00")}\\)`));
+      await expect(extended.read.latestRoundData()).to.be.rejectedWith(new RegExp(`MarketClosed\\(1, ${week.at(7, "04:00")}\\)`));
+      expect(await guard.read.sessionStatus()).to.deep.equal(expected(await time.latest(), "feed_hours"));
+    });
+  });
+
   describe("on chain now", () => {
     it("is open, and passes the feed's round through, only while the session is open", async () => {
       const { feed, guard } = await deploy();
@@ -273,9 +389,13 @@ describe("GrabitSessionGuard", () => {
     });
 
     it("refuses an address that is not a feed", async () => {
-      await expect(hre.viem.deployContract("GrabitSessionGuard", [zeroAddress])).to.be.rejectedWith("InvalidFeed");
+      await expect(hre.viem.deployContract("GrabitSessionGuard", [zeroAddress, 0])).to.be.rejectedWith("InvalidFeed");
       const notAFeed = await hre.viem.deployContract("SessionGuardProbe", []);
-      await expect(hre.viem.deployContract("GrabitSessionGuard", [notAFeed.address])).to.be.rejected;
+      await expect(hre.viem.deployContract("GrabitSessionGuard", [notAFeed.address, 0])).to.be.rejected;
+      // Only the two modes exist.
+      const feed = await hre.viem.deployContract("MockAggregator", [8, "Coinbase NVDA"]);
+      await expect(hre.viem.deployContract("GrabitSessionGuard", [feed.address, 2])).to.be.rejected;
+      expect(await (await hre.viem.deployContract("GrabitSessionGuard", [feed.address, 0])).read.mode()).to.equal(MODE.extended);
     });
 
     it("answers isSessionOpen() from the same state as sessionStatus(), hour by hour through a week and a holiday", async () => {
@@ -296,11 +416,12 @@ describe("GrabitSessionGuard", () => {
       expect(open).to.equal(5 * 16 + 4 + 1, "16 open hours each weekday, four on the next Monday to 07:30, and the open after the holiday");
     });
 
-    it("costs little gas to read, even on the slowest next-open search", async () => {
+    it("costs little gas to read in either mode, even on the slowest next-open search", async () => {
       const { guard } = await deploy();
+      const feedHours = (await deploy("feed_hours")).guard;
       const publicClient = await hre.viem.getPublicClient();
-      const gasOf = async (functionName: "isSessionOpen" | "sessionStatus" | "latestRoundData") =>
-        publicClient.estimateGas({ to: guard.address, data: encodeFunctionData({ abi: guard.abi, functionName }) });
+      const gasOf = async (functionName: "isSessionOpen" | "sessionStatus" | "latestRoundData", target = guard) =>
+        publicClient.estimateGas({ to: target.address, data: encodeFunctionData({ abi: target.abi, functionName }) });
       const report: Record<string, bigint> = {};
       // Open on a Monday morning; and the Thursday before the next Friday holiday at 21:00 New York,
       // after the close, whose next-open search passes the holiday and the weekend to Monday.
@@ -308,11 +429,18 @@ describe("GrabitSessionGuard", () => {
       report.isSessionOpenOpen = await gasOf("isSessionOpen");
       report.latestRoundDataOpen = await gasOf("latestRoundData");
       report.sessionStatusOpen = await gasOf("sessionStatus");
+      report.feedHoursIsSessionOpen = await gasOf("isSessionOpen", feedHours);
       // From 17:00 the state also asks whether the day is an early close.
       await time.increaseTo(week.at(0, "18:00"));
       report.isSessionOpenEvening = await gasOf("isSessionOpen");
-      await time.increaseTo(nyAt(nextWeekdayHoliday(week.at(0, "19:00"), { friday: true }).eve, "21:00"));
+      // FeedHours from 20:00: open if tomorrow is a trading day; its close is Friday's, four days on.
+      await time.increaseTo(week.at(0, "21:00"));
+      report.feedHoursIsSessionOpenNight = await gasOf("isSessionOpen", feedHours);
+      report.feedHoursSessionStatusNight = await gasOf("sessionStatus", feedHours);
+      report.feedHoursLatestRoundDataNight = await gasOf("latestRoundData", feedHours);
+      await time.increaseTo(nyAt(nextWeekdayHoliday(week.at(0, "22:00"), { friday: true }).eve, "21:00"));
       report.sessionStatusThursdayNight = await gasOf("sessionStatus");
+      report.feedHoursSessionStatusThursdayNight = await gasOf("sessionStatus", feedHours);
       console.log("      gas (incl. 21,000 base):", Object.entries(report).map(([name, gas]) => `${name} ${gas}`).join(", "));
       for (const gas of Object.values(report)) expect(gas < 80_000n).to.equal(true);
     });

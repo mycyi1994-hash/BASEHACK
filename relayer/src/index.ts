@@ -16,6 +16,7 @@ import type { Env } from "./env";
 import { RequestError, type SettlementRequest } from "./contracts";
 import { idempotencyKey } from "./ids";
 import { readSettlement } from "./store";
+import { settlementRpcSource, settlementRpcUrl } from "./rpc";
 
 export { Submitter } from "./submitter";
 
@@ -117,7 +118,7 @@ function toResponse(record: NonNullable<Awaited<ReturnType<typeof readSettlement
 
 function publicClient(env: Env) {
   const { chain } = settlementChain(env.SETTLEMENT_CHAIN);
-  return createPublicClient({ chain, transport: http(env.SETTLEMENT_RPC_URL || chain.rpcUrls.default.http[0]) });
+  return createPublicClient({ chain, transport: http(settlementRpcUrl(env, chain)) });
 }
 
 async function handleHealth(env: Env): Promise<Response> {
@@ -138,6 +139,8 @@ async function handleHealth(env: Env): Promise<Response> {
       chain: key,
       chainId,
       blockNumber: blockNumber.toString(),
+      // Which setting names the RPC endpoint: a secret's name or "public", never the URL.
+      rpc: settlementRpcSource(env),
       contracts: {
         navRegistry: env.NAV_REGISTRY_ADDRESS ?? null,
       },

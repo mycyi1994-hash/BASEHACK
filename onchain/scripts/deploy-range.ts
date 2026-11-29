@@ -122,7 +122,7 @@ async function main() {
       guardAddress = guard.address;
       nonce = nextNonce;
       if (!fork) {
-        deployment.contracts.GrabitSessionGuard = { address: guard.address, deployedAt: new Date().toISOString(), deploymentTransaction: guard.hash, constructorArgs: [feedAddress] };
+        deployment.contracts.GrabitSessionGuard = { address: guard.address, deployedAt: new Date().toISOString(), deploymentTransaction: guard.hash, constructorArgs: [feedAddress, 0] };
         writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
       }
     }

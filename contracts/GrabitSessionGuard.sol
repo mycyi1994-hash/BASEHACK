@@ -10,11 +10,19 @@ pragma solidity ^0.8.28;
 ///         closed; one that only wants to know reads `isSessionOpen()` / `sessionStatus()` and the
 ///         price through `latestRoundDataUnchecked()`.
 ///
-///         The session is the one the app records in (lib/stocks/market-session.ts): Monday to
-///         Friday, 04:00 to 20:00 America/New_York (pre-market through after-hours), except NYSE
-///         full-day holidays, and only to 17:00 on NYSE's early-close days (the core session ends at
-///         13:00 and the late trading sessions at 17:00 on those days). It has no owner, no setters
-///         and no pause.
+///         Which session is fixed at deployment (`mode`, immutable):
+///
+///         - `Extended`, US trading hours: Monday to Friday, 04:00 to 20:00 America/New_York
+///           (pre-market through after-hours), except NYSE full-day holidays, and only to 17:00 on
+///           NYSE's early-close days (the core session ends at 13:00 and the late trading sessions at
+///           17:00 on those days). It is the session the app records in
+///           (lib/stocks/market-session.ts) and the one Grabit's own pools use.
+///         - `FeedHours`, the hours the feeds are live: the same days, with each trading day's
+///           session starting at 20:00 the evening before, so Sunday 20:00 to Friday 20:00 without a
+///           break in an ordinary week. A full-day holiday is closed from 20:00 the evening before to
+///           20:00 on the holiday, and an early-close day ends at 17:00.
+///
+///         It has no owner, no setters and no pause.
 /// @dev New York time is computed from `block.timestamp` with the US daylight-saving rule in force
 ///      since 2007: EDT (UTC-4) from the second Sunday of March at 02:00 local (07:00 UTC) to the
 ///      first Sunday of November at 02:00 local (06:00 UTC), EST (UTC-5) otherwise. Dates come from
@@ -39,9 +47,29 @@ pragma solidity ^0.8.28;
 ///      stopped, so the guard takes the latest time any NYSE venue trades that day: an early-close
 ///      day is closed from 17:00 (`EarlyClose`). If the feeds stop earlier, the consumer's own
 ///      staleness limit still applies; the guard never reports open after the venues have shut.
+///
+///      Feed hours. Chainlink publishes the schedule of its 24/5 US equities data
+///      (docs.chain.link/data-streams/market-hours): weekly open "20:00 Sun", weekly close "20:00
+///      Fri", no daily breaks, the NYSE holiday calendar, and an overnight session "8:00pm–4:00am Sun
+///      evening–Fri morning". The Coinbase NAV feeds on Base follow it: of the 1,941 rounds of the
+///      seven MAG7 feeds recorded from 15 to 27 Nov 2026 (the same fixture), every one falls inside
+///      `FeedHours`, the first of each week within a minute after Sunday 20:00, none on a Saturday,
+///      on a Sunday before 20:00 or between Wednesday 20:00 and Thursday 20:00 around Thanksgiving,
+///      after which all seven updated within a minute. `Extended` is a subset of `FeedHours`: it
+///      also reports closed overnight, from 20:00 to 04:00, while the feeds update.
 contract GrabitSessionGuard {
-    /// @notice The session at a moment. BeforeOpen and AfterClose are a trading day outside 04:00-20:00;
-    ///         EarlyClose is an NYSE early-close day from 17:00. Values 0 to 5 are those of version 1.
+    /// @notice Which hours count as open. Extended: US trading hours, 04:00 to 20:00 New York on
+    ///         trading days. FeedHours: the hours the feeds are live, from 20:00 the evening before
+    ///         each trading day to its close.
+    enum SessionMode {
+        Extended,
+        FeedHours
+    }
+
+    /// @notice The session at a moment. BeforeOpen and AfterClose are a trading day outside its hours
+    ///         (BeforeOpen only in Extended: before 04:00); EarlyClose is an NYSE early-close day from
+    ///         17:00. In FeedHours an evening from 20:00 is Open when the next day is a trading day.
+    ///         Values 0 to 5 are those of version 1.
     enum SessionState {
         Open,
         Weekend,
@@ -73,10 +101,13 @@ contract GrabitSessionGuard {
 
     /// @notice The feed this guard serves.
     IAggregatorV3Full public immutable feed;
+    /// @notice The hours this guard counts as open, fixed at deployment.
+    SessionMode public immutable mode;
 
-    constructor(address feed_) {
+    constructor(address feed_, SessionMode mode_) {
         if (feed_.code.length == 0) revert InvalidFeed();
         feed = IAggregatorV3Full(feed_);
+        mode = mode_;
         // A feed that cannot answer decimals() is not an aggregator.
         feed.decimals();
     }
@@ -84,30 +115,44 @@ contract GrabitSessionGuard {
     // ---------------------------------------------------------------------------------------------
     // Session
 
-    /// @notice Whether the US equity session is open now. Computes the state alone (no next open or
-    ///         close), so a contract that asks on every call, such as a Uniswap v4 hook on every swap,
-    ///         pays as little as it can.
+    /// @notice Whether the session of this guard's mode is open now. Computes the state alone (no
+    ///         next open or close), so a contract that asks on every call, such as a Uniswap v4 hook
+    ///         on every swap, pays as little as it can.
     function isSessionOpen() external view returns (bool) {
-        (SessionState state,,) = _stateAt(block.timestamp);
+        (SessionState state,,) = _stateAt(block.timestamp, mode);
         return state == SessionState.Open;
     }
 
-    /// @notice The session now: its state, when it next opens (today's open while open; 0 when none
-    ///         is known within the calendar) and, while open, when it closes (else 0).
+    /// @notice The session now: its state, when it next opens (while open: when the current
+    ///         session opened, 04:00 today in Extended, 20:00 the evening before the trading day in
+    ///         FeedHours; 0 when none is known within the calendar) and, while open, when it closes
+    ///         (else 0). In FeedHours the close is the end of the unbroken stretch: Friday 20:00 in an
+    ///         ordinary week, earlier before a holiday or on an early close.
     function sessionStatus() external view returns (SessionState state, uint256 nextOpen, uint256 closesAt) {
-        return sessionStatusAt(block.timestamp);
+        return sessionStatusFor(mode, block.timestamp);
     }
 
-    /// @notice The session at any unix time, so a keeper or UI can ask about another moment.
-    function sessionStatusAt(uint256 timestamp)
+    /// @notice The session of this guard's mode at any unix time, so a keeper or UI can ask about another moment.
+    function sessionStatusAt(uint256 timestamp) external view returns (SessionState state, uint256 nextOpen, uint256 closesAt) {
+        return sessionStatusFor(mode, timestamp);
+    }
+
+    /// @notice The session of either mode at any unix time, whatever this guard's own mode.
+    function sessionStatusFor(SessionMode sessionMode, uint256 timestamp)
         public
         pure
         returns (SessionState state, uint256 nextOpen, uint256 closesAt)
     {
         uint256 day;
         uint256 minute;
-        (state, day, minute) = _stateAt(timestamp);
+        (state, day, minute) = _stateAt(timestamp, sessionMode);
         if (state == SessionState.CalendarExpired) return (state, 0, 0);
+        if (sessionMode == SessionMode.FeedHours) {
+            if (state != SessionState.Open) return (state, _nextFeedOpen(day, minute), 0);
+            // From 20:00 the session is the next day's; it opened at 20:00 the evening before that day.
+            uint256 tradingDay = minute >= CLOSE_MINUTE ? day + 1 : day;
+            return (state, _instant(tradingDay - 1, CLOSE_MINUTE), _feedClose(tradingDay));
+        }
         if (state == SessionState.Open) {
             return (state, _instant(day, OPEN_MINUTE), _instant(day, _isEarlyClose(day) ? EARLY_CLOSE_MINUTE : CLOSE_MINUTE));
         }
@@ -115,13 +160,22 @@ contract GrabitSessionGuard {
     }
 
     /// The session's state at `timestamp`, with the New York day and minute it was computed from.
-    function _stateAt(uint256 timestamp) private pure returns (SessionState state, uint256 day, uint256 minute) {
+    function _stateAt(uint256 timestamp, SessionMode sessionMode)
+        private
+        pure
+        returns (SessionState state, uint256 day, uint256 minute)
+    {
         (day, minute) = _newYork(timestamp);
         if (day < FIRST_CALENDAR_DAY || day > LAST_CALENDAR_DAY) return (SessionState.CalendarExpired, day, minute);
+        // FeedHours: the evening before a trading day already belongs to that day's session.
+        if (sessionMode == SessionMode.FeedHours && minute >= CLOSE_MINUTE && _isTradingDay(day + 1)) {
+            return (SessionState.Open, day, minute);
+        }
         uint256 weekday = (day + 4) % 7; // 1970-01-01 was a Thursday; 0 is Sunday.
         if (weekday == 0 || weekday == 6) return (SessionState.Weekend, day, minute);
         if (_isHoliday(day)) return (SessionState.Holiday, day, minute);
-        if (minute < OPEN_MINUTE) return (SessionState.BeforeOpen, day, minute);
+        // Extended opens at 04:00; in FeedHours a trading day has been open since 20:00 the evening before.
+        if (sessionMode == SessionMode.Extended && minute < OPEN_MINUTE) return (SessionState.BeforeOpen, day, minute);
         // Before 17:00 every trading day is open; only later does an early close matter.
         if (minute < EARLY_CLOSE_MINUTE) return (SessionState.Open, day, minute);
         if (_isEarlyClose(day)) return (SessionState.EarlyClose, day, minute);
@@ -157,7 +211,7 @@ contract GrabitSessionGuard {
         view
         returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)
     {
-        (SessionState state, uint256 nextOpen,) = sessionStatusAt(block.timestamp);
+        (SessionState state, uint256 nextOpen,) = sessionStatusFor(mode, block.timestamp);
         if (state != SessionState.Open) revert MarketClosed(state, nextOpen);
         return feed.latestRoundData();
     }
@@ -213,6 +267,37 @@ contract GrabitSessionGuard {
     function _instant(uint256 day, uint256 minuteOfDay) private pure returns (uint256) {
         uint256 edt = day * DAY + minuteOfDay * 60 + 4 * HOUR;
         return _isDaylightTime(edt) ? edt : edt + HOUR;
+    }
+
+    /// Whether `day` is a trading day the calendar knows: Monday to Friday, not a full-day holiday.
+    function _isTradingDay(uint256 day) private pure returns (bool) {
+        if (day < FIRST_CALENDAR_DAY || day > LAST_CALENDAR_DAY) return false;
+        uint256 weekday = (day + 4) % 7;
+        return weekday != 0 && weekday != 6 && !_isHoliday(day);
+    }
+
+    /// FeedHours: the next 20:00 that starts a trading day's session after a closed moment on `day`
+    /// at `minute`, within 14 days and the calendar; else 0.
+    function _nextFeedOpen(uint256 day, uint256 minute) private pure returns (uint256) {
+        for (uint256 ahead = 0; ahead < 14; ++ahead) {
+            uint256 evening = day + ahead;
+            // Today's 20:00 counts only while it is still ahead.
+            if (ahead == 0 && minute >= CLOSE_MINUTE) continue;
+            if (_isTradingDay(evening + 1)) return _instant(evening, CLOSE_MINUTE);
+        }
+        return 0;
+    }
+
+    /// FeedHours: when the unbroken open stretch that includes `tradingDay`'s session ends: the close
+    /// of the first trading day from it that closes early or is not followed by a trading day.
+    function _feedClose(uint256 tradingDay) private pure returns (uint256) {
+        // Five trading days at most run on without a break (Monday to Friday).
+        for (uint256 ahead = 0; ahead < 7; ++ahead) {
+            uint256 day = tradingDay + ahead;
+            if (_isEarlyClose(day)) return _instant(day, EARLY_CLOSE_MINUTE);
+            if (!_isTradingDay(day + 1)) return _instant(day, CLOSE_MINUTE);
+        }
+        return 0;
     }
 
     /// The next session open after a closed moment on `day` at `minute`, within 14 days and the calendar; else 0.

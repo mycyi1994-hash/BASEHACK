@@ -361,7 +361,7 @@ export async function deploySessionGuard(options: {
   const account = wallet.account!;
   let nonce = options.nonce ?? (await publicClient.getTransactionCount({ address: account.address, blockTag: "pending" }));
   const hash = await wallet.deployContract({
-    account, chain: wallet.chain, abi: options.guardArtifact.abi, bytecode: options.guardArtifact.bytecode, args: [options.feed], nonce: nonce++, gas: 1_500_000n,
+    account, chain: wallet.chain, abi: options.guardArtifact.abi, bytecode: options.guardArtifact.bytecode, args: [options.feed, 0 /* SessionMode.Extended: US trading hours */], nonce: nonce++, gas: 1_500_000n,
   });
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success" || !receipt.contractAddress) throw new Error(`deploy GrabitSessionGuard reverted: ${hash}`);

@@ -41,5 +41,16 @@ test("a pinned guard is read from Base mainnet with one batch, and a wrong chain
     assert.equal(status.closesAt, "2026-12-01T01:00:00.000Z");
     assert.equal(status.address, GUARD);
     await assert.rejects(readSessionGuard(answer("0x1")), /not Base mainnet/);
+    // The second guard (feed hours) is its own pin: nothing is read for it until it is deployed.
+    assert.equal(await readSessionGuard(() => { throw new Error("no request may be sent"); }, "feed_hours"), null);
+    const FEED_HOURS = "0x" + "8".repeat(40);
+    setTestMainnetDeployment({ sessionGuard: GUARD, sessionGuardFeedHours: FEED_HOURS });
+    const feedHours = await readSessionGuard(async (_url, init) => {
+      const calls = JSON.parse(init.body);
+      assert.deepEqual(calls[1].params[0], { to: FEED_HOURS, data: SESSION_STATUS_SELECTOR });
+      // Open since Sunday 29 Nov 20:00 New York, until Friday 4 Dec 20:00.
+      return Response.json(calls.map(({ id, method }) => ({ jsonrpc: "2.0", id, result: method === "eth_chainId" ? "0x2105" : `0x${word(0)}${word(1796000400)}${word(1796432400)}` })));
+    }, "feed_hours");
+    assert.deepEqual([feedHours.state, feedHours.nextOpenAt, feedHours.closesAt, feedHours.address], ["open", "2026-11-30T01:00:00.000Z", "2026-12-05T01:00:00.000Z", FEED_HOURS]);
   } finally { setTestMainnetDeployment(null); }
 });

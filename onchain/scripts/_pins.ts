@@ -23,7 +23,7 @@ export interface MainnetRecord {
   deployer: string;
   deployedAt: string;
   completedAt?: string;
-  source?: { commit: string; dirty: boolean };
+  source?: { commit: string; dirty: boolean; contracts?: string };
   /** The fixing the MAG7 units come from: the app's fixBasket over the feeds read at `block`. */
   fixing?: {
     block: number;
@@ -37,6 +37,8 @@ export interface MainnetRecord {
   contracts: {
     GrabitFeedNav?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
     GrabitSessionGuard?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
+    /** The same contract around the same GrabitFeedNav in SessionMode.FeedHours: open while the feeds are live. */
+    GrabitSessionGuardFeedHours?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
     GrabitIndexFactory?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
     /** Optional (`--with-indicative`): the weekend indicative value, a DEX TWAP and never a NAV. */
     GrabitIndicativeNav?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
@@ -100,9 +102,9 @@ export function pinsFromSepolia(record: SepoliaRecord): AppDeployment {
 
 /** The app's Base mainnet pins for a complete read-only record. */
 export function pinsFromMainnet(record: MainnetRecord): MainnetDeployment {
-  const { GrabitSessionGuard: guard, GrabitIndexFactory: factory } = record.contracts;
-  if (!record.completedAt || !guard || !factory || !record.contracts.GrabitFeedNav) throw new Error("The Base mainnet record is not complete: finish `npm run deploy:mainnet-readonly` first.");
-  return { sessionGuard: guard.address.toLowerCase(), indexFactory: factory.address.toLowerCase(), indexFactoryBlock: factory.block, indicativeNav: lower(record.contracts.GrabitIndicativeNav?.address) };
+  const { GrabitSessionGuard: guard, GrabitSessionGuardFeedHours: feedHoursGuard, GrabitIndexFactory: factory } = record.contracts;
+  if (!record.completedAt || !guard || !feedHoursGuard || !factory || !record.contracts.GrabitFeedNav) throw new Error("The Base mainnet record is not complete: finish `npm run deploy:mainnet-readonly` first.");
+  return { sessionGuard: guard.address.toLowerCase(), sessionGuardFeedHours: feedHoursGuard.address.toLowerCase(), indexFactory: factory.address.toLowerCase(), indexFactoryBlock: factory.block, indicativeNav: lower(record.contracts.GrabitIndicativeNav?.address) };
 }
 
 const readJson = <T>(path: string): T | null => (existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : null);

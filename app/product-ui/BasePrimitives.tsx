@@ -6,12 +6,14 @@ import { shortTime } from "@/lib/product-market";
 import { NOT_DEPLOYED, NOT_DEPLOYED_MAINNET, deployedAddress, deployment, explorerUrlOf, mainnetDeployment } from "@/lib/deployment";
 import { BASE_MAINNET, COINBASE_STOCKS } from "@/lib/stocks/constituents";
 import { closedSessionText } from "@/lib/stocks/market-session";
+import { feedHoursLine } from "@/lib/story/market-now";
 import { frozenLabel } from "@/lib/stocks/dex-nav-gauge";
 import { guardText, readSessionGuard, type GuardStatus } from "@/lib/stocks/session-guard";
 import { isCallDeskDeployed } from "@/lib/calls/api";
 import { isPutDeskDeployed } from "@/lib/puts/api";
 import { Icon } from "./Icons";
 import { useDexNavGauge } from "./DexNavGauge";
+import { useClock } from "./MarketNow";
 import { useMarketSession } from "./NavDelay";
 
 // "What's new on Base": the Base-specific primitives in one place, each with its state now (read
@@ -59,6 +61,9 @@ export function BasePrimitives() {
   const sepoliaGuard = deployedAddress("sessionGuard");
   const desk = deployedAddress("callDesk");
   const putDesk = deployedAddress("putDesk");
+  // The second mode by the app's calendar, once this browser's clock is known.
+  const now = useClock();
+  const feedHoursNow = now ? feedHoursLine(now, shortTime) : null;
   const calendar = session ? session.open ? `US session open by the app’s calendar${session.closesAt ? ` until ${shortTime(session.closesAt)}` : ""}.` : closedSessionText(session, shortTime) : "";
 
   const feeds: State = gauge.state === "loading" ? { tone: "checking", text: "Reading the seven feeds from Base…" }
@@ -93,7 +98,10 @@ const [, answer, , updatedAt] = await client.readContract({
       </Primitive>
 
       <Primitive id="session-guard" name="GrabitSessionGuard" chain="Base mainnet" state={guardState} link={guard.pinned ? { href: mainnetLink(guard.pinned), label: "GrabitSessionGuard on Basescan" } : null}
-        code={`AggregatorV3Interface guarded = AggregatorV3Interface(${solidity(guard.pinned, "GrabitSessionGuard")});
+        code={`// Two guards per feed, one per session mode fixed at deployment:
+//   Extended   US trading hours, Mon–Fri 04:00–20:00 New York (${solidity(guard.pinned, "GrabitSessionGuard")})
+//   FeedHours  the hours the feeds are live, Sun 20:00 to Fri 20:00 New York (${solidity(mainnetDeployment().sessionGuardFeedHours, "GrabitSessionGuard, feed hours")})
+AggregatorV3Interface guarded = AggregatorV3Interface(${solidity(guard.pinned, "GrabitSessionGuard")});
 try guarded.latestRoundData() returns (uint80, int256 answer, uint256, uint256, uint80) {
   // The US session is open: settle at answer.
 } catch (bytes memory reason) {
@@ -101,7 +109,7 @@ try guarded.latestRoundData() returns (uint80, int256 answer, uint256, uint256, 
   // outside 04:00–20:00 New York and from 17:00 on NYSE early-close days (calendar 2026–2028).
   // isSessionOpen() and sessionStatus() never revert.
 }`}>
-        Wraps any Chainlink feed and computes the US equity session on chain, NYSE holidays, early closes and daylight saving included. A protocol that must not settle on a frozen weekend price reads through it and gets a revert instead of a stale number.
+        Wraps any Chainlink feed and computes the US equity session on chain, NYSE holidays, early closes and daylight saving included. A protocol that must not settle on a frozen weekend price reads through it and gets a revert instead of a stale number. It comes in two modes: US trading hours, or the hours the feeds are live, which run on overnight.{session && feedHoursNow ? ` ${feedHoursNow}.` : ""}
       </Primitive>
 
       <Primitive id="guard-adapters" name="Session guard adapters" chain="Base mainnet · per integration" state={{ tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Each lending market deploys its own; tested on a Base mainnet fork around the Coinbase NVDA feed.` }} link={{ href: GUARD_GUIDE, label: "Integrator guide in the public source" }}

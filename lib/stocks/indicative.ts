@@ -22,6 +22,7 @@ import { mainnetDeployment } from "../deployment";
 import { CTOKEN_DECIMALS } from "./constituents";
 import { batch, blockTimeOf, chainCheck, headBlock, hex, type Call } from "./mainnet";
 import { STOCK_POOLS, USDC, type PoolEntry } from "./pool-prices";
+import { rpcFetch } from "../rpc/transport";
 
 /** The window and bounds the app uses, and the read-only deploy script passes to the contract. */
 export const INDICATIVE = {
@@ -172,7 +173,7 @@ export type PoolTwaps = { blockNumber: number; blockTime: string; windowSeconds:
  * Uniswap-style pool, so the stablecoin is token0 when its address is the lower one. Throws when a
  * pool does not answer, which is also what a window its observations do not cover looks like.
  */
-export async function readPoolTwaps(fetcher: typeof fetch = fetch, entries: readonly PoolEntry[] = STOCK_POOLS, windowSeconds: number = INDICATIVE.windowSeconds): Promise<PoolTwaps> {
+export async function readPoolTwaps(fetcher: typeof fetch = rpcFetch, entries: readonly PoolEntry[] = STOCK_POOLS, windowSeconds: number = INDICATIVE.windowSeconds): Promise<PoolTwaps> {
   const head = await headBlock(fetcher);
   const calls: Call[] = [{ method: "eth_getBlockByNumber", params: [head.tag, false] }];
   for (const entry of entries) {
@@ -210,7 +211,7 @@ export function decodeIndicativeStatus(value: unknown): Omit<IndicativeContractR
  * GrabitIndicativeNav's own answer at `blockTag`, or null while no contract is pinned
  * (BASE_MAINNET_DEPLOYMENT.indicativeNav). Throws when the read fails.
  */
-export async function readIndicativeContract(fetcher: typeof fetch = fetch, blockNumber?: number): Promise<IndicativeContractRead | null> {
+export async function readIndicativeContract(fetcher: typeof fetch = rpcFetch, blockNumber?: number): Promise<IndicativeContractRead | null> {
   const address = mainnetDeployment().indicativeNav;
   if (!address) return null;
   const tag = blockNumber === undefined ? "latest" : `0x${blockNumber.toString(16)}`;

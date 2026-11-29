@@ -26,6 +26,7 @@ import { readSettlement, writeSettlement, type StoredSettlement } from "./store"
 import type { Env } from "./env";
 import { settlementChain } from "./chain";
 import { nonceCounts, outbidFees } from "./fees";
+import { settlementRpcUrl } from "./rpc";
 
 /** Well inside the app's 45 s request budget; an unconfirmed hash is reconciled on the next ask. */
 const RECEIPT_TIMEOUT_MS = 12_000;
@@ -76,7 +77,7 @@ export class Submitter implements DurableObject {
     }
     const account = privateKeyToAccount(key as Hex);
     const { chain } = settlementChain(this.env.SETTLEMENT_CHAIN);
-    const transport = http(this.env.SETTLEMENT_RPC_URL || chain.rpcUrls.default.http[0]);
+    const transport = http(settlementRpcUrl(this.env, chain));
     return {
       account,
       publicClient: createPublicClient({ chain, transport }),

@@ -17,6 +17,18 @@
  * last at 14:27 New York, and none later that day, against 11 and 10 updates between 17:00 and 20:00
  * on the ordinary Friday and Wednesday before. The session therefore ends at 17:00 on those days,
  * the latest time an NYSE venue trades. GrabitSessionGuard carries the same tables on chain.
+ *
+ * Two modes, as on GrabitSessionGuard (`SessionMode`):
+ *
+ *   - "extended", US trading hours, the default and the one the publisher, the fund's orders and
+ *     the pools' closed-market rule use: 04:00 to 20:00 on trading days as described above.
+ *   - "feed_hours", the hours the Coinbase NAV feeds are live: each trading day's session starts at
+ *     20:00 the evening before, so Sunday 20:00 to Friday 20:00 New York without a break in an
+ *     ordinary week; a full-day holiday is closed from 20:00 the evening before to 20:00 on the
+ *     holiday; an early-close day ends at 17:00. Chainlink publishes this schedule for its 24/5 US
+ *     equities data (docs.chain.link/data-streams/market-hours: weekly open "20:00 Sun", weekly
+ *     close "20:00 Fri", no daily breaks, NYSE holiday calendar), and all 1,941 recorded rounds of
+ *     the seven feeds from 15 to 27 Nov 2026 fall inside it (tests/market-session.test.mjs).
  */
 export const SESSION_TIME_ZONE = "America/New_York";
 export const SESSION_OPEN_MINUTE = 4 * 60;
@@ -71,6 +83,10 @@ export const CALENDAR_YEARS: readonly number[] = [2026, 2027, 2028];
 /** The minute the session closes on a New York date: 17:00 on an early-close day, else 20:00. */
 export const sessionCloseMinute = (date: string): number => NYSE_EARLY_CLOSES[date] ? SESSION_EARLY_CLOSE_MINUTE : SESSION_CLOSE_MINUTE;
 
+/** GrabitSessionGuard.SessionMode, in declaration order. */
+export const SESSION_MODES = ["extended", "feed_hours"] as const;
+export type SessionMode = (typeof SESSION_MODES)[number];
+
 export type ClosedReason = "weekend" | "holiday" | "before_open" | "after_close" | "calendar" | "early_close";
 export type MarketSession = {
   open: boolean;
@@ -79,7 +95,10 @@ export type MarketSession = {
   holiday: string | null;
   /** When the session next opens (or opened, while it is open); null past the calendar. */
   nextOpenAt: string | null;
-  /** When the current session closes; null while closed. */
+  /**
+   * When the current session closes; null while closed. In "feed_hours" it is the end of the unbroken
+   * stretch: Friday 20:00 in an ordinary week, earlier before a holiday or on an early close.
+   */
   closesAt: string | null;
 };
 
@@ -126,8 +145,38 @@ function nextOpen(local: { date: string; minute: number }): string | null {
   return null;
 }
 
-/** Whether the US equity session is open at `at`, and if not, why and when it reopens. */
-export function marketSession(at: Date | string | number): MarketSession {
+/** Whether a date `days` after `date` is a trading day the calendar knows. */
+function tradingDayAfter(date: string, days: number): boolean {
+  const day = shiftDate(date, days);
+  return CALENDAR_YEARS.includes(day.year) && tradingDay(day.date, day.weekday);
+}
+
+/** Feed hours: the next 20:00 that starts a trading day's session after a closed moment, or null. */
+function nextFeedOpen(local: { date: string; minute: number }): string | null {
+  for (let days = 0; days < 14; days += 1) {
+    // Today's 20:00 counts only while it is still ahead.
+    if (days === 0 && local.minute >= SESSION_CLOSE_MINUTE) continue;
+    if (tradingDayAfter(local.date, days + 1)) return newYorkInstant(shiftDate(local.date, days).date, SESSION_CLOSE_MINUTE).toISOString();
+  }
+  return null;
+}
+
+/** Feed hours: when the unbroken open stretch that includes `date`'s session ends. */
+function feedClose(date: string): string | null {
+  // Five trading days at most run on without a break (Monday to Friday).
+  for (let days = 0; days < 7; days += 1) {
+    const day = shiftDate(date, days).date;
+    if (NYSE_EARLY_CLOSES[day]) return newYorkInstant(day, SESSION_EARLY_CLOSE_MINUTE).toISOString();
+    if (!tradingDayAfter(day, 1)) return newYorkInstant(day, SESSION_CLOSE_MINUTE).toISOString();
+  }
+  return null;
+}
+
+/**
+ * Whether the session is open at `at`, and if not, why and when it reopens. `mode` "extended" (the
+ * default) is US trading hours; "feed_hours" is when the NAV feeds are live.
+ */
+export function marketSession(at: Date | string | number, mode: SessionMode = "extended"): MarketSession {
   const now = new Date(at);
   if (!Number.isFinite(now.getTime())) throw new Error("Invalid time");
   const local = newYorkTime(now);
@@ -135,6 +184,16 @@ export function marketSession(at: Date | string | number): MarketSession {
   const holiday = NYSE_HOLIDAYS[local.date] ?? null;
   const weekend = local.weekday === 0 || local.weekday === 6;
   const close = sessionCloseMinute(local.date);
+  if (mode === "feed_hours") {
+    // From 20:00 the session is the next day's, if that is a trading day.
+    const evening = local.minute >= SESSION_CLOSE_MINUTE && tradingDayAfter(local.date, 1);
+    if (evening || (!weekend && !holiday && local.minute < close)) {
+      const session = evening ? shiftDate(local.date, 1).date : local.date;
+      return { open: true, reason: null, holiday: null, nextOpenAt: newYorkInstant(shiftDate(session, -1).date, SESSION_CLOSE_MINUTE).toISOString(), closesAt: feedClose(session) };
+    }
+    const reason: ClosedReason = weekend ? "weekend" : holiday ? "holiday" : close === SESSION_EARLY_CLOSE_MINUTE ? "early_close" : "after_close";
+    return { open: false, reason, holiday, nextOpenAt: nextFeedOpen(local), closesAt: null };
+  }
   if (!weekend && !holiday && local.minute >= SESSION_OPEN_MINUTE && local.minute < close) {
     return { open: true, reason: null, holiday: null, nextOpenAt: newYorkInstant(local.date, SESSION_OPEN_MINUTE).toISOString(), closesAt: newYorkInstant(local.date, close).toISOString() };
   }

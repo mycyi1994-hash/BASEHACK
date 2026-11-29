@@ -6,6 +6,8 @@
  */
 import { mainnetDeployment } from "../deployment";
 import { batch, chainCheck, hex, type Call } from "./mainnet";
+import type { SessionMode } from "./market-session";
+import { rpcFetch } from "../rpc/transport";
 
 /** sessionStatus() — checked against the compiled contract in onchain/test/GrabitSessionGuard.test.ts. */
 export const SESSION_STATUS_SELECTOR = "0x8d680ecc";
@@ -27,9 +29,13 @@ export function decodeSessionStatus(value: unknown): Omit<GuardStatus, "address"
   return { state, nextOpenAt: instant(word(data, 1)), closesAt: instant(word(data, 2)) };
 }
 
-/** The guard's answer now, or null while no guard is pinned. Throws when the read fails. */
-export async function readSessionGuard(fetcher: typeof fetch = fetch): Promise<GuardStatus | null> {
-  const address = mainnetDeployment().sessionGuard;
+/**
+ * The guard's answer now, or null while no guard is pinned. Throws when the read fails. `mode`
+ * picks which of the two pinned guards: "extended" (US trading hours, `sessionGuard`) or
+ * "feed_hours" (the feeds' live hours, `sessionGuardFeedHours`).
+ */
+export async function readSessionGuard(fetcher: typeof fetch = rpcFetch, mode: SessionMode = "extended"): Promise<GuardStatus | null> {
+  const address = mode === "feed_hours" ? mainnetDeployment().sessionGuardFeedHours : mainnetDeployment().sessionGuard;
   if (!address) return null;
   const calls: Call[] = [{ method: "eth_chainId", params: [] }, { method: "eth_call", params: [{ to: address, data: SESSION_STATUS_SELECTOR }, "latest"] }];
   const results = await batch(calls, fetcher);

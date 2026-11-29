@@ -1,6 +1,9 @@
 import { engineEnv } from "@/lib/engine/api-helpers";
 import { EngineRepository } from "@/lib/engine/repository";
 import { cachedRead } from "@/lib/read-cache";
+import { traceRpc } from "@/lib/rpc/failover";
+import { rpcFetch } from "@/lib/rpc/transport";
+import { BASE_MAINNET } from "@/lib/stocks/constituents";
 import { deserializeBasket } from "@/lib/stocks/basket";
 import { STATE_BASKET } from "@/lib/stocks/cycle";
 import { frozenLabel, gaugeUnitsOf, readDexNavGauge, type DexNavGauge, type GaugeUnits } from "@/lib/stocks/dex-nav-gauge";
@@ -35,10 +38,12 @@ async function basketUnits(): Promise<GaugeUnits | null> {
   }
 }
 
-async function readGauge(): Promise<DexNavGauge> {
-  const read = await readDexNavGauge(await basketUnits(), { fetcher: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8_000) }) });
+/** The gauge with the endpoints that served it: hosts, or "private:<provider's domain>" (lib/rpc/server.ts); none under a plain fetch. */
+async function readGauge(): Promise<DexNavGauge & { rpcHosts: string[] }> {
+  const trace = traceRpc((input, init) => rpcFetch(input, { ...init, signal: AbortSignal.timeout(8_000) }));
+  const read = await readDexNavGauge(await basketUnits(), { fetcher: trace.fetch });
   if (read.state === "unavailable") throw new GaugeUnavailable(read.reason);
-  return read;
+  return { ...read, rpcHosts: trace.served.filter(entry => entry.chainId === BASE_MAINNET.chainId).map(entry => entry.host) };
 }
 
 /**
@@ -62,6 +67,7 @@ export async function GET() {
       pools: { source: "Aerodrome Slipstream c-token/USDC pools on Base mainnet", factory: POOL_FACTORY, tickSpacing: POOL_TICK_SPACING, ...gauge.pools },
       constituents: gauge.rows.map(row => ({ ...row, navUsd: usd(row.navMicros), poolUsd: usd(row.poolMicros) })),
       basket,
+      rpc: { chainId: BASE_MAINNET.chainId, hosts: gauge.rpcHosts },
       indicative,
       indicativeRule: "Indicative only, not a NAV: nothing settles on it. While the US session is closed (null while it is open), the basket's units valued at each pool's time-weighted average price over windowSeconds: value8 = Σ floor(units × price / 1e18) with 8 decimals, price = 1.0001^(average tick) as dollars per whole token with USDC counted as $1, beside frozenNav8, the same units at the feeds' last answers. state is unavailable, with the reason and no number, when a pool's observations do not cover the window, when a pool's average tick is more than maxTickDeviation ticks from its spot tick, or when the value is more than maxNavDeviationBps from the frozen NAV. contract is the GrabitIndicativeNav contract's own answer at the same block once it is deployed on Base, null until then.",
       rule: "gapBps is (pool − feed) / feed in basis points, positive when the pool is above. The basket's dexMicros is Σ units × pool price and navMicros Σ units × feed answer, with the units of the current basket fixing and the NAV's rounding. USDC counts as $1. The pools trade around the clock; outside the US session the feeds hold their last answer, so state is frozen and frozenSince is the latest feed update. This informs; the publisher's own check is the 1% NAV tolerance in /api/v1/mag7.",

@@ -39,7 +39,7 @@ async function stack(options: { tokenDecimals?: number; stableDecimals?: number;
   const fresh = async () => { for (const [index, feed] of feeds.entries()) await feed.write.push([ANSWERS[index]]); };
   await fresh();
   const nav = await hre.viem.deployContract("GrabitFeedNav", [feeds.map(feed => feed.address), UNITS, [], "Grabit MAG7 / USD", MAX_FEED_AGE, zeroAddress, []]);
-  const guard = await hre.viem.deployContract("GrabitSessionGuard", [nav.address]);
+  const guard = await hre.viem.deployContract("GrabitSessionGuard", [nav.address, 0]);
   const factory = await hre.viem.deployContract("MockSlipstreamFactory", []);
   const window = options.window ?? WINDOW;
   const deployPool = (token0: Address, token1: Address) => hre.viem.deployContract("MockSlipstreamPool", [token0, token1, 10]);
@@ -359,7 +359,7 @@ describe("GrabitIndicativeNav", () => {
       await expect(deploy({ nav: zeroAddress })).to.be.rejectedWith("InvalidOfficialNav");
       // A guard around something else than this GrabitFeedNav.
       const otherFeed = await hre.viem.deployContract("MockAggregator", [8, "Coinbase NVDA"]);
-      const otherGuard = await hre.viem.deployContract("GrabitSessionGuard", [otherFeed.address]);
+      const otherGuard = await hre.viem.deployContract("GrabitSessionGuard", [otherFeed.address, 0]);
       await expect(deploy({ guard: otherGuard.address })).to.be.rejectedWith("InvalidGuard");
       await expect(deploy({ guard: zeroAddress })).to.be.rejectedWith("InvalidGuard");
       await expect(deploy({ window: 59 })).to.be.rejectedWith("InvalidWindow");

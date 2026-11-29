@@ -8,6 +8,7 @@
  * pins them against the compiled contracts.
  */
 import { DEFAULT_SETTLEMENT_CHAIN } from "../chains";
+import { rpcFetch } from "../rpc/transport";
 import { requireDeployed } from "../deployment";
 
 export const FUND_DEPLOYMENT = {
@@ -149,7 +150,7 @@ export function fundRpc(options: RpcOptions = {}): Rpc {
   let id = 0;
   return async (method, params) => {
     const requestId = ++id;
-    const response = await (options.fetcher ?? fetch)(FUND_DEPLOYMENT.rpcUrl, {
+    const response = await (options.fetcher ?? rpcFetch)(FUND_DEPLOYMENT.rpcUrl, {
       method: "POST", headers: { "Content-Type": "application/json" },
       signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
       body: JSON.stringify({ jsonrpc: "2.0", id: requestId, method, params }),

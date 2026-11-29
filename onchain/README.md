@@ -2,7 +2,9 @@
 
 Deploys, verifies and inspects the contracts in `../contracts`: the settlement stack on
 **Base Sepolia** (chain 84532) and the read-only price contracts on **Base mainnet** (8453).
-Nothing is deployed yet. The app reads its pins from `../lib/deployment-generated.ts`, which the
+No complete stack is deployed yet. **A first stage sent to Base Sepolia on 29 Nov 2026 is
+superseded** (see "Starting again" below): it was built from older contract sources, and the plan is
+a fresh full deploy with `npm run deploy:sepolia -- --fresh`. The app reads its pins from `../lib/deployment-generated.ts`, which the
 deploy scripts regenerate from the records in `deployments/`; until then every pin is `null` and the
 app shows "Not deployed on Base Sepolia yet" in its place. Never edit a pin by hand.
 
@@ -22,8 +24,8 @@ npm run rehearse   # the whole deployment and a user's journey, locally and on f
 | Command | What it does | Network |
 | --- | --- | --- |
 | `npm run rehearse` | the three rehearsals below; writes `rehearsal/last-run.json` | local + forks (reads the public RPCs) |
-| `npm run deploy:sepolia` | the whole Base Sepolia stack, resumable | **Base Sepolia**, sends transactions |
-| `npm run deploy:mainnet-readonly` | `GrabitFeedNav`, `GrabitSessionGuard`, `GrabitIndexFactory` | **Base mainnet**, real gas |
+| `npm run deploy:sepolia` | the whole Base Sepolia stack, resumable; `-- --fresh` archives the existing record and starts again | **Base Sepolia**, sends transactions |
+| `npm run deploy:mainnet-readonly` | `GrabitFeedNav`, two `GrabitSessionGuard`s (Extended and FeedHours), `GrabitIndexFactory`; `-- --with-indicative` adds `GrabitIndicativeNav` | **Base mainnet**, real gas |
 | `npm run pins` | regenerates `lib/deployment-generated.ts` from the records | none |
 | `npm run verify:sepolia` / `verify:mainnet` | Basescan verification through hardhat-verify (`ETHERSCAN_API_KEY`) | Basescan API |
 | `npm run verify:export` / `verify:export:mainnet` | the files for Basescan's manual "Standard JSON input" form | none |
@@ -92,9 +94,12 @@ on 28 Nov 2026:
 
 | Network | Transactions | Gas | At the fees of 28 Nov 2026 | Fund with |
 | --- | --- | --- | --- | --- |
-| Base Sepolia (`deploy:sepolia`) | 34 | 32,449,296 | 0.00028 ETH (0.007 gwei + at most 0.000057 ETH L1 data) | administrator 0.01 test ETH; relayer, keeper 0.01 each; faucet 0.05 (0.0005 per new wallet) |
-| Base mainnet (`deploy:mainnet-readonly`) | 3 | 7,087,520 (re-measured 29 Nov 2026 with the 2026–2028 guard) | 0.00005 ETH ≈ $0.08 | deployer 0.001 ETH (≈ $1.65) |
-| … with `-- --with-indicative` (optional `GrabitIndicativeNav`) | 1 more | 3,017,538 | about 0.00002 ETH ≈ $0.04 | the same deployer |
+| Base Sepolia (`deploy:sepolia`) | 34 | 32,704,586 | about 0.00028 ETH (0.007 gwei + at most 0.000057 ETH L1 data) | administrator 0.01 test ETH; relayer, keeper 0.01 each; faucet 0.05 (0.0005 per new wallet) |
+| Base mainnet (`deploy:mainnet-readonly`) | 4 | 8,526,804 | 0.00006 ETH ≈ $0.10 (ETH $1,655) | deployer 0.001 ETH (≈ $1.65) |
+| … with `-- --with-indicative` (optional `GrabitIndicativeNav`) | 1 more | about 3.05 million | about 0.00002 ETH ≈ $0.04 | the same deployer |
+
+Re-measured by `npm run rehearse` on 29 Nov 2026 with the session guard's 2026–2028 calendar and two
+modes (one guard costs about 1.25 million gas to deploy).
 
 The pre-flight of each script re-estimates from the live fee and refuses to start without 1.5× the
 estimate. What the user provides: the keys above; test ETH from a Base Sepolia faucet
@@ -146,14 +151,41 @@ Project Settings → Builder Code); optionally an Etherscan v2 API key and an Op
    block (recorded under `fixing`), reads Chainlink ETH/USD (`0x71041ddd…Bb70`, checked on chain), shows
    the cost in ETH and USD and asks you to type `deploy base mainnet` (or `-- --yes`). It writes
    `deployments/base-mainnet.json` and the pins (`BASE_MAINNET_DEPLOYMENT`); commit, rebuild and
-   redeploy the app.
-   **Optional fourth contract:** `npm run deploy:mainnet-readonly -- --with-indicative` also deploys
+   redeploy the app. The set has two session guards around `GrabitFeedNav`, one per mode: Extended
+   (US trading hours, pinned as `sessionGuard`) and FeedHours (the feeds' live hours, Sunday 20:00 to
+   Friday 20:00 New York, pinned as `sessionGuardFeedHours`).
+   **Optional fifth contract:** `npm run deploy:mainnet-readonly -- --with-indicative` also deploys
    `GrabitIndicativeNav` (the weekend indicative value from the pinned Aerodrome pools' 30-minute
    TWAP; indicative, never a NAV), on the first run or added later to a finished set. Before anything
    is sent it reads each pool's observation ring: if one cannot answer for the window it prints the
    `increaseObservationCardinalityNext` call that pool would need and its cost, and stops. It never
    sends that call. It then shows its own cost and asks you to type `deploy indicative`. All seven
    pools had 5,401 observation slots on 28–29 Nov 2026 (1,801 are needed for one a second).
+
+### Starting again (`--fresh`)
+
+`deployments/base-sepolia.json` holds a first stage sent on 29 Nov 2026: eleven contracts, up to the
+MAG7/dUSD pool, paused before the Uniswap v4 hooks for want of a NAV record. Its session guard has
+the first calendar (2026–2027, no early closes, no session modes) and other contracts have changed
+since, so **that stage is superseded and must not be resumed**. To deploy the whole stack again from
+the commit you are on:
+
+```bash
+npm run deploy:sepolia -- --fresh        # add --yes / --publish-first-record as before
+```
+
+`--fresh` moves the existing record to `deployments/archive/base-sepolia-<UTC timestamp>.json`
+(kept in the repository, never deleted or overwritten; its contracts stay on chain, unused) and
+starts a new record with every step still to do. The pins in `lib/deployment-generated.ts` stay
+`null` until the new record is complete, exactly as before a first deploy, and the keeper's
+addresses and the Basescan files are written from the new record at its end. The administrator and
+relayer of the new stack are whatever `.env` holds; they need not be the old ones.
+
+Without `--fresh` the script resumes the record on disk as it always has, with one new refusal: an
+incomplete record whose contract sources are not today's (compared by the SHA-256 of `contracts/`
+the record carries, or with `git diff` for a record from before that hash, such as the 29 Nov one)
+stops with a message naming `--fresh`. `-- --resume-mixed` resumes it anyway. Commit the archive with
+the new record.
 
 ### If something goes wrong
 
