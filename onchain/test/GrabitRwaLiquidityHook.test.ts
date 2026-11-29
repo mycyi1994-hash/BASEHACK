@@ -1,3 +1,6 @@
+// The app's modules read their pins when a test uses them (applyEvents below): set the test pins
+// here, so this file runs alone as well as after the app-client tests.
+import "./_deployment";
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";

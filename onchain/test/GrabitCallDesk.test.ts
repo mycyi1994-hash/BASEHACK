@@ -144,8 +144,10 @@ describe("GrabitCallDesk", () => {
       expect(cases.length).to.equal(1_620);
       let worst = 0;
       let worstRelative = 0;
-      for (let start = 0; start < cases.length; start += 180) {
-        const batch = cases.slice(start, start + 180);
+      // Twenty prices a call: Hardhat keeps a trace of every call, and a call that prices hundreds takes
+      // gigabytes of it (3.3 GB for this file at 180 a call, 1.5 GB at 20).
+      for (let start = 0; start < cases.length; start += 20) {
+        const batch = cases.slice(start, start + 20);
         const prices = await probe.read.callPrices([
           batch.map(c => c[0]), batch.map(c => c[1]), batch.map(c => BigInt(c[2])),
           batch.map(c => BigInt(Math.round(c[3] * 1e6)) * 10n ** 12n), batch.map(c => BigInt(Math.round(c[4] * 1e6)) * 10n ** 12n),

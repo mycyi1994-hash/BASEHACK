@@ -147,8 +147,10 @@ describe("GrabitPutDesk", () => {
       let worstRelative = 0;
       let worstParity = 0;
       const wad = (value: number) => BigInt(Math.round(value * 1e6)) * 10n ** 12n;
-      for (let start = 0; start < cases.length; start += 180) {
-        const batch = cases.slice(start, start + 180);
+      // Twenty prices a call: Hardhat keeps a trace of every call, and a call that prices hundreds takes
+      // gigabytes of it (4.6 GB for this test at 180 a call, 1.7 GB at 20).
+      for (let start = 0; start < cases.length; start += 20) {
+        const batch = cases.slice(start, start + 20);
         const args = [batch.map(c => c[0]), batch.map(c => c[1]), batch.map(c => BigInt(c[2])), batch.map(c => wad(c[3])), batch.map(c => wad(c[4]))] as const;
         const [puts, calls] = await Promise.all([probe.read.putPrices([...args]), probe.read.callPrices([...args])]);
         batch.forEach(([spot, strike, t, vol, rate], index) => {
