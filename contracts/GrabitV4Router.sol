@@ -11,8 +11,8 @@ import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 
 /// @title GrabitV4Router
-/// @notice Single-pool swaps on a Uniswap v4 pool manager where no Uniswap router serves it, as on X
-///         Layer Testnet: exact input with a minimum output, or exact output with a maximum input,
+/// @notice Single-pool swaps on a Uniswap v4 pool manager for the app's two MAG7/dUSD hook pools on
+///         Base Sepolia: exact input with a minimum output, or exact output with a maximum input,
 ///         each with a deadline, and quotes that run the same swap. The caller approves this
 ///         contract for the input token and receives the output.
 /// @dev Holds nothing between transactions and has no owner. ERC-20 pools only. A swap that fills
