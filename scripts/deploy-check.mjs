@@ -120,7 +120,8 @@ if (!exists("dist/server/wrangler.json")) {
   row(app, "D1 database_id", database && !PLACEHOLDER_ID.test(database.database_id) ? "ok" : "MISSING", database && PLACEHOLDER_ID.test(database.database_id) ? "placeholder: set CLOUDFLARE_D1_DATABASE_ID and rebuild" : database?.database_name ?? "");
   row(app, "crons", (built.triggers?.crons ?? []).length === 3 ? "ok" : "MISMATCH", (built.triggers?.crons ?? []).join(" | "));
   row(app, "var BASE_BUILDER_CODE", built.vars?.BASE_BUILDER_CODE ? "ok" : "optional", built.vars?.BASE_BUILDER_CODE ? "set" : "empty: register on the Base Dashboard and build with BASE_BUILDER_CODE");
-  secrets(app, built.name, ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY", "OPENAI_API_KEY", "CDP_PAYMASTER_URL"], deployed ? ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY"] : ["OPERATOR_TOKEN"]);
+  // BASE_MAINNET_RPC_URL and BASE_SEPOLIA_RPC_URL are optional private RPC endpoints (lib/rpc/server.ts): without them the Worker reads the pinned public ones.
+  secrets(app, built.name, ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY", "OPENAI_API_KEY", "CDP_PAYMASTER_URL", "BASE_MAINNET_RPC_URL", "BASE_SEPOLIA_RPC_URL"], deployed ? ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY"] : ["OPERATOR_TOKEN"]);
 }
 
 // ── the relayer and the keeper ─────────────────────────────────────────────────
@@ -129,7 +130,7 @@ row("relayer", "worker name", relayer.name ? "ok" : "MISSING", relayer.name);
 row("relayer", "var SETTLEMENT_CHAIN", relayer.vars?.SETTLEMENT_CHAIN === "base-sepolia" ? "ok" : "MISMATCH", relayer.vars?.SETTLEMENT_CHAIN ?? "");
 const relayerDb = relayer.d1_databases?.[0];
 row("relayer", "D1 database_id", relayerDb && !PLACEHOLDER_ID.test(relayerDb.database_id) ? "ok" : "MISSING", relayerDb && PLACEHOLDER_ID.test(relayerDb.database_id) ? "placeholder: `npm run db:create` in relayer/ and put the id in wrangler.jsonc" : "");
-secrets("relayer", relayer.name, ["RELAYER_API_TOKEN", "RELAYER_PRIVATE_KEY", "NAV_REGISTRY_ADDRESS"], ["RELAYER_API_TOKEN", "RELAYER_PRIVATE_KEY", "NAV_REGISTRY_ADDRESS"], "wrangler.jsonc");
+secrets("relayer", relayer.name, ["RELAYER_API_TOKEN", "RELAYER_PRIVATE_KEY", "NAV_REGISTRY_ADDRESS", "BASE_SEPOLIA_RPC_URL"], ["RELAYER_API_TOKEN", "RELAYER_PRIVATE_KEY", "NAV_REGISTRY_ADDRESS"], "wrangler.jsonc");
 
 const keeper = parseJsonc(read("relayer/wrangler.keeper.jsonc"));
 const keeperPins = { ARBITRAGE_ADDRESS: pins.arbitrage, DOLLAR_ADDRESS: pins.dollar, V4_HOOK_ADDRESS: pins.v4Pool?.hook ?? null, RANGE_ARBITRAGE_ADDRESS: pins.rangePool?.arbitrage ?? null };
@@ -138,7 +139,7 @@ for (const [name, pinned] of Object.entries(keeperPins)) {
   if (!value) row("keeper", `var ${name}`, deployed ? "MISSING" : "not deployed", deployed ? "the deploy writes it; rerun `npm run deploy:sepolia` or set it to the pin" : "empty until the stack is deployed");
   else row("keeper", `var ${name}`, value === pinned ? "ok" : "MISMATCH", value === pinned ? "the pinned address" : "differs from lib/deployment.ts");
 }
-secrets("keeper", keeper.name, ["KEEPER_PRIVATE_KEY"], deployed ? ["KEEPER_PRIVATE_KEY"] : [], "wrangler.keeper.jsonc");
+secrets("keeper", keeper.name, ["KEEPER_PRIVATE_KEY", "BASE_SEPOLIA_RPC_URL"], deployed ? ["KEEPER_PRIVATE_KEY"] : [], "wrangler.keeper.jsonc");
 
 // ── report ─────────────────────────────────────────────────────────────────────
 const width = Math.max(...rows.map(entry => entry.item.length));

@@ -5,6 +5,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "./chain";
 import { nonceCounts, outbidFees, type Fees } from "./fees";
+import { settlementRpcUrl } from "./rpc";
 
 /**
  * The MAG7 arbitrage keeper, a Worker of its own (wrangler.keeper.jsonc). Every five minutes it
@@ -26,6 +27,8 @@ export interface KeeperEnv {
   KEEPER_PRIVATE_KEY?: string;
   ARBITRAGE_ADDRESS?: string;
   DOLLAR_ADDRESS?: string;
+  /** Secret: a private Base Sepolia RPC endpoint, used instead of the public one (src/rpc.ts). SETTLEMENT_RPC_URL is its older name. */
+  BASE_SEPOLIA_RPC_URL?: string;
   SETTLEMENT_RPC_URL?: string;
   /** GrabitRwaLiquidityHook once it is deployed: the keeper then moves its Uniswap v4 pool to each NAV record. */
   V4_HOOK_ADDRESS?: string;
@@ -312,7 +315,7 @@ export function settlementKeeperChain(env: KeeperEnv): KeeperChain {
   const rangeArbitrage = isAddress(env.RANGE_ARBITRAGE_ADDRESS) ? env.RANGE_ARBITRAGE_ADDRESS : null;
   if (env.RANGE_ARBITRAGE_ADDRESS && !rangeArbitrage) console.error("RANGE_ARBITRAGE_ADDRESS is not an address; the range pool is not arbitraged.");
   const account = privateKeyToAccount(key as Hex);
-  const transport = http(env.SETTLEMENT_RPC_URL || baseSepolia.rpcUrls.default.http[0]);
+  const transport = http(settlementRpcUrl(env, baseSepolia));
   const publicClient = createPublicClient({ chain: baseSepolia, transport });
   const walletClient = createWalletClient({ chain: baseSepolia, transport, account });
   const send = nonceSender(publicClient, account.address);

@@ -6,6 +6,7 @@
  */
 import { mainnetDeployment } from "../deployment";
 import { batch, chainCheck, hex, type Call } from "./mainnet";
+import { rpcFetch } from "../rpc/transport";
 
 /** sessionStatus() — checked against the compiled contract in onchain/test/GrabitSessionGuard.test.ts. */
 export const SESSION_STATUS_SELECTOR = "0x8d680ecc";
@@ -28,7 +29,7 @@ export function decodeSessionStatus(value: unknown): Omit<GuardStatus, "address"
 }
 
 /** The guard's answer now, or null while no guard is pinned. Throws when the read fails. */
-export async function readSessionGuard(fetcher: typeof fetch = fetch): Promise<GuardStatus | null> {
+export async function readSessionGuard(fetcher: typeof fetch = rpcFetch): Promise<GuardStatus | null> {
   const address = mainnetDeployment().sessionGuard;
   if (!address) return null;
   const calls: Call[] = [{ method: "eth_chainId", params: [] }, { method: "eth_call", params: [{ to: address, data: SESSION_STATUS_SELECTOR }, "latest"] }];

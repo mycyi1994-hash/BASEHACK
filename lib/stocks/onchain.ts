@@ -3,6 +3,7 @@
  * the proof page compares against the chain rather than against our database.
  */
 import { STOCKS_PRODUCT } from "./basket";
+import { rpcFetch } from "../rpc/transport";
 
 /**
  * keccak256("mag7") — relayer/src/ids.ts#productKey. Precomputed because
@@ -55,7 +56,7 @@ export type TransactionReceipt = { status?: string; blockNumber?: string; logs?:
 /** A transaction's receipt, or null if the chain does not know the transaction. */
 export async function readTransactionReceipt(rpcUrl: string, txHash: string, options: { fetcher?: typeof fetch } = {}): Promise<TransactionReceipt | null> {
   if (!/^0x[0-9a-f]{64}$/i.test(txHash)) throw new Error("Invalid transaction hash");
-  const response = await (options.fetcher ?? fetch)(rpcUrl, {
+  const response = await (options.fetcher ?? rpcFetch)(rpcUrl, {
     method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10_000),
     body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "eth_getTransactionReceipt", params: [txHash] }),
   });
@@ -71,7 +72,7 @@ export async function readLatestNav(rpcUrl: string, registry: string, options: {
   const productKey = options.productKey ?? STOCKS_PRODUCT_KEY;
   if (!/^0x[0-9a-f]{64}$/i.test(productKey)) throw new Error("Invalid product key");
   if (!/^0x[0-9a-f]{40}$/i.test(registry)) throw new Error("Invalid NAV registry address");
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? rpcFetch;
   if (options.chainId !== undefined) {
     const chainResponse = await fetcher(rpcUrl, {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10_000),
