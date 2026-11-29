@@ -1,0 +1,300 @@
+{
+  "readAt": "2026-11-29T15:53:11.514Z",
+  "note": "One JSON-RPC batch sent to each public endpoint from the build host (not from Cloudflare): eth_chainId, eth_blockNumber and, on Base mainnet, eth_call of USDC decimals(). The first entries of each list are the endpoints pinned in lib/rpc/server.ts (chain 8453 = 0x2105, chain 84532 = 0x14a34). The others show how public endpoints refuse: an HTTP status, one error object in place of the batch, or an error in every entry. lib/rpc/failover.ts treats each of them as a reason to try the next endpoint; tests/rpc-failover.test.mjs replays them.",
+  "request": {
+    "baseMainnet": [
+      {
+        "jsonrpc": "2.0",
+        "id": 0,
+        "method": "eth_chainId",
+        "params": []
+      },
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "eth_blockNumber",
+        "params": []
+      },
+      {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "eth_call",
+        "params": [
+          {
+            "to": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+            "data": "0x313ce567"
+          },
+          "latest"
+        ]
+      }
+    ],
+    "baseSepolia": [
+      {
+        "jsonrpc": "2.0",
+        "id": 0,
+        "method": "eth_chainId",
+        "params": []
+      },
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "eth_blockNumber",
+        "params": []
+      }
+    ]
+  },
+  "baseMainnet": [
+    {
+      "url": "https://mainnet.base.org",
+      "status": 200,
+      "body": [
+        {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "result": "0x2105"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0x3ced302"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": "0x0000000000000000000000000000000000000000000000000000000000000006"
+        }
+      ]
+    },
+    {
+      "url": "https://base-rpc.publicnode.com",
+      "status": 200,
+      "body": [
+        {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "result": "0x2105"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0x3ced303"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": "0x0000000000000000000000000000000000000000000000000000000000000006"
+        }
+      ]
+    },
+    {
+      "url": "https://base.gateway.tenderly.co",
+      "status": 200,
+      "body": [
+        {
+          "id": 0,
+          "jsonrpc": "2.0",
+          "result": "0x2105"
+        },
+        {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": "0x3ced304"
+        },
+        {
+          "id": 2,
+          "jsonrpc": "2.0",
+          "result": "0x0000000000000000000000000000000000000000000000000000000000000006"
+        }
+      ]
+    },
+    {
+      "url": "https://base.meowrpc.com",
+      "status": 200,
+      "body": [
+        {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "result": "0x2105"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0x3ced305"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": "0x0000000000000000000000000000000000000000000000000000000000000006"
+        }
+      ]
+    },
+    {
+      "url": "https://base.drpc.org",
+      "status": 429,
+      "body": [
+        {
+          "id": 0,
+          "jsonrpc": "2.0",
+          "error": {
+            "message": "You reached Public endpoint rate limit, please upgrade to paid plan",
+            "code": 15
+          }
+        },
+        {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "error": {
+            "message": "You reached Public endpoint rate limit, please upgrade to paid plan",
+            "code": 15
+          }
+        },
+        {
+          "id": 2,
+          "jsonrpc": "2.0",
+          "error": {
+            "message": "You reached Public endpoint rate limit, please upgrade to paid plan",
+            "code": 15
+          }
+        }
+      ]
+    },
+    {
+      "url": "https://1rpc.io/base",
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "error": {
+          "code": -32001,
+          "message": "You've reached the usage limit for your current plan. To continue with higher limits and uninterrupted access, please upgrade here: https://www.1rpc.io/#pricing"
+        },
+        "id": null
+      }
+    },
+    {
+      "url": "https://base.llamarpc.com",
+      "status": 525,
+      "body": "error code: 525"
+    },
+    {
+      "url": "https://rpc.ankr.com/base",
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "error": {
+          "code": -32000,
+          "message": "Unauthorized: You must authenticate your request with an API key. Create an account on https://www.ankr.com/rpc/ and generate your personal API key for free."
+        },
+        "id": null
+      }
+    },
+    {
+      "url": "https://base.api.onfinality.io/public",
+      "status": 429,
+      "body": {
+        "jsonrpc": "2.0",
+        "error": {
+          "code": -32029,
+          "message": "Too Many Requests, Please apply an OnFinality API key or contact us to receive a higher rate limit"
+        },
+        "id": 0
+      }
+    },
+    {
+      "url": "https://base-mainnet.gateway.tatum.io",
+      "status": 402,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -16402,
+          "message": "Batch calls are available for paid plans only. To access this feature, please upgrade your subscription at https://co.tatum.io/upgrade."
+        }
+      }
+    },
+    {
+      "url": "https://api.zan.top/base-mainnet",
+      "status": 403,
+      "body": {
+        "error": {
+          "code": -32012,
+          "message": "Method \"eth_call\" is not available for unregistered accounts. Please visit https://zan.top/ and register to unlock more.",
+          "data": {
+            "traceId": "1a22802b1f440e49"
+          }
+        },
+        "id": 0,
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "url": "https://base.lava.build",
+      "status": 410,
+      "body": {
+        "error": "This endpoint has been discontinued.",
+        "message": "For an up to date list of available endpoints, visit https://gateway.lavanet.xyz"
+      }
+    }
+  ],
+  "baseSepolia": [
+    {
+      "url": "https://sepolia.base.org",
+      "status": 200,
+      "body": [
+        {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "result": "0x14a34"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0x3e34f5a"
+        }
+      ]
+    },
+    {
+      "url": "https://base-sepolia-rpc.publicnode.com",
+      "status": 200,
+      "body": [
+        {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "result": "0x14a34"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0x3e34f5b"
+        }
+      ]
+    },
+    {
+      "url": "https://base-sepolia.gateway.tenderly.co",
+      "status": 200,
+      "body": [
+        {
+          "id": 0,
+          "jsonrpc": "2.0",
+          "result": "0x14a34"
+        },
+        {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": "0x3e34f5c"
+        }
+      ]
+    },
+    {
+      "url": "https://base-sepolia.public.blastapi.io",
+      "status": 403,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32000,
+          "message": "Blast API is no longer available. Please update your integration to use Alchemy's API instead: https://alchemy.com"
+        }
+      }
+    }
+  ]
+}

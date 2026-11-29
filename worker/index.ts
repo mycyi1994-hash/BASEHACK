@@ -8,6 +8,7 @@ import { POOLS_CRON, runPoolsSnapshot } from "../lib/stocks/pools-api";
 import { runNavSnapshot } from "../lib/stocks/nav-api";
 import { COUNTRY_HEADER, cloudflareCountry, geoblock } from "../lib/geoblock";
 import { frameAncestors, miniappManifestResponse } from "../lib/miniapp";
+import { installServerRpc } from "../lib/rpc/server";
 
 interface Env extends EngineEnv {
   ASSETS: Fetcher;
@@ -80,6 +81,8 @@ function withSecurityHeaders(response: Response, pathname: string, nonce: string
 
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // Every server-side read of Base and Base Sepolia goes through the failover transport (lib/rpc/).
+    installServerRpc(env);
     const url = new URL(request.url);
     const nonce = scriptNonce();
 
@@ -115,6 +118,7 @@ const worker = {
       controller.noRetry();
       return;
     }
+    installServerRpc(env);
     // Snapshots for the public NAV and pools APIs, every minute, apart from the NAV record; each
     // job apart, so a failure in one leaves the other.
     if (controller.cron === POOLS_CRON) {

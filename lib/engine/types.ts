@@ -13,6 +13,14 @@ export type EngineEnv = {
   IDENTITY_HEADER_TRUSTED?: string;
   /** `base-sepolia` (the default and only rail). See lib/chains.ts. */
   SETTLEMENT_CHAIN?: string;
+  /**
+   * Secrets: private RPC endpoints the Worker's reads try first (lib/rpc/server.ts), for Base mainnet
+   * (8453) and Base Sepolia (84532). Each URL carries its provider's key: never a var, never sent to
+   * the browser, never logged. Unset: the pinned public endpoints. SETTLEMENT_RPC_URL is the older
+   * name of BASE_SEPOLIA_RPC_URL and is read only when that one is unset.
+   */
+  BASE_MAINNET_RPC_URL?: string;
+  BASE_SEPOLIA_RPC_URL?: string;
   SETTLEMENT_RPC_URL?: string;
   SETTLEMENT_RELAYER_URL?: string;
   SETTLEMENT_RELAYER_TOKEN?: string;

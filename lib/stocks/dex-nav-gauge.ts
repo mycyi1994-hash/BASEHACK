@@ -17,6 +17,7 @@ import { readChainlinkPrices, type ChainlinkPrices } from "./chainlink-prices";
 import { COINBASE_STOCKS } from "./constituents";
 import { marketSession, type MarketSession } from "./market-session";
 import { comparePrices, differenceBps, readPoolPrices, STOCK_POOLS, type PoolPrices } from "./pool-prices";
+import { rpcFetch } from "../rpc/transport";
 
 /** Units per MAG7 share, from a basket fixing or a record's composition. */
 export type GaugeUnits = { fixedAt: string; holdings: readonly { symbol: string; address: string; unitsWad: string | bigint }[] };
@@ -93,7 +94,7 @@ const message = (error: unknown, what: string) => `${what}: ${error instanceof E
  * second), and returns the gauge or why it is unavailable. `pools` reuses a pool read already made.
  */
 export async function readDexNavGauge(units: GaugeUnits | null, options: { fetcher?: typeof fetch; pools?: PoolPrices; now?: () => number } = {}): Promise<GaugeRead> {
-  const fetcher = options.fetcher ?? ((input, init) => fetch(input, init));
+  const fetcher = options.fetcher ?? rpcFetch;
   let feeds: ChainlinkPrices;
   try { feeds = await readChainlinkPrices(fetcher); } catch (error) { return { state: "unavailable", reason: message(error, "The NAV feeds on Base could not be read") }; }
   let pools: PoolPrices;

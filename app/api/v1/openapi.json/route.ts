@@ -91,6 +91,7 @@ export const OPENAPI = {
             basket: { type: "object", required: ["state"], properties: {
               state: { enum: ["live", "frozen", "unavailable"] }, reason: { type: "string" }, unitsFixedAt: iso, navMicros: micros, dexMicros: micros, gapBps: { type: "number" },
             } },
+            rpc: { type: "object", description: "The RPC endpoint(s) this server read Base mainnet through for this answer.", properties: { chainId: { type: "integer" }, hosts: { type: "array", items: { type: "string", description: "A host name, or private:<provider's domain> for the operator's own endpoint; never a URL." } } } },
             rule: { type: "string" },
             readAt: { ...iso, description: "When Base mainnet was read for this answer." },
             stale: { type: "boolean", description: "True when Base could not be read and an earlier read (at most 10 minutes old) is served." },
