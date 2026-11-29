@@ -184,6 +184,9 @@ contract GrabitCallDesk {
         address dollar_ = IDeskFund(basketFund).dollar();
         address registry_ = IDeskFund(basketFund).registry();
         if (dollar_ == address(0) || registry_ == address(0)) revert InvalidAddress();
+        // Settlement needs the registry's link from each record to the one before it. A registry
+        // without it could never settle an epoch, so it is refused here (the call reverts).
+        if (IDeskRegistry(registry_).previousEffectiveAt(bytes32(0)) != 0) revert InvalidAddress();
         fund = IDeskFund(basketFund);
         dollar = IDeskDollar(dollar_);
         registry = IDeskRegistry(registry_);

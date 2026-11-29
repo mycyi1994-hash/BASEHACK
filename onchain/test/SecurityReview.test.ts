@@ -144,6 +144,17 @@ describe("Security review (docs/SECURITY_REVIEW.md)", () => {
       expect([settled.settlementNavMicros, Number(settled.settlementEffectiveAt), settled.payoutMicros]).to.deep.equal([99n * USD, first.effectiveAt, 0n]);
     });
 
+    it("refuses to be deployed on a registry that does not link its records", async () => {
+      const { dollar, admin } = await loadFixture(deployBase);
+      // A fund whose registry has no previousEffectiveAt (here the demo dollar stands in for one):
+      // a desk on it could take deposits and sell options but never settle them.
+      const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, dollar.address, MAG7, admin.account.address]);
+      for (const name of ["GrabitCallDesk", "GrabitPutDesk"] as const) {
+        const outcome = await hre.viem.deployContract(name, [fund.address, STRIKE_BPS, VOL, RATE]).then(() => "deployed", () => "refused");
+        expect(outcome, name).to.equal("refused");
+      }
+    });
+
     it("links every record to the one before it in the registry", async () => {
       const { registry, relayer, publish } = await loadFixture(deployBase);
       const hashOf = async (record: { navMicros: bigint; holdingsHash: `0x${string}`; effectiveAt: number }) => {

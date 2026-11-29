@@ -184,6 +184,9 @@ contract GrabitPutDesk {
         address dollar_ = IPutDeskFund(basketFund).dollar();
         address registry_ = IPutDeskFund(basketFund).registry();
         if (dollar_ == address(0) || registry_ == address(0)) revert InvalidAddress();
+        // Settlement needs the registry's link from each record to the one before it. A registry
+        // without it could never settle an epoch, so it is refused here (the call reverts).
+        if (IPutDeskRegistry(registry_).previousEffectiveAt(bytes32(0)) != 0) revert InvalidAddress();
         fund = IPutDeskFund(basketFund);
         dollar = IPutDeskDollar(dollar_);
         registry = IPutDeskRegistry(registry_);
