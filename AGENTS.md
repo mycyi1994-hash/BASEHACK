@@ -211,7 +211,7 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   commit and three switches. Every part is LIVE, STALE with its time, or UNAVAILABLE with the
   reason; the API always answers 200. It serves no key, token, RPC or relayer URL (only whether one
   is configured), and every stored message passes `publicText`, which removes URLs. A public request
-  never writes. Linked from the sidebar (Verify) and the footer.
+  never writes. Linked from the sidebar (Verify), which lists it because `app/status/page.tsx` exists.
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
   by `npm run verify:evidence`, opened by "What's new on Base", `app/product-ui/BasePrimitives.tsx`: each Base primitive with its state now and how another protocol reads it), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
