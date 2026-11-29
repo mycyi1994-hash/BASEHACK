@@ -77,6 +77,13 @@ Added 29 Nov 2026 (session guard adapters and the weekend indicative value), che
 - `docs/INTEGRATING_SESSION_GUARD.md`: opens with "not affiliated with, endorsed by or sponsored by
   Coinbase, Base, Chainlink, Morpho, Aave or NYSE", "unaudited" and "nothing here is deployed yet";
   it describes what a lending market does while the US session is closed, with no return or yield.
+- DEX-vs-NAV gauge, "Weekend indicative value" (`DexNavGauge.tsx`), `GET /api/v1/mag7/dex-gauge`
+  (`indicative`, `indicativeRule`), the OpenAPI document, `llms.txt` and the MCP holdings tool: the
+  figure carries the badge "Indicative, not a NAV" (`notANav: true` in the API), says it comes from
+  Aerodrome pool prices with the stablecoin counted at $1, that it is "what recent traders paid in a
+  thin market, not what the stocks will open at", and that "no order, loan or settlement here uses
+  it". It is shown only while the US session is closed and is replaced by a reason, never a number,
+  when it cannot be trusted. It names Aerodrome as the pools' venue, with no claim of a relationship.
 
 Left as they are, on purpose:
 

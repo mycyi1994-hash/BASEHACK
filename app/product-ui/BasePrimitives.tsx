@@ -55,7 +55,7 @@ export function BasePrimitives() {
   const gauge = useDexNavGauge(null);
   const session = useMarketSession();
   const guard = useGuard();
-  const { indexFactory } = mainnetDeployment();
+  const { indexFactory, indicativeNav } = mainnetDeployment();
   const sepoliaGuard = deployedAddress("sessionGuard");
   const desk = deployedAddress("callDesk");
   const putDesk = deployedAddress("putDesk");
@@ -113,6 +113,17 @@ uint256 price = oracle.price(); // scaled by 1e36; reverts MarketClosed(state, n
 GrabitGuardedAggregator source = new GrabitGuardedAggregator(guard, 24 hours + 15 minutes, false);
 int256 answer = source.latestAnswer();`}>
         Two small contracts put the guard under lending protocols as they are: an oracle in Morpho Blue’s interface and a price source with Chainlink’s older latestAnswer() read. While the US session is closed the price read reverts, so borrowing and liquidations wait for the next session instead of using a frozen price. Grabit is not affiliated with those protocols.
+      </Primitive>
+
+      <Primitive id="indicative" name="Weekend indicative value" chain="Base mainnet · optional" state={indicativeNav ? { tone: "live", text: "Pinned. The DEX-vs-NAV gauge reads it beside its own figure while the US market is closed." } : { tone: "unavailable", text: `GrabitIndicativeNav: ${NOT_DEPLOYED_MAINNET}. The DEX-vs-NAV gauge on the MAG7 page computes the same figure in your browser while the US market is closed.` }}
+        link={indicativeNav ? { href: mainnetLink(indicativeNav), label: "GrabitIndicativeNav on Basescan" } : null}
+        code={`IGrabitIndicativeNav indicative = IGrabitIndicativeNav(${solidity(indicativeNav, "GrabitIndicativeNav")});
+// Official NAV while the US session is open, the pools' 30-minute TWAP while it is closed.
+(int256 value, uint8 source, uint256 updatedAt) = indicative.sessionAwareValue(); // source 1: indicative
+// Without reverting: status 2 a pool's history is too short, 3 its average is far from its last
+// trade, 6 the value is more than 15% from the frozen NAV.
+(int256 twapValue, int256 frozenNav, int256 gapBps, uint8 status, ) = indicative.indicativeStatus();`}>
+        From Friday’s close to Monday’s open the NAV feeds hold one number while the Aerodrome pools trade. This values the basket’s units at each pool’s 30-minute average price, as a reference for display and quoting bands. It is indicative, not a NAV: nothing here settles, lends or liquidates on it, and nothing else should.
       </Primitive>
 
       <Primitive id="index-factory" name="GrabitIndexFactory" chain="Base mainnet" state={indexFactory ? { tone: "live", text: "Pinned. Its indexes are listed on Indexes and at GET /api/v1/indexes." } : { tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. The Indexes page still previews any index live from the feeds.` }}

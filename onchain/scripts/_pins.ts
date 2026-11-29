@@ -38,6 +38,8 @@ export interface MainnetRecord {
     GrabitFeedNav?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
     GrabitSessionGuard?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
     GrabitIndexFactory?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
+    /** Optional (`--with-indicative`): the weekend indicative value, a DEX TWAP and never a NAV. */
+    GrabitIndicativeNav?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
   };
 }
 
@@ -100,7 +102,7 @@ export function pinsFromSepolia(record: SepoliaRecord): AppDeployment {
 export function pinsFromMainnet(record: MainnetRecord): MainnetDeployment {
   const { GrabitSessionGuard: guard, GrabitIndexFactory: factory } = record.contracts;
   if (!record.completedAt || !guard || !factory || !record.contracts.GrabitFeedNav) throw new Error("The Base mainnet record is not complete: finish `npm run deploy:mainnet-readonly` first.");
-  return { sessionGuard: guard.address.toLowerCase(), indexFactory: factory.address.toLowerCase(), indexFactoryBlock: factory.block };
+  return { sessionGuard: guard.address.toLowerCase(), indexFactory: factory.address.toLowerCase(), indexFactoryBlock: factory.block, indicativeNav: lower(record.contracts.GrabitIndicativeNav?.address) };
 }
 
 const readJson = <T>(path: string): T | null => (existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : null);

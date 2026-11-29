@@ -178,6 +178,53 @@ GrabitGuardedAggregator source = new GrabitGuardedAggregator(
   `getAnswer` and `getTimestamp` answer 0 for a round that does not exist. `aggregator()` and the
   interface's events are not provided (AaveOracle reads neither).
 
+## A weekend reference: `GrabitIndicativeNav`
+
+While the guard says closed the feed holds its last answer. For a quote, a display or a risk band
+over the weekend, `contracts/GrabitIndicativeNav.sol` values a `GrabitFeedNav`'s basket at each
+constituent's Aerodrome Slipstream pool as a TWAP. **It is indicative, a DEX price and not a NAV: do
+not settle, lend or liquidate on it.** Its `description()` ends " indicative (DEX TWAP)".
+
+```solidity
+interface IGrabitIndicativeNav {
+    // 0 Ok, 1 PoolCallFailed, 2 WindowNotCovered, 3 TwapSpotDeviation,
+    // 4 FeedCallFailed, 5 NonPositiveAnswer, 6 OutsideNavBand
+    function indicativeStatus() external view
+        returns (int256 value, int256 frozenNav, int256 deviationBps, uint8 status, uint256 index);
+    // source: 0 OfficialNav (US session open), 1 IndicativeTwap (closed). Reverts if the one that applies is not Ok.
+    function sessionAwareValue() external view returns (int256 value, uint8 source, uint256 updatedAt);
+    function sessionAwareStatus() external view
+        returns (int256 value, uint8 source, uint256 updatedAt, uint8 officialStatus, uint8 indicative, uint256 index);
+    function latestRoundData() external view // the indicative value, 8 decimals; reverts unless status is Ok
+        returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound);
+}
+
+contract WeekendQuote {
+    IGrabitIndicativeNav public immutable indicative;
+    constructor(address indicative_) { indicative = IGrabitIndicativeNav(indicative_); }
+
+    /// A reference value and whether it is the official NAV. Never settle on source 1.
+    function reference() external view returns (int256 value, bool official) {
+        uint8 source;
+        (value, source,) = indicative.sessionAwareValue();
+        official = source == 0;
+    }
+}
+```
+
+- value = Σ floor(units × price / 1e18) with 8 decimals, the units those of the `GrabitFeedNav`; the
+  price is `1.0001^(average tick)` over the window (30 minutes for MAG7), USDC counted as exactly $1.
+- `WindowNotCovered`: the pool's observations do not reach back over the window. `TwapSpotDeviation`:
+  its average tick is more than 100 ticks (about 1%) from its spot tick. `OutsideNavBand`: the value
+  is more than 15% from the frozen NAV (the same units at the feeds' last answers).
+- A TWAP can be pushed by anyone who holds a thin weekend pool away from the market for the window;
+  the two bounds limit how far, not whether.
+- Address: after deploy, and only if it is deployed (`BASE_MAINNET_DEPLOYMENT.indicativeNav`, `null`
+  now; it is optional, `npm run deploy:mainnet-readonly -- --with-indicative`).
+- Run on a Base mainnet fork over the seven real pools (`npm run fork:indicative`): on Sat 28 Nov 2026
+  15:00 UTC it answered $99.59826560 against a frozen NAV of $100.00000005 (−0.40%). A read costs
+  about 765,000 gas there, so read it off chain or from a keeper, not in a hot path.
+
 ## Gas
 
 Measured on Hardhat with a mock feed (`onchain/test/GrabitSessionGuard.test.ts`,

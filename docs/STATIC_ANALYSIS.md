@@ -12,7 +12,9 @@ CI (`.github/workflows/ci.yml`, job `slither`) runs Slither 0.11.6 with solc 0.8
 new High of the same detector elsewhere still fails; nothing is disabled by detector. Medium and lower
 findings are not gated: they are triaged below by hand.
 
-Run on 28 Nov 2026: 295 findings (287 before the OracleRegistry check in `GrabitFeedNav`), 10 High, all triaged:
+Run on 28 Nov 2026: 295 findings (287 before the OracleRegistry check in `GrabitFeedNav`), 10 High, all triaged.
+Run on 29 Nov 2026, with the 2026–2028 session guard, `contracts/adapters/` and `GrabitIndicativeNav`
+(22 files scanned): 361 findings, the same 10 High and no new one:
 
 | Detector | File | Function | Triage |
 | --- | --- | --- | --- |
@@ -119,3 +121,24 @@ Slither 0.11.6 on 29 Nov 2026, same settings; `onchain/scripts/slither.sh` now s
 
 Low: `timestamp` (the staleness limits). Informational: `naming-convention` (`SCALE_FACTOR`, the name
 Morpho's own oracle gives the same immutable).
+
+## GrabitIndicativeNav
+
+Slither 0.11.6 on 29 Nov 2026, same settings. No High finding.
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `incorrect-equality` | `_revertFor` (`status == Status.…`), `sessionAwareValue` (`source == Source.OfficialNav`) | False positive: comparisons of the contract's own enum values, which choose the custom error to revert with. No balance or amount is compared. |
+| Medium | `unused-return` | `sessionAwareStatus`: `officialNav.navStatus()` | Intended. The official NAV's round ID is not part of `(value, source, updatedAt)`. |
+
+Low: `calls-loop` (per constituent, at most 32: one `slot0`, one `observe` and one feed round, all
+`staticcall`s of contracts fixed at construction, plus up to two `observations` reads only when
+`observe` fails; a pool or feed that reverts becomes a status code, not a stuck loop) and `timestamp`
+(the age of a pool's oldest observation against the window). Informational: `low-level-calls`
+(`staticcall`, so a failing pool or feed is a status instead of a revert of `indicativeStatus()`),
+`cyclomatic-complexity` (the constructor's input checks) and `missing-inheritance`.
+
+What Slither cannot see, stated plainly: a TWAP can be moved by anyone willing to hold a pool's price
+away from the market for the window, and a thin weekend pool makes that cheaper. The spot-deviation
+bound and the 15% band limit how far, not whether. That is why the value is labelled indicative,
+why the description says so on chain, and why nothing settles on it.

@@ -82,6 +82,9 @@ async function dexVsNav(composition: Composition) {
     state: gauge.state, label: gauge.frozenSince ? frozenLabel(gauge.frozenSince) : null, poolsReadAt: gauge.pools.blockTime,
     constituents: gauge.rows.map(row => ({ symbol: row.symbol, poolUsd: usd(row.poolMicros), navFeedUsd: usd(row.navMicros), gapPercent: (row.gapBps / 100).toFixed(2), feedUpdatedAt: row.feedUpdatedAt })),
     basket: gauge.basket.state === "unavailable" ? gauge.basket : { state: gauge.basket.state, dexUsd: usd(gauge.basket.dexMicros), navUsd: usd(gauge.basket.navMicros), gapPercent: (gauge.basket.gapBps / 100).toFixed(2) },
+    // Only while the US session is closed. Indicative: a DEX TWAP, never a NAV.
+    indicative: gauge.indicative === null ? null : gauge.indicative.state === "unavailable" ? gauge.indicative
+      : { state: "indicative", label: gauge.indicative.label, notANav: true, valueUsd: usd(BigInt(gauge.indicative.valueMicros)), frozenNavUsd: usd(BigInt(gauge.indicative.frozenNavMicros)), gapPercent: (gauge.indicative.gapBps / 100).toFixed(2), windowMinutes: gauge.indicative.windowSeconds / 60, readAt: gauge.indicative.blockTime },
   };
 }
 

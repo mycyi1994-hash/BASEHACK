@@ -96,7 +96,10 @@ real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in
   own comparison; no second pool reader). Outside the US session it still shows the gaps, labelled
   "NAV feed frozen since <time> (US market closed)"; an unreadable feed or pool makes it
   UNAVAILABLE with the reason; with no basket fixing yet only the basket line is unavailable. The
-  fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged.
+  fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged. While the session is
+  closed it adds the **weekend indicative value** ("Weekend indicative value", or "Closed-market
+  indicative value" at other closed hours, with the badge "Indicative, not a NAV"): the basket's units
+  at each pool's 30-minute average price beside the frozen NAV (see "Weekend indicative value" below).
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
   by `npm run verify:evidence`, opened by "What's new on Base", `app/product-ui/BasePrimitives.tsx`: each Base primitive with its state now and how another protocol reads it), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
@@ -272,7 +275,7 @@ security control; the country is a network location a VPN changes.
 
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
   (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
-  units of the stored basket fixing; needs no Base Sepolia deployment), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
+  units of the stored basket fixing; needs no Base Sepolia deployment; while the US session is closed its `indicative` field is the weekend indicative value, marked `notANav`, or `unavailable` with a reason and no number; `null` in session), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
   `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
@@ -321,7 +324,7 @@ buy on Base mainnet (the visitor's own USDC from the visitor's own wallet to tha
 holds nothing and issues nothing), enabled by the owner's decision of 29 Nov 2026 with its caps and
 gates (below). Its caps and gates are not to be raised or loosened without the owner's explicit
 approval. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
-session guard, the index factory and the index feeds it creates, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
+session guard, the index factory and the index feeds it creates, and optionally the indicative value, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
 Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
 (`npm run fork:vault` in `onchain/`).
@@ -515,6 +518,45 @@ deployed and not in the mainnet deploy set** (an integrator deploys one per mark
   "Session guard adapters" card of `/developers#base`, which names no address). Slither scans
   `contracts/adapters/` too (`onchain/scripts/slither.sh`).
 
+### Weekend indicative value (`contracts/GrabitIndicativeNav.sol`, `lib/stocks/indicative.ts`)
+
+While the US session is closed the NAV feeds hold their last answer and the Aerodrome pools keep
+trading. `GrabitIndicativeNav` (owner-less, for Base mainnet, **not deployed**) values the basket of a
+`GrabitFeedNav` (its feeds and units, read at construction) at each constituent's pinned Aerodrome
+Slipstream pool as a TWAP: `observe([window, 0])` tick cumulatives over a constructor-set window
+(30 minutes for MAG7), the average tick rounded toward −∞, `1.0001^tick` turned into dollars with 8
+decimals per whole token (USDC 6 decimals counted as exactly $1, c-tokens 8; token0/token1 order
+checked per pool against the factory's `getPool`), value = Σ floor(units × price / 1e18). **It is
+indicative, not a NAV: nothing in the fund, the lending market, the desks or the pools reads it, and
+nothing may settle on it.** `description()` is the NAV's followed by " indicative (DEX TWAP)".
+
+- Only pools, the factory and feeds are called; **no token contract is called** (decimals are
+  constructor arguments), so it runs on a Hardhat fork, where B20 tokens cannot.
+- `indicativeStatus()` → `(value, frozenNav, deviationBps, status, index)` never reverts. Status:
+  `PoolCallFailed`, `WindowNotCovered` (the pool's observations do not reach back over the window),
+  `TwapSpotDeviation` (average tick more than `maxTickDeviation`, 100 ticks ≈ 1%, from the spot tick),
+  `FeedCallFailed`, `NonPositiveAnswer`, `OutsideNavBand` (more than `maxNavDeviationBps`, 15%, from
+  the frozen NAV: the same units at the feeds' last answers whatever their age). `latestRoundData()`
+  (AggregatorV3 shape) and `sessionAwareValue()` revert on any of them; `poolStatus(i)` shows one pool.
+- `sessionAwareValue()` → `(value, source, updatedAt)`: the official `GrabitFeedNav` NAV while the
+  guard says open (and a revert `OfficialNavUnavailable` if it is not Ok, never the indicative value
+  in its place), the indicative value while closed. `sessionAwareStatus()` is the non-reverting form.
+- The app computes the same number itself (`lib/stocks/indicative.ts`: `sqrtPriceAtTick`, a bit-for-bit
+  port of Uniswap's TickMath, `averageTick`, `tickPrice8`, `indicativeValue`, `readPoolTwaps`) and shows
+  it on the DEX-vs-NAV gauge only while the session is closed (`wantsIndicative`), refusing it with the
+  reason in the same three cases. Once `BASE_MAINNET_DEPLOYMENT.indicativeNav` is pinned (`null` now)
+  it also reads the contract at the same block and says whether it matches.
+- Tests: `onchain/test/GrabitIndicativeNav.test.ts` (18: tick maths against the app over 240 ticks and
+  seven decimal pairs, token order, window rounding, every status, the session-aware view, deployment
+  refusals, the pre-flight's plan), `tests/indicative.test.mjs` (9), `npm run fork:indicative` in
+  `onchain/` on Base mainnet forks: at block 63438124 (Sat 28 Nov 2026 15:00 UTC) the contract
+  answered 9959826560 ($99.59826560) against a frozen NAV of 10000000005, −0.40%, identical to the
+  app's figure (the spot gauge gave $99.629019, −0.37%); at 63015124 (in session)
+  `sessionAwareValue()` answered the official NAV. Fixture `indicative-fork-run.json`. A read costs
+  about 765,000 gas on the real pools (a view), the deployment about 3.0M.
+- Deployment is optional and separate (`-- --with-indicative`, "Deploying" below). `/developers#base`
+  has a "Weekend indicative value" card (not deployed; how a contract reads it).
+
 ### Covered call desk (`contracts/GrabitCallDesk.sol`)
 
 `GrabitCallDesk` runs weekly covered calls on MAG7 on Base Sepolia. Holders `deposit` MAG7 for the
@@ -629,8 +671,13 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
 3. `npm run deploy:mainnet-readonly` in `onchain/` (`DEPLOYER_PRIVATE_KEY`, a key of its own):
    `GrabitFeedNav` with a fresh MAG7 fixing from the app's `evaluateBasket` at the deploy block,
    `GrabitSessionGuard` around it and `GrabitIndexFactory` with the 13-feed allowlist, after checking
-   every feed, Coinbase's OracleRegistry (no MAG7 token paused), ETH/USD and the cost in ETH and USD, and a typed confirmation. About 7.0M gas, $0.08 at
-   the fees of 28 Nov 2026. Weekdays only: the feeds must be under 24 h 15 min old.
+   every feed, Coinbase's OracleRegistry (no MAG7 token paused), ETH/USD and the cost in ETH and USD, and a typed confirmation. About 7.1M gas, $0.08 at
+   the fees of 29 Nov 2026. Weekdays only: the feeds must be under 24 h 15 min old.
+   `-- --with-indicative` adds the optional fourth contract, `GrabitIndicativeNav` (about 3.0M gas),
+   on that run or later to a finished set: it first reads each pinned pool's observation ring and, if
+   one cannot cover the 30-minute window, prints the `increaseObservationCardinalityNext` call it
+   would need with its cost and stops without sending anything; then its own cost and a second typed
+   confirmation (`deploy indicative`). It pins `BASE_MAINNET_DEPLOYMENT.indicativeNav`.
 4. `npm run deploy:check` at the root (`-- --remote` to list the deployed Workers' secrets): every
    var and secret name of the app, relayer and keeper Workers, and every pin against the records.
    Names only; it never prints a value.

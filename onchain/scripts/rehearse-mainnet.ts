@@ -9,6 +9,8 @@
  *   - the app's createIndexCall, sent from another test account, creates an index the app's
  *     readIndexList and readIndex then read back and recompute;
  *   - the app's Base mainnet pins from the record (pinsFromMainnet);
+ *   - the optional fourth contract (`--with-indicative`): the pools' pre-flight, GrabitIndicativeNav
+ *     added to the finished set, and its indicative value equal to the app's own from the same reads;
  *   - the cost: the gas the fork measured, priced at Base's fees and ETH/USD now (read-only calls
  *     to the live RPC) and at the fork block.
  *
@@ -25,7 +27,9 @@ import { setTestMainnetDeployment } from "../../lib/deployment";
 import { createIndexCall, readIndex, readIndexList } from "../../lib/stocks/index-builder";
 import { BASE_MAINNET } from "./_deployment";
 import { pinsFromMainnet, type MainnetRecord } from "./_pins";
-import { newMainnetRecord, providerFetch, runMainnetReadonly, type PreflightSummary } from "./_mainnet";
+import { newMainnetRecord, providerFetch, runMainnetReadonly, type IndicativeSummary, type PreflightSummary } from "./_mainnet";
+import { readChainlinkPrices } from "../../lib/stocks/chainlink-prices";
+import { indicativeValue, readPoolTwaps } from "../../lib/stocks/indicative";
 import { StopAfterError } from "./_stack";
 import { estimateCost, eth, readEthUsd, usdOf } from "./_gas";
 import { REHEARSAL_DIR, writePart, type Check } from "./_rehearsal";
@@ -116,6 +120,27 @@ async function main() {
     }
   });
 
+  let indicativeSummary: IndicativeSummary | null = null;
+  await check("--with-indicative adds GrabitIndicativeNav to the finished set after its pools' pre-flight, and it gives the app's indicative value", async () => {
+    const { runner } = await runMainnetReadonly({ ...options, withIndicative: true, confirmIndicative: async summary => { indicativeSummary = summary; } });
+    if (runner.sent.map(tx => tx.id).join() !== "indicativeNav") throw new Error(`sent ${runner.sent.map(tx => tx.id).join(", ")}`);
+    const address = getAddress(record.contracts.GrabitIndicativeNav!.address);
+    const contract = await hre.viem.getContractAt("GrabitIndicativeNav", address);
+    const block = (await publicClient.getBlock()).number;
+    const [value, frozenNav, deviationBps, status] = await contract.read.indicativeStatus({ blockNumber: block });
+    // The app's arithmetic over the pools' TWAPs and the feeds' answers at the same block.
+    const twaps = await readPoolTwaps(fetcher);
+    const feeds = await readChainlinkPrices(fetcher);
+    const app = indicativeValue(record.fixing!.holdings.map(holding => {
+      const twap = twaps.twaps.find(entry => entry.symbol === holding.symbol)!;
+      return { unitsWad: BigInt(holding.unitsWad), twapTick: twap.twapTick, spotTick: twap.spotTick, stableIsToken0: twap.stableIsToken0, answer: BigInt(feeds.prices.find(price => price.symbol === holding.symbol)!.answer) };
+    }));
+    if (status !== 0 || app.status !== "ok" || app.value8 !== value || app.frozenNav8 !== frozenNav) throw new Error(`contract ${value} (status ${status}); app ${app.value8} (${app.status})`);
+    const [, source] = await contract.read.sessionAwareValue();
+    if (source !== 1) throw new Error("sessionAwareValue() did not take the indicative value on the fork's Saturday");
+    return `${indicativeSummary?.pools.length} pools cover ${(indicativeSummary?.windowSeconds ?? 0) / 60} minutes (${indicativeSummary?.pools[0].observationCardinality} slots each); GrabitIndicativeNav ${address}: indicative ${value} against the frozen NAV ${frozenNav} (${deviationBps} bps), identical to the app's; sessionAwareValue() source IndicativeTwap; deployment ${record.steps.indicativeNav.gasUsed} gas`;
+  });
+
   // What the deploy costs: the fork's measured gas at Base's fees now (read-only) and at the fork block.
   const steps = record.steps;
   const plan = ["feedNav", "sessionGuard", "indexFactory"].map(id => ({ id, label: steps[id].label, gasLimit: BigInt(steps[id].gasUsed!), gasUsed: BigInt(steps[id].gasUsed!), inputBytes: steps[id].inputBytes! }));
@@ -140,6 +165,7 @@ async function main() {
     fork: { rpc: FORK_RPC, block: FORK_BLOCK, blockTime: new Date(Number(forked.timestamp) * 1000).toISOString(), chainId: 8453 },
     checks,
     contracts: { GrabitFeedNav: feedNav, GrabitSessionGuard: guard, GrabitIndexFactory: pins.indexFactory },
+    optional: { GrabitIndicativeNav: record.contracts.GrabitIndicativeNav?.address ?? null, gas: record.steps.indicativeNav?.gasUsed ?? null, note: "Deployed only with --with-indicative; not part of the default set or its gas and cost below." },
     fixing: record.fixing,
     gas: { deploy: gas.toString(), byStep: Object.fromEntries(plan.map(tx => [tx.id, tx.gasUsed.toString()])) },
     cost: {
@@ -150,6 +176,7 @@ async function main() {
     },
     preflightGasEstimate: captured.preflight?.estimate.byStep ?? null,
     pins,
+    pinsWithIndicative: pinsFromMainnet(record),
     record: "onchain/rehearsal/base-mainnet.fork.json",
   });
   console.log(`\nrehearsal (Base mainnet read-only set) ${checks.every(c => c.ok) ? "passed" : "FAILED"}: ${checks.filter(c => c.ok).length}/${checks.length} checks; ${gas} gas`);

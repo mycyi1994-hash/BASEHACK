@@ -230,11 +230,11 @@
     "pins": "onchain/rehearsal/pins.json"
   },
   "status": "passed",
-  "updatedAt": "2026-11-28T18:50:21.230Z",
+  "updatedAt": "2026-11-29T17:35:09.068Z",
   "mainnet": {
     "status": "passed",
-    "startedAt": "2026-11-28T18:49:35.014Z",
-    "finishedAt": "2026-11-28T18:49:39.155Z",
+    "startedAt": "2026-11-29T17:34:17.260Z",
+    "finishedAt": "2026-11-29T17:35:09.068Z",
     "fork": {
       "rpc": "https://mainnet.base.org",
       "block": 63287574,
@@ -245,14 +245,14 @@
       {
         "step": "pre-flight passes on the fork: feeds, fixing, ETH/USD on chain, cost and balance",
         "ok": true,
-        "detail": "13 feeds; fixing at block 63287575, NAV $99.999993; ETH/USD $1658.75 (description() = \"ETH / USD\"); eth_estimateGas 7079258 for the three deployments",
-        "ms": 281
+        "detail": "13 feeds; fixing at block 63287575, NAV $99.999993; ETH/USD $1658.75 (description() = \"ETH / USD\"); eth_estimateGas 7179258 for the three deployments",
+        "ms": 15964
       },
       {
         "step": "an interrupted run (stopped after GrabitFeedNav) resumes without deploying it again",
         "ok": true,
         "detail": "sessionGuard, indexFactory sent; GrabitFeedNav 0x261cfCF1831Fa5873a6910C769d4976D845508E3 kept",
-        "ms": 189
+        "ms": 535
       },
       {
         "step": "GrabitFeedNav answers the app's arithmetic, the guard wraps it, the factory allows the 13 feeds",
@@ -264,19 +264,30 @@
         "step": "the session guard reports the fork's Saturday as closed and reverts the strict read",
         "ok": true,
         "detail": "Weekend, next open 2026-11-30T09:00:00.000Z; latestRoundData() MarketClosed(1, 1796029200); latestRoundDataUnchecked() = GrabitFeedNav's 10000000005",
-        "ms": 1111
+        "ms": 1160
       },
       {
         "step": "the app creates an index through the pinned factory and reads it back",
         "ok": true,
         "detail": "AICLOUD at 0x88f095b9254e2df516665ebd604cf3bd9352e5d1: NAV 10000000024 on chain = 10000000024 recomputed by the app; createIndex gas 1411177",
-        "ms": 88
+        "ms": 1490
+      },
+      {
+        "step": "--with-indicative adds GrabitIndicativeNav to the finished set after its pools' pre-flight, and it gives the app's indicative value",
+        "ok": true,
+        "detail": "7 pools cover 30 minutes (5401 slots each); GrabitIndicativeNav 0x37bB0699E9810C66366358795d36D55480abAEcF: indicative 9977440709 against the frozen NAV 10000000005 (-22 bps), identical to the app's; sessionAwareValue() source IndicativeTwap; deployment 3017538 gas",
+        "ms": 28810
       }
     ],
     "contracts": {
       "GrabitFeedNav": "0x261cfCF1831Fa5873a6910C769d4976D845508E3",
       "GrabitSessionGuard": "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8",
       "GrabitIndexFactory": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae"
+    },
+    "optional": {
+      "GrabitIndicativeNav": "0x37bB0699E9810C66366358795d36D55480abAEcF",
+      "gas": "3017538",
+      "note": "Deployed only with --with-indicative; not part of the default set or its gas and cost below."
     },
     "fixing": {
       "block": 63287575,
@@ -351,38 +362,45 @@
       ]
     },
     "gas": {
-      "deploy": "7023507",
+      "deploy": "7087520",
       "byStep": {
         "feedNav": "1626421",
-        "sessionGuard": "994249",
+        "sessionGuard": "1058262",
         "indexFactory": "4402837"
       }
     },
     "cost": {
       "ethUsdAtForkBlock": 1658.75295891,
-      "ethUsdChecksAtForkBlock": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1658.75, updated 527 s before block 63287579",
+      "ethUsdChecksAtForkBlock": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1658.75, updated 575 s before block 63287580",
       "now": {
-        "readAt": "2026-11-28T18:49:39.155Z",
+        "readAt": "2026-11-29T17:35:09.067Z",
         "maxFeePerGasWei": "7000000",
-        "l2": "0.00004916 ETH",
+        "l2": "0.00004961 ETH",
         "l1DataFeeUpperBound": "0.00000013 ETH",
-        "total": "0.00004929 ETH",
-        "usd": 0.0812,
-        "withMarginUsd": 0.1218,
-        "ethUsd": 1646.8642,
-        "ethUsdChecks": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1646.86, updated 556 s before block 63507018"
+        "total": "0.00004975 ETH",
+        "usd": 0.0822,
+        "withMarginUsd": 0.1233,
+        "ethUsd": 1652.92341401,
+        "ethUsdChecks": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1652.92, updated 870 s before block 63916667"
       },
       "note": "Hardhat's fork prices gas at its own local base fee (about 1 gwei), not Base's; the deploy's pre-flight on Base reads Base's live fee"
     },
     "preflightGasEstimate": {
       "feedNav": "1626421",
-      "sessionGuard": "1050000",
+      "sessionGuard": "1150000",
       "indexFactory": "4402837"
     },
     "pins": {
       "sessionGuard": "0x04d3c0190b9192caec1b956ca75cbfdd78cdafd8",
       "indexFactory": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae",
-      "indexFactoryBlock": 63287578
+      "indexFactoryBlock": 63287578,
+      "indicativeNav": null
+    },
+    "pinsWithIndicative": {
+      "sessionGuard": "0x04d3c0190b9192caec1b956ca75cbfdd78cdafd8",
+      "indexFactory": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae",
+      "indexFactoryBlock": 63287578,
+      "indicativeNav": "0x37bb0699e9810c66366358795d36d55480abaecf"
     },
     "record": "onchain/rehearsal/base-mainnet.fork.json"
   },

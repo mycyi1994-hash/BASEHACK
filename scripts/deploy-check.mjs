@@ -106,6 +106,8 @@ if (!mainnetRecord) {
 } else {
   row("pins", "BASE_MAINNET_DEPLOYMENT.sessionGuard", mainnetPins.sessionGuard === lower(mainnetRecord.contracts.GrabitSessionGuard?.address) ? "ok" : "MISMATCH");
   row("pins", "BASE_MAINNET_DEPLOYMENT.indexFactory", mainnetPins.indexFactory === lower(mainnetRecord.contracts.GrabitIndexFactory?.address) && mainnetPins.indexFactoryBlock === mainnetRecord.contracts.GrabitIndexFactory?.block ? "ok" : "MISMATCH");
+  const indicativeRecorded = lower(mainnetRecord.contracts.GrabitIndicativeNav?.address) ?? null;
+  row("pins", "BASE_MAINNET_DEPLOYMENT.indicativeNav", mainnetPins.indicativeNav !== indicativeRecorded ? "MISMATCH" : indicativeRecorded ? "ok" : "optional", indicativeRecorded ? "" : "not deployed: `npm run deploy:mainnet-readonly -- --with-indicative` adds it (optional)");
 }
 const deployed = Boolean(sepoliaRecord?.completedAt);
 

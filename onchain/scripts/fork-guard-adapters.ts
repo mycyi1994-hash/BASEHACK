@@ -88,12 +88,20 @@ async function runAt(forkBlock: bigint) {
   const quoteDecimals = await publicClient.readContract({ address: USDC_USD_FEED, abi: feedAbi, functionName: "decimals" });
   if (quoteDescription !== "USDC / USD" || quoteDecimals !== 8) throw new Error(`${USDC_USD_FEED} is "${quoteDescription}" with ${quoteDecimals} decimals, not Chainlink USDC / USD`);
 
+  // Hardhat stamps each new block from the wall clock; each deployment's block gets a fixed time
+  // instead (3 to 7 seconds after the fork block), so a rerun reads at the same moment.
+  let offset = 2n;
+  const nextBlock = () => hre.network.provider.request({ method: "evm_setNextBlockTimestamp", params: [Number(forked.timestamp + ++offset)] });
+  await nextBlock();
   const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed]);
-  const morpho = (quoteFeed: Address, lastPrice: boolean) =>
-    hre.viem.deployContract("GrabitMorphoOracle", [guard.address, quoteFeed, CTOKEN_DECIMALS, USDC.decimals, MAX_AGE, MAX_QUOTE_AGE, lastPrice]);
+  const morpho = async (quoteFeed: Address, lastPrice: boolean) => {
+    await nextBlock();
+    return hre.viem.deployContract("GrabitMorphoOracle", [guard.address, quoteFeed, CTOKEN_DECIMALS, USDC.decimals, MAX_AGE, MAX_QUOTE_AGE, lastPrice]);
+  };
   const strict = await morpho(zeroAddress, false);
   const withQuote = await morpho(USDC_USD_FEED, false);
   const lastPrice = await morpho(zeroAddress, true);
+  await nextBlock();
   const aggregator = await hre.viem.deployContract("GrabitGuardedAggregator", [guard.address, MAX_AGE, false]);
 
   const head = await publicClient.getBlock();

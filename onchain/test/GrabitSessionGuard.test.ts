@@ -85,14 +85,17 @@ describe("GrabitSessionGuard", () => {
   afterEach(async () => { await hre.network.provider.request({ method: "evm_revert", params: [snapshot] }); });
 
   describe("calendar, against the app's lib/stocks/market-session.ts", () => {
-    it("agrees at every hour boundary from 30 Dec 2025 to 2 Jan 2029", async () => {
+    it("agrees at every hour boundary from 30 Dec 2025 to 2 Jan 2029", async function () {
+      // 26,377 moments in 1,056 calls: about 30 seconds alone, longer on a busy machine.
+      this.timeout(240_000);
       const deployed = await deploy();
       const hours: number[] = [];
       for (let unix = seconds("2025-12-30T00:00:00Z"); unix <= seconds("2029-01-02T00:00:00Z"); unix += HOUR) hours.push(unix);
       expect(await compare(deployed, hours)).to.equal(1_099 * 24 + 1);
     });
 
-    it("agrees one second either side of 04:00, 17:00 and 20:00 New York time on every day of 2026, 2027 and 2028", async () => {
+    it("agrees one second either side of 04:00, 17:00 and 20:00 New York time on every day of 2026, 2027 and 2028", async function () {
+      this.timeout(120_000);
       const deployed = await deploy();
       const edges = calendarDates().flatMap(date => {
         const open = newYorkInstant(date, 4 * 60).getTime() / 1000;
@@ -103,7 +106,8 @@ describe("GrabitSessionGuard", () => {
       expect(await compare(deployed, edges)).to.equal((365 + 365 + 366) * 6);
     });
 
-    it("agrees across every daylight-saving change, the calendar's ends, every holiday and a random sample", async () => {
+    it("agrees across every daylight-saving change, the calendar's ends, every holiday and a random sample", async function () {
+      this.timeout(120_000);
       const deployed = await deploy();
       // Changes at 02:00 local: 07:00Z in March, 06:00Z in November.
       const changes = ["2025-03-09T07:00:00Z", "2025-11-02T06:00:00Z", "2026-03-08T07:00:00Z", "2026-11-01T06:00:00Z", "2027-03-14T07:00:00Z", "2027-11-07T06:00:00Z", "2028-03-12T07:00:00Z", "2028-11-05T06:00:00Z", "2029-03-11T07:00:00Z"];

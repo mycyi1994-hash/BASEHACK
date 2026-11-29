@@ -483,10 +483,12 @@ test("Markets and the sidebar lead to the quick start, and the phone menu lists 
 test("Integrations lists the Base primitives with their state and how to read each", async () => {
   const html = visible(await (await render("/developers")).text());
   assert.match(html, /What’s new on Base/);
-  for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "Session guard adapters", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk", "Cash-secured put desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
+  for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "Session guard adapters", "Weekend indicative value", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk", "Cash-secured put desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
   assert.match(html, /new GrabitMorphoOracle\(guard, address\(0\), 8, 6/);
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/docs\/INTEGRATING_SESSION_GUARD\.md"/);
   assert.match(html, /Grabit is not affiliated with those protocols\./);
+  assert.match(html, /GrabitIndicativeNav: Not deployed on Base yet\./);
+  assert.match(html, /It is indicative, not a NAV: nothing here settles, lends or liquidates on it/);
   assert.match(html, /latestRoundData\(\) returns/);
   assert.match(html, /MarketClosed\(SessionState state, uint256 nextOpen\)/);
   assert.match(html, /GrabitCallDesk: Not deployed on Base Sepolia yet\./);

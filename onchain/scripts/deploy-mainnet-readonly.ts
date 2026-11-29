@@ -14,7 +14,14 @@
  * after every transaction (a rerun resumes), regenerates lib/deployment-generated.ts
  * (BASE_MAINNET_DEPLOYMENT) and the Basescan upload files.
  *
- * Run: npm run deploy:mainnet-readonly [-- --yes]
+ * `--with-indicative` adds a fourth, optional contract after the set: GrabitIndicativeNav, the
+ * weekend indicative value from the pinned Aerodrome pools' TWAP (never a NAV). Before anything is
+ * sent it reads each pool's observation ring; if one cannot cover the 30-minute window it prints the
+ * increaseObservationCardinalityNext calls that would be needed with their cost and stops, sending
+ * none. It has its own cost line and its own typed confirmation, and can be added to a set deployed
+ * earlier by running the command again with the flag.
+ *
+ * Run: npm run deploy:mainnet-readonly [-- --yes] [-- --with-indicative]
  */
 import hre from "hardhat";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -41,6 +48,11 @@ async function main() {
     hre, publicClient, deployer, record, live: true, fetcher: providerFetch(hre.network.provider),
     save: value => writeFileSync(MAINNET_RECORD_PATH, `${JSON.stringify(value, null, 2)}\n`),
     log: line => console.log(line),
+    withIndicative: flag("WITH_INDICATIVE"),
+    confirmIndicative: async summary => {
+      console.log(`\nGrabitIndicativeNav (optional): one more transaction, about ${summary.estimate.eth} ETH ($${summary.estimate.usd.toFixed(4)}). It reads ${summary.pools.length} Aerodrome pools over ${summary.windowSeconds / 60} minutes and holds nothing. Its value is indicative, never a NAV.`);
+      await confirmTyped("deploy indicative", "deploy it");
+    },
     confirm: async summary => {
       console.log("\nMAG7 units of the fixing:");
       for (const holding of summary.fixing.holdings) console.log(`  ${holding.symbol.padEnd(7)} ${holding.feed}  answer ${holding.answer}  units ${holding.unitsWad}`);
@@ -60,6 +72,7 @@ async function main() {
 GrabitFeedNav       ${record.contracts.GrabitFeedNav!.address}
 GrabitSessionGuard  ${pins.sessionGuard}
 GrabitIndexFactory  ${pins.indexFactory} (block ${pins.indexFactoryBlock})
+GrabitIndicativeNav ${pins.indicativeNav ?? "not deployed (optional: rerun with -- --with-indicative)"}
 ${preflight ? `pre-flight estimate ${preflight.estimate.eth} ETH ($${preflight.estimate.usd.toFixed(4)})` : "(resumed: no pre-flight)"}
 Wrote ${MAINNET_RECORD_PATH}, ${pinsPath} (BASE_MAINNET_DEPLOYMENT) and ${verification}.
 Commit them, rebuild and deploy the app: Indexes then offers "Create on Base", and the closed-market

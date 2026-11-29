@@ -93,7 +93,8 @@ on 28 Nov 2026:
 | Network | Transactions | Gas | At the fees of 28 Nov 2026 | Fund with |
 | --- | --- | --- | --- | --- |
 | Base Sepolia (`deploy:sepolia`) | 34 | 32,449,296 | 0.00028 ETH (0.007 gwei + at most 0.000057 ETH L1 data) | administrator 0.01 test ETH; relayer, keeper 0.01 each; faucet 0.05 (0.0005 per new wallet) |
-| Base mainnet (`deploy:mainnet-readonly`) | 3 | 7,023,507 | 0.000049 ETH ≈ $0.08 (ETH $1,644) | deployer 0.001 ETH (≈ $1.65) |
+| Base mainnet (`deploy:mainnet-readonly`) | 3 | 7,087,520 (re-measured 29 Nov 2026 with the 2026–2028 guard) | 0.00005 ETH ≈ $0.08 | deployer 0.001 ETH (≈ $1.65) |
+| … with `-- --with-indicative` (optional `GrabitIndicativeNav`) | 1 more | 3,017,538 | about 0.00002 ETH ≈ $0.04 | the same deployer |
 
 The pre-flight of each script re-estimates from the live fee and refuses to start without 1.5× the
 estimate. What the user provides: the keys above; test ETH from a Base Sepolia faucet
@@ -146,6 +147,13 @@ Project Settings → Builder Code); optionally an Etherscan v2 API key and an Op
    the cost in ETH and USD and asks you to type `deploy base mainnet` (or `-- --yes`). It writes
    `deployments/base-mainnet.json` and the pins (`BASE_MAINNET_DEPLOYMENT`); commit, rebuild and
    redeploy the app.
+   **Optional fourth contract:** `npm run deploy:mainnet-readonly -- --with-indicative` also deploys
+   `GrabitIndicativeNav` (the weekend indicative value from the pinned Aerodrome pools' 30-minute
+   TWAP; indicative, never a NAV), on the first run or added later to a finished set. Before anything
+   is sent it reads each pool's observation ring: if one cannot answer for the window it prints the
+   `increaseObservationCardinalityNext` call that pool would need and its cost, and stops. It never
+   sends that call. It then shows its own cost and asks you to type `deploy indicative`. All seven
+   pools had 5,401 observation slots on 28–29 Nov 2026 (1,801 are needed for one a second).
 
 ### If something goes wrong
 
@@ -193,6 +201,14 @@ These fork a chain into Hardhat's in-process network, need no key and broadcast 
   as Base does, pauses NVDAc in the registry's storage and sees `ConstituentPaused` on chain and the
   app's gate block (`../fixtures/base-tokenized-stocks/oracle-registry-fork-run.json`).
   `npm run rehearse:mainnet` uses the same stand-ins.
+- `npm run fork:guard-adapters`: `GrabitSessionGuard` around the real Coinbase NVDA feed with
+  `GrabitMorphoOracle` and `GrabitGuardedAggregator`, at three pinned blocks (in session, after an
+  early close, a weekend), against the app's calendar and arithmetic
+  (`../fixtures/base-tokenized-stocks/guard-adapters-fork-run.json`).
+- `npm run fork:indicative`: `GrabitIndicativeNav` over the seven real Aerodrome Slipstream pools at a
+  weekend block and an in-session block, against the app's own TWAP arithmetic and its DEX-vs-NAV
+  gauge (`../fixtures/base-tokenized-stocks/indicative-fork-run.json`). The contract calls no token,
+  so it runs on the fork as it stands; only the app's pool reader needs a `decimals()` stand-in.
 - `npm run fork:vault`: `GrabitBasketVault` against real tokenized stocks (stops: Hardhat cannot run
   B20 tokens).
 - `npm run fork:lending`, `fork:v4`, `fork:range`, `fork:range-arbitrage`: against the contracts

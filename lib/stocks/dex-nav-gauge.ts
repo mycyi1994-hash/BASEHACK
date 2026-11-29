@@ -11,12 +11,23 @@
  *
  * The feeds freeze outside the US session while the pools trade around the clock, so then the gap is
  * still shown but marked frozen, with the time each feed last updated.
+ *
+ * While frozen it also gives the weekend indicative value (lib/stocks/indicative.ts): the basket's
+ * units at each pool's 30-minute average price. It is a DEX TWAP labelled indicative, never a NAV,
+ * and it is refused (unavailable, with the reason) rather than shown when a pool's history does not
+ * cover the window, a pool's average is far from its last trade, or the value is more than 15% from
+ * the frozen NAV. Once GrabitIndicativeNav is pinned on Base its own answer at the same block is
+ * read beside it.
  */
 import { WAD, type CompositionHolding } from "./basket";
 import { readChainlinkPrices, type ChainlinkPrices } from "./chainlink-prices";
 import { COINBASE_STOCKS } from "./constituents";
+import { INDICATIVE, indicativeReason, indicativeValue, readIndicativeContract, readPoolTwaps, type IndicativeContractRead, type PoolTwaps } from "./indicative";
 import { marketSession, type MarketSession } from "./market-session";
 import { comparePrices, differenceBps, readPoolPrices, STOCK_POOLS, type PoolPrices } from "./pool-prices";
+import { mainnetDeployment } from "../deployment";
+
+const mainnetDeploymentAddress = () => mainnetDeployment().indicativeNav;
 
 /** Units per MAG7 share, from a basket fixing or a record's composition. */
 export type GaugeUnits = { fixedAt: string; holdings: readonly { symbol: string; address: string; unitsWad: string | bigint }[] };
@@ -39,6 +50,41 @@ export type GaugeBasket =
   | { state: "live" | "frozen"; unitsFixedAt: string; navMicros: string; dexMicros: string; gapBps: number }
   | { state: "unavailable"; reason: string };
 
+/** The contract's own answer beside the app's, once GrabitIndicativeNav is pinned on Base. */
+export type GaugeIndicativeContract =
+  | { state: "matches" | "differs"; address: string; value8: string; status: IndicativeContractRead["status"] }
+  | { state: "unreadable"; address: string; reason: string };
+
+/**
+ * The basket's units at the pools' TWAP while the US market is closed. Indicative only: a DEX
+ * price, not a NAV, and nothing settles on it.
+ */
+export type GaugeIndicative =
+  | {
+    state: "indicative";
+    /** "Weekend indicative value" on a weekend, "Closed-market indicative value" at other closed hours. */
+    label: string;
+    /** Σ units × TWAP price, with 8 decimals as the contract gives it and in micros for display. */
+    value8: string;
+    valueMicros: string;
+    /** The same units at the feeds' last answers: the frozen NAV. */
+    frozenNav8: string;
+    frozenNavMicros: string;
+    /** Indicative value against the frozen NAV, basis points to two decimals; positive when above. */
+    gapBps: number;
+    windowSeconds: number;
+    maxTickDeviation: number;
+    maxNavDeviationBps: number;
+    blockNumber: number;
+    blockTime: string;
+    rows: { symbol: string; pool: string; twapTick: number; spotTick: number; twapPrice8: string }[];
+    contract: GaugeIndicativeContract | null;
+  }
+  | { state: "unavailable"; reason: string };
+
+/** What `dexNavGauge` takes for the indicative value: the pools' TWAPs (and the contract's read), or why there are none. */
+export type IndicativeInput = { twaps: PoolTwaps; contract?: GaugeIndicativeContract | null } | { error: string };
+
 export type DexNavGauge = {
   /** live: the US session is open; frozen: it is closed, the feeds hold their last answer and the pools keep trading. */
   state: "live" | "frozen";
@@ -49,6 +95,8 @@ export type DexNavGauge = {
   pools: { blockNumber: number; blockTime: string };
   rows: GaugeRow[];
   basket: GaugeBasket;
+  /** Only while frozen and with a basket fixing, when the pools' TWAPs were read; null otherwise. */
+  indicative: GaugeIndicative | null;
 };
 
 export type GaugeRead = DexNavGauge | { state: "unavailable"; reason: string };
@@ -56,8 +104,11 @@ export type GaugeRead = DexNavGauge | { state: "unavailable"; reason: string };
 /** "NAV feed frozen since <time> (US market closed)", with the time formatted by the caller. */
 export const frozenLabel = (since: string, format: (iso: string) => string = iso => iso) => `NAV feed frozen since ${format(since)} (US market closed)`;
 
-/** The gauge from one read of the feeds and one of the pools. `units` null leaves the basket unavailable. */
-export function dexNavGauge(feeds: Pick<ChainlinkPrices, "blockNumber" | "blockTime" | "prices">, pools: PoolPrices, units: GaugeUnits | null, at: Date | string | number = Date.now()): DexNavGauge {
+/**
+ * The gauge from one read of the feeds and one of the pools. `units` null leaves the basket
+ * unavailable. `indicative` is the pools' TWAP read made while the session is closed, if any.
+ */
+export function dexNavGauge(feeds: Pick<ChainlinkPrices, "blockNumber" | "blockTime" | "prices">, pools: PoolPrices, units: GaugeUnits | null, at: Date | string | number = Date.now(), indicative: IndicativeInput | null = null): DexNavGauge {
   const session = marketSession(at);
   const state = session.open ? "live" : "frozen";
   const rows = COINBASE_STOCKS.map(stock => {
@@ -67,7 +118,43 @@ export function dexNavGauge(feeds: Pick<ChainlinkPrices, "blockNumber" | "blockT
     return { symbol: stock.symbol, token: stock.token, pool: pool.pool, feed: feed.feed, navMicros: feed.priceMicros, poolMicros: pool.priceMicros, gapBps: differenceBps(BigInt(pool.priceMicros), BigInt(feed.priceMicros)), feedUpdatedAt: feed.updatedAt };
   });
   const frozenSince = state === "frozen" ? rows.map(row => row.feedUpdatedAt).reduce((a, b) => (Date.parse(a) >= Date.parse(b) ? a : b)) : null;
-  return { state, session, frozenSince, feeds: { blockNumber: feeds.blockNumber, blockTime: feeds.blockTime }, pools: { blockNumber: pools.blockNumber, blockTime: pools.blockTime }, rows, basket: basketGauge(rows, pools, units, state) };
+  const basket = basketGauge(rows, pools, units, state);
+  return {
+    state, session, frozenSince, feeds: { blockNumber: feeds.blockNumber, blockTime: feeds.blockTime }, pools: { blockNumber: pools.blockNumber, blockTime: pools.blockTime }, rows, basket,
+    indicative: state === "frozen" && basket.state !== "unavailable" && units && indicative ? indicativeGauge(feeds, units, session, indicative) : null,
+  };
+}
+
+/** Whether the app should read the pools' TWAPs for this moment: only while the US session is closed. */
+export const wantsIndicative = (at: Date | string | number, units: GaugeUnits | null): boolean => Boolean(units?.holdings.length) && !marketSession(at).open;
+
+function indicativeGauge(feeds: Pick<ChainlinkPrices, "prices">, units: GaugeUnits, session: MarketSession, input: IndicativeInput): GaugeIndicative {
+  if ("error" in input) return { state: "unavailable", reason: input.error };
+  const { twaps } = input;
+  const legs = [];
+  const rows = [];
+  for (const holding of units.holdings) {
+    const twap = twaps.twaps.find(entry => entry.symbol === holding.symbol && entry.token === holding.address.toLowerCase());
+    const feed = feeds.prices.find(price => price.symbol === holding.symbol && price.token === holding.address.toLowerCase());
+    if (!twap || !feed) return { state: "unavailable", reason: `The basket holds ${holding.symbol}, which has no pinned Base pool and NAV feed.` };
+    legs.push({ unitsWad: BigInt(holding.unitsWad), twapTick: twap.twapTick, spotTick: twap.spotTick, stableIsToken0: twap.stableIsToken0, answer: BigInt(feed.answer) });
+    rows.push({ symbol: twap.symbol, pool: twap.pool, twapTick: twap.twapTick, spotTick: twap.spotTick, twapPrice8: twap.price8 });
+  }
+  const result = indicativeValue(legs);
+  if (result.status !== "ok") return { state: "unavailable", reason: indicativeReason(result.status, result.status === "outside_nav_band" ? null : units.holdings[result.index]?.symbol ?? null, { ...INDICATIVE, windowSeconds: twaps.windowSeconds }) };
+  // The contract, read at the same block, must give the very same number.
+  const contract = input.contract && input.contract.state !== "unreadable"
+    ? { ...input.contract, state: input.contract.status === "ok" && input.contract.value8 === result.value8.toString() ? "matches" as const : "differs" as const }
+    : input.contract ?? null;
+  return {
+    state: "indicative",
+    label: session.reason === "weekend" ? "Weekend indicative value" : "Closed-market indicative value",
+    value8: result.value8.toString(), valueMicros: (result.value8 / 100n).toString(),
+    frozenNav8: result.frozenNav8.toString(), frozenNavMicros: (result.frozenNav8 / 100n).toString(),
+    gapBps: differenceBps(result.value8, result.frozenNav8),
+    windowSeconds: twaps.windowSeconds, maxTickDeviation: INDICATIVE.maxTickDeviation, maxNavDeviationBps: INDICATIVE.maxNavDeviationBps,
+    blockNumber: twaps.blockNumber, blockTime: twaps.blockTime, rows, contract,
+  };
 }
 
 function basketGauge(rows: GaugeRow[], pools: PoolPrices, units: GaugeUnits | null, state: "live" | "frozen"): GaugeBasket {
@@ -98,7 +185,25 @@ export async function readDexNavGauge(units: GaugeUnits | null, options: { fetch
   try { feeds = await readChainlinkPrices(fetcher); } catch (error) { return { state: "unavailable", reason: message(error, "The NAV feeds on Base could not be read") }; }
   let pools: PoolPrices;
   try { pools = options.pools ?? await readPoolPrices(fetcher, STOCK_POOLS); } catch (error) { return { state: "unavailable", reason: message(error, "The Base pools could not be read") }; }
-  try { return dexNavGauge(feeds, pools, units, (options.now ?? Date.now)()); } catch (error) { return { state: "unavailable", reason: message(error, "The gauge could not be computed") }; }
+  const at = (options.now ?? Date.now)();
+  // Only while the session is closed: the pools' 30-minute averages for the indicative value.
+  const indicative = wantsIndicative(at, units) ? await readIndicativeInput(fetcher) : null;
+  try { return dexNavGauge(feeds, pools, units, at, indicative); } catch (error) { return { state: "unavailable", reason: message(error, "The gauge could not be computed") }; }
+}
+
+/** The pools' TWAPs and, once GrabitIndicativeNav is pinned, its answer at the same block; a failure is a reason, never a number. */
+async function readIndicativeInput(fetcher: typeof fetch): Promise<IndicativeInput> {
+  let twaps: PoolTwaps;
+  try { twaps = await readPoolTwaps(fetcher); } catch (error) {
+    return { error: `${message(error, "The pools’ price history on Base could not be read")}. A pool whose history does not reach back ${INDICATIVE.windowSeconds / 60} minutes answers the same way.` };
+  }
+  try {
+    const read = await readIndicativeContract(fetcher, twaps.blockNumber);
+    return { twaps, contract: read ? { state: "matches", address: read.address, value8: read.value8, status: read.status } : null };
+  } catch (error) {
+    const address = mainnetDeploymentAddress();
+    return { twaps, contract: address ? { state: "unreadable", address, reason: message(error, "The indicative contract on Base could not be read") } : null };
+  }
 }
 
 /** Units from a composition document (a record) or a basket fixing, or null when there is none. */

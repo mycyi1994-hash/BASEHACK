@@ -149,10 +149,15 @@ export type MainnetDeployment = {
   indexFactory: string | null;
   /** The block the index factory was deployed at, where its IndexCreated events start. */
   indexFactoryBlock: number | null;
+  /**
+   * GrabitIndicativeNav: MAG7's units at the Aerodrome pools' TWAP while the US market is closed. An
+   * indicative value, not a NAV; optional (`npm run deploy:mainnet-readonly -- --with-indicative`).
+   */
+  indicativeNav: string | null;
 };
 
 /** Base mainnet with nothing deployed. */
-export const UNDEPLOYED_MAINNET: MainnetDeployment = { sessionGuard: null, indexFactory: null, indexFactoryBlock: null };
+export const UNDEPLOYED_MAINNET: MainnetDeployment = { sessionGuard: null, indexFactory: null, indexFactoryBlock: null, indicativeNav: null };
 
 /** Generated from onchain/deployments/base-mainnet.json once `npm run deploy:mainnet-readonly` has run; none (null) yet. */
 export const BASE_MAINNET_DEPLOYMENT: MainnetDeployment = GENERATED_BASE_MAINNET ?? UNDEPLOYED_MAINNET;

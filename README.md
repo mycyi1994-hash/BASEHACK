@@ -54,6 +54,7 @@ Grabit adds what a protocol needs to build on those feeds:
 | `GrabitFeedNav` | Basket NAV computed on chain from the Coinbase NAV feeds, served as a Chainlink `AggregatorV3Interface`; optionally refuses a constituent Coinbase's OracleRegistry marks paused (`ConstituentPaused`). No owner, no setters. | [`contracts/GrabitFeedNav.sol`](contracts/GrabitFeedNav.sol) |
 | `GrabitSessionGuard` | Wraps any Chainlink feed and computes the US equity session on chain (NYSE holidays and early closes 2026–2028). Strict read reverts `MarketClosed`. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol) |
 | Session guard adapters | The guard under existing lending protocols: a Morpho Blue `IOracle` and an Aave-style `latestAnswer()` source that revert `MarketClosed` while the US session is closed. One per integration; with an integrator guide. | [`contracts/adapters/`](contracts/adapters/), [`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) |
+| `GrabitIndicativeNav` (weekend indicative value) | While the session is closed and the NAV feeds are frozen, the basket's units at each Aerodrome pool's 30-minute TWAP, on chain and in the app. Labelled indicative, never a NAV; refused when a pool's history is too short, its average is far from its last trade, or the value is over 15% from the last NAV. `sessionAwareValue()` answers the official NAV in session and the indicative value outside it. | [`contracts/GrabitIndicativeNav.sol`](contracts/GrabitIndicativeNav.sol), [`lib/stocks/indicative.ts`](lib/stocks/indicative.ts) |
 | `GrabitIndexFactory` | Anyone creates an index of 1 to 10 of 13 Coinbase tokenized stocks; each index is its own `GrabitFeedNav`. | [`contracts/GrabitIndexFactory.sol`](contracts/GrabitIndexFactory.sol), [`app/product-ui/Indexes.tsx`](app/product-ui/Indexes.tsx) |
 | Weekend-aware v4 hooks | While the session guard says closed, swaps away from the last NAV pay 1% rising to 5%; swaps toward it pay 0.30%. | [`contracts/GrabitRwaLiquidityHook.sol`](contracts/GrabitRwaLiquidityHook.sol), [`contracts/GrabitRangeLiquidityHook.sol`](contracts/GrabitRangeLiquidityHook.sol), [`lib/stocks/closed-market.ts`](lib/stocks/closed-market.ts) |
 | `GrabitCallDesk` | Weekly covered calls on MAG7, priced by Black–Scholes on chain, settled on the first NAV record at or after expiry. No administrator. | [`contracts/GrabitCallDesk.sol`](contracts/GrabitCallDesk.sol), [`contracts/GrabitBlackScholes.sol`](contracts/GrabitBlackScholes.sol), [`lib/calls/`](lib/calls/) |
@@ -80,7 +81,8 @@ Open **`/start`**, the judge quick start, on the live app:
 
 1. See MAG7's NAV and where each price comes from (Markets, `/`).
 2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
-   says "NAV feed frozen since <time> (US market closed)".
+   says "NAV feed frozen since <time> (US market closed)" and adds the "Weekend indicative value":
+   the basket at the pools' 30-minute average, labelled indicative and not a NAV.
 3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.
 4. Build an index (`/indexes`): pick stocks and weights, and see units per share and the value from
    live Base mainnet feeds.
@@ -186,6 +188,15 @@ contract Settler {
 
 A full example with a staleness check is in
 [`contracts/examples/SessionAwareConsumer.sol`](contracts/examples/SessionAwareConsumer.sol).
+
+**A weekend reference.** [`GrabitIndicativeNav`](contracts/GrabitIndicativeNav.sol) values a
+`GrabitFeedNav`'s basket at the Aerodrome Slipstream pools' TWAP while the feeds are frozen. It is
+shaped like a Chainlink feed (`description()` ends " indicative (DEX TWAP)") so it can be read, and
+it is not a NAV: use it for display and quoting bands, never to settle, lend or liquidate.
+`indicativeStatus()` gives the value, the frozen NAV, the gap and a reason code without reverting;
+`sessionAwareValue()` returns `(value, source, updatedAt)` with `source` 0 for the official NAV (US
+session open) and 1 for the indicative TWAP (closed). `GET /api/v1/mag7/dex-gauge` carries the same
+figure in `indicative` while the session is closed.
 
 **Lending protocols.** [`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) is the
 integrator guide: the session and its limits, gas, and two adapters deployed per integration.
