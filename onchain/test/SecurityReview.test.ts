@@ -259,4 +259,62 @@ describe("Security review (docs/SECURITY_REVIEW.md)", () => {
       expect(await dollar.read.balanceOf([desk.address])).to.equal(0n);
     });
   });
+  describe("SR-05 Slither's reentrancy findings on GrabitBasketVault.create are false positives", () => {
+    const UNITS = [1_234_567n, 7_654_321n];
+    /** A vault of a token that calls out in the middle of transferFrom, and a plain one. */
+    async function deployVault() {
+      const [, creator, holder] = await hre.viem.getWalletClients();
+      const hooked = await hre.viem.deployContract("ReentrantToken", [creator.account.address, 10n ** 15n]);
+      const plain = await hre.viem.deployContract("ReentrantToken", [creator.account.address, 10n ** 15n]);
+      const vault = await hre.viem.deployContract("GrabitBasketVault", ["Test basket in kind", "TBK", [hooked.address, plain.address], UNITS]);
+      for (const token of [hooked, plain]) {
+        await token.write.transfer([holder.account.address, 10n ** 14n], { account: creator.account });
+        // The hooked token itself holds some of each, to send where it likes during the call.
+        await token.write.transfer([hooked.address, 10n ** 13n], { account: creator.account });
+        for (const wallet of [creator, holder]) await token.write.approve([vault.address, maxUint256], { account: wallet.account });
+      }
+      // An earlier holder, whose backing must never fall.
+      await vault.write.create([5n * SHARE, (await vault.read.amountsFor([5n * SHARE]))[1]], { account: holder.account });
+      return { vault, hooked, plain, creator, holder };
+    }
+
+    it("refuses create and redeem from inside a token's transfer", async () => {
+      const { vault, hooked, creator } = await loadFixture(deployVault);
+      for (const name of ["create", "redeem"] as const) {
+        const quote = (await vault.read.amountsFor([SHARE]))[1];
+        const payload = name === "create"
+          ? encodeFunctionData({ abi: vault.abi, functionName: "create", args: [SHARE, [...quote]] })
+          : encodeFunctionData({ abi: vault.abi, functionName: "redeem", args: [1n] });
+        await hooked.write.arm([vault.address, payload]);
+        await vault.write.create([SHARE, [...quote]], { account: creator.account });
+        expect(await hooked.read.lastCallSucceeded()).to.equal(false);
+        expect(await hooked.read.lastCallResult()).to.equal(toFunctionSelector("Reentrancy()"));
+      }
+      expect(await vault.read.totalSupply()).to.equal(7n * SHARE);
+    });
+
+    it("gives no shares for less than their backing when balances move during the call", async () => {
+      const { vault, hooked, plain, creator, holder } = await loadFixture(deployVault);
+      const before = await vault.read.holdingsPerShare();
+      const [owed, quote] = await vault.read.amountsFor([3n * SHARE]);
+      const held = await Promise.all([hooked, plain].map(token => token.read.balanceOf([vault.address])));
+      const paid = await Promise.all([hooked, plain].map(token => token.read.balanceOf([creator.account.address])));
+      // In the middle of the first transfer the token sends the vault some of the second token:
+      // the balance `create` read before the call is stale when the second token is checked.
+      await hooked.write.arm([plain.address, encodeFunctionData({ abi: plain.abi, functionName: "transfer", args: [vault.address, 10n ** 12n] })]);
+      await vault.write.create([3n * SHARE, [...quote]], { account: creator.account });
+      expect(await hooked.read.lastCallSucceeded()).to.equal(true);
+      // The creator still delivered everything the shares cost: the stale balance let nothing through.
+      const after = await Promise.all([hooked, plain].map(token => token.read.balanceOf([creator.account.address])));
+      [0, 1].forEach(index => expect(paid[index] - after[index]).to.equal(quote[index]));
+      const now = await Promise.all([hooked, plain].map(token => token.read.balanceOf([vault.address])));
+      [0, 1].forEach(index => expect(now[index] - held[index] >= owed[index]).to.equal(true));
+      // And every share, the earlier holder's included, is backed by at least what it was.
+      const perShare = await vault.read.holdingsPerShare();
+      [0, 1].forEach(index => expect(perShare[index] >= before[index], `token ${index}`).to.equal(true));
+      const redeemed = (await vault.read.amountsFor([5n * SHARE]))[2];
+      [0, 1].forEach(index => expect(redeemed[index] + 8n >= UNITS[index] * 5n).to.equal(true));
+      await vault.write.redeem([5n * SHARE], { account: holder.account });
+    });
+  });
 });
