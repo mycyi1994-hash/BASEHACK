@@ -15,6 +15,7 @@ import { Icon } from "./Icons";
 import { useDexNavGauge } from "./DexNavGauge";
 import { useClock } from "./MarketNow";
 import { useMarketSession } from "./NavDelay";
+import { RealTokens } from "./RealTokens";
 
 // "What's new on Base": the Base-specific primitives in one place, each with its state now (read
 // live where it can be, otherwise the honest not-deployed state from lib/deployment.ts), two
@@ -166,6 +167,8 @@ desk.buyCalls(1e6, premium * 101 / 100); // dUSD approved first; reverts if the 
 desk.buyPuts(1e6, premium * 101 / 100); // dUSD approved first; pays max(strike − NAV, 0) in dUSD at expiry`}>
         Weekly cash-secured puts on MAG7: writers deposit demo dollars, the desk sells puts on at most collateral ÷ strike shares, priced on chain with Black–Scholes, and each epoch settles in dUSD on the first NAV record after expiry. No owner, administrator or pause.
       </Primitive>
+
+      <RealTokens />
     </div>
   </section>;
 }

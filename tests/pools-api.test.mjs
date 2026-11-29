@@ -206,13 +206,16 @@ test("the Worker's once-a-minute cron runs the pools and NAV snapshots, and each
   const errors = t.mock.method(console, "error", () => {});
   await worker.scheduled({ cron: POOLS_CRON, scheduledTime: Date.now(), noRetry() {} }, { DB: db }, { waitUntil: promise => pending.push(promise), passThroughOnException() {} });
   // Two jobs: the pools snapshot and the NAV snapshot. The Worker's build pins no contract on Base
-  // Sepolia yet, so each logs that and neither throws, reads the chain or writes; no NAV cycle runs.
+  // Sepolia yet, so each logs that and neither throws or reads the chain; no NAV cycle runs.
   assert.equal(pending.length, 2);
   const results = await Promise.allSettled(pending);
   assert.deepEqual(results.map(result => result.status), ["fulfilled", "fulfilled"]);
   assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Grabit pools snapshot skipped: Not deployed on Base Sepolia yet", "Grabit NAV snapshot skipped: Not deployed on Base Sepolia yet"]);
   assert.equal(errors.mock.callCount(), 0);
-  assert.deepEqual(sql.prepare("SELECT key FROM engine_state").all(), [], "nothing is written");
+  // Nothing is written but each job's heartbeat, which says the same (lib/engine/heartbeat.ts).
+  const rows = sql.prepare("SELECT key, value FROM engine_state ORDER BY key").all();
+  assert.deepEqual(rows.map(row => row.key), ["heartbeat:nav-snapshot", "heartbeat:pools-snapshot"]);
+  for (const row of rows) assert.deepEqual([JSON.parse(row.value).ok, JSON.parse(row.value).outcome], [true, "skipped: Not deployed on Base Sepolia yet"]);
 });
 
 test("the range pool is listed with its own price, fee and the NAV its hook guards it with", async (t) => {

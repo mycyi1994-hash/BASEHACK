@@ -145,6 +145,19 @@ Project Settings → Builder Code); optionally an Etherscan v2 API key and an Op
    (and `OPENAI_API_KEY`), deploy.
 5. **Check.** `npm run deploy:check -- --remote` at the root: every name set, every pin equal to the
    record. Then `npm run status`, and the pages (`AGENTS.md`).
+   Open `/status` on the deployed app: the last record, each gate, each scheduled job's heartbeat,
+   the relayer and every pin, each LIVE, STALE or UNAVAILABLE with the reason.
+   Then the end-to-end test with a real test wallet, at the root, from the deployed commit:
+   `E2E_PRIVATE_KEY=0x… E2E_SITE=https://<the app> npm run e2e:sepolia` drives the app in Chromium
+   (connect, attestation, claim, invest, Portfolio, Transparency, redeem, collateral and a loan,
+   liquidity, write and buy a put) and asserts each result on chain. Use a throwaway key holding a
+   little test ETH. **Run it from a machine outside the United States**: the app refuses transacting
+   there, and from a US host the run connects the wallet and then reports "blocked by region
+   (expected from a US host)". From anywhere, `E2E_API_ONLY=1` sends the app's own calldata straight
+   to Base Sepolia and makes the same assertions (the contracts and the app's call-building, not the
+   pages). Run it in the US session: outside it the NAV is over an hour old and the fund's steps
+   report "blocked". `npm run e2e:local` proves the harness on a local chain beforehand
+   (`rehearsal/e2e-local.json`; the pages' own flows are first exercised on deploy day).
 6. **Base mainnet (optional, real gas).** On a weekday while the feeds are fresh:
    `npm run deploy:mainnet-readonly`. It checks chain 8453, all 13 universe feeds (descriptions,
    8 decimals, age), fixes the MAG7 units with the app's `evaluateBasket` over the feeds at the latest
@@ -241,8 +254,11 @@ These fork a chain into Hardhat's in-process network, need no key and broadcast 
   weekend block and an in-session block, against the app's own TWAP arithmetic and its DEX-vs-NAV
   gauge (`../fixtures/base-tokenized-stocks/indicative-fork-run.json`). The contract calls no token,
   so it runs on the fork as it stands; only the app's pool reader needs a `decimals()` stand-in.
-- `npm run fork:vault`: `GrabitBasketVault` against real tokenized stocks (stops: Hardhat cannot run
-  B20 tokens).
+- `npm run fork:vault`: no longer a fork. Hardhat cannot run B20 tokens, so `GrabitBasketVault` is run
+  against the real tokenized stocks by `npm run simulate:vault` at the repository root
+  (`eth_simulateV1` on the public Base node, nothing sent). This command prints that recorded run
+  (`../fixtures/base-tokenized-stocks/vault-simulation.json`) and whether it is of the vault as
+  Hardhat builds it now (exit 2 if the bytecode has changed since).
 - `npm run fork:lending`, `fork:v4`, `fork:range`, `fork:range-arbitrage`: against the contracts
   recorded in `deployments/base-sepolia.json`, so they need a deployment first.
 

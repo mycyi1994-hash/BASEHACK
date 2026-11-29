@@ -11,6 +11,12 @@ const readMeta = {
   stale: { type: "boolean", description: "True when Base Sepolia could not be read and an earlier read (at most 10 minutes old) is served." },
 };
 const error = { type: "object", required: ["error", "code"], properties: { error: { type: "string" }, code: { type: "string" } } };
+const state = { enum: ["live", "stale", "unavailable"], description: "live; stale (the value is from an earlier time, given beside it); or unavailable (reason says why)." };
+const reason = { type: ["string", "null"] };
+const pinSet = { type: "object", required: ["state", "filled", "total", "pins"], properties: {
+  state, reason, filled: { type: "integer" }, total: { type: "integer" },
+  pins: { type: "array", items: { type: "object", required: ["name", "contract", "address"], properties: { name: { type: "string" }, contract: { type: "string" }, address: { type: ["string", "null"], pattern: "^0x[0-9a-fA-F]{40}$", description: "Null until the contract is deployed." } } } },
+} };
 
 /** The public API, described for code generators and AI agents. */
 export const OPENAPI = {
@@ -198,6 +204,51 @@ export const OPENAPI = {
             ...readMeta,
           } } } } },
           503: { description: "Base Sepolia could not be read (code puts_unavailable), or the desk is not deployed (code not_deployed)", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
+    "/api/v1/status": {
+      get: {
+        operationId: "getStatus",
+        summary: "Whether the system is alive right now",
+        description: "The last NAV record and its age, the last record attempt with its outcome and each pricing gate's verdict, the US session now and when it next opens or closes, the scheduled jobs' heartbeats, the Base Sepolia RPC and the settlement relayer, which contracts are pinned and the build's commit. Every part carries state: live, stale (with the time it is from) or unavailable (with the reason). Always 200: a part that is down says so in its own state. While nothing is deployed on Base Sepolia it says so. It names no key, token or RPC address.",
+        responses: {
+          200: { description: "The status", content: { "application/json": { schema: { type: "object", required: ["generatedAt", "version", "session", "nav", "cycle", "gates", "crons", "settlement", "deployment", "database"], properties: {
+            generatedAt: iso,
+            version: { type: "object", required: ["state", "commit", "dirty"], properties: { state, reason, commit: { type: ["string", "null"], description: "The git commit the Worker was built from." }, dirty: { type: "boolean" }, builtAt: { type: ["string", "null"], format: "date-time" } } },
+            session: { type: "object", required: ["open", "text"], properties: { open: { type: "boolean" }, reason: { type: ["string", "null"] }, holiday: { type: ["string", "null"] }, nextOpenAt: { type: ["string", "null"], format: "date-time" }, closesAt: { type: ["string", "null"], format: "date-time" }, text: { type: "string" } } },
+            nav: { type: "object", required: ["state", "usableForOrders"], properties: {
+              state, reason, source: { enum: ["registry-snapshot", "confirmed-log", null] }, effectiveAt: { type: ["string", "null"], format: "date-time" }, ageSeconds: { type: ["integer", "null"] },
+              perShareMicros: nullableMicros, transactionHash: { type: ["string", "null"] }, readAt: { type: ["string", "null"], format: "date-time" },
+              usableForOrders: { type: "boolean", description: "Whether the record is under an hour old, which the fund and the lending market require." },
+            } },
+            cycle: { type: "object", required: ["state", "blockers", "warnings"], properties: {
+              state, reason, evaluatedAt: { type: ["string", "null"], format: "date-time" }, ageSeconds: { type: ["integer", "null"] },
+              outcome: { enum: ["recorded", "settlement_simulated", "settlement_pending", "settlement_failed", "market_closed", "base_rpc", "feed", "coinbase_api", "oracle_registry", "pool_deviation", "nothing_new", "blocked", null] },
+              outcomeText: { type: ["string", "null"] }, blockers: { type: "array", items: { type: "string" } }, warnings: { type: "array", items: { type: "string" } }, retryAt: { type: ["string", "null"], format: "date-time" },
+              publication: { type: ["object", "null"], properties: { status: { enum: ["queued", "submitted", "confirmed", "failed", "simulated"] }, asOf: iso, transactionHash: { type: ["string", "null"] }, error: { type: ["string", "null"] } } },
+              coinbaseApi: { type: ["object", "null"], description: "What the attempt read from the Coinbase Tokenized Stocks API.", properties: { tokenList: { enum: ["api", "cache", "unread"] }, tokenListReadAt: { type: ["string", "null"], format: "date-time" }, bytes: { type: "integer" } } },
+            } },
+            gates: { type: "array", items: { type: "object", required: ["id", "name", "state", "current"], properties: {
+              id: { enum: ["session", "feeds", "coinbaseApi", "oracleRegistry", "pools", "record"] }, name: { type: "string" }, what: { type: "string" },
+              state: { enum: ["pass", "block", "warn", "not_checked"] }, detail: { type: ["string", "null"] }, asOf: { type: ["string", "null"], format: "date-time" },
+              current: { type: "boolean", description: "False when the verdict is from an attempt more than eleven minutes old." },
+            } } },
+            crons: { type: "array", items: { type: "object", required: ["job", "cron", "state"], properties: {
+              job: { type: "string" }, cron: { type: "string" }, what: { type: "string" }, state, ok: { type: ["boolean", "null"] }, lastRunAt: { type: ["string", "null"], format: "date-time" }, ageSeconds: { type: ["integer", "null"] }, outcome: { type: ["string", "null"] }, reason,
+            } } },
+            settlement: { type: "object", required: ["chain", "rpc", "relayer", "log"], properties: {
+              chain: { type: "object", properties: { name: { type: "string" }, chainId: { type: "integer" } } },
+              rpc: { type: "object", required: ["state", "custom"], properties: { state, reason, custom: { type: "boolean", description: "Whether a private RPC is configured; its address is never served." }, host: { type: ["string", "null"], description: "The endpoint that answered the check: a public host, or private:<provider's domain>." }, blockNumber: { type: ["string", "null"] }, checkedAt: { type: ["string", "null"], format: "date-time" } } },
+              relayer: { type: "object", required: ["state", "configured"], properties: { state, reason, configured: { type: "boolean" }, ready: { type: ["boolean", "null"] }, signerConfigured: { type: ["boolean", "null"] }, checkedAt: { type: ["string", "null"], format: "date-time" } } },
+              log: { type: "object", required: ["state"], properties: { state, reason, pending: { type: ["integer", "null"] }, last: { type: ["object", "null"], properties: { status: { type: "string" }, action: { type: "string" }, at: { type: "string" }, error: { type: ["string", "null"] } } } } },
+            } },
+            pricing: { type: "object", properties: { chain: { type: "object", properties: { name: { type: "string" }, chainId: { type: "integer" } } }, rpc: { type: "string" }, custom: { type: "boolean" },
+              feedSource: { type: ["object", "null"], description: "Which RPC endpoints served the feed read of the last attempt, whether any was a fallback, and the second endpoint the rounds were read from again.", properties: { hosts: { type: "array", items: { type: "string" } }, fallback: { type: "boolean" }, crossCheck: { type: ["object", "null"] } } } } },
+            deployment: { type: "object", required: ["baseSepolia", "baseMainnet"], properties: { baseSepolia: pinSet, baseMainnet: pinSet } },
+            features: { type: "object", properties: { oneClickBuy: { type: "boolean" }, gasSponsorship: { type: "boolean" }, builderCode: { type: "boolean" } } },
+            database: { type: "object", required: ["state"], properties: { state, reason } },
+          } } } } },
         },
       },
     },

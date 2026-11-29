@@ -13,6 +13,7 @@ The demonstration market is MAG7. One MAG7 share tracks seven Coinbase tokenized
 
 ## Public API
 
+- [Status](/api/v1/status): whether the system is alive now: the last NAV record and its age, the last record attempt with its outcome and each pricing gate's verdict (US session, NAV feeds, Coinbase API, oracle registry, pools), the scheduled jobs' heartbeats, the Base Sepolia RPC and the settlement relayer, which contracts are deployed and the build's commit. Each part is live, stale (with its time) or unavailable (with the reason). Always HTTP 200.
 - [Latest NAV record](/api/v1/mag7): NAV per share, validity window (nav.usableForOrders says whether orders accept it now), contracts and how to verify it.
 - [Pools](/api/v1/mag7/pools): the three MAG7/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins, shaped like Meteora's DLMM) and their results for liquidity providers.
 - [DEX vs NAV gauge](/api/v1/mag7/dex-gauge): each constituent's deepest Aerodrome pool on Base against its Coinbase NAV feed, and the basket valued at the pools against the NAV; read from Base mainnet, frozen-labelled outside the US session. While the session is closed its `indicative` field gives the weekend indicative value: the basket's units at each pool's 30-minute average price beside the frozen NAV. It is a DEX TWAP labelled indicative, not a NAV, and nothing settles on it; it is `unavailable` with a reason, never a number, when a pool's history is too short, a pool's average is far from its last trade, or the value is more than 15% from the last NAV.
@@ -47,6 +48,7 @@ Verify and background:
 
 - [Transparency](/products/mag7/transparency): the record checked in your browser. Who controls each contract is read on the [developer page](/developers#proof-controls).
 - [Methodology](/methodology) and [Risks](/limitations).
+- [Status](/status): the same as the status API, for people.
 
 ## Rules for answers
 

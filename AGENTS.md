@@ -44,11 +44,20 @@ nothing:
   block's time, not the feeds' `updatedAt`.
 - The Coinbase Tokenized Stocks API (`lib/stocks/coinbase-api.ts`, public, no key) lists every
   constituent with the pinned address, decimals, multiplier and NAV feed and no pause. An
-  unreachable API stops the record (`COINBASE_API_FAIL_CLOSED`).
+  unreachable API stops the record (`COINBASE_API_FAIL_CLOSED`). The publisher
+  (`publisherListingGate`) reads `/nav-feeds` (1.9 KB) every cycle and the token list (1.04 MB for
+  435 tokens, about 60 KB gzipped) at most every 30 minutes (`COINBASE_LISTING_TTL_MS`), keeping the
+  seven pinned rows in D1 `engine_state` (`stocks:coinbase-listing`) in between. Only a list that
+  passes is kept; an expired, unreadable or mismatched one is never used; a kept list that would
+  block is read again first; when the list is due and the API fails, the record stops. The API has
+  nothing smaller with the gate's fields and no conditional requests
+  (`fixtures/base-tokenized-stocks/api-load-probe.json`, `node scripts/coinbase-api-probe.mjs`).
+  The one-click buy's server check still reads both endpoints for every order (`coinbaseListingGate`).
 - Coinbase's OracleRegistry on Base (`lib/stocks/oracle-registry.ts`,
   `0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD`, the contract the NAV feeds read) says no constituent
-  is paused, read with `getOracleParams(token)` at the feeds' block. A paused constituent, or a
-  registry that cannot be read, stops the record.
+  is paused and each multiplier is the pinned one (within 1e-14), read with `getOracleParams(token)`
+  at the feeds' block every cycle. A paused constituent, a changed multiplier, or a registry that
+  cannot be read, stops the record: this is what covers a corporate action between two list reads.
 - The basket valued at the Base pools is within 1% of the feed NAV (`POOL_TOLERANCE`). An
   unreadable pool RPC leaves a warning, not a block.
 - When a fallback RPC endpoint served the feeds, a second, different endpoint returns the same
@@ -194,6 +203,20 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   closed it adds the **weekend indicative value** ("Weekend indicative value", or "Closed-market
   indicative value" at other closed hours, with the badge "Indicative, not a NAV"): the basket's units
   at each pool's 30-minute average price beside the frozen NAV (see "Weekend indicative value" below).
+- **Status** (`/status`, `app/product-ui/Status.tsx`, `lib/status.ts`; also `GET /api/v1/status`):
+  whether the system is alive now. The last NAV record and its age (from the once-a-minute registry
+  snapshot, else this server's log of confirmed records), the last record attempt with its outcome
+  (recorded, market closed, Base RPC, a feed, the Coinbase API, the oracle registry, a pool gap,
+  nothing new, or the settlement's state) and each gate's verdict as that attempt stored it in
+  `stocks:latest` (`gates`, with the session computed now), the Coinbase API payload of that attempt,
+  the scheduled jobs' heartbeats, the Base Sepolia RPC (with the endpoint that answered, as the
+  failover labels it: a public host or `private:<provider's domain>`) and the relayer's `/v1/health`
+  (two live checks kept 60 s in memory), which endpoints served the last attempt's feed read
+  (`feedSource`), this server's settlement log, every pin filled or not, the build's
+  commit and three switches. Every part is LIVE, STALE with its time, or UNAVAILABLE with the
+  reason; the API always answers 200. It serves no key, token, RPC or relayer URL (only whether one
+  is configured), and every stored message passes `publicText`, which removes URLs. A public request
+  never writes. Linked from the sidebar (Verify), which lists it because `app/status/page.tsx` exists.
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
   by `npm run verify:evidence`, opened by "What's new on Base", `app/product-ui/BasePrimitives.tsx`: each Base primitive with its state now and how another protocol reads it), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
@@ -374,6 +397,7 @@ security control; the country is a network location a VPN changes.
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet).
+  `GET /api/v1/status` (whether the system is alive now; see Status under Pages; always 200).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
   minute per address. Ten tools, none signs or sends (`get_index` reads user-created indexes, `get_mag7_calls` the covered call desk, `get_mag7_puts` the put desk): `get_mag7_nav`, `verify_mag7_nav`,
@@ -402,6 +426,18 @@ ledger were removed with their tables.
 
 Jobs that need a contract log that they are skipped while nothing is deployed.
 
+Each scheduled run stores a heartbeat (`lib/engine/heartbeat.ts`, `withHeartbeat` in the scheduled
+handler): one row per job in D1 `engine_state` (`heartbeat:nav-record`, `heartbeat:market-activity`,
+`heartbeat:pool-results`, `heartbeat:pools-snapshot`, `heartbeat:nav-snapshot`), overwritten each
+run with when it started and finished, whether it threw, and one line on what it did ("skipped: Not
+deployed on Base Sepolia yet", "no record: …", "1 NAV record confirmed on Base Sepolia"). `/status`
+calls a job stale when its last run is older than two periods and a minute. A new cron needs a row in
+`CRON_JOBS` (a test compares it with the build's triggers).
+
+The build's version is in the Worker vars `APP_COMMIT`, `APP_COMMIT_DIRTY` and `APP_BUILT_AT`
+(`vite.config.ts`: `git rev-parse HEAD` at build time, or `APP_COMMIT` / `GITHUB_SHA` when there is no
+checkout). `npm run deploy:check` refuses a build made from a tree with uncommitted changes.
+
 ### Other Workers (`relayer/`)
 
 `grabit-base-relayer` (`relayer/wrangler.jsonc`) is the only component holding a settlement key:
@@ -420,8 +456,51 @@ gates (below). Its caps and gates are not to be raised or loosened without the o
 approval. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
 session guard, the index factory and the index feeds it creates, and optionally the indicative value, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
-Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
-(`npm run fork:vault` in `onchain/`).
+Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) is not deployed and
+runs only in simulation (below).
+
+### The in-kind vault against the real tokens (`lib/vault/simulate.ts`, `npm run simulate:vault`)
+
+A Hardhat fork cannot execute B20 tokens (native precompiles, code `0xef`), so `GrabitBasketVault` is
+proved against the real c-tokens by `eth_simulateV1` on the public Base node, at one pinned block,
+sending nothing (`scripts/vault-simulate.mjs`; needs `npm ci` in `onchain/` for the compiler: solc-js
+0.8.28, optimizer 200 runs, `paris`, the same bytes as Hardhat's artifact). Three requests, recorded
+in `fixtures/base-tokenized-stocks/vault-simulation.json`:
+
+1. **Main, one call:** USDC's balance slot of a simulated account is overridden (slot 9, the only
+   state changed), the vault is deployed by its constructor with units from the app's `fixBasket` at
+   $100 a share, the seven c-tokens are bought with the one-click buy's own calls (`buyCalls`) through
+   the real router, the vault is approved for the exact amounts, shares are created, 40% are moved to a
+   second account that redeems them, and the rest are redeemed. Each stage's balances are read.
+2. **Multiplier:** after the creation, one token's multiplier is doubled and another's halved in the
+   tokens' storage (ERC-7201 `base.b20.asset`, offset 1), then everything is redeemed.
+3. **Blocklist:** after the creation, the vault is put on the tokens' transfer policy in the Policy
+   Registry precompile's storage (`members[policyId][account]`), then a transfer in and a redemption
+   are tried.
+
+What it found (29 Nov 2026; base/base-std commit `b97145b` for the interfaces and storage layout):
+
+- B20 `balanceOf`, `transfer` and allowances are **raw units**; the multiplier is a display scale
+  (ERC-8056: `balanceOfUI = balanceOf × multiplier / 1e18`). A multiplier change moves no balance the
+  vault counts, so `holdingsPerShare()` and every redemption are unchanged by a split. Transfers are
+  exact to the base unit. The vault's logic is right for B20; its NatSpec, which says balances are
+  shares times a multiplier and a transfer can arrive a unit short, describes other tokens, and its
+  4-unit `ROUNDING_ALLOWANCE` is not needed here (4 base units of each token stay in the vault after
+  the last redemption). **Reported, not changed:** contract changes are the security review's.
+- All seven tokens use transfer policy 5, a blocklist, for the sender, receiver and caller scopes; it
+  authorizes any address not on it, the vault's included. If the issuer put a vault on it, every
+  `create` and `redeem` would revert (`redeem` is all tokens or nothing), while the vault's own shares
+  would still transfer. A pause of a token's transfers would do the same (not simulated).
+- The constructor accepts the B20 tokens (code length 1).
+
+`lib/vault/recorded.ts` and the README's block between the `vault-simulation` markers are written by
+the script from the same run; `tests/vault-simulation.test.mjs` rebuilds every call from the recorded
+inputs, reads the recorded answers again and fails if the vault's code (comments aside,
+`solidityLogicHash`) differs from the one simulated: **after any change to the vault's logic, run
+`npm run simulate:vault` again and commit the fixture, `lib/vault/recorded.ts` and `README.md`.**
+`npm run fork:vault` in `onchain/` no longer forks: it prints the recorded run and whether it is of the
+current build. The Integrations page shows the run under "Real tokens"
+(`app/product-ui/RealTokens.tsx`), as a dated record, not a live reading.
 
 ### On-chain basket NAV (`contracts/GrabitFeedNav.sol`)
 
@@ -812,6 +891,53 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
 4. `npm run deploy:check` at the root (`-- --remote` to list the deployed Workers' secrets): every
    var and secret name of the app, relayer and keeper Workers, and every pin against the records.
    Names only; it never prints a value.
+5. After the contracts and the app are deployed, the end-to-end test with a real test wallet
+   (below), and `/status` on the deployed app.
+
+### End-to-end test with a real wallet (`scripts/e2e-sepolia.mjs`, `scripts/e2e/`)
+
+`E2E_PRIVATE_KEY=0x… E2E_SITE=https://<the app> npm run e2e:sepolia`, from a checkout of the deployed
+commit (the pins are compiled in). A throwaway key holding test ETH only; it is never printed.
+
+- **Browser mode** (default): Playwright drives the public app in Chromium with an injected test
+  wallet, an EIP-1193 provider at `window.ethereum` announced with EIP-6963, whose requests are
+  answered in Node where the key is (`scripts/e2e/wallet.ts`). Steps: open, connect through the app's own
+  picker, region, the attestation, claim dUSD, invest, Portfolio, Transparency, redeem part, collateral
+  and a loan, liquidity, write and buy a put. After each, the result is asserted on chain through the
+  RPC with the app's readers (`expectations` in `scripts/e2e/journey.ts`).
+- **API-only mode** (`E2E_API_ONLY=1`): no browser. It imports the app's call builders (`fundCalls`,
+  `lendingCalls`, `poolCalls`, `liquidityCalls`, `putDeskCalls`), appends the Builder Code suffix
+  `GET /api/eligibility` serves, dry-runs each call, sends it from the same wallet and makes the same
+  assertions. It works from anywhere and proves the deployed contracts and the app's call-building,
+  not the pages.
+- **The wallet acts on chain 84532 only**: `eth_chainId` is always `0x14a34`; a switch or add to any
+  other chain is refused (so the app's Base mainnet paths cannot be reached with it); before every
+  signature it asks the RPC for its chain id and refuses anything else; a transaction naming another
+  chain and a raw transaction for another chain are refused; it signs transactions only (no messages,
+  no batches). The script itself exits 64 before building a wallet when the RPC is not 84532.
+- **Region**: the app answers 451 to transacting from the United States and its territories, and this
+  container's Cloudflare country is US. From such a host the browser mode opens the app, connects the
+  wallet, then reports `blocked by region (expected from a US host)` and skips every transacting
+  step (exit 2). **The owner runs the browser mode from a machine outside the United States.**
+- A step is `passed`, `failed`, `blocked` (region, not deployed, the NAV over an hour old by chain
+  time, no put on sale) or `skipped` (a step it needs did not pass). Exit 0 all passed, 1 any failed,
+  2 none failed but something blocked. `E2E_START_EPOCH=1` lets it start a put epoch when one can be
+  started (that locks writers' pending deposits for a week, so it is off by default);
+  `E2E_REPORT=<file>`, `E2E_SHOTS=<dir>`, `E2E_RPC`, `E2E_TIMEOUT_MS`, `E2E_HEADED=1`.
+- **Proved so far** (`npm run e2e:local`, `onchain/rehearsal/e2e-local.json`, 29 Nov 2026): on a local
+  chain reporting 84532 with the stack deployed by the live deploy's orchestration
+  (`onchain/scripts/e2e-local-stack.ts`), the API-only mode passed all ten steps (15 transactions);
+  in a real Chromium the injected wallet was announced, gave its account and chain, refused Base
+  mainnet, a message signature and a wrong-chain transaction, and a transaction asked for in the page
+  was signed in Node and mined; against the app as it is (no contract pinned, `npm run dev`) the
+  browser mode opened the app, was listed by the app's picker and connected, then reported the region
+  block and "Not deployed on Base Sepolia yet". **Not proved: the pages' transacting flows** (the
+  order panel, the Borrow dialogs, Pools, Options). Their steps are written from the components'
+  labels and ids and have never run against a deployment; expect to adjust selectors on deploy day,
+  and use the API-only mode as the proven path. Pointing the built app at a local chain was not done:
+  the pins are compiled in, and the pages also need the server's records in D1.
+  `tests/e2e-harness.test.mjs` covers the wallet, the runner, the region check and the script's
+  refusals with no network.
 
 Commit the records, `lib/deployment-generated.ts`, the keeper config and
 `onchain/deployments/verification/` after each deploy, then rebuild and deploy the app: the pins are

@@ -1,12 +1,14 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
-import { runMag7NavCycle } from "../lib/engine/runner";
+import { navRecordOutcome, runMag7NavCycle } from "../lib/engine/runner";
 import type { EngineEnv } from "../lib/engine/types";
 import { ACTIVITY_CRON, runActivityIndex, runLpMarkout } from "../lib/stocks/activity-index";
 import { POOLS_CRON, runPoolsSnapshot } from "../lib/stocks/pools-api";
 import { runNavSnapshot } from "../lib/stocks/nav-api";
 import { COUNTRY_HEADER, cloudflareCountry, geoblock } from "../lib/geoblock";
+import { withHeartbeat } from "../lib/engine/heartbeat";
+import { NOT_DEPLOYED } from "../lib/deployment";
 import { frameAncestors, miniappManifestResponse } from "../lib/miniapp";
 import { installServerRpc } from "../lib/rpc/server";
 
@@ -119,14 +121,17 @@ const worker = {
       return;
     }
     installServerRpc(env);
+    // Each job stores a heartbeat (lib/engine/heartbeat.ts) with one line on what the run did, for
+    // the status page, and still fails loudly when it throws.
+    const skipped = `skipped: ${NOT_DEPLOYED}`;
     // Snapshots for the public NAV and pools APIs, every minute, apart from the NAV record; each
     // job apart, so a failure in one leaves the other.
     if (controller.cron === POOLS_CRON) {
-      ctx.waitUntil(runPoolsSnapshot(env).catch((error) => {
+      ctx.waitUntil(withHeartbeat(env, "pools-snapshot", async () => (await runPoolsSnapshot(env)) ? "snapshot stored" : skipped).catch((error) => {
         console.error("Grabit pools snapshot failed", error);
         throw error;
       }));
-      ctx.waitUntil(runNavSnapshot(env).catch((error) => {
+      ctx.waitUntil(withHeartbeat(env, "nav-snapshot", async () => (await runNavSnapshot(env)) ? "snapshot stored" : skipped).catch((error) => {
         console.error("Grabit NAV snapshot failed", error);
         throw error;
       }));
@@ -134,19 +139,25 @@ const worker = {
     }
     // Market activity has a cron of its own, so its reads never hold up the NAV record.
     if (controller.cron === ACTIVITY_CRON) {
-      ctx.waitUntil(runActivityIndex(env).catch((error) => {
+      ctx.waitUntil(withHeartbeat(env, "market-activity", async () => {
+        const result = await runActivityIndex(env);
+        return "skipped" in result ? skipped : `indexed to Base Sepolia block ${result.toBlock} (${result.rows} rows kept)`;
+      }).catch((error) => {
         console.error("Grabit market activity run failed", error);
         throw error;
       }));
       // The pools' results for their providers: apart, so a failure in either leaves the other.
-      ctx.waitUntil(runLpMarkout(env).catch((error) => {
+      ctx.waitUntil(withHeartbeat(env, "pool-results", async () => {
+        const result = await runLpMarkout(env);
+        return "skipped" in result ? skipped : `carried to Base Sepolia block ${result.toBlock} (${result.navRecords} NAV records)`;
+      }).catch((error) => {
         console.error("Grabit pool results run failed", error);
         throw error;
       }));
       return;
     }
     // The MAG7 NAV record only: the earlier engine's paper strategies run through the operator API.
-    ctx.waitUntil(runMag7NavCycle(env).catch((error) => {
+    ctx.waitUntil(withHeartbeat(env, "nav-record", async () => navRecordOutcome(await runMag7NavCycle(env))).catch((error) => {
       console.error("Grabit scheduled NAV record failed", error);
       throw error;
     }));

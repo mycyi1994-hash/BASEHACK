@@ -352,12 +352,15 @@ test("the Worker runs market activity on its own cron, apart from the NAV cycle,
   const errors = t.mock.method(console, "error", () => {});
   await worker.scheduled({ cron: ACTIVITY_CRON, scheduledTime: Date.now(), noRetry() {} }, { DB: db }, { waitUntil: promise => pending.push(promise), passThroughOnException() {} });
   // Two jobs, the activity index and the pools' results. The Worker's build pins no contract on Base
-  // Sepolia yet, so each says so in a log line and neither throws, reads the chain or writes.
+  // Sepolia yet, so each says so in a log line and neither throws or reads the chain.
   const results = await Promise.allSettled(pending);
   assert.deepEqual(results.map(result => result.status), ["fulfilled", "fulfilled"]);
   assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Grabit market activity skipped: Not deployed on Base Sepolia yet", "Grabit pool results skipped: Not deployed on Base Sepolia yet"]);
   assert.equal(errors.mock.callCount(), 0);
-  assert.deepEqual(sql.prepare("SELECT key FROM engine_state ORDER BY key").all(), [], "nothing is written");
+  // Nothing is written but each job's heartbeat, which says the same (lib/engine/heartbeat.ts).
+  const rows = sql.prepare("SELECT key, value FROM engine_state ORDER BY key").all();
+  assert.deepEqual(rows.map(row => row.key), ["heartbeat:market-activity", "heartbeat:pool-results"]);
+  for (const row of rows) assert.deepEqual([JSON.parse(row.value).ok, JSON.parse(row.value).outcome], [true, "skipped: Not deployed on Base Sepolia yet"]);
 });
 
 test("the NAV chart marks every arbitrage and orders of $1,000 or more, and nothing from a malformed list", () => {

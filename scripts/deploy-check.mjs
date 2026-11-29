@@ -123,6 +123,8 @@ if (!exists("dist/server/wrangler.json")) {
   row(app, "D1 database_id", database && !PLACEHOLDER_ID.test(database.database_id) ? "ok" : "MISSING", database && PLACEHOLDER_ID.test(database.database_id) ? "placeholder: set CLOUDFLARE_D1_DATABASE_ID and rebuild" : database?.database_name ?? "");
   row(app, "crons", (built.triggers?.crons ?? []).length === 3 ? "ok" : "MISMATCH", (built.triggers?.crons ?? []).join(" | "));
   row(app, "var BASE_BUILDER_CODE", built.vars?.BASE_BUILDER_CODE ? "ok" : "optional", built.vars?.BASE_BUILDER_CODE ? "set" : "empty: register on the Base Dashboard and build with BASE_BUILDER_CODE");
+  // The commit /status shows; a build from a tree with uncommitted changes is not what should be deployed.
+  row(app, "var APP_COMMIT", !/^[0-9a-f]{40}$/.test(built.vars?.APP_COMMIT ?? "") ? "MISSING" : built.vars?.APP_COMMIT_DIRTY === "true" ? "MISMATCH" : "ok", !/^[0-9a-f]{40}$/.test(built.vars?.APP_COMMIT ?? "") ? "build from a git checkout, or set APP_COMMIT" : built.vars?.APP_COMMIT_DIRTY === "true" ? `${built.vars.APP_COMMIT.slice(0, 12)} with uncommitted changes: commit, then rebuild` : built.vars.APP_COMMIT.slice(0, 12));
   // BASE_MAINNET_RPC_URL and BASE_SEPOLIA_RPC_URL are optional private RPC endpoints (lib/rpc/server.ts): without them the Worker reads the pinned public ones.
   secrets(app, built.name, ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY", "OPENAI_API_KEY", "CDP_PAYMASTER_URL", "BASE_MAINNET_RPC_URL", "BASE_SEPOLIA_RPC_URL"], deployed ? ["OPERATOR_TOKEN", "SETTLEMENT_RELAYER_TOKEN", "SETTLEMENT_RELAYER_URL", "NAV_REGISTRY_ADDRESS", "FAUCET_PRIVATE_KEY"] : ["OPERATOR_TOKEN"]);
 }
