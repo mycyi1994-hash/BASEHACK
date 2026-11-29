@@ -26,7 +26,7 @@ export const PUT_DESK_RULES = {
   epochSeconds: 7 * 86_400,
   /** Sales stop a day before expiry. */
   salesCloseSeconds: 86_400,
-  /** The settlement record (the first at or after expiry, which the registry proves) is on chain for two hours before the epoch settles. */
+  /** The settlement delay: the record (the first at or after expiry, which the registry proves) is on chain for two hours before the epoch settles. The contract's constant is still called CHALLENGE_WINDOW; nothing can be challenged. */
   challengeSeconds: 2 * 3_600,
   /** With no settlement record 14 days after expiry, anyone can void the epoch. */
   voidAfterSeconds: 14 * 86_400,

@@ -136,7 +136,7 @@ function PutDeskTerms({ terms }: { terms: PutDeskTerms }) {
       <div><dt>Collateral</dt><dd>Demo dollars; puts on at most collateral ÷ strike shares</dd></div>
       <div><dt>Volatility and rate</dt><dd>{percent(terms.volatility, 0)} and {percent(terms.rate, 0)} a year, fixed</dd></div>
       <div><dt>Sales close</dt><dd>A day before expiry</dd></div>
-      <div><dt>Settlement record</dt><dd>The first at or after expiry, proved by the NAV registry; the epoch settles 2 hours after it is submitted</dd></div>
+      <div><dt>Settlement record</dt><dd>The first at or after expiry, proved by the NAV registry; the epoch settles 2 hours after a valid first record is submitted</dd></div>
       <div><dt>If no record comes</dt><dd>After 14 days anyone can void the epoch: premiums go back to buyers, collateral to writers</dd></div>
       <div><dt>Administrator</dt><dd>None. No owner, no pause, no setter</dd></div>
     </dl>

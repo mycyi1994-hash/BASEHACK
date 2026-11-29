@@ -32,6 +32,10 @@ export function putEpochBody(epoch: PutEpoch) {
       effectiveAt: iso(epoch.settlementEffectiveAt),
       submittedAt: iso(epoch.settlementSubmittedAt),
       final: epoch.status === "settled",
+      // When settle() can be called: two hours after the record was submitted. Only the first record at
+      // or after expiry can be submitted, so nothing replaces it; `replaceableUntil` is the same instant
+      // under its earlier name, kept for clients that read it.
+      settleableFrom: epoch.status === "live" ? iso(epoch.settlementSubmittedAt + PUT_DESK_RULES.challengeSeconds) : null,
       replaceableUntil: epoch.status === "live" ? iso(epoch.settlementSubmittedAt + PUT_DESK_RULES.challengeSeconds) : null,
       payoutMicros: epoch.status === "settled" ? epoch.payoutMicros.toString() : null,
     },
@@ -56,10 +60,10 @@ export function putDeskBody(state: PutDeskState) {
     terms: {
       strikeBps: state.terms.strikeBps, volatility: state.terms.volatility, rate: state.terms.rate,
       epochDays: PUT_DESK_RULES.epochSeconds / 86_400, salesCloseHoursBeforeExpiry: PUT_DESK_RULES.salesCloseSeconds / 3_600,
-      challengeHours: PUT_DESK_RULES.challengeSeconds / 3_600, voidAfterDays: PUT_DESK_RULES.voidAfterSeconds / 86_400,
+      settlementDelayHours: PUT_DESK_RULES.challengeSeconds / 3_600, challengeHours: PUT_DESK_RULES.challengeSeconds / 3_600, voidAfterDays: PUT_DESK_RULES.voidAfterSeconds / 86_400,
       collateral: "Cash-secured in dUSD: an epoch sells puts on at most collateral / strike MAG7 shares, so the puts can never pay more than the collateral.",
       pricing: "Black–Scholes computed by the contract at the latest NAV (at most an hour old), the time left, and the fixed volatility and rate.",
-      settlement: "Cash-settled in dUSD against the first MAG7 NAV record at or after expiry: each put pays shares × max(strike − NAV, 0).",
+      settlement: "Cash-settled in dUSD against the first MAG7 NAV record at or after expiry, which the NAV registry proves and no other record can replace: each put pays shares × max(strike − NAV, 0). The epoch settles settlementDelayHours after that record is submitted.",
     },
     block: state.block,
     blockTime: iso(state.time),
