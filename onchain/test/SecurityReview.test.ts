@@ -189,6 +189,54 @@ describe("Security review (docs/SECURITY_REVIEW.md)", () => {
     });
   });
 
+  describe("SR-03 the lenders' index grows no faster than the lending rate", () => {
+    it("pays a one-micro supply interest on one micro, not on a loan funded by a donation", async () => {
+      const { market, dollar, fund, alice, bob, carol, dave, publish } = await loadFixture(deployLending);
+      // The attacker: alice lends $1, bob posts 90 MAG7, dave gives the market $4,500 it was never
+      // lent, alice takes her dollar back but for one micro, and bob borrows the $4,500.
+      await market.write.supply([1n * USD], { account: alice.account });
+      await fund.write.invest([9_000n * USD, 0n], { account: bob.account });
+      await market.write.supplyCollateral([90n * SHARE], { account: bob.account });
+      await dollar.write.transfer([market.address, 4_500n * USD], { account: dave.account });
+      await market.write.withdraw([999_999n], { account: alice.account });
+      await market.write.borrow([4_500n * USD], { account: bob.account });
+      expect(await market.read.totalSupplyPrincipal()).to.equal(1n);
+      // A month on. As reviewed, the one micro of principal had collected the interest on $4,500:
+      // the index stood at 166,659,096 (from 1), a $100 supply reverted InvalidAmount (anything under
+      // $166.66 did) and a $300 supply was credited $166.66.
+      await time.increase(30 * DAY);
+      await publish(NAV);
+      await market.write.supply([100n * USD], { account: carol.account });
+      const credited = await market.read.supplyBalanceOf([carol.account.address]);
+      expect(100n * USD - credited <= 2n, `credited ${credited}`).to.equal(true);
+      // At most the 50% a year of full utilization, less the market's tenth: under 4% in 30 days.
+      const index = await market.read.supplyIndex();
+      expect(index > WAD && index < (104n * WAD) / 100n, `index ${index}`).to.equal(true);
+      // The interest the dust supply did not earn is the market's: the books still balance.
+      const assets = (await market.read.cash()) + (await market.read.totalBorrowed());
+      expect(assets >= (await market.read.totalSupplied())).to.equal(true);
+      expect((await market.read.reserves()) > 4_500n * USD).to.equal(true);
+    });
+
+    it("leaves lenders of a normal market the same interest, to the micro", async () => {
+      const { market, fund, alice, bob, publish } = await loadFixture(deployLending);
+      await market.write.supply([1_000n * USD], { account: alice.account });
+      await fund.write.invest([4_000n * USD, 0n], { account: bob.account });
+      await market.write.supplyCollateral([40n * SHARE], { account: bob.account });
+      await market.write.borrow([500n * USD], { account: bob.account });
+      const from = await time.latest();
+      await time.increase(30 * DAY);
+      await publish(NAV);
+      await market.write.accrueInterest();
+      const elapsed = BigInt((await time.latest()) - from);
+      // Half lent: 2% + 10% × 0.5 = 7% a year on $500, nine tenths of it to the lenders.
+      const interest = (500n * USD * 7n * elapsed) / (100n * 365n * 86_400n);
+      const earned = (await market.read.supplyBalanceOf([alice.account.address])) - 1_000n * USD;
+      const expected = (interest * 9n) / 10n;
+      expect(earned >= expected - 2n && earned <= expected + 2n, `earned ${earned}, expected ${expected}`).to.equal(true);
+    });
+  });
+
   describe("SR-04 anyone can start an epoch on a dust deposit (accepted: nothing is lost)", () => {
     it("holds the desk for one epoch, while later deposits wait for the next and stay withdrawable", async () => {
       const { fund, dollar, alice, bob, publish } = await loadFixture(deployBase);
