@@ -44,7 +44,7 @@ was rated above what a test demonstrates. No Critical or High finding was demons
 
 | Id | Severity | Contract | Summary | Status | Test |
 | --- | --- | --- | --- | --- | --- |
-| SR-01 | Medium | `GrabitCallDesk`, `GrabitPutDesk` (`GrabitNavRegistry`) | Either side could settle an epoch on a later, better record than the first one at or after expiry whenever nobody replaced it within two hours. | Fixed | `SecurityReview.test.ts`: "SR-01 the desks settle only on the first record at or after expiry" (3 tests) |
+| SR-01 | Medium | `GrabitCallDesk`, `GrabitPutDesk` (`GrabitNavRegistry`) | Either side could settle an epoch on a later, better record than the first one at or after expiry whenever nobody replaced it within two hours. | Fixed | `SecurityReview.test.ts`: "SR-01 the desks settle only on the first record at or after expiry" (4 tests) |
 | SR-02 | Medium | `GrabitNavRegistry` | A NAV record dated in the future was accepted. One such record froze the product for good: its NAV counted as fresh until that date, and every honest record after it was refused. | Fixed | `SecurityReview.test.ts`: "SR-02 the registry refuses a record dated ahead of the chain" |
 | SR-03 | Medium | `GrabitLendingMarket` | The lenders' index could be driven up without bound by lending donated dUSD against a one-micro supply; after 30 days a $100 supply reverted and a $300 supply was credited $166.66. | Fixed | `SecurityReview.test.ts`: "SR-03 the lenders' index grows no faster than the lending rate" (2 tests); `Invariants.test.ts`: lending |
 | SR-04 | Low | `GrabitCallDesk`, `GrabitPutDesk` | Anyone can start an epoch on a dust deposit and hold the desk for a week. | Accepted | `SecurityReview.test.ts`: "SR-04 anyone can start an epoch on a dust deposit" |
@@ -69,7 +69,8 @@ the money, and nothing refused it.
 Fix: the registry now remembers, for each NAV record, the effective time of the record before it
 (`previousEffectiveAt`, one more storage write per record). The desks require that predecessor to be
 from before expiry (`RecordNotFirst` otherwise), so the only record that can be submitted is the
-first one at or after expiry, whoever submits it and whenever. The two-hour window and the
+first one at or after expiry, whoever submits it and whenever (about 3,100 gas more per submission,
+and a desk refuses to be deployed on a registry without the link). The two-hour window and the
 replacement rule are still in the code; with the proof they no longer decide anything. The app
 already submitted the first record (`firstRecordAtOrAfter`); its copy and error messages, the
 rehearsal and the desks' tests follow the new rule.
@@ -91,7 +92,9 @@ recovery `SECURITY.md` describes, did not help: the new publisher's records were
 
 Fix: `publishNav` reverts `FutureRecord` when `effectiveAt` is more than `MAX_CLOCK_SKEW` (60
 seconds, the tolerance the v4 hooks already allow for two chains' clocks) ahead of the block. The
-relayer classifies the revert as a client error (`future_record`).
+relayer classifies the revert as a client error (`future_record`). The cost: records are dated
+by Base mainnet's clock and published on Base Sepolia, so a Base Sepolia running more than a minute
+behind (catching up after an outage) refuses records until it has caught up.
 
 ### SR-03 The lenders' index could be inflated
 

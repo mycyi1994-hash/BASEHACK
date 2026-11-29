@@ -618,7 +618,9 @@ one-page threat model. Rules that came out of it and must stay:
 
 - `GrabitNavRegistry` refuses a record dated more than 60 seconds ahead of its block (`FutureRecord`)
   and records each NAV record's predecessor (`previousEffectiveAt`); the desks settle only on the
-  first record at or after expiry (`RecordNotFirst`). Do not weaken either.
+  first record at or after expiry (`RecordNotFirst`). Do not weaken either. A record is dated by Base
+  mainnet's clock, so while Base Sepolia's clock is more than a minute behind it the registry refuses
+  records (the relayer answers 400 `future_record`) until it has caught up.
 - `GrabitLendingMarket` pays lenders interest on `min(borrowed, supplied)`, so the index cannot be
   inflated through a dust supply.
 - `onchain/test/SecurityReview.test.ts` has one group per finding; `Invariants.test.ts` and the hooks'

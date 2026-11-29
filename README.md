@@ -265,7 +265,7 @@ and needs the owner's approval.
 | Suite | Command | Result (29 Nov 2026) |
 | --- | --- | --- |
 | App (typecheck, clean build, tests) | `npm test` | 367 passing, 0 failing |
-| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 254 passing, 0 failing |
+| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 255 passing, 0 failing |
 | Relayer | `cd relayer && npm test` | 43 passing, 0 failing |
 
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the three suites above and Slither
