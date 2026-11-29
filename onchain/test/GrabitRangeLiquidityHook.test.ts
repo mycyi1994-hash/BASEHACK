@@ -336,8 +336,12 @@ describe("GrabitRangeLiquidityHook", () => {
     // under the fund's $10 minimum investment, and no position can open meanwhile.
     await publish(97n * USD);
     await expectRevert(hook.write.open([SPOT, 50, 2, 2, 1n * SHARE, 100n * USD, ...ANY_TICK, await deadline()], { account: lp.account }), "PriceAwayFromNav(int24,int24)");
-    // The caller makes up the difference only from demo dollars they have approved to the arbitrage.
+    // The caller makes up the difference only from demo dollars they have approved to the arbitrage:
+    // another account's approval is never drawn on, whoever calls (docs/SECURITY_REVIEW.md SR-06).
+    await dollar.write.approve([arbitrage.address, maxUint256], { account: lp.account });
+    const lpDollars = await dollar.read.balanceOf([lp.account.address]);
     await expectRevert(arbitrage.simulate.arbitrage([0n], { account: keeper.account }), "InsufficientAllowance");
+    await expectRevert(arbitrage.write.unlockCallback(["0x"], { account: keeper.account }), "NotPoolManager");
     await dollar.write.claim({ account: keeper.account });
     await dollar.write.approve([arbitrage.address, maxUint256], { account: keeper.account });
     const { result } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account });
@@ -353,6 +357,7 @@ describe("GrabitRangeLiquidityHook", () => {
     expect((took * 97n * USD) / SHARE > put, `took ${took} for ${put}`).to.equal(true);
     // The pool is back within its fee of the NAV, and positions open again.
     expect(Number(await poolNav()) / 1e6).to.be.closeTo(97 * (1 + Number(await hook.read.currentFee()) / 1e6), 0.05);
+    expect(await dollar.read.balanceOf([lp.account.address])).to.equal(lpDollars);
     await open(lp, SPOT, 50, 2, 2, 1n * SHARE, 100n * USD);
     expect(await dollar.read.balanceOf([arbitrage.address])).to.equal(0n);
     expect(await fund.read.balanceOf([arbitrage.address])).to.equal(0n);

@@ -24,7 +24,7 @@ Worker (every page under `app/`, no wallet connected, nothing deployed):
 
 | Surface | Where |
 | --- | --- |
-| Pages | `/`, `/weekend`, `/primitives`, `/start`, `/products/mag7`, `/products/mag7/transparency`, `/pools`, `/borrow`, `/options` (`/calls` redirects there), `/options/puts`, `/indexes`, `/indexes/<address>`, `/portfolio`, `/methodology`, `/limitations`, `/developers`, `/issuers`, `/embed/mag7`, the footer and header of `ProductShell` |
+| Pages | `/`, `/weekend`, `/primitives`, `/start`, `/products/mag7`, `/products/mag7/transparency`, `/pools`, `/borrow`, `/options` (`/calls` redirects there), `/options/puts`, `/indexes`, `/indexes/<address>`, `/portfolio`, `/methodology`, `/limitations`, `/permissions` (added 29 Nov 2026 with the security review: who holds a key on each contract, read with the same scan), `/developers`, `/issuers`, `/embed/mag7`, the footer and header of `ProductShell` |
 | Assistant | the prompts and the action labels of `app/product-ui/AskGrabit.tsx` |
 | API messages | `lib/geoblock.ts` (451 message), `NOT_DEPLOYED`, the OpenAPI document (`app/api/v1/openapi.json/route.ts`) |
 | MCP | `MCP_INSTRUCTIONS` (`lib/mcp/server.ts`) and every tool's title, description and input schema (`app/mcp/tools.ts`) |

@@ -1,6 +1,6 @@
 {
   "about": "npm run e2e:local at the repository root: the end-to-end harness (scripts/e2e-sepolia.mjs) proved on a local chain that reports Base Sepolia's id, with the stack deployed by the live deploy's orchestration and Hardhat's public test keys. Nothing left this machine. It does not prove the pages' transacting flows: those need a deployed app.",
-  "ranAt": "2026-11-29T17:41:28.731Z",
+  "ranAt": "2026-11-29T18:50:24.062Z",
   "status": "passed",
   "chainTime": "2026-12-07T14:00:37.000Z",
   "apiOnly": {
@@ -101,7 +101,7 @@
       "refuses a transaction naming another chain": true,
       "a transaction asked for in the page was signed in Node and mined": true
     },
-    "transaction": "0x24e37cc0076141d15ef2f379c82308d43ec7c35b952aa9b0319d8e25cf4b0fa6",
+    "transaction": "0xd95ff10b85d8dbdb9f4c6af73f37fb8f82cad0170c9aff2e56637155b85f5034",
     "refusals": {
       "switchToBase": {
         "code": 4902,
@@ -132,7 +132,7 @@
         "id": "open",
         "title": "the app opens",
         "status": "passed",
-        "detail": "http://localhost:3611/products/mag7 answered 200",
+        "detail": "http://localhost:3111/products/mag7 answered 200",
         "transactions": 0
       },
       {

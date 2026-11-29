@@ -14,15 +14,59 @@ findings are not gated: they are triaged below by hand.
 
 Run on 28 Nov 2026: 295 findings (287 before the OracleRegistry check in `GrabitFeedNav`), 10 High, all triaged.
 Run on 29 Nov 2026, with the 2026–2028 session guard, `contracts/adapters/` and `GrabitIndicativeNav`
-(22 files scanned): 364 findings, 11 High: the 10 above and one more `weak-prng` of the same kind in
-the guard's `_isTradingDay`, added with its session modes (triaged in its section below):
+(22 files scanned) and after the security review (`docs/SECURITY_REVIEW.md`): 354 findings, 9 High, all
+triaged. The review removed the two High findings in `GrabitRangeArbitrage` by restructuring the code
+(see "Re-triage of the High findings" below); the guard's session modes added one `weak-prng` of the
+same kind as its others, in `_isTradingDay` (triaged in its section below):
 
 | Detector | File | Function | Triage |
 | --- | --- | --- | --- |
-| `weak-prng` | `GrabitSessionGuard.sol` | `_stateAt`, `_newYork`, `_nextOpen`, `_nthSunday` (5 results) | False positive: calendar arithmetic (`(day + 4) % 7` is the weekday, `local % DAY` the time of day, `(7 − weekday) % 7` the days to Sunday). Nothing is drawn from `block.timestamp`; see the guard's section below. |
-| `reentrancy-balance` | `GrabitBasketVault.sol` | `create` (3 results) | False positive. The balance read before `transferFrom` and compared after it is the deliberate fee-on-transfer check (the vault must receive what it is owed). `create` and `redeem` are `nonReentrant`, the tokens are the fixed constituents set at construction, and the vault runs only on a fork (`npm run fork:vault`). |
-| `reentrancy-balance` | `GrabitRangeArbitrage.sol` | `arbitrage` | False positive. The balance read is the amount of MAG7 left over, sent to the caller in the same line; nothing reads it after the transfer, and the contract keeps no balance between calls. |
-| `arbitrary-send-erc20` | `GrabitRangeArbitrage.sol` | `_draw` | False positive. `caller` is the `msg.sender` of `arbitrage()`, encoded into `PoolManager.unlock`; the PoolManager calls back only the contract that unlocked it, and `unlockCallback` refuses any caller but the PoolManager, so no one can name another account to draw from. |
+| `weak-prng` | `GrabitSessionGuard.sol` | `_stateAt`, `_newYork`, `_nextOpen`, `_isTradingDay`, `_nthSunday` (6 results) | False positive: calendar arithmetic (`(day + 4) % 7` is the weekday, `local % DAY` the time of day, `(7 − weekday) % 7` the days to Sunday). Nothing is drawn from `block.timestamp`; see the guard's section below. |
+| `reentrancy-balance` | `GrabitBasketVault.sol` | `create` (3 results) | False positive, re-examined below. The balance read before `transferFrom` and compared after it is the deliberate fee-on-transfer check (the vault must receive what it is owed). |
+
+### Re-triage of the High findings (security review, 29 Nov 2026)
+
+The five High findings that had been accepted on one reading were examined again as an attacker would.
+
+**`reentrancy-balance` in `GrabitBasketVault.create` (3 results): false positive, kept in the triage.**
+Slither reports that a balance read before an external call is used after it: `owed` (from
+`amountsFor`, which reads the vault's balances), `before` (read just before each `transferFrom`) and
+the comparison of one token's delivery followed by the next token's transfer. That pattern is the
+check itself: the vault is written for tokens that may rebase or deliver less than was sent, so the
+only way to know what arrived is the balance after less the balance before, and no arrangement of the code removes it
+without removing the check. What an attacker would need is a way to make a stale balance work for
+them, and there is none:
+
+- `create` and `redeem` share one reentrancy lock, so a token that calls back during its transfer
+  cannot create or redeem (it reverts `Reentrancy`). The share token's own `transfer`, `approve` and
+  `transferFrom` are not locked and touch no token balance.
+- The tokens are fixed at construction; nobody can add a token that calls out.
+- A balance can still move during the call if someone sends the vault tokens. That can only raise a
+  balance. `before` is read immediately before each transfer, so a donation never counts as the
+  creator's delivery, and `owed` was computed from the lower, earlier balances while the shares are
+  minted after every delivery is checked: the creator pays what the shares cost before the gift and
+  the gift goes to every share. No share is ever minted for less than its backing.
+- Both are tested with a token that calls out in the middle of `transferFrom`
+  (`contracts/testing/ReentrantToken.sol`, `onchain/test/SecurityReview.test.ts`, SR-05): reentering
+  `create` or `redeem` reverts, and sending the vault another constituent mid-call leaves the creator
+  paying the full quote and every share backed by at least what it was.
+
+What remains is read-only: during a token's callback `holdingsPerShare()` is read with the transfers
+half done. Nothing in this repository prices anything from it, the vault is not deployed, and
+Coinbase's tokenized stocks are B20 precompiles with no transfer hooks.
+
+**`reentrancy-balance` in `GrabitRangeArbitrage.arbitrage` and `arbitrary-send-erc20` in
+`GrabitRangeArbitrage._draw`: false positives, removed.** Neither was exploitable: the balance read
+was the amount sent in the same statement, and the account drawn from was the `msg.sender` of
+`arbitrage()`, carried through `PoolManager.unlock`, whose callback reaches only the contract that
+unlocked it (and `unlockCallback` refuses any other caller). The code now makes both properties
+plain instead of argued: `arbitrage()` is `nonReentrant` and records its caller in storage for the
+length of the call, `_draw` takes no address at all, the unlock data no longer carries one, and what
+the caller is paid is counted from what the swap, the fund and the caller paid in rather than read
+from `balanceOf`. Slither reports neither finding any more (and one `reentrancy-events` fewer), and
+the entries are gone from `onchain/slither-triage.json`. The behaviour is unchanged except that
+tokens sent to the contract directly are no longer swept to the next caller; the range hook's tests
+and its fuzz run cover it, with one more check that another account's approval is never drawn on.
 
 ## GrabitSessionGuard
 

@@ -29,7 +29,7 @@ const text = html => html
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
   .replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;|’/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
-const PAGES = ["/", "/weekend", "/primitives", "/start", "/products/mag7", "/products/mag7/transparency", "/pools", "/borrow", "/options", "/options/puts", "/indexes", "/portfolio", "/methodology", "/limitations", "/developers", "/issuers", "/status"];
+const PAGES = ["/", "/weekend", "/primitives", "/start", "/products/mag7", "/products/mag7/transparency", "/pools", "/borrow", "/options", "/options/puts", "/indexes", "/portfolio", "/methodology", "/limitations", "/permissions", "/developers", "/issuers", "/status"];
 const COMPANIES = "coinbase|base|chainlink|aerodrome|uniswap|apple|microsoft|nvidia|amazon|meta|tesla|alphabet|google";
 
 /** Phrases public copy must never contain. Each is a claim the Rules or the FAQ forbid. */

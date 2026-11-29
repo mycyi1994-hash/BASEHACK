@@ -97,7 +97,7 @@ usage endpoint shows for wallets outside the team's.
 - [ ] Record the in-session shots (`DEMO_SCRIPT.md`). Edit the 2:30–3:00 video and the 60-second
       cut; upload to Loom; check it plays logged out.
 - [ ] Fill `FORM.md`: links, team, the commit hashes of the docs commits.
-- [ ] Run `npm test`, `cd onchain && npx hardhat test`, `cd relayer && npm test`; CI green; update
+- [ ] Run `npm test`, `cd onchain && npm test`, `cd relayer && npm test`; CI green; update
       the counts in the README if they changed.
 - [ ] No risky changes after Wed 9 Dec. Hotfixes only, each checked on the public URL.
 

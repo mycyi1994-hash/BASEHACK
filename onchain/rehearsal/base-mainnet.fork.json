@@ -3,11 +3,11 @@
   "network": "base",
   "explorer": "https://basescan.org",
   "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-  "deployedAt": "2026-11-29T18:12:19.929Z",
+  "deployedAt": "2026-11-29T18:48:39.246Z",
   "source": {
-    "commit": "3118a38b27ae71a0039168f245c7d5215ddf277c",
+    "commit": "6d35431ed44d00fd242818c9679733fe3eac0c98",
     "dirty": true,
-    "contracts": "0xb606e91bdc1ae76ef2e822009f087799d81772a2732d746e429daab1eb66b740"
+    "contracts": "0xaad7a8e3e1911fdba8e172537e3c8b2260ac87753383e3877afacba7592a1763"
   },
   "steps": {
     "feedNav": {
@@ -20,7 +20,7 @@
       "gasLimit": "2114347",
       "effectiveGasPrice": "1003876131",
       "inputBytes": 9496,
-      "at": "2026-11-29T18:12:20.569Z",
+      "at": "2026-11-29T18:48:39.832Z",
       "data": {
         "address": "0x261cfCF1831Fa5873a6910C769d4976D845508E3"
       }
@@ -35,7 +35,7 @@
       "gasLimit": "1820000",
       "effectiveGasPrice": "1003417883",
       "inputBytes": 6056,
-      "at": "2026-11-29T18:12:20.754Z",
+      "at": "2026-11-29T18:48:40.033Z",
       "data": {
         "address": "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8"
       }
@@ -50,7 +50,7 @@
       "gasLimit": "1820000",
       "effectiveGasPrice": "1003008432",
       "inputBytes": 6056,
-      "at": "2026-11-29T18:12:20.758Z",
+      "at": "2026-11-29T18:48:40.037Z",
       "data": {
         "address": "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae"
       }
@@ -65,7 +65,7 @@
       "gasLimit": "5723688",
       "effectiveGasPrice": "1002648032",
       "inputBytes": 19775,
-      "at": "2026-11-29T18:12:20.776Z",
+      "at": "2026-11-29T18:48:40.177Z",
       "data": {
         "address": "0x37bB0699E9810C66366358795d36D55480abAEcF"
       }
@@ -73,14 +73,14 @@
     "indicativeNav": {
       "status": "done",
       "label": "deploy GrabitIndicativeNav",
-      "hash": "0x0dfa479ec1edc3595b585c3a3cf8a97e22e721b876a762c55251880d349945c5",
+      "hash": "0x15a66ba468061ddae56988bf01934610d2f6a2493384c80a91ae617708c99b9e",
       "block": 63287581,
-      "blockTime": "2026-11-28T06:38:19.000Z",
-      "gasUsed": "3047936",
-      "gasLimit": "3962316",
+      "blockTime": "2026-11-28T06:38:28.000Z",
+      "gasUsed": "3039083",
+      "gasLimit": "3970657",
       "effectiveGasPrice": "1002083816",
       "inputBytes": 16761,
-      "at": "2026-11-29T18:12:22.465Z",
+      "at": "2026-11-29T18:48:52.788Z",
       "data": {
         "address": "0x800703a540e944E17305FA8dB1473eE5459f4d18"
       }
@@ -191,7 +191,7 @@
     "GrabitIndicativeNav": {
       "address": "0x800703a540e944E17305FA8dB1473eE5459f4d18",
       "block": 63287581,
-      "deploymentTransaction": "0x0dfa479ec1edc3595b585c3a3cf8a97e22e721b876a762c55251880d349945c5",
+      "deploymentTransaction": "0x15a66ba468061ddae56988bf01934610d2f6a2493384c80a91ae617708c99b9e",
       "constructorArgs": [
         "0x261cfCF1831Fa5873a6910C769d4976D845508E3",
         "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8",
@@ -295,5 +295,5 @@
       }
     ]
   },
-  "completedAt": "2026-11-29T18:12:20.864Z"
+  "completedAt": "2026-11-29T18:48:40.247Z"
 }

@@ -31,6 +31,10 @@ export function epochBody(epoch: CallEpoch) {
       effectiveAt: iso(epoch.settlementEffectiveAt),
       submittedAt: iso(epoch.settlementSubmittedAt),
       final: epoch.status === "settled",
+      // When settle() can be called: two hours after the record was submitted. Only the first record at
+      // or after expiry can be submitted, so nothing replaces it; `replaceableUntil` is the same instant
+      // under its earlier name, kept for clients that read it.
+      settleableFrom: epoch.status === "live" ? iso(epoch.settlementSubmittedAt + CALL_DESK_RULES.challengeSeconds) : null,
       replaceableUntil: epoch.status === "live" ? iso(epoch.settlementSubmittedAt + CALL_DESK_RULES.challengeSeconds) : null,
       payoutSharesMicros: epoch.status === "settled" ? epoch.payoutShares.toString() : null,
     },
@@ -55,9 +59,9 @@ export function callDeskBody(state: CallDeskState) {
     terms: {
       strikeBps: state.terms.strikeBps, volatility: state.terms.volatility, rate: state.terms.rate,
       epochDays: CALL_DESK_RULES.epochSeconds / 86_400, salesCloseHoursBeforeExpiry: CALL_DESK_RULES.salesCloseSeconds / 3_600,
-      challengeHours: CALL_DESK_RULES.challengeSeconds / 3_600, voidAfterDays: CALL_DESK_RULES.voidAfterSeconds / 86_400,
+      settlementDelayHours: CALL_DESK_RULES.challengeSeconds / 3_600, challengeHours: CALL_DESK_RULES.challengeSeconds / 3_600, voidAfterDays: CALL_DESK_RULES.voidAfterSeconds / 86_400,
       pricing: "Black–Scholes computed by the contract at the latest NAV (at most an hour old), the time left, and the fixed volatility and rate.",
-      settlement: "Cash-settled in MAG7 against the first MAG7 NAV record at or after expiry: each call pays shares worth max(NAV − strike, 0).",
+      settlement: "Cash-settled in MAG7 against the first MAG7 NAV record at or after expiry, which the NAV registry proves and no other record can replace: each call pays shares worth max(NAV − strike, 0). The epoch settles settlementDelayHours after that record is submitted.",
     },
     block: state.block,
     blockTime: iso(state.time),

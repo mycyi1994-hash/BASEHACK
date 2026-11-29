@@ -516,14 +516,10 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     ///         uncollected fees and the idle claims, without the deposits waiting for the next
     ///         re-peg. Rounded down.
     function totalAmounts() public view returns (uint256 amount0, uint256 amount1) {
-        (uint160 sqrtPriceX96, int24 tick) = _slot0();
-        (amount0, amount1) = _pendingFees();
-        amount0 += idle0 - pending0;
-        amount1 += idle1 - pending1;
-        (uint256 base0, uint256 base1) = _amountsFor(baseRange, sqrtPriceX96, tick);
-        (uint256 limit0, uint256 limit1) = _amountsFor(limitRange, sqrtPriceX96, tick);
-        amount0 += base0 + limit0;
-        amount1 += base1 + limit1;
+        (amount0, amount1) = _holdings();
+        (uint256 fees0, uint256 fees1) = _pendingFees();
+        amount0 += fees0;
+        amount1 += fees1;
     }
 
     /// @notice `totalAmounts()` valued at the NAV, in dollar-token units. Reverts like `nav()`.
@@ -669,8 +665,7 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
         pending0 -= amount0;
         pending1 -= amount1;
         _fromIdle(amount0, amount1);
-        if (amount0 > 0) poolManager.take(currency0, account, amount0);
-        if (amount1 > 0) poolManager.take(currency1, account, amount1);
+        _take(account, amount0, amount1);
         emit DepositCancelled(account, epoch, amount0, amount1);
     }
 
@@ -695,8 +690,7 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
         (uint256 limit0, uint256 limit1) = _remove(limitRange, LIMIT_SALT, _part(limitRange.liquidity, shares, supply));
         amount0 += base0 + limit0;
         amount1 += base1 + limit1;
-        if (amount0 > 0) poolManager.take(currency0, account, amount0);
-        if (amount1 > 0) poolManager.take(currency1, account, amount1);
+        _take(account, amount0, amount1);
     }
 
     /// @dev Takes both ranges out, turns the waiting deposits into shares, moves the empty pool to
@@ -779,63 +773,70 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     /// @dev Adds `range.liquidity` (which the idle balances cover) and pays for it from them.
     function _add(Range memory range, bytes32 salt) private {
         if (range.liquidity == 0) return;
-        (BalanceDelta delta, ) = poolManager.modifyLiquidity(
-            poolKey(), ModifyLiquidityParams(range.lower, range.upper, int256(uint256(range.liquidity)), salt), ""
-        );
-        _fromIdle(uint256(uint128(-delta.amount0())), uint256(uint128(-delta.amount1())));
+        (int128 delta0, int128 delta1) = _modify(range.lower, range.upper, int256(uint256(range.liquidity)), salt);
+        _fromIdle(uint256(uint128(-delta0)), uint256(uint128(-delta1)));
     }
 
     /// @dev Removes `liquidity` from a range and returns what it pays, which the caller settles.
     function _remove(Range storage range, bytes32 salt, uint128 liquidity) private returns (uint256 amount0, uint256 amount1) {
         if (liquidity == 0) return (0, 0);
-        (BalanceDelta delta, ) = poolManager.modifyLiquidity(
-            poolKey(), ModifyLiquidityParams(range.lower, range.upper, -int256(uint256(liquidity)), salt), ""
-        );
+        (int128 delta0, int128 delta1) = _modify(range.lower, range.upper, -int256(uint256(liquidity)), salt);
         range.liquidity -= liquidity;
-        return (uint256(uint128(delta.amount0())), uint256(uint128(delta.amount1())));
+        return (uint256(uint128(delta0)), uint256(uint128(delta1)));
     }
 
     /// @dev Collects both ranges' fees into the idle balances.
     function _collectFees() private {
-        uint256 fees0;
-        uint256 fees1;
-        PoolKey memory key = poolKey();
-        Range memory range = baseRange;
-        if (range.liquidity > 0) {
-            (BalanceDelta delta, ) = poolManager.modifyLiquidity(key, ModifyLiquidityParams(range.lower, range.upper, 0, BASE_SALT), "");
-            (fees0, fees1) = (uint256(uint128(delta.amount0())), uint256(uint128(delta.amount1())));
-        }
-        range = limitRange;
-        if (range.liquidity > 0) {
-            (BalanceDelta delta, ) = poolManager.modifyLiquidity(key, ModifyLiquidityParams(range.lower, range.upper, 0, LIMIT_SALT), "");
-            fees0 += uint256(uint128(delta.amount0()));
-            fees1 += uint256(uint128(delta.amount1()));
-        }
-        _toIdle(fees0, fees1);
+        (uint256 fees0, uint256 fees1) = _collect(baseRange, BASE_SALT);
+        (uint256 limit0, uint256 limit1) = _collect(limitRange, LIMIT_SALT);
+        _toIdle(fees0 + limit0, fees1 + limit1);
+    }
+
+    /// @dev A range's fees: what a change of no liquidity pays.
+    function _collect(Range memory range, bytes32 salt) private returns (uint256 fees0, uint256 fees1) {
+        if (range.liquidity == 0) return (0, 0);
+        (int128 delta0, int128 delta1) = _modify(range.lower, range.upper, 0, salt);
+        return (uint256(uint128(delta0)), uint256(uint128(delta1)));
+    }
+
+    /// @dev The hook's one call that changes its liquidity in the pool manager.
+    function _modify(int24 lower, int24 upper, int256 liquidityDelta, bytes32 salt) private returns (int128 delta0, int128 delta1) {
+        (BalanceDelta delta, ) = poolManager.modifyLiquidity(poolKey(), ModifyLiquidityParams(lower, upper, liquidityDelta, salt), "");
+        return (delta.amount0(), delta.amount1());
     }
 
     /// @dev Turns a credit with the pool manager into idle claims.
     function _toIdle(uint256 amount0, uint256 amount1) private {
-        if (amount0 > 0) {
-            poolManager.mint(address(this), currency0.toId(), amount0);
-            idle0 += amount0;
-        }
-        if (amount1 > 0) {
-            poolManager.mint(address(this), currency1.toId(), amount1);
-            idle1 += amount1;
-        }
+        idle0 += amount0;
+        idle1 += amount1;
+        _mintClaims(currency0, amount0);
+        _mintClaims(currency1, amount1);
+    }
+
+    function _mintClaims(Currency currency, uint256 amount) private {
+        if (amount > 0) poolManager.mint(address(this), currency.toId(), amount);
     }
 
     /// @dev Burns idle claims into a credit with the pool manager, which the caller spends.
     function _fromIdle(uint256 amount0, uint256 amount1) private {
-        if (amount0 > 0) {
-            idle0 -= amount0;
-            poolManager.burn(address(this), currency0.toId(), amount0);
-        }
-        if (amount1 > 0) {
-            idle1 -= amount1;
-            poolManager.burn(address(this), currency1.toId(), amount1);
-        }
+        idle0 -= amount0;
+        idle1 -= amount1;
+        _burnClaims(currency0, amount0);
+        _burnClaims(currency1, amount1);
+    }
+
+    function _burnClaims(Currency currency, uint256 amount) private {
+        if (amount > 0) poolManager.burn(address(this), currency.toId(), amount);
+    }
+
+    /// @dev Pays `account` from the hook's credit with the pool manager.
+    function _take(address account, uint256 amount0, uint256 amount1) private {
+        _takeOne(currency0, account, amount0);
+        _takeOne(currency1, account, amount1);
+    }
+
+    function _takeOne(Currency currency, address account, uint256 amount) private {
+        if (amount > 0) poolManager.take(currency, account, amount);
     }
 
     /// @dev Pays the pool manager `amount` of `currency` from `payer`, which approved this contract.

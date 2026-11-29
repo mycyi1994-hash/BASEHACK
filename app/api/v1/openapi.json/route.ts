@@ -163,13 +163,13 @@ export const OPENAPI = {
         responses: {
           200: { description: "The desk", content: { "application/json": { schema: { type: "object", required: ["desk", "terms", "pendingEpoch", "currentEpoch", "quote", "history"], properties: {
             desk: { type: "object", properties: { address, chainId: { const: 84532 }, network: { type: "string" }, explorerUrl: { type: "string", format: "uri" } } },
-            terms: { type: "object", required: ["strikeBps", "volatility", "rate", "epochDays"], properties: { strikeBps: { type: "integer" }, volatility: { type: "number" }, rate: { type: "number" }, epochDays: { type: "integer" }, salesCloseHoursBeforeExpiry: { type: "integer" }, challengeHours: { type: "integer" }, voidAfterDays: { type: "integer" }, pricing: { type: "string" }, settlement: { type: "string" } } },
+            terms: { type: "object", required: ["strikeBps", "volatility", "rate", "epochDays"], properties: { strikeBps: { type: "integer" }, volatility: { type: "number" }, rate: { type: "number" }, epochDays: { type: "integer" }, salesCloseHoursBeforeExpiry: { type: "integer" }, settlementDelayHours: { type: "integer", description: "Hours between the submission of the settlement record and settle()." }, challengeHours: { type: "integer", description: "The same as settlementDelayHours, under its earlier name. Nothing can be challenged: only the first record at or after expiry is accepted." }, voidAfterDays: { type: "integer" }, pricing: { type: "string" }, settlement: { type: "string" } } },
             block: { type: "integer" }, blockTime: iso,
             pendingEpoch: { type: "object", required: ["id", "depositedSharesMicros"], properties: { id: { type: "integer" }, depositedSharesMicros: micros } },
             currentEpoch: { type: ["object", "null"], description: "The latest epoch that started, live or final; null before the first.", properties: {
               id: { type: "integer" }, status: { enum: ["live", "settled", "voided"] }, startedAt: iso, expiry: iso, strikeMicros: micros, startPremiumPerShareMicros: micros,
               depositedSharesMicros: micros, soldSharesMicros: micros, availableSharesMicros: micros, premiumsMicros: micros,
-              settlement: { type: ["object", "null"], properties: { navMicros: micros, effectiveAt: iso, submittedAt: iso, final: { type: "boolean" }, payoutSharesMicros: { type: ["string", "null"] } } },
+              settlement: { type: ["object", "null"], properties: { navMicros: micros, effectiveAt: iso, submittedAt: iso, final: { type: "boolean" }, settleableFrom: { type: ["string", "null"], description: "When settle() can be called; null once settled." }, replaceableUntil: { type: ["string", "null"], description: "The same instant as settleableFrom, under its earlier name. No record replaces the first one at or after expiry." }, payoutSharesMicros: { type: ["string", "null"] } } },
             } },
             quote: { type: ["object", "null"], description: "The price of one call now while an epoch is live; perShareMicros is null with a reason when it cannot be bought (sales closed, a NAV over an hour old).", properties: {
               perShareMicros: { type: ["string", "null"] }, navMicros: micros, navEffectiveAt: iso, secondsToExpiry: { type: "integer" }, recomputedPerShareMicros: { type: ["string", "null"] }, recomputationMatches: { type: ["boolean", "null"] }, reason: { type: "string" },
@@ -189,13 +189,13 @@ export const OPENAPI = {
         responses: {
           200: { description: "The desk", content: { "application/json": { schema: { type: "object", required: ["desk", "terms", "pendingEpoch", "currentEpoch", "quote", "history"], properties: {
             desk: { type: "object", properties: { address, chainId: { const: 84532 }, network: { type: "string" }, explorerUrl: { type: "string", format: "uri" } } },
-            terms: { type: "object", required: ["strikeBps", "volatility", "rate", "epochDays"], properties: { strikeBps: { type: "integer" }, volatility: { type: "number" }, rate: { type: "number" }, epochDays: { type: "integer" }, salesCloseHoursBeforeExpiry: { type: "integer" }, challengeHours: { type: "integer" }, voidAfterDays: { type: "integer" }, collateral: { type: "string" }, pricing: { type: "string" }, settlement: { type: "string" } } },
+            terms: { type: "object", required: ["strikeBps", "volatility", "rate", "epochDays"], properties: { strikeBps: { type: "integer" }, volatility: { type: "number" }, rate: { type: "number" }, epochDays: { type: "integer" }, salesCloseHoursBeforeExpiry: { type: "integer" }, settlementDelayHours: { type: "integer", description: "Hours between the submission of the settlement record and settle()." }, challengeHours: { type: "integer", description: "The same as settlementDelayHours, under its earlier name. Nothing can be challenged: only the first record at or after expiry is accepted." }, voidAfterDays: { type: "integer" }, collateral: { type: "string" }, pricing: { type: "string" }, settlement: { type: "string" } } },
             block: { type: "integer" }, blockTime: iso,
             pendingEpoch: { type: "object", required: ["id", "collateralMicros"], properties: { id: { type: "integer" }, collateralMicros: micros } },
             currentEpoch: { type: ["object", "null"], description: "The latest epoch that started, live or final; null before the first.", properties: {
               id: { type: "integer" }, status: { enum: ["live", "settled", "voided"] }, startedAt: iso, expiry: iso, strikeMicros: micros, startPremiumPerShareMicros: micros,
               collateralMicros: micros, capacitySharesMicros: micros, soldSharesMicros: micros, availableSharesMicros: micros, premiumsMicros: micros,
-              settlement: { type: ["object", "null"], properties: { navMicros: micros, effectiveAt: iso, submittedAt: iso, final: { type: "boolean" }, payoutMicros: { type: ["string", "null"] } } },
+              settlement: { type: ["object", "null"], properties: { navMicros: micros, effectiveAt: iso, submittedAt: iso, final: { type: "boolean" }, settleableFrom: { type: ["string", "null"], description: "When settle() can be called; null once settled." }, replaceableUntil: { type: ["string", "null"], description: "The same instant as settleableFrom, under its earlier name. No record replaces the first one at or after expiry." }, payoutMicros: { type: ["string", "null"] } } },
             } },
             quote: { type: ["object", "null"], description: "The price of one put now while an epoch is live; perShareMicros is null with a reason when it cannot be bought (sales closed, a NAV over an hour old).", properties: {
               perShareMicros: { type: ["string", "null"] }, navMicros: micros, navEffectiveAt: iso, secondsToExpiry: { type: "integer" }, recomputedPerShareMicros: { type: ["string", "null"] }, recomputationMatches: { type: ["boolean", "null"] }, reason: { type: "string" },
@@ -283,6 +283,33 @@ export const OPENAPI = {
           400: { description: "Not an address", content: { "application/json": { schema: error } } },
           404: { description: "No index made by the factory has this address", content: { "application/json": { schema: error } } },
           503: { description: "The factory is not deployed on Base yet (code not_deployed), or Base could not be read", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
+    "/api/v1/permissions": {
+      get: {
+        operationId: "getPermissions",
+        summary: "Who can do what: every contract's keys, what each can and cannot do, and who holds them now",
+        description: "Every contract of the project on Base Sepolia and the read-only ones meant for Base, deployed or not. For each: the keys that exist (administrator, publisher, minter; none for most), what each key can do, what nobody can do with the test or source line that shows it, and what the contract relies on. For a deployed contract the holders of its roles and its pause flag are read from Base Sepolia; a contract that is not deployed says so (status not_deployed) and nothing is read. The contracts are unaudited demo contracts.",
+        responses: {
+          200: { description: "The contracts", content: { "application/json": { schema: { type: "object", required: ["network", "chainId", "deployed", "noKey", "contracts"], properties: {
+            about: { type: "string" }, network: { type: "string" }, chainId: { const: 84532 },
+            deployed: { type: "boolean", description: "Whether any contract is deployed; false while every status is not_deployed." },
+            noKey: { type: "array", items: { type: "string" }, description: "The contracts with no owner, administrator, pause or setter." },
+            contracts: { type: "array", items: { type: "object", required: ["id", "name", "contract", "chain", "status", "statusText", "keys", "roles", "pausable", "can", "cannot"], properties: {
+              id: { type: "string" }, name: { type: "string" }, contract: { type: "string" }, chain: { enum: ["Base Sepolia", "Base"] },
+              address: { type: ["string", "null"] }, explorerUrl: { type: ["string", "null"] },
+              status: { enum: ["live", "not_deployed", "unavailable"], description: "live: deployed and read; not_deployed: not pinned, nothing read; unavailable: deployed, but a role or the pause flag could not be read." },
+              statusText: { type: "string" }, keys: { type: "string" },
+              roles: { type: "array", items: { type: "object", properties: { role: { type: "string" }, holder: { type: ["string", "null"] } } } },
+              pausable: { type: "boolean" }, paused: { type: ["boolean", "null"] },
+              can: { type: "array", items: { type: "string" } },
+              cannot: { type: "array", items: { type: "object", properties: { statement: { type: "string" }, evidence: { type: "string", description: "A file of the public repository and the test title or source line in it." } } } },
+              dependsOn: { type: ["string", "null"] },
+            } } },
+            readAt: { type: ["string", "null"], format: "date-time" }, stale: { type: "boolean" },
+          } } } } },
+          503: { description: "Base Sepolia could not be read (code permissions_unavailable)", content: { "application/json": { schema: error } } },
         },
       },
     },

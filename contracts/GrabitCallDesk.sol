@@ -19,6 +19,7 @@ interface IDeskDollar {
 
 interface IDeskRegistry {
     function publishedPayload(bytes32 payloadHash) external view returns (bool);
+    function previousEffectiveAt(bytes32 payloadHash) external view returns (uint64);
     function latestNav(bytes32 productId)
         external
         view
@@ -39,11 +40,14 @@ interface IDeskRegistry {
 ///      record, settling, voiding and claiming.
 ///
 ///      Settlement record. The registry keeps only its latest record, but it remembers the hash of
-///      every record it accepted (`publishedPayload`). After expiry anyone submits a record with
-///      effective time at or after expiry; the registry proves it was published. During
-///      CHALLENGE_WINDOW anyone can replace it with a published record that is earlier but still
-///      at or after expiry, so the earliest one wins: the first record at or after expiry, which
-///      the app finds from the registry's NavPublished events and anyone can check the same way.
+///      every record it accepted (`publishedPayload`) and, for each, the effective time of the
+///      record before it (`previousEffectiveAt`). After expiry anyone submits a record with
+///      effective time at or after expiry; the registry proves that it was published and that the
+///      record before it is from before expiry, so it is the first record at or after expiry and
+///      no other can be submitted, whoever is watching. The app finds it from the registry's
+///      NavPublished events and anyone can check the same way. CHALLENGE_WINDOW then passes before
+///      the epoch settles; in it an earlier published record at or after expiry would still
+///      replace a later one, a second check that the registry's link already makes moot.
 ///      Records are taken only during the US equity session, so an expiry on a weekend, a holiday
 ///      or overnight settles on the first record of the next session: the frozen feed never prices
 ///      a settlement. If no record at or after expiry is submitted within VOID_AFTER of expiry
@@ -94,7 +98,7 @@ contract GrabitCallDesk {
     uint256 public constant EPOCH_DURATION = 7 days;
     /// @notice Sales stop this long before expiry.
     uint256 public constant SALES_CLOSE = 1 days;
-    /// @notice After the first settlement record is submitted, earlier records may replace it for this long.
+    /// @notice The settlement record is on chain this long before settle() makes it final.
     uint256 public constant CHALLENGE_WINDOW = 2 hours;
     /// @notice With no settlement record this long after expiry, anyone can void the epoch.
     uint256 public constant VOID_AFTER = 14 days;
@@ -154,6 +158,7 @@ contract GrabitCallDesk {
     error NotExpired(uint64 expiry);
     error RecordBeforeExpiry();
     error RecordNotPublished();
+    error RecordNotFirst();
     error RecordNotEarlier();
     error ChallengeWindowOpen(uint64 endsAt);
     error ChallengeWindowClosed();
@@ -179,6 +184,9 @@ contract GrabitCallDesk {
         address dollar_ = IDeskFund(basketFund).dollar();
         address registry_ = IDeskFund(basketFund).registry();
         if (dollar_ == address(0) || registry_ == address(0)) revert InvalidAddress();
+        // Settlement needs the registry's link from each record to the one before it. A registry
+        // without it could never settle an epoch, so it is refused here (the call reverts).
+        if (IDeskRegistry(registry_).previousEffectiveAt(bytes32(0)) != 0) revert InvalidAddress();
         fund = IDeskFund(basketFund);
         dollar = IDeskDollar(dollar_);
         registry = IDeskRegistry(registry_);
@@ -319,9 +327,9 @@ contract GrabitCallDesk {
 
     // ---- Settlement ----
 
-    /// @notice Submits a published NAV record at or after the epoch's expiry as its settlement
-    ///         record. The first submission opens CHALLENGE_WINDOW; until it ends, only an earlier
-    ///         published record (still at or after expiry) replaces it.
+    /// @notice Submits the first published NAV record at or after the epoch's expiry as its
+    ///         settlement record; any other record reverts. The submission opens CHALLENGE_WINDOW,
+    ///         after which settle() makes it final.
     function submitSettlement(uint256 id, uint256 navMicros, uint256 sharesOutstandingMicros, bytes32 holdingsHash, uint64 effectiveAt) public {
         Epoch storage e = _epochs[id];
         if (e.status != EpochStatus.Live) revert EpochNotLive();
@@ -329,6 +337,9 @@ contract GrabitCallDesk {
         if (effectiveAt < e.expiry || effectiveAt > block.timestamp) revert RecordBeforeExpiry();
         bytes32 payloadHash = keccak256(abi.encode(productId, navMicros, sharesOutstandingMicros, holdingsHash, effectiveAt));
         if (navMicros == 0 || !registry.publishedPayload(payloadHash)) revert RecordNotPublished();
+        // The registry links every record to the one before it: with that one before expiry, this is
+        // the first record at or after expiry, and no later record can be put in its place.
+        if (registry.previousEffectiveAt(payloadHash) >= e.expiry) revert RecordNotFirst();
         if (e.settlementSubmittedAt == 0) {
             e.settlementSubmittedAt = uint64(block.timestamp);
         } else {

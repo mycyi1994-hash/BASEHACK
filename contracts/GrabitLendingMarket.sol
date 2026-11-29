@@ -350,9 +350,13 @@ contract GrabitLendingMarket {
         uint256 supplied = totalSupplyPrincipal * currentSupplyIndex / WAD;
         uint256 growth = _borrowRatePerYear(_utilization(borrowed, supplied)) * elapsed / SECONDS_PER_YEAR;
         currentBorrowIndex += currentBorrowIndex * growth / WAD;
-        // Lenders share the interest pro rata; RESERVE_FACTOR of it stays in the market.
+        // Lenders share the interest pro rata; RESERVE_FACTOR of it stays in the market. They earn
+        // on what they lent: interest on loans beyond the supply (funded by the reserves, or by
+        // dUSD sent to the market directly) stays in the market too, so the index grows no faster
+        // than the lending rate and cannot be driven up by borrowing against a dust supply.
         if (totalSupplyPrincipal != 0) {
-            currentSupplyIndex += borrowed * growth * (WAD - RESERVE_FACTOR) / (WAD * totalSupplyPrincipal);
+            uint256 earning = borrowed < supplied ? borrowed : supplied;
+            currentSupplyIndex += earning * growth * (WAD - RESERVE_FACTOR) / (WAD * totalSupplyPrincipal);
         }
     }
 

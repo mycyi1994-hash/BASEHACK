@@ -23,13 +23,13 @@
   "poolLaunchedAt": "2026-12-07T14:00:19.000Z",
   "v4Pool": {
     "poolManager": "0x8a791620dd6260079bf849dc5567adc3f2fdc318",
-    "hook": "0x6c26a8ba520a492a86ed3ef8202fa7335360a8c0",
+    "hook": "0x5dd352943618b6039dbfd8765fbd1af63a9468c0",
     "router": "0x3aa5ebb10dc797cac828524e59a333d0a371443c",
     "asset": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
     "dollar": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
     "assetIsCurrency0": true,
-    "poolId": "0x166255970ddebd17a6b5c3a74ea1991983702ae8efe1e0738bd348d55e9528c3",
-    "stateSlot": "0x344719edc6c82cc64b9a0fe668805ce3c5837012d25793361fe444cfe7efd160"
+    "poolId": "0x83d22bd892d08ae7d9c1c633c0a01d5dd4b6bcdb1968832c5f6da5ead570541c",
+    "stateSlot": "0xea36b22447d3eda637fd7b4bd4725e1e9106c440491cf4bcd72d9286e027e4b7"
   },
   "rangePool": {
     "poolManager": "0x8a791620dd6260079bf849dc5567adc3f2fdc318",

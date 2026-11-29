@@ -174,7 +174,7 @@ function DeskTerms({ terms }: { terms: CallDeskTerms }) {
       <div><dt>Strike</dt><dd>{terms.strikeBps / 100}% above the starting NAV</dd></div>
       <div><dt>Volatility and rate</dt><dd>{percent(terms.volatility, 0)} and {percent(terms.rate, 0)} a year, fixed</dd></div>
       <div><dt>Sales close</dt><dd>A day before expiry</dd></div>
-      <div><dt>Settlement record</dt><dd>The first at or after expiry; an earlier one can replace a later one for 2 hours</dd></div>
+      <div><dt>Settlement record</dt><dd>The first at or after expiry, proved by the NAV registry; the epoch settles 2 hours after a valid first record is submitted</dd></div>
       <div><dt>If no record comes</dt><dd>After 14 days anyone can void the epoch: premiums go back to buyers, MAG7 to depositors</dd></div>
       <div><dt>Administrator</dt><dd>None. No owner, no pause, no setter</dd></div>
     </dl>
@@ -210,7 +210,7 @@ function EpochCard({ desk }: { desk: CallDeskState }) {
         <p className={check.matches ? "grb-calls-match" : "grb-inline-error"}><Icon name={check.matches ? "check" : "info"} size={15} />Recomputed in your browser: {premiumUsd(check.recomputedMicros)}. {check.matches ? "It matches." : "It does not match. Do not buy until this is explained."}</p>
       </> : <p>{quote?.perShareMicros === null ? quote.reason : "Reading the price…"}</p>}
     </div>}
-    {epoch.settlementSubmittedAt > 0 && <p className="grb-caption">Settlement record: NAV {usd(epoch.settlementNavMicros)} at {newYork(epoch.settlementEffectiveAt)}{epoch.status === "live" ? `; an earlier record at or after expiry can replace it until ${newYork(epoch.settlementSubmittedAt + CALL_DESK_RULES.challengeSeconds)}.` : `; the calls paid ${formatShares(epoch.payoutShares)} MAG7.`}</p>}
+    {epoch.settlementSubmittedAt > 0 && <p className="grb-caption">Settlement record: NAV {usd(epoch.settlementNavMicros)} at {newYork(epoch.settlementEffectiveAt)}{epoch.status === "live" ? `, the first at or after expiry by the NAV registry; the epoch can settle from ${newYork(epoch.settlementSubmittedAt + CALL_DESK_RULES.challengeSeconds)}.` : `; the calls paid ${formatShares(epoch.payoutShares)} MAG7.`}</p>}
   </article>;
 }
 
@@ -362,7 +362,8 @@ function CallDeskSection() {
   // Steps of the epoch anyone may take, when they are due.
   const canStart = desk && desk.pendingDeposited > 0n && (!epoch || epoch.status === "settled" || epoch.status === "voided");
   const expired = live && desk && desk.time >= live.expiry;
-  const canSubmit = expired && (!live.settlementSubmittedAt || desk.time < live.settlementSubmittedAt + CALL_DESK_RULES.challengeSeconds);
+  // Only the first record at or after expiry can be submitted (the registry proves it), so once is enough.
+  const canSubmit = expired && !live.settlementSubmittedAt;
   const canSettle = expired && live.settlementSubmittedAt > 0 && desk.time >= live.settlementSubmittedAt + CALL_DESK_RULES.challengeSeconds;
   const canVoid = expired && live.settlementSubmittedAt === 0 && desk.time >= live.expiry + CALL_DESK_RULES.voidAfterSeconds;
   const openSteps = ready && !working && (canStart || canSubmit || canSettle || canVoid);

@@ -203,6 +203,7 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   closed it adds the **weekend indicative value** ("Weekend indicative value", or "Closed-market
   indicative value" at other closed hours, with the badge "Indicative, not a NAV"): the basket's units
   at each pool's 30-minute average price beside the frozen NAV (see "Weekend indicative value" below).
+- **Who can do what** (`/permissions`, `app/product-ui/Permissions.tsx`, `lib/stocks/permissions.ts`; linked from Risks, Integrations, the footer and the sidebar's Verify group, as "Permissions"): every contract, deployed or not, with the keys that exist for it, what each can do, and what nobody can do with the test or source line behind it. Holders and pause flags are read from Base Sepolia in the browser for deployed contracts; the rest say "Not deployed on Base Sepolia yet". `GET /api/v1/permissions` serves the same (200 with `status: "not_deployed"` per contract while nothing is pinned), reading through `fundRpc`, so through the server's RPC failover.
 - **Status** (`/status`, `app/product-ui/Status.tsx`, `lib/status.ts`; also `GET /api/v1/status`):
   whether the system is alive now. The last NAV record and its age (from the once-a-minute registry
   snapshot, else this server's log of confirmed records), the last record attempt with its outcome
@@ -396,7 +397,8 @@ security control; the country is a network location a VPN changes.
   `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
-  `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet).
+  `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet),
+  `GET /api/v1/permissions` (every contract's keys, what each can and cannot do, and the holders read from Base Sepolia once deployed).
   `GET /api/v1/status` (whether the system is alive now; see Status under Pages; always 200).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
@@ -765,9 +767,10 @@ before expiry, paying dUSD at the Black–Scholes price of that moment, computed
 `contracts/GrabitBlackScholes.sol` (Abramowitz–Stegun normal CDF, 18-decimal ln/exp/sqrt, about 25k
 gas) at the fixed volatility (30%) and rate (4%) of the constructor; the app recomputes it with
 `lib/calls/black-scholes.ts` and flags a gap above 2 micros (`PREMIUM_TOLERANCE_MICROS`). After
-expiry anyone submits a NAV record at or after expiry, proved by the registry's `publishedPayload`
-hash; for two hours an earlier such record replaces it, so the first record at or after expiry wins
-(the app finds it from `NavPublished` events, `firstRecordAtOrAfter`), then anyone calls `settle()`.
+expiry anyone submits the first NAV record at or after expiry: the registry's `publishedPayload`
+proves it was published and `previousEffectiveAt` that the record before it is from before expiry, so
+no later record can be submitted (`RecordNotFirst`; the app finds the record from `NavPublished` events,
+`firstRecordAtOrAfter`). Two hours later anyone calls `settle()`.
 Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata with every premium
 (`claim` or `claimAndDeposit`), all rounded down. With no record 14 days after expiry anyone can
 `voidEpoch`: premiums back, MAG7 back. No owner, administrator, pause or setter. The app pins it as
@@ -784,7 +787,7 @@ Anyone `buyPuts(size, maxPremium)` up to that capacity until a day before expiry
 `GrabitBlackScholes.putPrice` (the direct formula, P = K·e^(−rT)·N(−d2) − S·N(−d1)), which the app
 recomputes with `putPrice` in `lib/calls/black-scholes.ts` and flags above 2 micros
 (`PUT_PREMIUM_TOLERANCE_MICROS`; measured at most 0.9984 over 1,620 inputs). It settles on the first
-record at or after expiry exactly as the call desk does (`checkSettlement` and
+record at or after expiry, and on no other, exactly as the call desk does (`checkSettlement` and
 `firstRecordAtOrAfter` serve both). Each put pays dUSD `size × max(K − NAV, 0)`, the buyers' reserve
 capped at the collateral; writers get the collateral left and every premium pro rata (`claim`, or
 `claimAndDeposit` to roll the collateral), all rounded down. With no record 14 days after expiry
@@ -843,7 +846,7 @@ security changes are never dropped.
 
 Run `npm run typecheck`, `npm run lint` (0 errors) and `npm test` (typecheck, clean build and the
 full suite). After relayer changes, also run `npm run typecheck` and `npm test` in `relayer/`;
-after contract or script changes, run `npx hardhat test` in `onchain/`. After a schema change in
+after contract or script changes, run `npm test` in `onchain/` (every test file in its own process; `npx hardhat test` runs them in one and needs about 7.4 GB). After a schema change in
 `db/schema.ts`, run `npm run db:generate` and commit the migration.
 
 ## Deploying (with the user's approval)
@@ -962,6 +965,38 @@ redirects on the public URL, and check the NAV cron's outcome. Check the server'
 US session), `/api/health` must say `connected: true`, and the Worker's log
 (`npx wrangler tail <worker>`) shows a line "Base RPC: <endpoint> <reason>; trying the next
 endpoint" for each endpoint that refused and "no endpoint answered" when all did.
+
+## Security review
+
+`docs/SECURITY_REVIEW.md` is the internal review of 29 Nov 2026 (not an audit): scope, method, the
+findings with their tests, what was not covered and the residual risks. `docs/THREAT_MODEL.md` is the
+one-page threat model. Rules that came out of it and must stay:
+
+- `GrabitNavRegistry` refuses a record dated more than 60 seconds ahead of its block (`FutureRecord`)
+  and records each NAV record's predecessor (`previousEffectiveAt`); the desks settle only on the
+  first record at or after expiry (`RecordNotFirst`). Do not weaken either. A record is dated by Base
+  mainnet's clock, so while Base Sepolia's clock is more than a minute behind it the registry refuses
+  records (the relayer answers 400 `future_record`) until it has caught up.
+- `GrabitLendingMarket` pays lenders interest on `min(borrowed, supplied)`, so the index cannot be
+  inflated through a dust supply.
+- `onchain/test/SecurityReview.test.ts` has one group per finding; `Invariants.test.ts` and the hooks'
+  sequence in `ClosedMarketPools.test.ts` are seeded property tests (`INVARIANT_SCALE` for longer
+  runs); `Permissions.test.ts` pins every function that changes each contract's state. A new
+  privileged function, or any new state-changing function on a contract said to have no key, fails it
+  until `lib/stocks/permissions.ts` (the Who can do what page) says what it does.
+- Slither: 9 High findings, all triaged false positives (`docs/STATIC_ANALYSIS.md`); prefer
+  restructuring code over adding a triage entry.
+- `GrabitRwaLiquidityHook` is 22,665 bytes of the 24,576 allowed; measure it after any change
+  (the artifact's `deployedBytecode`), and keep the swap path free of new external calls.
+- Memory of the Hardhat suite. Hardhat keeps what a process executed (every call's trace) until it
+  ends, so memory adds up across test files, and a test that puts hundreds of computations in one
+  `eth_call` takes gigabytes by itself (the desks' 1,620-price grids ask 20 prices a call; 180 a
+  call took 4.6 GB for the put desk alone). `npm test` in `onchain/` therefore runs one test file
+  a process (`scripts/test-each.mjs`; CI runs it): measured on 29 Nov 2026 it peaks at 3.8 GB,
+  against 7.4 GB for `npx hardhat test` (`npm run test:one-process`), which still works on a
+  machine with the memory. The largest files are the session guard's (3.7 GB) and the v4 hook's
+  (3.3 GB). Keep new tests' calls small, and every test file able to run alone
+  (`import "./_deployment"` where the app's modules read pins).
 
 ## Security rules that must stay
 

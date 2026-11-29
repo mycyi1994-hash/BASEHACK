@@ -2192,3 +2192,12 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 .grb-closed-schedule b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .grb-closed-schedule span { font-size: 14px; color: var(--grb-copy); }
 .grb-closed-market > .grb-caption { max-width: 72ch; }
+/* Who can do what (/permissions): one block per contract. */
+.grb-permission-list { list-style: none; padding: 0; margin: 16px 0 0; }
+.grb-permission { padding-block: 18px; border-bottom: 1px solid var(--grb-line); }
+.grb-permission h3 { font-size: 18px; margin: 0 0 6px; }
+.grb-permission h3 small, .grb-permission li small { color: var(--grb-copy); font-weight: 400; }
+.grb-permission ul { margin: 8px 0 10px; padding-left: 20px; max-width: 76ch; }
+.grb-permission li { line-height: 1.6; margin-bottom: 6px; }
+.grb-permission li small { display: block; overflow-wrap: anywhere; }
+.grb-document .grb-permission a { margin-top: 0; }

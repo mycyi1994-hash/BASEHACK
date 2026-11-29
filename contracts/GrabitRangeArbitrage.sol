@@ -54,7 +54,11 @@ interface IRangeDollar {
 ///         buying in the pool. So the pool never stays stuck away from the NAV, where positions
 ///         cannot open.
 /// @dev Holds nothing between transactions and has no owner. The MAG7 token is the fund itself.
-///      Only the caller's own demo dollars are ever drawn, and only within their call.
+///      Only the caller's own demo dollars are ever drawn, and only within their call: the account
+///      drawn from is the `msg.sender` that arbitrage() itself recorded, never an address taken from
+///      calldata or from the unlock callback's data, and a second call cannot start inside the first.
+///      What the caller receives is counted from what the swap, the fund and the caller paid in, not
+///      read from balances, so tokens sent here directly are not part of any call.
 contract GrabitRangeArbitrage is IUnlockCallback {
     using StateLibrary for IPoolManager;
 
@@ -69,6 +73,8 @@ contract GrabitRangeArbitrage is IUnlockCallback {
     IRangeFund public immutable fund;
     IRangeDollar public immutable dollar;
     bool private immutable assetIsCurrency0;
+    /// The account whose arbitrage() is running; zero between calls.
+    address private _trader;
 
     event Arbitraged(address indexed trader, bool boughtInPool, uint256 sharesMoved, uint256 profit, uint256 navPerShareMicros);
 
@@ -77,6 +83,15 @@ contract GrabitRangeArbitrage is IUnlockCallback {
     error NothingToDo();
     error Unprofitable(uint256 profit);
     error TransferFailed();
+    error Reentrancy();
+
+    /// @dev One arbitrage() at a time; while it runs, `_trader` is its caller.
+    modifier nonReentrant() {
+        if (_trader != address(0)) revert Reentrancy();
+        _trader = msg.sender;
+        _;
+        _trader = address(0);
+    }
 
     constructor(address rangeHook, address basketFund) {
         hook = IRangeHook(rangeHook);
@@ -90,22 +105,22 @@ contract GrabitRangeArbitrage is IUnlockCallback {
 
     /// @notice Trades the pool to the NAV and keeps the difference. Call it with eth_call first: the
     ///         result is the profit in demo dollars, or a revert when there is nothing to gain.
-    function arbitrage(uint256 minProfit) external returns (uint256 profit) {
+    function arbitrage(uint256 minProfit) external nonReentrant returns (uint256 profit) {
         (bool buyInPool, uint160 limit) = _direction();
-        bytes memory result = poolManager.unlock(abi.encode(buyInPool, limit, msg.sender));
+        bytes memory result = poolManager.unlock(abi.encode(buyInPool, limit));
         uint256 moved;
-        (profit, moved) = abi.decode(result, (uint256, uint256));
+        uint256 extraShares;
+        (profit, moved, extraShares) = abi.decode(result, (uint256, uint256, uint256));
         if (profit < minProfit) revert Unprofitable(profit);
-        if (!dollar.transfer(msg.sender, dollar.balanceOf(address(this)))) revert TransferFailed();
-        uint256 extra = fund.balanceOf(address(this));
-        if (extra > 0 && !fund.transfer(msg.sender, extra)) revert TransferFailed();
         (uint256 navMicros, ) = fund.currentNav();
         emit Arbitraged(msg.sender, buyInPool, moved, profit, navMicros);
+        if (profit > 0 && !dollar.transfer(msg.sender, profit)) revert TransferFailed();
+        if (extraShares > 0 && !fund.transfer(msg.sender, extraShares)) revert TransferFailed();
     }
 
     function unlockCallback(bytes calldata data) external returns (bytes memory) {
         if (msg.sender != address(poolManager)) revert NotPoolManager();
-        (bool buyInPool, uint160 limit, address caller) = abi.decode(data, (bool, uint160, address));
+        (bool buyInPool, uint160 limit) = abi.decode(data, (bool, uint160));
         PoolKey memory key = hook.poolKey();
         // Buying MAG7 in the pool pays demo dollars for it; selling pays MAG7 for demo dollars.
         bool zeroForOne = buyInPool ? !assetIsCurrency0 : assetIsCurrency0;
@@ -117,21 +132,21 @@ contract GrabitRangeArbitrage is IUnlockCallback {
             uint256 shares = uint256(uint128(assetDelta));
             uint256 owed = uint256(uint128(-dollarDelta));
             // Nothing between the price and the NAV: the price moved across an empty stretch.
-            if (shares == 0 && owed == 0) return abi.encode(uint256(0), uint256(0));
+            if (shares == 0 && owed == 0) return abi.encode(uint256(0), uint256(0), uint256(0));
             if (shares == 0) revert NothingToDo();
             poolManager.take(assetCurrency, address(this), shares);
             uint256 dollars = fund.redeem(shares, 0);
             // At most a rounding remainder: the swap stops where buying costs the NAV.
             if (dollars < owed) {
                 if (owed - dollars > MAX_REMAINDER) revert Unprofitable(0);
-                _draw(caller, owed - dollars);
+                _draw(owed - dollars);
             }
             _pay(dollarCurrency, owed);
-            return abi.encode(dollars > owed ? dollars - owed : 0, shares);
+            return abi.encode(dollars > owed ? dollars - owed : 0, shares, uint256(0));
         }
         uint256 owedShares = uint256(uint128(-assetDelta));
         uint256 received = uint256(uint128(dollarDelta));
-        if (owedShares == 0 && received == 0) return abi.encode(uint256(0), uint256(0));
+        if (owedShares == 0 && received == 0) return abi.encode(uint256(0), uint256(0), uint256(0));
         if (owedShares == 0) revert NothingToDo();
         poolManager.take(dollarCurrency, address(this), received);
         (uint256 navMicros, ) = fund.currentNav();
@@ -141,10 +156,11 @@ contract GrabitRangeArbitrage is IUnlockCallback {
         // Less than the fund's minimum came out of the pool: the caller makes up the rest, and the
         // MAG7 it buys beyond what the pool took goes to them, worth at the NAV what they put in and
         // what the pool paid over the NAV.
-        if (invest > received) _draw(caller, invest - received);
-        fund.invest(invest, owedShares);
+        if (invest > received) _draw(invest - received);
+        // The fund issues at least the shares owed (minShares); any beyond them are the caller's.
+        uint256 issued = fund.invest(invest, owedShares);
         _payShares(assetCurrency, owedShares);
-        return abi.encode(received > invest ? received - invest : 0, owedShares);
+        return abi.encode(received > invest ? received - invest : 0, owedShares, issued - owedShares);
     }
 
     /// @dev Which way the pool is off the NAV, and the price the swap stops at: where the last unit
@@ -172,8 +188,9 @@ contract GrabitRangeArbitrage is IUnlockCallback {
         buyInPool = assetCheap;
     }
 
-    function _draw(address caller, uint256 amount) private {
-        if (!dollar.transferFrom(caller, address(this), amount)) revert TransferFailed();
+    /// @dev Draws from the account whose arbitrage() is running, which approved this contract.
+    function _draw(uint256 amount) private {
+        if (!dollar.transferFrom(_trader, address(this), amount)) revert TransferFailed();
     }
 
     function _pay(Currency currency, uint256 amount) private {

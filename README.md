@@ -358,20 +358,27 @@ and needs the owner's approval.
 
 ## Tests and security
 
-| Suite | Command | Result (28 Nov 2026) |
+| Suite | Command | Result (29 Nov 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 358 passing, 0 failing |
-| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 220 passing, 0 failing |
-| Relayer | `cd relayer && npm test` | 43 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 480 passing, 0 failing |
+| Contracts (Hardhat) | `cd onchain && npm test` | 302 passing, 0 failing |
+| Relayer | `cd relayer && npm test` | 45 passing, 0 failing |
 
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the three suites above and Slither
   on every push and pull request. The tests need no network: Base reads come from recorded fixtures.
 - Static analysis: Slither 0.11.6 over every contract (`npm run analyze` in `onchain/`). No High
-  finding is open: the ten High results are triaged false positives (`weak-prng` on the session
-  guard's calendar arithmetic, `reentrancy-balance` and `arbitrary-send-erc20` on the fork-only vault
-  and the range arbitrage), each named by detector, file and function in
+  finding is open: the nine High results are triaged false positives (`weak-prng` on the session
+  guard's calendar arithmetic and `reentrancy-balance` on the undeployed vault's fee-on-transfer
+  check), each named by detector, file and function in
   [`onchain/slither-triage.json`](onchain/slither-triage.json); CI fails on any other High. Each
   finding is triaged in [`docs/STATIC_ANALYSIS.md`](docs/STATIC_ANALYSIS.md).
+- An internal adversarial review of every contract (29 Nov 2026, not an audit) is in
+  [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md): three Medium findings fixed, each with a test
+  that failed before the fix (`onchain/test/SecurityReview.test.ts`), and seeded property tests of
+  the fund, the lending market, both options desks, both Uniswap v4 hooks and the index factory
+  (`onchain/test/Invariants.test.ts`). [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) is the threat
+  model, and the **Who can do what** page (`/permissions`, `GET /api/v1/permissions`) lists every
+  contract's keys with the test or source line behind each statement.
 - The session guard is tested against the app's calendar at every hour boundary from 30 Dec 2025 to
   2 Jan 2028 and one second either side of every open and close.
 - The call desk's on-chain premium is within 1 micro of the app's function over 1,620 inputs.
@@ -421,7 +428,7 @@ npm run dev                          # the app, with nothing deployed: views say
 npm run stocks:check                 # live reads of the Base mainnet tokens, feeds and pools
 npm test                             # typecheck, clean build, full suite
 
-cd onchain && npm ci && npx hardhat test
+cd onchain && npm ci && npm test
 npm run fork:feed-nav                # Base mainnet fork runs; no key needed
 npm run fork:index-factory
 

@@ -144,8 +144,10 @@ describe("GrabitCallDesk", () => {
       expect(cases.length).to.equal(1_620);
       let worst = 0;
       let worstRelative = 0;
-      for (let start = 0; start < cases.length; start += 180) {
-        const batch = cases.slice(start, start + 180);
+      // Twenty prices a call: Hardhat keeps a trace of every call, and a call that prices hundreds takes
+      // gigabytes of it (3.3 GB for this file at 180 a call, 1.5 GB at 20).
+      for (let start = 0; start < cases.length; start += 20) {
+        const batch = cases.slice(start, start + 20);
         const prices = await probe.read.callPrices([
           batch.map(c => c[0]), batch.map(c => c[1]), batch.map(c => BigInt(c[2])),
           batch.map(c => BigInt(Math.round(c[3] * 1e6)) * 10n ** 12n), batch.map(c => BigInt(Math.round(c[4] * 1e6)) * 10n ** 12n),
@@ -398,7 +400,7 @@ describe("GrabitCallDesk", () => {
       expect((await fund.read.balanceOf([desk.address])) <= 3n).to.equal(true);
     });
 
-    it("settles on the first record at or after expiry, and an earlier one replaces a later one for two hours", async () => {
+    it("settles on the first record at or after expiry, which the registry proves, and on no later one", async () => {
       const context = await loadFixture(liveEpoch);
       const { desk, publish, registry, epoch, erin } = context;
       await context.buy(context.carol, 10n * SHARE);
@@ -412,12 +414,15 @@ describe("GrabitCallDesk", () => {
       await reverts(desk.write.submitSettlement([1n, before.navMicros, 0n, before.holdingsHash, BigInt(before.effectiveAt)]), "RecordBeforeExpiry");
       await reverts(desk.write.submitSettlement([1n, 999n * USD, 0n, first.holdingsHash, BigInt(first.effectiveAt)]), "RecordNotPublished");
       await reverts(desk.write.settle([1n]), "NoSettlementRecord");
-      // A buyer submits the later, higher record; anyone replaces it with the first one.
-      await desk.write.submitLatestSettlement([1n], { account: context.carol.account });
-      expect((await desk.read.epoch([1n])).settlementNavMicros).to.equal(130n * USD);
-      await reverts(desk.write.settle([1n]), "ChallengeWindowOpen");
+      // A buyer submits the later record, which suits them: the registry's link to the record
+      // before it shows it is not the first one at or after expiry (SR-01).
+      await reverts(desk.write.submitLatestSettlement([1n], { account: context.carol.account }), "RecordNotFirst");
+      await reverts(desk.write.submitSettlement([1n, later.navMicros, 0n, later.holdingsHash, BigInt(later.effectiveAt)], { account: context.carol.account }), "RecordNotFirst");
+      expect((await desk.read.epoch([1n])).settlementSubmittedAt).to.equal(0n);
       await desk.write.submitSettlement([1n, first.navMicros, 0n, first.holdingsHash, BigInt(first.effectiveAt)], { account: erin.account });
-      await reverts(desk.write.submitSettlement([1n, later.navMicros, 0n, later.holdingsHash, BigInt(later.effectiveAt)]), "RecordNotEarlier");
+      await reverts(desk.write.settle([1n]), "ChallengeWindowOpen");
+      await reverts(desk.write.submitSettlement([1n, later.navMicros, 0n, later.holdingsHash, BigInt(later.effectiveAt)]), "RecordNotFirst");
+      await reverts(desk.write.submitSettlement([1n, first.navMicros, 0n, first.holdingsHash, BigInt(first.effectiveAt)]), "RecordNotEarlier");
       await time.increase(CALL_DESK_RULES.challengeSeconds);
       await reverts(desk.write.submitSettlement([1n, first.navMicros, 0n, first.holdingsHash, BigInt(first.effectiveAt)]), "ChallengeWindowClosed");
       await desk.write.settle([1n]);

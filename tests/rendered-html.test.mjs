@@ -359,6 +359,26 @@ test("transparency is a customer proof page that starts unverified and states it
   assert.ok(prices.every(([, card]) => !/\$\d/.test(card)), "no fabricated price before data arrives");
 });
 
+test("Who can do what lists every contract's keys, says what is not deployed, and is linked from Risks, Integrations and the footer", async () => {
+  const response = await render("/permissions");
+  assert.equal(response.status, 200);
+  const html = visible(await response.text()).replace(/<[^>]+>/g, " ").replace(/&#x27;|’/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+  assert.match(html, /Who can do what\./);
+  // Nothing is deployed: every contract says so, and no holder or pause state is shown.
+  assert.match(html, /Not deployed on Base Sepolia yet: there are no holders or pause flags to read\./);
+  assert.ok((html.match(/Not deployed on Base Sepolia yet\./g) ?? []).length >= 15, "each Base Sepolia contract says it is not deployed");
+  assert.match(html, /Not deployed on Base yet\./);
+  assert.doesNotMatch(html, /Paused now|Not paused|0x[0-9a-f]{4}…[0-9a-f]{4}/);
+  // The keys, in plain words, and the contracts with none.
+  assert.match(html, /The administrator can pause the fund/);
+  assert.match(html, /The administrator cannot move, burn or seize anyone's MAG7\./);
+  assert.match(html, /No key exists for .*GrabitFeedNav.*GrabitSessionGuard.*GrabitIndexFactory.*: no owner, administrator, pause or setter\./);
+  for (const name of ["GrabitCallDesk", "GrabitPutDesk", "GrabitNavRegistry", "GrabitBasketFund", "GrabitDemoDollar", "GrabitLendingMarket", "GrabitRwaLiquidityHook", "GrabitRangeLiquidityHook"]) assert.match(html, new RegExp(name));
+  assert.match(html, /Shown by onchain\/test\/Permissions\.test\.ts/);
+  assert.match(html, /unaudited/);
+  for (const path of ["/limitations", "/developers", "/"]) assert.match(await (await render(path)).text(), /href="\/permissions"/, path);
+});
+
 test("the developer page keeps the checks, the experiment on a local copy and the evidence file", async () => {
   const html = visible(await (await render("/developers")).text());
   assert.match(html, /Verify it yourself/);
@@ -378,7 +398,7 @@ test("the developer page keeps the checks, the experiment on a local copy and th
 });
 
 test("public pages are in US dollars and say nothing of paper portfolios", async () => {
-  for (const path of ["/", "/weekend", "/primitives", "/start", "/pools", "/borrow", "/options", "/options/puts", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/status"]) {
+  for (const path of ["/", "/weekend", "/primitives", "/start", "/pools", "/borrow", "/options", "/options/puts", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/permissions", "/status"]) {
     const html = visible(await (await render(path)).text());
     assert.doesNotMatch(html, /\bKRW\b|₩|paper portfolio|paper strateg|Strategy Lab|GRBCORE|share ledger|earlier work/i, path);
     if (!["/developers", "/issuers", "/status"].includes(path)) {
@@ -393,7 +413,7 @@ test("public pages and llms.txt name no earlier network, wallet or token family"
   // characters that can spell one of these by chance; the hash is not a name, so it is left out.
   const named = html => visible(html).replace(/(\/assets\/[A-Za-z0-9_.-]*?)-[A-Za-z0-9_-]{8}(\.(?:js|css))/g, "$1$2");
   assert.equal(named('<link href="/assets/WalletPortfolio-C5f4OoKX.js"/> OKX'), '<link href="/assets/WalletPortfolio.js"/> OKX');
-  for (const path of ["/", "/weekend", "/primitives", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/status", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/weekend", "/primitives", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/permissions", "/status", "/embed/mag7", "/proof"]) {
     assert.doesNotMatch(named(await (await render(path)).text()), earlier, path);
   }
   const { readFile } = await import("node:fs/promises");
@@ -404,7 +424,7 @@ test("public pages and llms.txt carry no earlier project or fund name", async ()
   // The project and the fund were renamed to Grabit and MAG7. The old names are spelled with a
   // character class here so that a repository-wide search for them finds nothing.
   const earlier = /gan[y]mede|us[ ]tech[ ]basket|us-tech[-]x|\bU[S]TX\b|\bg[m]d-|\bG[M]D\b/i;
-  for (const path of ["/", "/weekend", "/primitives", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/status", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/weekend", "/primitives", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/permissions", "/status", "/embed/mag7", "/proof"]) {
     const html = await (await render(path)).text();
     assert.doesNotMatch(html, earlier, path);
     if (path !== "/proof" && path !== "/calls") assert.match(visible(html), /Grabit|MAG7/, path); // /proof and /calls redirect

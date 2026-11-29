@@ -48,7 +48,9 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: onchain
-      - run: npx hardhat test
+      # One test file a process (onchain/scripts/test-each.mjs): in one process the suite needs 7.4 GB,
+      # apart no file needs more than 3.7 GB.
+      - run: npm test
         working-directory: onchain
 
   relayer:
