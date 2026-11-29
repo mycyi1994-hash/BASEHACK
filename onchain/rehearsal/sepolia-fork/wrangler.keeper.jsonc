@@ -17,7 +17,7 @@
     // RANGE_ARBITRAGE_ADDRESS (GrabitRangeArbitrage) set, it brings the range pool to the NAV.
     "ARBITRAGE_ADDRESS": "0x7a7316be396596020d61e922f30c6b6a406f6c06",
     "DOLLAR_ADDRESS": "0x2954af4418024d1530e8fd8bddb596c2222ceda0",
-    "V4_HOOK_ADDRESS": "0x76932cd6c761003caed47b459e926b44f83b68c0",
+    "V4_HOOK_ADDRESS": "0x759a043a7851a867ecfe95bfc2702434441368c0",
     "RANGE_ARBITRAGE_ADDRESS": "0x378916d2c3608d257534579c39db309a2a2bea4b"
     // KEEPER_PRIVATE_KEY is a secret, never a var:
     //   npx wrangler secret put KEEPER_PRIVATE_KEY -c wrangler.keeper.jsonc

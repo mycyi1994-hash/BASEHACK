@@ -23,22 +23,22 @@ export const GENERATED_BASE_SEPOLIA: Deployment | null = {
   "keeper": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc",
   "faucet": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
   "blocks": {
-    "fund": 64849470,
-    "pool": 64849485,
-    "v4Hook": 64849486,
-    "callDesk": 64849475,
-    "putDesk": 64849476
+    "fund": 65256471,
+    "pool": 65256486,
+    "v4Hook": 65256487,
+    "callDesk": 65256476,
+    "putDesk": 65256477
   },
-  "poolLaunchedAt": "2026-11-28T18:49:46.000Z",
+  "poolLaunchedAt": "2026-11-29T17:26:27.000Z",
   "v4Pool": {
     "poolManager": "0x05e73354cfdd6745c338b50bcfdfa3aa6fa03408",
-    "hook": "0x76932cd6c761003caed47b459e926b44f83b68c0",
+    "hook": "0x759a043a7851a867ecfe95bfc2702434441368c0",
     "router": "0x6038a596cb012a05dfe01a6e31e9a2d970287e74",
     "asset": "0xc61ff333d8a6f874812bafd30dd02e2a259f0ccb",
     "dollar": "0x2954af4418024d1530e8fd8bddb596c2222ceda0",
     "assetIsCurrency0": false,
-    "poolId": "0x98d0160e2525dea8a2e36844b6ebca45cd77d68a6fd1a0a933ad360269e2563f",
-    "stateSlot": "0x986d0db5c75172111180b34026f46e64c54cb9c1692610ba847dbd35e311529c"
+    "poolId": "0xd7cb3b15b58f47bf95946b65222473ba6e88e62d9d8052ebeee5cd009e76778b",
+    "stateSlot": "0x6054d09c1933a2d4fdf57c8b49f047dfe3351dfdbb525b667816ee9acb3dd570"
   },
   "rangePool": {
     "poolManager": "0x05e73354cfdd6745c338b50bcfdfa3aa6fa03408",
