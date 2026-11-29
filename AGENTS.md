@@ -125,18 +125,51 @@ So every **server-side** read of Base (8453) and Base Sepolia (84532) goes throu
 
 ### Pages
 
+**The one sentence** (`lib/positioning.ts`): "Programmable stock markets on Base, built to stay
+correct when the oracle sleeps." Coinbase's NAV feeds freeze outside US market hours while the pools
+trade around the clock; Grabit is the set of primitives built for that gap (`lib/primitives.ts`: the
+session guard, the basket NAV feed, the weekend-aware pools, the session-settled options, the
+publisher's gates, the index factory), and MAG7, Borrow, the options desks and the index builder are
+the demonstrations of them, not separate products. The line and its three-sentence explanation are
+the same on the home page, the page title and description, `/start`, the README's first lines,
+`public/llms.txt`, the mini app manifest and `docs/submission/` (`tests/positioning.test.mjs`): change
+them in `lib/positioning.ts` and in those files together.
+
 The header carries one testnet notice ("You are on Base Sepolia. Balances are demo funds with no
-real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in 3 minutes), Invest, Verify and Build (Indexes, Integrations, For issuers)
-(`app/product-ui/ProductShell.tsx`); below 931px the header's menu button lists the same groups.
+real value.") and "Connect wallet". The sidebar groups pages around that story
+(`app/product-ui/ProductShell.tsx`): Start here (Overview, Try it in 3 minutes, When the market
+closes), Primitives (Session Guard & feeds, Weekend-aware pools, Options desk, Index builder), Demo
+market (MAG7, Borrow, Portfolio), Verify (Transparency; Status and Permissions only when
+`app/status/page.tsx` and `app/permissions/page.tsx` exist in the build, which `app/layout.tsx` checks
+with `import.meta.glob`) and About (Methodology, Risks, Integrations, For issuers). Below 931px the
+header's menu button lists the same groups and the bottom bar has Home, Weekend, Pools, MAG7 and
+Portfolio. The styles of the home, story and primitives pages are `app/product-ui/story.css`.
+
+- **Home** (`/`, `app/product-ui/Home.tsx`): the line and its explanation; "Right now"
+  (`app/product-ui/MarketNow.tsx`, `lib/story/market-now.ts`): the US session with the time to the
+  next open or close (the app's calendar, plus the on-chain guard once pinned), how long the NAV feeds
+  have been frozen (from the feeds' `updatedAt`) and the widest pool-to-feed gap of the seven stocks,
+  read from `GET /api/v1/mag7/dex-gauge` (LIVE, or STALE with its time) or, when the API cannot
+  answer, by the browser from Base, else UNAVAILABLE with the reason; four primitive cards with what
+  is deployed (`app/product-ui/Primitives.tsx`, from the pins); "Built with them"; then the MAG7 demo
+  market (`MarketSection` in `ProductScreens.tsx`, what the page used to be).
+- **What happens when the market closes** (`/weekend`, `app/product-ui/Weekend.tsx`): one recorded
+  weekend, Friday 27 to Monday 30 Nov 2026, in four stops. Every figure is a recording in
+  `fixtures/base-tokenized-stocks/` copied into `lib/story/weekend-record.ts`
+  (`tests/weekend-record.test.mjs` compares each with its file), shown with the time it was read; a
+  hypothetical case is marked "Example"; each rule links to its source and its test on GitHub. Nothing
+  was recorded at Monday's open and the page says so. "If this were now" is the live reading with what
+  each primitive's rule gives at that moment. Add a figure there only from a fixture or a live read.
+- **Primitives** (`/primitives`): all six primitives with their state, source and tests.
 
 - **Try it in 3 minutes** (`/start`, `app/product-ui/Start.tsx`): the judge's quick start, linked from
-  Markets and the sidebar. Six steps in order (what MAG7 is with the seven feeds read live from Base;
+  the home page and the sidebar. Six steps in order (what MAG7 is with the seven feeds read live from Base;
   a wallet on Base Sepolia; test ETH and demo dollars; invest; Portfolio and Transparency; one
   programmable piece), each marked done, to do or unavailable from the wallet, the chains and the pins
   now, never from anything stored; unavailable steps give the reason (not deployed, US geoblock, market
-  closed and when it reopens). It ends with "Usage since launch" (`app/product-ui/Usage.tsx`), also on Markets.
-- **Markets** (`/`): MAG7 with its NAV, the price source, the two-source price comparison, the
-  market's latest activity and a detail panel for each constituent.
+  closed and when it reopens). It ends with "Usage since launch" (`app/product-ui/Usage.tsx`), also on the home page.
+- **The MAG7 market on the home page** (`/#demo-market`): MAG7 with its NAV, the price source, the
+  two-source price comparison, the market's latest activity and a detail panel for each constituent.
 - **MAG7** (`/products/mag7`): order panel (wallet only; routed to the fund or the pools at the
   best price), fund overview, market activity from the contracts' events, holdings, About. While
   the fund is not deployed it says so and shows no figures.
@@ -794,7 +827,7 @@ build first, and record the source commit and the prior version in the deploymen
 When a deployment adds or changes a cron, confirm each cron runs in the Worker's logs; a new cron
 can register without running until `npx wrangler triggers deploy -c dist/server/wrangler.json`.
 
-After deploying, verify Markets, Pools, MAG7, Borrow, Transparency, Portfolio and the legacy
+After deploying, verify the home page, `/weekend`, Pools, MAG7, Borrow, Transparency, Portfolio and the legacy
 redirects on the public URL, and check the NAV cron's outcome. Check the server's own reads too:
 `GET /api/v1/mag7/dex-gauge` must answer 200 and name its endpoint in `rpc.hosts` (frozen outside the
 US session), `/api/health` must say `connected: true`, and the Worker's log

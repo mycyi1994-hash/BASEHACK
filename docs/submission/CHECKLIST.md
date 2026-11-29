@@ -69,7 +69,7 @@ usage endpoint shows for wallets outside the team's.
       (`npm run verify:export`). **(approval)**
 - [ ] Build from a clean tree and deploy the app Worker, the relayer and the keeper
       (`AGENTS.md`, "Deploying"). **(approval)**
-- [ ] Check Markets, Pools, MAG7, Borrow, Transparency, Portfolio, `/start` and the legacy redirects
+- [ ] Check the home page (`/`), `/weekend`, `/primitives`, Pools, MAG7, Borrow, Transparency, Portfolio, `/start` and the legacy redirects
       on the public URL. Confirm each cron runs in the Worker's logs.
 - [ ] `npm run deploy:mainnet-readonly` if approved (weekday, feeds fresh, no MAG7 token paused in
       Coinbase's OracleRegistry: the pre-flight checks it). **(approval)**

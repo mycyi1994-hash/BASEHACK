@@ -30,12 +30,20 @@ Show real states only. Never stage a figure the app does not show.
 - Have Basescan open in a second tab for the deployed contracts (links in the README's deployments
   table, once filled).
 
+## The opening ten seconds
+
+Say the one sentence, on the home page, before anything else: **"Programmable stock markets on Base,
+built to stay correct when the oracle sleeps."** The sentence before it sets up the problem (the feeds
+stop, the pools do not); everything after it is a demonstration of a primitive. MAG7, Borrow, the
+options desks and the index builder are shown as what was built with the primitives, not as separate
+products.
+
 ## Shot list (about 2:50)
 
 | Time | Screen and route | What to click | What to say |
 | --- | --- | --- | --- |
-| 0:00–0:15 | `/start` (the judge quick start) | Nothing yet. Let the page sit. | "This is Grabit. Coinbase now issues tokenized stocks on Base, and prices them with Chainlink NAV feeds. Those feeds stop when the US market closes. Grabit is the set of contracts you need to build on them safely." |
-| 0:15–0:35 | Markets, `/` | Point at MAG7's NAV and the price source. Open one constituent's detail panel. | "MAG7 is a demo basket of seven Coinbase tokenized stocks. Its price comes straight from Coinbase's feeds on Base mainnet, and is checked against the Aerodrome pools." |
+| 0:00–0:10 | Home, `/`: the line and "Right now" | Nothing. Let the three tiles load: the session, how long the feeds have been frozen, the widest gap. | "Coinbase prices its tokenized stocks on Base with NAV feeds that stop when the US market closes. The pools keep trading. Grabit is programmable stock markets on Base, built to stay correct when the oracle sleeps." |
+| 0:10–0:35 | The story page, `/weekend` | Click "Saturday", then "Sunday". Point at NVDAc's row, then at the "Example" box and the primitives beside it. | "Here is one recorded weekend. Friday, the feeds update for the last time. Saturday, NVDAc's pool is 0.90% below its feed. Sunday, 1.30% above. The feed never moved. A protocol that reads it as it is acts on Friday's price all weekend. Each of our primitives is a rule for exactly that." |
 | 0:35–1:00 | MAG7, `/products/mag7`, DEX-vs-NAV gauge | Scroll to the gauge. Hover one row. | "Here is each stock's Aerodrome price against its NAV feed. It is Saturday, so the label says the NAV feed is frozen since Friday, US market closed. The pools keep trading. That gap is the risk we design for." |
 | 1:00–1:25 | Pools, `/pools` | Point at "US market now", then "Closed-market fee" and "Toward the NAV". | "Our Uniswap v4 pools read the US session from an on-chain guard. While the market is closed, a swap that moves the price away from the last NAV pays 1%, rising to 5% over a day. A swap back toward it pays 0.30%. So providers are not picked off on Monday's news." |
 | 1:25–1:55 | Indexes, `/indexes` | Pick four stocks, set weights (for example NVDAc 50, MSFTc 20, GOOGLc 15, METAc 15), show units per share and the value. If the factory is deployed and feeds are fresh, click "Create on Base" and confirm in the wallet. | "Anyone can build an index. The preview reads every feed live from Base mainnet and computes units per share with the same arithmetic the factory runs on chain. Create it, and it becomes its own Chainlink-compatible price feed on Base." |
@@ -51,6 +59,8 @@ suffix only if `BASE_BUILDER_CODE` is set on the deployed Worker.
 
 ## States to show (checklist)
 
+- [ ] Home: the line, and the three "Right now" tiles marked LIVE (weekend: "Closed · weekend", "Frozen for …").
+- [ ] `/weekend`: the Saturday and Sunday stops with their recorded tables, each labelled with its time.
 - [ ] DEX-vs-NAV gauge with "NAV feed frozen since <time> (US market closed)" (weekend).
 - [ ] Pools: the session closed and the closed-market fee by direction (weekend).
 - [ ] Index preview with live Base mainnet feed reads (block number visible).
@@ -66,7 +76,7 @@ figures from a local development server.
 
 | Time | Screen | What to say |
 | --- | --- | --- |
-| 0:00–0:08 | `/start` | "Coinbase tokenized stocks on Base are priced by NAV feeds that freeze when the US market closes." |
+| 0:00–0:08 | Home, `/` | "Coinbase's stock price feeds on Base freeze when the US market closes. Grabit is programmable stock markets built to stay correct when the oracle sleeps." |
 | 0:08–0:20 | MAG7 DEX-vs-NAV gauge (weekend) | "Here is Saturday: feeds frozen since Friday, Aerodrome still trading." |
 | 0:20–0:32 | Pools, closed-market fee | "Our v4 pools read the session on chain and charge 1% to 5% to swaps away from the last NAV, 0.30% back toward it." |
 | 0:32–0:46 | Indexes preview | "Anyone can build an index of Coinbase stocks and get its own Chainlink-compatible price on Base." |

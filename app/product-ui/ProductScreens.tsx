@@ -90,12 +90,17 @@ function ProductIdentity({ compact = false }: { compact?: boolean }) {
   return <div className={`grb-product-identity${compact ? " is-compact" : ""}`}><div className="grb-product-monogram" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><div><span className="grb-ticker">MAG7 <span>Equity basket</span></span>{compact ? <h2>Magnificent 7 Basket</h2> : <h1>Magnificent 7 Basket</h1>}<p>Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet.</p></div></div>;
 }
 
-export function MarketScreen({ preview = false }: { preview?: boolean }) {
+/**
+ * The MAG7 demo market: its NAV, the price source, the two-source comparison, the latest activity
+ * and usage. The home page shows it under the primitives it demonstrates (app/product-ui/Home.tsx);
+ * the design preview shows it under its own "Markets" title.
+ */
+export function MarketSection({ preview = false }: { preview?: boolean }) {
   const { data, loading } = useMarket();
   const composition = data ? compositionForRecord(data) : null;
   const points = data ? publicationHistory(data) : [];
   const detail = preview ? designLink("product") : "/products/mag7";
-  const screen = <><div className="grb-page-heading"><div><h1>Markets</h1><p>A basket of tokenized US tech stocks, recorded on {PROOF_DEPLOYMENT.name}.</p></div>{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill is-start" href="/start"><Icon name="flag" size={15} />Try it in 3 minutes</Link><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="grb-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
+  const screen = <>
     {!preview && <PageGuide />}
     <DataState />
     <section id="market-fund-preview" tabIndex={-1} className="grb-market-feature" aria-label="Magnificent 7 Basket"><div className="grb-market-primary"><div className="grb-feature-title"><ProductIdentity compact /><Link prefetch={false} className="grb-button" href={preview ? detail : `${detail}#investment`}>Invest <Icon name="arrow" size={18} /></Link></div><NavValue />{!preview && <FundStats />}{!preview && <PoolGapsLine />}<MarketChart points={points} loading={loading} /><div className="grb-feature-bottom"><span>Equal weight <i /> Rebalanced quarterly <i /> Min. $10</span><span className="grb-badge">Demo fund</span></div></div><div className="grb-market-composition"><Holdings composition={composition} compact loading={loading} /></div></section>
@@ -106,11 +111,18 @@ export function MarketScreen({ preview = false }: { preview?: boolean }) {
   return preview ? screen : <ActivityProvider>{screen}</ActivityProvider>;
 }
 
+/** The design preview's Markets screen: the title, then the market with example account data. */
+export function MarketScreen() {
+  return <><div className="grb-page-heading"><div><h1>Markets</h1><p>A basket of tokenized US tech stocks, recorded on {PROOF_DEPLOYMENT.name}.</p></div><span className="grb-badge">Example account view</span></div>
+    <MarketSection preview />
+  </>;
+}
+
 export function ProductScreen({ preview = false, orderPanel, holding = false }: { preview?: boolean; orderPanel?: ReactNode; holding?: boolean }) {
   const { data, loading } = useMarket();
   const composition = data ? compositionForRecord(data) : null;
   const points = data ? publicationHistory(data) : [];
-  const screen = <><Link prefetch={false} className="grb-breadcrumb" href={holding ? designLink("portfolio") : preview ? designLink("markets") : "/"}><Icon name="back" size={16} />{holding ? "Your portfolio" : "All markets"}</Link><div className="grb-product-heading"><ProductIdentity />{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Transparency</Link><a className="grb-button" href="#investment">Invest<Icon name="arrow" size={16} /></a></div>}</div>
+  const screen = <><Link prefetch={false} className="grb-breadcrumb" href={holding ? designLink("portfolio") : preview ? designLink("markets") : "/"}><Icon name="back" size={16} />{holding ? "Your portfolio" : preview ? "All markets" : "Home"}</Link><div className="grb-product-heading"><ProductIdentity />{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Transparency</Link><a className="grb-button" href="#investment">Invest<Icon name="arrow" size={16} /></a></div>}</div>
     <nav className="grb-product-sections" aria-label="Product sections">{!preview && <a href="#overview">Overview</a>}{!preview && <a href="#activity">Activity</a>}{!preview && <Link prefetch={false} href="/borrow">Borrow <Icon name="arrow" size={14} /></Link>}<a href="#holdings">Holdings</a>{!preview && <Link prefetch={false} href="/pools">Pools <Icon name="arrow" size={14} /></Link>}<Link prefetch={false} href={VERIFY}>Transparency <Icon name="external" size={14} /></Link></nav>
     {!preview && <PageGuide />}{preview && <div className={`grb-mobile-entry${holding ? " is-holding" : ""}`}><a className="grb-button" href="#investment">View investment panel<Icon name="arrow" size={16} /></a></div>}<DataState />
     <div className={`grb-detail-layout${holding ? " is-holding" : ""}`}><div className="grb-detail-content"><section className="grb-price-surface" aria-label="Basket value"><NavValue /><MarketChart points={points} loading={loading} /></section>{!preview && <FundOverview />}{!preview && <DexNavGaugeView />}{!preview && <OneClickBuy id="one-click" target={MAG7_TARGET} title="Buy the seven stocks directly" intro="The real Coinbase tokenized stocks on Base mainnet, in MAG7’s equal weights, bought with USDC from your own wallet through the Aerodrome pools." />}{!preview && <MarketActivitySection />}<div id="holdings" className="grb-composition-surface">{preview ? <Holdings composition={composition} loading={loading} /> : <FundHoldings />}</div>
