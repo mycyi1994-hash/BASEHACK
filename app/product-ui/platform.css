@@ -612,6 +612,14 @@
 .grb-app .grb-one-click { margin-top: 28px; }
 .grb-app .grb-one-click .grb-one-click-off { margin-bottom: 16px; }
 .grb-app .grb-one-click .grb-one-click-off b { font-weight: 600; }
+.grb-app .grb-one-click .grb-one-click-live { margin-bottom: 16px; align-items: flex-start; }
+.grb-app .grb-one-click .grb-one-click-live b { font-weight: 600; }
+.grb-app .grb-one-click .grb-one-click-connect p { margin-bottom: 4px; }
+.grb-app .grb-one-click .grb-one-click-review { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--grb-line, #e6e1d8); }
+.grb-app .grb-one-click .grb-one-click-review h3 { font-size: 18px; font-weight: 600; }
+.grb-app .grb-one-click .grb-one-click-minimums { list-style: none; margin: 0; padding: 0; }
+.grb-app .grb-one-click .grb-one-click-terms { margin-top: 10px; }
+.grb-app .grb-one-click .grb-one-click-terms b { font-weight: 600; }
 .grb-app .grb-one-click .grb-one-click-amount { max-width: 420px; margin-bottom: 16px; }
 .grb-app .grb-one-click .grb-inline-error ul { margin: 6px 0 0; padding-inline-start: 20px; }
 .grb-app .grb-one-click .grb-facts { margin-block: 16px; }

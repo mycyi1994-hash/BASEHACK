@@ -7,6 +7,11 @@ import test from "node:test";
 import { MCP_INSTRUCTIONS } from "../lib/mcp/server.ts";
 import { mag7Tools } from "../app/mcp/tools.ts";
 import { OPENAPI } from "../app/api/v1/openapi.json/route.ts";
+import { applyBuiltVars, withVar } from "./built-vars.mjs";
+
+// Pages render with the vars the build pins, so the scans read what the deployed Worker serves: the
+// one-click basket buy is on there (the owner's decision of 29 Nov 2026). The scan runs again with it off.
+applyBuiltVars();
 
 async function render(pathname) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -81,11 +86,31 @@ test("the product UI shows no annualised premium or fee yield, only past figures
 });
 
 test("rendered pages imply no partnership, shareholder rights, real-money product or promised return", async () => {
-  for (const path of PAGES) {
-    const response = await render(path);
-    assert.equal(response.status, 200, path);
-    assertClean(path, text(await response.text()));
-  }
+  for (const enabled of ["true", "false"]) await withVar("ONE_CLICK_BUY_ENABLED", enabled, async () => {
+    for (const path of PAGES) {
+      const response = await render(path);
+      assert.equal(response.status, 200, path);
+      assertClean(`${path} (one-click ${enabled})`, text(await response.text()));
+    }
+  });
+});
+
+test("the one-click panel, on, says what it is: real funds, the visitor's own wallet, nothing held or issued by Grabit, no advice, no affiliation, not for U.S. persons", async () => {
+  const page = text(await (await render("/products/mag7")).text());
+  assert.match(page, /Real USDC on Base mainnet, at most \$ ?25 an order\./);
+  assert.match(page, /Not an offer and not advice\. Grabit never holds your funds and issues nothing: you buy Coinbase tokenized stocks on Aerodrome's pools from your own wallet, and the tokens go straight to it\./);
+  assert.match(page, /Grabit takes no fee, gives no investment advice and promises no return\./);
+  assert.match(page, /What the tokens are, and any rights they carry, are set by their issuer's terms, not by Grabit\./);
+  assert.match(page, /not affiliated with, endorsed by or sponsored by Coinbase, Aerodrome, Base or any company named here\. Not available to U\.S\. persons or in the United States and its territories\./);
+  assert.match(page, /Coinbase tokenized stocks are not available to U\.S\. persons\./);
+  // The page's Not an offer note no longer calls everything a demo without naming the exception.
+  for (const path of PAGES) assert.match(text(await (await render(path)).text()), /The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome's pools with their own funds from their own wallet on Base mainnet\. Grabit never holds those funds, issues nothing and gives no advice\./, path);
+  // Off, the note is the demo's alone and the panel names no real-funds purchase.
+  await withVar("ONE_CLICK_BUY_ENABLED", "false", async () => {
+    const off = text(await (await render("/products/mag7")).text());
+    assert.match(off, /One-click buying is not enabled/);
+    assert.doesNotMatch(off, /The one exception to the demo|Real USDC on Base mainnet/);
+  });
 });
 
 test("every product page carries the Not an offer note: no value, no rights, no affiliation, not for U.S. persons", async () => {
@@ -118,7 +143,7 @@ test("the one-click, paymaster and mini app text (manifest, embeds, server messa
   assert.match(MINIAPP_COPY.description, /demo/i);
   assert.match(MINIAPP_COPY.description, /no value/);
   assert.match(MINIAPP_COPY.description, /holds none/);
-  const files = ["lib/miniapp.ts", "lib/oneclick/route.ts", "lib/oneclick/quote.ts", "lib/oneclick/send.ts", "lib/oneclick/server.ts", "lib/oneclick/aero.ts",
+  const files = ["lib/miniapp.ts", "lib/oneclick/route.ts", "lib/oneclick/quote.ts", "lib/oneclick/send.ts", "lib/oneclick/server.ts", "lib/oneclick/aero.ts", "lib/oneclick/panel.ts",
     "lib/paymaster/policy.ts", "lib/paymaster/proxy.ts", "lib/paymaster/ticket.ts", "lib/wallet/batch.ts", "lib/wallet/approve-then-act.ts",
     "app/api/one-click/quote/route.ts", "app/api/paymaster-ticket/route.ts", "app/api/paymaster/[ticket]/route.ts", "app/product-ui/WalletBatch.ts"];
   for (const file of files) {
@@ -163,6 +188,13 @@ test("every wallet transaction in the app goes through a send that checks the US
   assert.ok(order.search(/input\.mayTransact\(input\.from\)/) > 0 && refuse > 0 && order.search(/!== "ready"\) throw/) > refuse, "sendBasketOrder refuses a blocked or unattested visitor");
   assert.ok(refuse < order.search(/simulateCalls\(/) && refuse < order.search(/\bsendBatch\(/) && refuse < order.search(/input\.sendOne\(/), "sendBasketOrder refuses before it simulates or sends");
   assert.match(sources["OneClickBuy.tsx"], /mayTransact: walletMayTransact/, "the one-click panel passes the page's geoblock and attestation state");
+  // The panel's Buy button is drawn in the "review" step only, inside the attestation gate, and buy() returns in any other.
+  const panel = sources["OneClickBuy.tsx"];
+  assert.equal([...panel.matchAll(/onClick=\{\(\) => void buy\(\)\}/g)].length, 1, "one Buy control");
+  const gate = panel.slice(panel.indexOf("<TransactGate address={address}>"), panel.indexOf("</TransactGate>"));
+  assert.match(gate, /\{step === "review" && quote && <div[\s\S]*onClick=\{\(\) => void buy\(\)\}/, "the Buy control is inside the attestation gate, in the review step");
+  assert.match(panel, /async function buy\(\) \{\s*if \(step !== "review" \|\| !provider \|\| !totalMicros\) return;/, "buy() does nothing outside the review step");
+  assert.match(panel, /\{step === "region" && <RegionNotice \/>\}/, "a geoblocked visitor gets the region notice");
   const invest = sources["WalletInvest.tsx"];
   for (const send of ["sendFromWallet", "sendFromWalletOnBase"]) {
     const body = invest.match(new RegExp(`export async function ${send}\\([^)]*\\)[^{]*\\{([\\s\\S]*?)\\n\\}`))?.[1];

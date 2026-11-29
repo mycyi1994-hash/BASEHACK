@@ -15,6 +15,9 @@ apart from usage, and any demo activity by the team is labelled as such (Rules Â
 
 > Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. Nothing is deployed yet
 > (every pin in [`lib/deployment.ts`](lib/deployment.ts) is `null`). Not available to US persons.
+> One part is not a demo: the one-click basket buy, where a visitor buys Coinbase tokenized stocks on
+> Aerodrome with their own USDC from their own wallet on Base mainnet (Grabit holds nothing and issues
+> nothing).
 > Not an offer of any security or fund and not investment advice; no return is promised. Grabit is an
 > independent project, not affiliated with or endorsed by Coinbase, Base, Chainlink, Aerodrome, Uniswap
 > or any company whose stock is named here.
@@ -62,7 +65,7 @@ Grabit adds what a protocol needs to build on those feeds:
 | MCP tools | Ten read-only tools at `/mcp`, including `get_index`, `get_mag7_calls` and `get_mag7_puts`. None signs or sends. | [`app/mcp/tools.ts`](app/mcp/tools.ts) |
 | One confirmation (EIP-5792) | Where the wallet batches (Base Account does), an exact approval and the action it allows go as one `wallet_sendCalls`, simulated first with `eth_simulateV1`, behind the same geoblock and attestation checks. Untested with a real wallet. | [`lib/wallet/batch.ts`](lib/wallet/batch.ts), [`app/product-ui/WalletBatch.ts`](app/product-ui/WalletBatch.ts) |
 | Gas sponsorship (off) | A policed proxy to a CDP paymaster on Base Sepolia for the app's own contracts. **Off until `CDP_PAYMASTER_URL` is configured**, which it is not. | [`lib/paymaster/`](lib/paymaster/) |
-| One-click basket buy (disabled) | Buying MAG7's seven Coinbase tokenized stocks on Base mainnet with the wallet's own USDC through the Aerodrome pools, in one batch. **Built and disabled** (`ONE_CLICK_BUY_ENABLED` is `"false"`): the panel is a live, read-only quote with no control that sends. | [`lib/oneclick/`](lib/oneclick/), [`app/product-ui/OneClickBuy.tsx`](app/product-ui/OneClickBuy.tsx) |
+| One-click basket buy (enabled 29 Nov 2026) | Buying MAG7's seven Coinbase tokenized stocks (or a created index's stocks) on Base mainnet with the wallet's own USDC through the Aerodrome pools, in one batch where the wallet batches. **Enabled by the owner's decision of 29 Nov 2026** (`ONE_CLICK_BUY_ENABLED` is `"true"`), from the visitor's own wallet; Grabit holds nothing and issues nothing. Caps: $25 an order, $50 a wallet a day. US geoblock and attestation. Refused when the US session is closed, a feed is stale, a token is paused (Coinbase API or OracleRegistry) or a pool is more than 1% from its feed. Still untested with a real wallet and real USDC until the owner's own first small order. To switch it off, set the var to `"false"` in `vite.config.ts` and redeploy. | [`lib/oneclick/`](lib/oneclick/), [`app/product-ui/OneClickBuy.tsx`](app/product-ui/OneClickBuy.tsx) |
 | Farcaster mini app | A mini app manifest at `/.well-known/farcaster.json` and embed tags; the host's wallet is offered first inside a mini app host. | [`lib/miniapp.ts`](lib/miniapp.ts) |
 
 The Base port itself is also quest-period work: Base Sepolia as the settlement rail, the Coinbase
@@ -193,7 +196,7 @@ server is at `/mcp`, and `/llms.txt` describes the site for agents.
 
 ```mermaid
 flowchart LR
-  subgraph Mainnet["Base mainnet (8453), reads only"]
+  subgraph Mainnet["Base mainnet (8453): reads, and the visitor's own one-click buy"]
     Feeds["Coinbase Chainlink NAV feeds"]
     Pools["Aerodrome Slipstream c-token/USDC pools"]
     MainC["GrabitFeedNav, GrabitSessionGuard,<br/>GrabitIndexFactory (not deployed)"]
@@ -284,19 +287,31 @@ and needs the owner's approval.
 - No trading for US users. Transacting paths answer HTTP 451 to the US, PR, GU, VI, AS, MP and UM,
   and every visitor confirms "I am not a U.S. person and I am not in the United States" before a
   wallet's first transaction. The country check is a network location; a VPN changes it.
-- Demo funds only. MAG7, dUSD and the call and put desks run on Base Sepolia with demo dollars that have no
-  value. No real deposits, withdrawals or custody.
+- Demo funds, with one exception. MAG7, dUSD and the call and put desks run on Base Sepolia with demo
+  dollars that have no value. Grabit takes no real deposits or withdrawals and has no custody. The
+  exception is the one-click basket buy below, where the funds are the visitor's own and never pass
+  through Grabit.
 - No shareholder rights. Neither MAG7 nor a user-created index is a share of any company, and neither
   gives voting, dividend or other shareholder rights. A user-created index is a price, not a token.
-- Base mainnet use is read-only: the app reads Coinbase's feeds and the Aerodrome pools, and the only
-  mainnet transaction it ever asks a wallet to send is a user's own `createIndex`, once the factory
-  is deployed. The one-click basket buy on Base mainnet is built but disabled (`ONE_CLICK_BUY_ENABLED`
-  is `"false"`) and sends nothing.
+- On Base mainnet the app itself only reads (Coinbase's feeds and the Aerodrome pools) and holds no
+  key. It asks a wallet to send there in two cases: a user's own `createIndex`, once the factory is
+  deployed, and the one-click basket buy.
+- The one-click basket buy is a real-funds path, enabled by the owner's decision of 29 Nov 2026
+  (`ONE_CLICK_BUY_ENABLED` is `"true"`). From their own wallet a visitor buys Coinbase tokenized
+  stocks with their own USDC on Aerodrome's pools, and the tokens go straight to that wallet. Grabit
+  never holds the funds, issues nothing, takes no fee and gives no advice. It is not available to U.S.
+  persons: the server check every order needs answers 451 to the US and its territories, and the
+  wallet's attestation is required. At most $25 an order and $50 a wallet a day; refused while the US
+  session is closed, a feed is stale, a token is paused or a pool is more than 1% from its feed. It
+  is still untested with a real wallet and real USDC until the owner's own first small order. To
+  switch it off, set the var to `"false"` in `vite.config.ts` and redeploy.
 - No affiliation. Grabit reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
   Aerodrome pools as public data. It has no partnership with, endorsement by or sponsorship from
   Coinbase, Base, Chainlink, Aerodrome, Uniswap or any listed company.
 - No offer and no promised return. Nothing here is an offer to buy or sell a security or a fund.
-  Pool fees, lending interest and call and put premiums are paid in demo dollars with no value.
+  Pool fees, lending interest and call and put premiums are paid in demo dollars with no value. In
+  the one-click basket buy Grabit is not a party to the purchase: the visitor's wallet trades with
+  Aerodrome's pools.
 - Not investment advice. The audit of the public copy is in [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md),
   and `tests/compliance.test.mjs` scans the rendered pages, llms.txt, OpenAPI, MCP and these docs.
 

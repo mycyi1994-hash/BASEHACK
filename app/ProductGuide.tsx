@@ -2,6 +2,8 @@ import Link from "next/link";
 import { PageGuide, ProductShell } from "./product-ui/ProductShell";
 import { Icon } from "./product-ui/Icons";
 import { DocumentBar, DocumentMenu } from "./product-ui/DocumentMenu";
+import { engineEnv } from "@/lib/engine/api-helpers";
+import { oneClickConfig } from "@/lib/oneclick/route";
 
 const guides = {
   methodology: {
@@ -32,8 +34,18 @@ const guides = {
   },
 };
 
+/**
+ * Risks while the one-click basket buy is on (the owner's decision of 29 Nov 2026): the first section
+ * no longer says that no real money moves, and the real-funds path gets its own section.
+ */
+const REAL_FUNDS_SECTIONS: [string, string][] = [
+  ["Demo funds, no real asset ownership", "Demo dollars and MAG7 have no real value. Apart from buying the stocks directly, described next, no real money moves, and Grabit does not hold the underlying tokenized stocks. MAG7 orders run only on Base Sepolia, from your own wallet, with demo dollars (dUSD) that have no value. They create no legal rights to real stocks. The smart contracts are unaudited."],
+  ["Buying the stocks directly uses real funds", "“Buy the seven stocks directly” on the MAG7 page and “Buy this index” on an index page are the one part of Grabit that is not a demo. They buy real Coinbase tokenized stocks with real USDC on Base mainnet, from your own wallet, through Aerodrome’s pools, within the limits per order and per day shown on the panel. A purchase cannot be undone here. Pool prices can differ from the NAV feeds and from the stocks’ exchange prices, and can move before a swap lands: each swap has a minimum and fails rather than fill below it, and with a wallet that sends the swaps one by one, some can go through and others fail. The tokens, the pools and the swap router are other parties’ contracts, which Grabit does not control and has not audited, and this path has not yet been used with a real wallet. Grabit never holds your funds, issues nothing, takes no fee and gives no advice. Coinbase tokenized stocks are not available to U.S. persons."],
+];
+
 export default function ProductGuide({ kind }: { kind: keyof typeof guides }) {
-  const guide = guides[kind];
+  const realFunds = kind === "limitations" && oneClickConfig(engineEnv()).enabled;
+  const guide = realFunds ? { ...guides.limitations, sections: [...REAL_FUNDS_SECTIONS, ...guides.limitations.sections.slice(1)] } : guides[kind];
   return <ProductShell><DocumentBar current={kind} parent={{ href: "/products/mag7", label: "Magnificent 7 Basket" }} /><PageGuide />
     <div className="grb-document-layout"><DocumentMenu current={kind} />
       <article className="grb-document"><header><h1>{guide.title}</h1><p>{guide.intro}</p></header>

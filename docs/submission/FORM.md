@@ -30,7 +30,7 @@ computes the US session on chain and refuses a frozen price. `GrabitIndexFactory
 an index of up to ten stocks with its own on-chain price. Built for Base Sepolia with demo dollars:
 a demo MAG7 basket fund, a covered call desk priced by on-chain Black–Scholes, and Uniswap v4 pools
 that charge a closed-market fee on weekends. The browser re-checks every price against Base mainnet.
-No US users, no real money.
+No US users. Demo dollars, except buying the stocks themselves from your own wallet (capped).
 <!-- FILL AFTER DEPLOY: say "deployed on Base Sepolia" here, or "not yet deployed" if it is not. -->
 
 ## Description (≤ 300 words)
@@ -47,7 +47,7 @@ against a frozen feed. The tokens and their Aerodrome pools trade around the clo
   holidays for 2026–2027. Its strict read reverts `MarketClosed(state, nextOpen)`.
 - `GrabitIndexFactory` lets anyone create an index of 1 to 10 of 13 Coinbase tokenized stocks, with
   chosen weights, starting at $100.00. Each index is its own on-chain price feed.
-- Built for Base Sepolia with demo dollars (not deployed yet): the demo MAG7 basket fund (seven Magnificent 7 stocks), Uniswap v4
+- Built for Base Sepolia with demo dollars (not deployed yet): the demo MAG7 basket fund, Uniswap v4
   pools that keep trading on weekends but charge 1% rising to 5% to swaps that move away from the
   last NAV, and a weekly covered call desk priced by Black–Scholes on chain and settled on the first
   NAV record after expiry.
@@ -58,7 +58,7 @@ compares each stock's Aerodrome price with its feed. The browser re-checks every
 mainnet. Wallets: EIP-6963 injected wallets and Base Account. Builder Codes are appended to every
 transaction when configured. Nine read-only MCP tools serve agents.
 
-Closed to US users. Demo dollars only. Not audited.
+Closed to US users. Demo dollars, except buying the stocks from your own wallet (capped). Not audited.
 
 ## What was built during the quest period
 
@@ -94,9 +94,14 @@ merges) are quest-period work, dated 28 Nov 2026 (`git log --format='%h %ad %s' 
   the wallet batches, simulated first, behind the same geoblock and attestation checks: `c072163`.
 - **Gas sponsorship, off.** A policed CDP paymaster proxy on Base Sepolia, off until
   `CDP_PAYMASTER_URL` is configured (it is not): `6e0bef6`.
-- **One-click basket buy, disabled.** Buying the seven Coinbase tokenized stocks on Base mainnet with
-  the wallet's own USDC, built and tested but disabled (`ONE_CLICK_BUY_ENABLED` is `"false"`); the
-  panel is a live read-only quote: `3604c67`, `8923aa9`.
+- **One-click basket buy, enabled 29 Nov 2026.** Buying the seven Coinbase tokenized stocks on Base
+  mainnet with the wallet's own USDC through the Aerodrome pools, from the visitor's own wallet
+  (Grabit holds nothing and issues nothing). Enabled by the owner's decision of 29 Nov 2026
+  (`ONE_CLICK_BUY_ENABLED` is `"true"`), with caps of $25 an order and $50 a wallet a day, the US
+  geoblock and attestation, and refusals while the US session is closed, a feed is stale, a token is
+  paused or a pool is more than 1% from its feed. Still untested with a real wallet and real USDC
+  until the owner's own first small order; set the var to `"false"` and redeploy to switch it off:
+  `3604c67`, `8923aa9`. <!-- FILL AT SUBMISSION: the enabling commit, and whether the first real order was made. -->
 - **Farcaster mini app.** Manifest, embed tags and the host's wallet: `66c48ac`.
 - **Coinbase's on-chain pause flag.** `GrabitFeedNav` and the publisher read each constituent's
   pause flag from Coinbase's OracleRegistry on Base (verified source, recorded reads, a fork run that
@@ -162,16 +167,26 @@ and is not reported as usage. <!-- FILL AT SUBMISSION: the usage figures outside
 
 ## Compliance note
 
-- Grabit does not enable trading for US users. Transacting paths (the faucet and the MCP tool that
-  prepares orders) answer HTTP 451 to the US, PR, GU, VI, AS, MP and UM, the order, lending and
+- Grabit does not enable trading for US users. Transacting paths (the faucet, the MCP tool that
+  prepares orders and the server check every one-click order needs) answer HTTP 451 to the US, PR, GU, VI, AS, MP and UM, the order, lending and
   liquidity controls become a notice there, and every visitor confirms "I am not a U.S. person and I
   am not in the United States" before a wallet's first transaction.
 - Every fund, pool, lending and call desk contract runs on Base Sepolia with demo dollars (dUSD)
-  that have no value. There are no real deposits, withdrawals, custody or payment destinations.
+  that have no value. Grabit takes no real deposits or withdrawals and has no custody or payment
+  destination.
+- One path uses real funds, enabled by the owner's decision of 29 Nov 2026: the one-click basket
+  buy. From their own wallet a visitor buys Coinbase tokenized stocks with their own USDC on
+  Aerodrome's pools on Base mainnet, and the tokens go straight to that wallet. Grabit never holds
+  the funds, issues nothing, takes no fee and gives no advice. It is closed to the US and its
+  territories (HTTP 451 on the server check, plus the attestation), capped at $25 an order and $50 a
+  wallet a day, and refused while the US session is closed, a feed is stale, a token is paused or a
+  pool is more than 1% from its feed. It is untested with a real wallet and real USDC until the
+  owner's own first small order.
 - The only contracts meant for Base mainnet are read-only price contracts (`GrabitFeedNav`,
   `GrabitSessionGuard`, `GrabitIndexFactory` and the index feeds it creates). They hold no funds and
   issue no tokens. The app reads Coinbase's feeds and the Aerodrome pools on Base mainnet and sends
-  nothing there, except a user's own `createIndex` once the factory is deployed.
+  nothing there itself; it asks a wallet to send there only for a user's own `createIndex`, once the
+  factory is deployed, and for the visitor's own one-click basket buy.
 - MAG7 and user-created indexes give no shareholder rights in any company: no claim on the
   underlying shares, no voting and no dividends.
 - Grabit is independent. It reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the

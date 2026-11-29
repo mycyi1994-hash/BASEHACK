@@ -27,7 +27,7 @@ export type EngineEnv = {
   /** Sponsored operations per wallet and per site per UTC day (defaults 20 and 500; lib/paymaster/policy.ts). */
   PAYMASTER_DAILY_PER_WALLET?: string;
   PAYMASTER_DAILY_SITE?: string;
-  /** The one-click basket buy on Base mainnet (lib/oneclick/): "true" enables sending; anything else leaves the preview only. */
+  /** The one-click basket buy on Base mainnet (lib/oneclick/): "true" (the build's value since the owner's decision of 29 Nov 2026) enables sending; anything else leaves the preview only. */
   ONE_CLICK_BUY_ENABLED?: string;
   /** Per-order and per-wallet daily caps in US dollars (defaults 25 and 50), and the largest slippage in basis points (default 50). */
   ONE_CLICK_MAX_USD?: string;

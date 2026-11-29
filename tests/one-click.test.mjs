@@ -9,6 +9,7 @@ import {
 } from "../lib/oneclick/route.ts";
 import { oneClickQuote, parseTarget } from "../lib/oneclick/server.ts";
 import { sendBasketOrder } from "../lib/oneclick/send.ts";
+import { approvalMicros, centsProblem, feeRangePips, oneClickStep } from "../lib/oneclick/panel.ts";
 import { POOL_FACTORY, STOCK_POOLS, USDC } from "../lib/stocks/pool-prices.ts";
 import { marketSession } from "../lib/stocks/market-session.ts";
 import { encodeBuilderCodes } from "../lib/builder-code.ts";
@@ -49,15 +50,59 @@ test("the recorded router and quoter: the router serves the pinned pools' factor
   }
 });
 
-test("disabled by default: only the exact string \"true\" enables it; caps 25 and 50, slippage 0.5% and never above 1%", () => {
+test("off unless the var is the exact string \"true\", which the build pins since the owner's decision of 29 Nov 2026; caps 25 and 50, slippage 0.5% and never above 1%", () => {
   assert.deepEqual(oneClickConfig({}), { enabled: false, ...ONE_CLICK_DEFAULTS });
   for (const value of ["", "false", "1", "TRUE", "yes", " true"]) assert.equal(oneClickConfig({ ONE_CLICK_BUY_ENABLED: value }).enabled, false, value);
   assert.equal(oneClickConfig({ ONE_CLICK_BUY_ENABLED: "true" }).enabled, true);
   assert.equal(oneClickConfig({ ONE_CLICK_MAX_SLIPPAGE_BPS: "500" }).maxSlippageBps, 100);
   assert.equal(oneClickConfig({ ONE_CLICK_MAX_USD: "-3", ONE_CLICK_DAILY_USD: "abc" }).maxOrderUsd, 25);
   assert.equal(ONE_CLICK_DISABLED, "One-click buying is not enabled");
-  // The build pins the Worker var to "false" (vite.config.ts).
-  assert.match(readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8"), /ONE_CLICK_BUY_ENABLED: "false"/);
+  // The build pins the Worker var (vite.config.ts): "true" since the owner approved it on 29 Nov 2026.
+  const viteConfig = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
+  assert.match(viteConfig, /ONE_CLICK_BUY_ENABLED: "true"/);
+  // The caps keep their defaults in the build: $25 an order, $50 a wallet a day, 0.5% slippage.
+  assert.match(viteConfig, /ONE_CLICK_MAX_USD: process\.env\.ONE_CLICK_MAX_USD \?\? "25"/);
+  assert.match(viteConfig, /ONE_CLICK_DAILY_USD: process\.env\.ONE_CLICK_DAILY_USD \?\? "50"/);
+  assert.match(viteConfig, /ONE_CLICK_MAX_SLIPPAGE_BPS: process\.env\.ONE_CLICK_MAX_SLIPPAGE_BPS \?\? "50"/);
+});
+
+test("the panel: a control that sends exists in one state only; every other state is its reason, and the disabled branch is the preview", () => {
+  const ready = { enabled: true, blocked: false, connected: true, amountProblem: null, read: "live", blockers: [] };
+  assert.equal(oneClickStep(ready), "review");
+  // The var at "false" (or anything but "true"): the preview and the "not enabled" notice, whatever else holds.
+  assert.equal(oneClickStep({ ...ready, enabled: false }), "off");
+  assert.equal(oneClickStep({ ...ready, enabled: oneClickConfig({ ONE_CLICK_BUY_ENABLED: "false" }).enabled }), "off");
+  assert.equal(oneClickStep({ ...ready, enabled: oneClickConfig({ ONE_CLICK_BUY_ENABLED: "true" }).enabled }), "review");
+  // The US geoblock comes before everything else that is enabled.
+  assert.equal(oneClickStep({ ...ready, blocked: true }), "region");
+  assert.equal(oneClickStep({ ...ready, blocked: true, connected: false, blockers: ["closed"] }), "region");
+  // A gate (the session closed, a stale feed, a paused token, a pool off its feed) lists its reasons, with or without a wallet.
+  const closed = oneClickGates({ now: CLOSED, session: marketSession(CLOSED), blockTime: new Date(CLOSED - 5_000).toISOString(), legs: [], listingBlockers: null, routerChecked: true });
+  assert.match(closed.join(" "), /US stock market session is closed/);
+  assert.equal(oneClickStep({ ...ready, blockers: closed }), "gated");
+  assert.equal(oneClickStep({ ...ready, connected: false, blockers: closed }), "gated");
+  // No wallet: the connect prompt, also while the quote is still being read (the server-rendered page).
+  assert.equal(oneClickStep({ ...ready, connected: false }), "connect");
+  assert.equal(oneClickStep({ ...ready, connected: false, read: "loading" }), "connect");
+  assert.equal(oneClickStep({ ...ready, amountProblem: capProblem(26_000_000n, 0n, ONE_CLICK_DEFAULTS) }), "amount");
+  assert.equal(oneClickStep({ ...ready, read: "unavailable" }), "unavailable");
+  assert.equal(oneClickStep({ ...ready, read: "loading" }), "reading");
+  // Every combination but one has nothing to press.
+  let sending = 0;
+  for (const enabled of [true, false]) for (const blocked of [true, false]) for (const connected of [true, false]) for (const amountProblem of [null, "The minimum order is $1."]) for (const read of ["loading", "live", "unavailable"]) for (const blockers of [[], ["a gate"]]) {
+    if (oneClickStep({ enabled, blocked, connected, amountProblem, read, blockers }) === "review") { sending += 1; assert.deepEqual({ enabled, blocked, connected, amountProblem, read, blockers }, ready); }
+  }
+  assert.equal(sending, 1);
+
+  // The review's figures: the approval is the legs' total to the base unit, and an amount is in whole cents.
+  const legs = fixtureLegs();
+  assert.equal(approvalMicros(legs), legs.reduce((sum, leg) => sum + leg.amountIn, 0n));
+  assert.equal(approvalMicros(splitOrder(10_000_000n, basketLegs({ kind: "mag7" }).legs).map(amountIn => ({ amountIn }))), 10_000_000n);
+  assert.equal(centsProblem(10_000_000n), null);
+  assert.equal(centsProblem(10_010_000n), null);
+  assert.match(centsProblem(10_005_000n), /at most two decimals/);
+  const fees = feeRangePips(legs);
+  assert.ok(fees.low <= fees.high && legs.every(leg => leg.feePips >= fees.low && leg.feePips <= fees.high));
 });
 
 test("legs: MAG7's seven equal weights; an index only when every stock has a pinned pool, its weights rescaled", () => {
@@ -208,6 +253,23 @@ test("the server quote: preview always, signing refused while disabled, caps and
   const third = await (await oneClickQuote({ ...sign, usd: 1 }, deps(enabled, db))).json();
   assert.equal(third.code, "cap");
   assert.match(third.error, /reached today's limit of \$50/);
+  // The day's count lives on the server, per wallet and UTC day, and a refused order leaves it as it was.
+  const walletKey = `oneclick:wallet:2026-12-01:${BUYER}`;
+  assert.equal(db.rows.get(walletKey), "50000000");
+  // Another wallet has its own day; the same wallet starts again on the next UTC day.
+  const other = "0x00000000000000000000000000000000000c0c0c";
+  assert.equal((await (await oneClickQuote({ ...sign, address: other }, deps(enabled, db))).json()).calls.length, 8);
+  assert.equal((await (await oneClickQuote(sign, { ...deps(enabled, db), now: new Date(OPEN + 24 * 3_600_000) })).json()).calls.length, 8);
+  // Two orders prepared at the same moment cannot both pass the cap: the second is taken back off the count.
+  const racing = memoryDb();
+  racing.rows.set(walletKey, "25000000");
+  const both = await Promise.all([oneClickQuote(sign, deps(enabled, racing)), oneClickQuote(sign, deps(enabled, racing))]);
+  const bodies = await Promise.all(both.map(response => response.json()));
+  assert.deepEqual(bodies.map(body => body.code ?? "prepared").sort(), ["cap", "prepared"]);
+  assert.equal(bodies.find(body => body.code === "cap").calls, undefined);
+  assert.equal(racing.rows.get(walletKey), "50000000", "the refused order is not left on the count");
+  // A browser that says nothing of what it spent is still capped: the count is the server's.
+  assert.equal((await (await oneClickQuote(sign, deps(enabled, racing))).json()).code, "cap");
 });
 
 test("the server quote rate limits each visitor and the route is geoblocked and same-site", async () => {
@@ -236,7 +298,8 @@ test("sending: refused while disabled before the wallet is asked; one batch with
   const simulated = [];
   const rpc = async (method, params) => { simulated.push(params[0].blockStateCalls[0].calls.length); return [{ calls: params[0].blockStateCalls[0].calls.map(() => ({ status: "0x1", returnData: "0x" })) }]; };
   const suffix = encodeBuilderCodes(["bc_test1234"]);
-  const base = { provider, from: BUYER, mayTransact: () => "ready", legs, deadline, serverCalls: calls, capabilities: { atomic: "supported", paymasterService: false, dataSuffix: true }, dataSuffix: suffix, sdkAttribution: false, rpc, sendOne: async () => assert.fail("no single send"), waitReceipt: async () => ({ status: "success", block: 1 }) };
+  const totalMicros = approvalMicros(legs);
+  const base = { provider, from: BUYER, mayTransact: () => "ready", totalMicros, legs, deadline, serverCalls: calls, capabilities: { atomic: "supported", paymasterService: false, dataSuffix: true }, dataSuffix: suffix, sdkAttribution: false, rpc, sendOne: async () => assert.fail("no single send"), waitReceipt: async () => ({ status: "success", block: 1 }) };
 
   await assert.rejects(sendBasketOrder({ ...base, enabled: false }), /One-click buying is not enabled/);
   assert.equal(requests.length, 0, "the wallet was never asked");
@@ -251,6 +314,16 @@ test("sending: refused while disabled before the wallet is asked; one batch with
 
   await assert.rejects(sendBasketOrder({ ...base, enabled: true, serverCalls: calls.slice(1) }), /does not match/);
   assert.equal(requests.length, 0);
+  // The approval must be for exactly the total the visitor reviewed, to the base unit.
+  await assert.rejects(sendBasketOrder({ ...base, enabled: true, totalMicros: totalMicros + 1n }), /not for the amount you reviewed/);
+  await assert.rejects(sendBasketOrder({ ...base, enabled: true, totalMicros: totalMicros - 1n }), /not for the amount you reviewed/);
+  assert.equal(requests.length, 0);
+  assert.equal(simulated.length, 0);
+  const [approve] = calls;
+  assert.equal(approve.to, USDC.address);
+  const approval = decodeFunctionData({ abi: ERC20_ABI, data: approve.data }).args;
+  assert.equal(approval[0].toLowerCase(), AERO_SWAP_ROUTER);
+  assert.equal(approval[1], totalMicros, "the approval is the reviewed total, not unlimited");
 
   const sent = await sendBasketOrder({ ...base, enabled: true });
   assert.deepEqual(sent, { transactionHashes: [hash], batched: true });

@@ -2,9 +2,13 @@
  * The one-click basket buy on Base mainnet: from the visitor's own wallet, USDC buys each constituent
  * of MAG7 (or of an index a user created) in its weight through the pinned Aerodrome Slipstream pools,
  * and the tokens go straight to that wallet. Grabit never holds the funds and issues nothing. This
- * is a real-money path, so it is BUILT BUT DISABLED: `ONE_CLICK_BUY_ENABLED` (a Worker var) is
- * "false" unless the user enables it, and until then the page shows the live, read-only preview and
- * says "One-click buying is not enabled".
+ * is a real-money path. It is ENABLED by the owner's decision of 29 Nov 2026: `ONE_CLICK_BUY_ENABLED`
+ * (a Worker var) is pinned to "true" in vite.config.ts, behind the caps and gates below. It is still
+ * untested with a real wallet and real USDC until the owner's own first small order. To switch it off,
+ * set the var to "false" in vite.config.ts and redeploy: with anything but the exact string "true" the
+ * page shows the live, read-only preview and says "One-click buying is not enabled", the server
+ * refuses to prepare an order (403 `one_click_disabled`) and the sender refuses before the wallet is
+ * asked.
  *
  * This module is the arithmetic and the calls, pure and tested (tests/one-click.test.mjs): legs and
  * their weights, the split of the order, each leg's minimum from a fresh quote and the slippage,
@@ -31,7 +35,7 @@ export const ONE_CLICK_DISABLED = "One-click buying is not enabled";
 
 export type OneClickConfig = { enabled: boolean; maxOrderUsd: number; dailyUsd: number; maxSlippageBps: number };
 
-/** The Worker's settings: enabled only for the exact string "true"; the caps and slippage positive, the slippage at most 1%. */
+/** The Worker's settings: enabled only for the exact string "true" (an absent or any other value is off); the caps and slippage positive, the slippage at most 1%. */
 export function oneClickConfig(env: { ONE_CLICK_BUY_ENABLED?: string; ONE_CLICK_MAX_USD?: string; ONE_CLICK_DAILY_USD?: string; ONE_CLICK_MAX_SLIPPAGE_BPS?: string }): OneClickConfig {
   const positive = (value: string | undefined, fallback: number, ceiling = Infinity) => { const parsed = Number(value); return Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, ceiling) : fallback; };
   return {

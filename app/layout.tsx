@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { siteOrigin } from "@/lib/site";
 import { miniappEmbeds } from "@/lib/miniapp";
+import { engineEnv } from "@/lib/engine/api-helpers";
+import { oneClickConfig } from "@/lib/oneclick/route";
 import { MiniAppReady } from "./product-ui/MiniApp";
+import { ServerConfigProvider } from "./product-ui/ClientConfig";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -43,7 +46,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en">
       <head><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: RELOAD_ON_STALE_BUILD }} /></head>
-      <body>{children}<MiniAppReady /></body>
+      {/* The one-click settings (the Worker's vars, no secret) go to the page with its first HTML. */}
+      <body><ServerConfigProvider oneClick={oneClickConfig(engineEnv())}>{children}</ServerConfigProvider><MiniAppReady /></body>
     </html>
   );
 }

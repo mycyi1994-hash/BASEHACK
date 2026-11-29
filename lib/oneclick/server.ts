@@ -7,8 +7,12 @@
  * Worker and the route.
  *
  * `intent: "preview"` returns the quote and its blockers; `intent: "sign"` also needs the attestation
- * and returns the calls to send, and is refused with 403 `one_click_disabled` unless
- * `ONE_CLICK_BUY_ENABLED` is "true". It never sends anything.
+ * and returns the calls to send. Signing is enabled by the owner's decision of 29 Nov 2026
+ * (`ONE_CLICK_BUY_ENABLED` is "true" in vite.config.ts); with the var at anything else it is refused
+ * with 403 `one_click_disabled`. The day's cap is enforced here, on the server: the order is added to
+ * the wallet's UTC-day total in D1 before the calls are returned, and taken back off and refused when
+ * that total would pass `ONE_CLICK_DAILY_USD`; the browser's own count is only a convenience. It never
+ * sends anything: the visitor's wallet does.
  */
 import { sha256Hex } from "../engine/fixed";
 import { coinbaseListingGate } from "../stocks/coinbase-api";

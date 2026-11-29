@@ -12,7 +12,7 @@ export type ClientConfig = {
   builderDataSuffix: `0x${string}` | null;
   /** Whether gas on Base Sepolia can be sponsored (the Worker has a paymaster configured); false until read. */
   paymaster: boolean;
-  /** The one-click basket buy on Base mainnet: off unless the Worker enables it, with its caps. */
+  /** The one-click basket buy on Base mainnet and its caps: on only when the Worker's var says so. */
   oneClick: OneClickConfig;
   /** Wallets that attested on this page (also kept in localStorage). */
   attested: ReadonlySet<string>;
@@ -21,6 +21,16 @@ export type ClientConfig = {
 
 export type OneClickConfig = { enabled: boolean; maxOrderUsd: number; dailyUsd: number; maxSlippageBps: number };
 export const ONE_CLICK_OFF: OneClickConfig = { enabled: false, maxOrderUsd: 25, dailyUsd: 50, maxSlippageBps: 50 };
+
+/**
+ * The one-click settings the server rendered the page with (app/layout.tsx reads the Worker's vars),
+ * so the first paint already says whether buying is on instead of showing "not enabled" until
+ * GET /api/eligibility answers. Outside the layout (a test, a story) it is off.
+ */
+const ServerOneClick = createContext<OneClickConfig>(ONE_CLICK_OFF);
+export function ServerConfigProvider({ oneClick, children }: { oneClick: OneClickConfig; children: ReactNode }) {
+  return <ServerOneClick.Provider value={oneClick}>{children}</ServerOneClick.Provider>;
+}
 
 const Context = createContext<ClientConfig>({ eligibility: null, builderDataSuffix: null, paymaster: false, oneClick: ONE_CLICK_OFF, attested: new Set(), attest: () => {} });
 const storage = () => { try { return window.localStorage; } catch { return null; } };
@@ -72,7 +82,7 @@ export function ClientConfigProvider({ children }: { children: ReactNode }) {
   const [eligibility, setEligibility] = useState<Eligibility | null>(null);
   const [builderDataSuffix, setSuffix] = useState<`0x${string}` | null>(null);
   const [paymaster, setPaymaster] = useState(false);
-  const [oneClick, setOneClick] = useState<OneClickConfig>(ONE_CLICK_OFF);
+  const [oneClick, setOneClick] = useState<OneClickConfig>(useContext(ServerOneClick));
   const [attested, setAttested] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     let alive = true;

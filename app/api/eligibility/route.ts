@@ -18,7 +18,8 @@ export function GET(request: Request) {
   const builderDataSuffix = builderCodeSuffix(env.BASE_BUILDER_CODE);
   // Whether gas on Base Sepolia can be sponsored: only that a paymaster is configured, never its URL.
   const paymaster = Boolean(env.CDP_PAYMASTER_URL);
-  // The one-click basket buy on Base mainnet: off unless ONE_CLICK_BUY_ENABLED is "true", with its caps.
+  // The one-click basket buy on Base mainnet with its caps: on since the owner's decision of 29 Nov 2026
+  // (ONE_CLICK_BUY_ENABLED is "true" in vite.config.ts), off for any other value of the var.
   const oneClick = oneClickConfig(env);
   return noStoreJson({ ...eligibility, attestation: ATTESTATION_TEXT, builderDataSuffix, paymaster, oneClick }, { headers: { Vary: "CF-IPCountry" } });
 }

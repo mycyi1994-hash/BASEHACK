@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * The server's quote and checks for a one-click basket order on Base mainnet (lib/oneclick/server.ts).
- * Same-site, US geoblock (451). Sending stays off until ONE_CLICK_BUY_ENABLED is "true": until then
+ * Same-site, US geoblock (451). Enabled by the owner's decision of 29 Nov 2026 (ONE_CLICK_BUY_ENABLED
+ * is "true" in vite.config.ts): `intent: "sign"` needs the attestation, passes the caps and gates and
+ * returns the calls for the visitor's own wallet. With the var at "false" (set it there and redeploy)
  * `intent: "sign"` answers 403 one_click_disabled and only the read-only preview is served.
  */
 export async function POST(request: Request) {

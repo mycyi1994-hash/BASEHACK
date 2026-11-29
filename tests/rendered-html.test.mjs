@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { applyBuiltVars, withVar } from "./built-vars.mjs";
+
+// Pages render with the vars the build pins (dist/server/wrangler.json), as the deployed Worker would:
+// the one-click basket buy is on there since the owner's decision of 29 Nov 2026.
+const BUILT_VARS = applyBuiltVars();
 
 async function render(pathname = "/") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -70,7 +75,7 @@ test("public product routes share navigation and select the right destination be
 test("product pages offer investing from a wallet on Base Sepolia next to the verification", async () => {
   for (const path of ["/", "/products/mag7", "/products/mag7/transparency"]) {
     const page = visible(await (await render(path)).text());
-    // The one-click basket buy (Base mainnet, real stocks with USDC) is its own section, disabled; the rest of the page is the demo.
+    // The one-click basket buy (Base mainnet, real stocks with USDC) is its own section; the rest of the page is the demo.
     const html = page.replace(/<section class="[^"]*grb-one-click[\s\S]*?<\/section>/, "");
     assert.doesNotMatch(html, /Subscriptions not open|Investment access|Know what you own|before investing|USDC/, path);
     assert.match(html, /href="\/products\/mag7\/transparency"/, path);
@@ -95,11 +100,63 @@ test("product pages offer investing from a wallet on Base Sepolia next to the ve
   assert.match(product, /Coinbase Chainlink NAV feeds on Base/);
   assert.doesNotMatch(product, /Testnet demo · demo dollars|Proof of NAV|model share/, "one testnet notice, customer wording");
   assert.match(product, /id="investment"/);
-  // The one-click basket buy is built but disabled: the page says so and offers nothing that sends.
-  const oneClick = product.match(/<section class="[^"]*grb-one-click[\s\S]*?<\/section>/)?.[0] ?? "";
-  assert.match(oneClick, /Buy the seven stocks directly/);
-  assert.match(oneClick, /One-click buying is not enabled\./);
-  assert.doesNotMatch(oneClick, /Buy with one confirmation|<button[^>]*class="grb-button"/, "no button that sends");
+});
+
+const oneClickSection = html => html.match(/<section class="[^"]*grb-one-click[\s\S]*?<\/section>/)?.[0] ?? "";
+
+test("the one-click basket buy is on in the built default: the real-funds warning, and for a visitor with no wallet the connect prompt, not a button that sends or a dead one", async () => {
+  assert.equal(BUILT_VARS.ONE_CLICK_BUY_ENABLED, "true", "the build pins the var to \"true\"");
+  assert.deepEqual([BUILT_VARS.ONE_CLICK_MAX_USD, BUILT_VARS.ONE_CLICK_DAILY_USD, BUILT_VARS.ONE_CLICK_MAX_SLIPPAGE_BPS], ["25", "50", "50"], "with its caps unchanged");
+  for (const [path, title] of [["/products/mag7", "Buy the seven stocks directly"]]) {
+    const oneClick = oneClickSection(visible(await (await render(path)).text()));
+    assert.match(oneClick, new RegExp(title), path);
+    assert.doesNotMatch(oneClick, /One-click buying is not enabled/, path);
+    // The first thing the panel says: real USDC, Base mainnet, the most one order can be.
+    assert.match(oneClick, /<b>Real USDC on Base mainnet, at most \$25 an order\.<\/b>/, path);
+    assert.match(oneClick, /real Coinbase tokenized stocks with real USDC from your own wallet, up to \$50 a day per wallet/, path);
+    assert.match(oneClick, /Up to <b>\$25<\/b> an order and <b>\$50<\/b> a day per wallet\. Each stock is protected by a 0\.50% slippage limit and a 10-minute deadline\./, path);
+    // No wallet, and no quote read on the server: the reason, and the only button connects a wallet.
+    assert.match(oneClick, /Connect a wallet that holds USDC on Base to buy\./, path);
+    const buttons = [...oneClick.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)].map(([tag, label]) => ({ tag, label: label.replace(/<svg\b[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, "") }));
+    assert.deepEqual(buttons.map(button => button.label), ["Connect wallet"], path);
+    assert.doesNotMatch(buttons[0].tag, /\sdisabled\b/, "no dead button");
+    assert.doesNotMatch(oneClick, /Buy for|Review before you buy|Buy with one confirmation|Confirm in your wallet/, "the Buy control waits for a wallet, the attestation, the caps, a live quote and every gate");
+    // The panel's own terms: who holds what, who issues what, no advice, no affiliation, not for U.S. persons.
+    assert.match(oneClick, /<b>Not an offer and not advice\.<\/b> Grabit never holds your funds and issues nothing: you buy Coinbase tokenized stocks on Aerodrome’s pools from your own wallet/, path);
+    assert.match(oneClick, /Grabit takes no fee, gives no investment advice and promises no return\./, path);
+    assert.match(oneClick, /not affiliated with, endorsed by or sponsored by Coinbase, Aerodrome, Base or any company named here\. Not available to U\.S\. persons or in the United States and its territories\./, path);
+    assert.match(oneClick, /refused while the US session is closed, a feed is over 24 hours old or a token is paused, or any pool is more than 1% from its NAV feed/, path);
+  }
+  // The pages that said no real money moves now name the exception.
+  const start = visible(await (await render("/start")).text());
+  assert.match(start, /Steps 1 to 5 use demo funds only; step 6 has one optional action with real funds, marked as such\./);
+  assert.match(start, /Real funds, optional: buy the real Coinbase tokenized stocks on Base mainnet in MAG7’s weights with your own USDC/);
+  assert.doesNotMatch(start, /Nothing here is real money|One-click buying is not enabled/);
+  const risks = visible(await (await render("/limitations")).text());
+  assert.match(risks, /<h2>Buying the stocks directly uses real funds<\/h2>/);
+  assert.match(risks, /Apart from buying the stocks directly, described next, no real money moves/);
+  assert.doesNotMatch(risks, /value\. No real money moves/);
+  assert.match(visible(await (await render("/products/mag7")).text()), /The one exception to the demo is the one-click basket buy on the MAG7 and index pages/);
+});
+
+test("with ONE_CLICK_BUY_ENABLED at \"false\" the page is the read-only preview again: it says so and has no control that sends", async () => {
+  await withVar("ONE_CLICK_BUY_ENABLED", "false", async () => {
+    const product = visible(await (await render("/products/mag7")).text());
+    const oneClick = oneClickSection(product);
+    assert.match(oneClick, /Buy the seven stocks directly/);
+    assert.match(oneClick, /One-click buying is not enabled\./);
+    assert.match(oneClick, /nothing in this panel can send a transaction/);
+    assert.doesNotMatch(oneClick, /Buy for|Buy with one confirmation|Connect wallet|Real USDC on Base mainnet|<button\b/, "no button at all");
+    assert.doesNotMatch(product, /The one exception to the demo/);
+    const start = visible(await (await render("/start")).text());
+    assert.match(start, /Nothing here is real money\./);
+    assert.match(start, /One-click buying is not enabled, so it is a read-only preview\./);
+    const risks = visible(await (await render("/limitations")).text());
+    assert.match(risks, /No real money moves, and Grabit does not hold the underlying tokenized stocks/);
+    assert.doesNotMatch(risks, /Buying the stocks directly uses real funds/);
+  });
+  // Any value but the exact string "true" is off, and so is no value at all.
+  for (const value of ["TRUE", "1", ""]) await withVar("ONE_CLICK_BUY_ENABLED", value, async () => assert.match(oneClickSection(visible(await (await render("/products/mag7")).text())), /One-click buying is not enabled\./, JSON.stringify(value)));
 });
 
 test("Pools says the pools are not deployed on Base Sepolia yet, and shows no figures", async () => {

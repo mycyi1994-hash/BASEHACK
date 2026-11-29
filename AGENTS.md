@@ -8,14 +8,16 @@ weight with fixed units per share, re-fixed each quarter at the prevailing NAV (
 
 Two chains are involved:
 
-- **Base mainnet (8453), reads only.** Prices come from Coinbase's Chainlink NAV feeds for each
+- **Base mainnet (8453): reads, and the visitor's own one-click buy.** Prices come from Coinbase's Chainlink NAV feeds for each
   token (`lib/stocks/chainlink-prices.ts`, `lib/stocks/prices.ts`); the deepest c-token/USDC
   Aerodrome Slipstream pools are the second check (`lib/stocks/pool-prices.ts`); Portfolio values
   any wallet's c-tokens there (`lib/stocks/wallet.ts`, `lib/stocks/mainnet.ts`). The public RPC
-  allows 25 calls a second, so batches go one at a time. The app sends nothing to Base mainnet itself;
-  the only transaction it asks a wallet to send there is a user's own `createIndex` (Indexes, below),
-  and only once the factory is deployed. The one-click basket buy (below) would ask a wallet to buy
-  c-tokens there with its own USDC; it is built but disabled and sends nothing.
+  allows 25 calls a second, so batches go one at a time. The app sends nothing to Base mainnet itself
+  and holds no key for it. It asks a wallet to send there in two cases: a user's own `createIndex`
+  (Indexes, below), only once the factory is deployed, and the one-click basket buy (below), which
+  asks the visitor's wallet to buy c-tokens with its own USDC. The one-click buy is **enabled by the
+  owner's decision of 29 Nov 2026**, behind its caps and gates, and is still untested with a real
+  wallet and real USDC until the owner's own first small order.
 - **Base Sepolia (84532), the settlement rail** (`lib/chains.ts`). The NAV registry, demo dollar
   (dUSD), fund, NAV feed, pools, arbitrage, lending market and Uniswap v4 hooks run here once
   deployed. **Nothing is deployed yet:** every pin in `lib/deployment.ts` is `null`, and every
@@ -250,8 +252,9 @@ preview.
 
 The quest FAQ excludes projects that enable trading for US users, and Coinbase tokenized stocks are
 for persons outside the U.S. The Worker reads Cloudflare's country (`request.cf.country`, else the
-`CF-IPCountry` header) and answers **451** with a plain message to `POST /api/faucet` and MCP
-`tools/call` of `prepare_mag7_order`
+`CF-IPCountry` header) and answers **451** with a plain message to `POST /api/faucet`,
+`POST /api/one-click/quote` (the one-click buy's server check, without which no order is prepared),
+the paymaster routes and MCP `tools/call` of `prepare_mag7_order`
 (the only tool returning unsigned transactions; batches too) from `US`, `PR`, `GU`, `VI`, `AS`,
 `MP` and `UM` (`BLOCKED_COUNTRIES`). The routes repeat the check with the country the Worker passes
 on in `x-grabit-country` (it drops any value a client sent). Reads, pages, the public API and the
@@ -312,9 +315,11 @@ placeholder until a fresh database is created (`relayer/README.md`).
 ### Out of scope
 
 Real money stays out of scope: no real deposits, withdrawals, custody or payment destinations, no
-value for dUSD or MAG7, and no US users. The one exception built is the non-custodial one-click basket
-buy on Base mainnet (the user's own USDC to the user's own wallet, Grabit holds nothing), and it is
-disabled until the user decides otherwise. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
+value for dUSD or MAG7, and no US users. The one exception is the non-custodial one-click basket
+buy on Base mainnet (the visitor's own USDC from the visitor's own wallet to that same wallet; Grabit
+holds nothing and issues nothing), enabled by the owner's decision of 29 Nov 2026 with its caps and
+gates (below). Its caps and gates are not to be raised or loosened without the owner's explicit
+approval. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
 session guard, the index factory and the index feeds it creates, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
 Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
@@ -357,20 +362,47 @@ views: the public RPC refuses `eth_getLogs`. Public API: `GET /api/v1/indexes` a
 `npm run fork:index-factory` in `onchain/` runs
 it on a Base mainnet fork (`fixtures/base-tokenized-stocks/index-factory-fork-run.json`).
 
-### One-click basket buy on Base mainnet (`lib/oneclick/`, `app/product-ui/OneClickBuy.tsx`) — BUILT BUT DISABLED
+### One-click basket buy on Base mainnet (`lib/oneclick/`, `app/product-ui/OneClickBuy.tsx`) — ENABLED (owner's decision, 29 Nov 2026)
 
-A new real-money path, so it is off: `ONE_CLICK_BUY_ENABLED` is pinned to `"false"` in
-`vite.config.ts` (only the exact string `"true"` enables it, `oneClickConfig`) and **the user has not
-approved enabling it**. Non-custodial: from the visitor's own wallet, USDC buys each stock of MAG7
+A real-money path from the visitor's own wallet. **The owner approved enabling it on 29 Nov 2026**:
+`ONE_CLICK_BUY_ENABLED` is pinned to `"true"` in `vite.config.ts` (only the exact string `"true"`
+enables it, `oneClickConfig`; an absent or any other value is off). The caps and gates below are
+unchanged: $25 an order, $50 a wallet a UTC day, the US geoblock and the attestation, and the refusals
+listed under "Refused". **Still untested with a real wallet and real USDC** until the owner's own first
+small order: so far only mocked providers, the unit tests and the recorded `eth_simulateV1` runs.
+Non-custodial: from the visitor's own wallet, USDC buys each stock of MAG7
 (equal weights) or of a created index (its current value weights; every stock needs a pinned pool, so
 an index holding ANTc, CRCLc, INTCc, MSTRc, SNDKc or SPCXc cannot be bought) through the pinned
-Aerodrome Slipstream pools, recipient the buyer; Grabit never holds funds and issues nothing. Shown on
-the MAG7 page ("Buy the seven stocks directly", `#one-click`), on `/indexes/<address>` ("Buy this
-index") and as an option in `/start` step 6. While disabled the panel is the live, read-only preview
-(per stock: USDC in, what you would receive, the minimum, price paid, the pool's fee, price impact
-against the pool's mid price, the pool against its NAV feed; totals; the gates) and says "One-click
-buying is not enabled"; it has no control that sends. The rest is built and tested:
+Aerodrome Slipstream pools, recipient the buyer; Grabit never holds funds, issues nothing and takes no
+fee. Shown on the MAG7 page ("Buy the seven stocks directly", `#one-click`), on `/indexes/<address>`
+("Buy this index") and as an option in `/start` step 6.
 
+- **To switch it off:** set `ONE_CLICK_BUY_ENABLED` to `"false"` in `vite.config.ts`, rebuild and
+  deploy (the var is compiled into `dist/server/wrangler.json`). Off, the panel is the live,
+  read-only preview that says "One-click buying is not enabled" (`ONE_CLICK_DISABLED`) with no control
+  that sends, `intent: "sign"` answers 403 `one_click_disabled`, and `sendBasketOrder` refuses before
+  the wallet is asked. That path and its tests stay (`tests/one-click.test.mjs`, and the
+  `ONE_CLICK_BUY_ENABLED` `"false"` rendering in `tests/rendered-html.test.mjs`).
+- The panel (`oneClickStep` in `lib/oneclick/panel.ts`, tested for every combination): the live quote
+  (per stock: USDC in, what you would receive, the minimum, price paid, the pool's fee, price impact
+  against the pool's mid price, the pool against its NAV feed; totals) is always shown, with a first
+  line "Real USDC on Base mainnet, at most $25 an order" and the panel's own terms (not an offer, no
+  advice, Grabit holds and issues nothing, no affiliation, not for U.S. persons). A control that sends
+  exists in one state only, `review`. Before it, in order: a geoblocked visitor gets the region notice;
+  a live quote with any gate against it lists the reasons ("Buying would be refused now") and offers
+  nothing to send; no wallet gives "Connect wallet"; a connected wallet gives the attestation once
+  (`TransactGate`); an amount outside the caps or with a fraction of a cent gives the reason; an
+  unreadable Base or a quote still loading says so. `review` shows what is paid, the exact USDC approval
+  to the router (with its Basescan link, never unlimited), the minimum received for each stock, the
+  slippage limit, the pool fees and the deadline, then "Buy for $x USDC". The page gets the settings
+  with its first HTML (`ServerConfigProvider` in `app/layout.tsx`, from the Worker's vars) and again
+  from `GET /api/eligibility`. While it is on, the Not an offer note in the footer names the exception,
+  `/start` marks the step-6 option as real funds, and Risks (`/limitations`) has a section on it (it
+  says the path has not yet been used with a real wallet: remove that sentence after the first order).
+- The rendered tests (`tests/rendered-html.test.mjs`, `tests/compliance.test.mjs`) load the vars the
+  build pins (`tests/built-vars.mjs` reads `dist/server/wrangler.json` into the tests'
+  `cloudflare:workers` env), so they see the enabled panel, and switch the var to `"false"` for the
+  disabled rendering.
 - Contracts (Base mainnet, verified 28 Nov 2026): the pinned pools' factory `0x9cb22058…7a76` is
   Dromos Labs' Metadex Slipstream (aero.xyz) Base deployment, `dromos-labs/metadex-slipstream-public`
   `deployment-addresses/cl-base.json`, which lists `swapRouter` `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418`
@@ -388,12 +420,16 @@ buying is not enabled"; it has no control that sends. The rest is built and test
 - An order: the quote is read in the browser (`readBasketQuote`: feeds, pools, the router's factory,
   each pool's fee, the quoter per leg), then `POST /api/one-click/quote` (same-site, US geoblock 451,
   10 a minute per visitor) quotes again and adds the Coinbase Tokenized Stocks API check;
-  `intent: "sign"` needs the attestation and answers 403 `one_click_disabled` while disabled. When
-  enabled it counts the order against `ONE_CLICK_DAILY_USD` (50) per wallet per UTC day in D1 and
+  `intent: "sign"` needs the attestation (and answers 403 `one_click_disabled` when the var is off).
+  It counts the order against `ONE_CLICK_DAILY_USD` (50) per wallet per UTC day in D1
+  (`engine_state`, key `oneclick:wallet:<day>:<address>`) when the order is prepared, whether or not
+  the wallet then confirms it, takes it back off and refuses when the total would pass the cap (two
+  orders prepared at once cannot both pass), and
   returns the calls: one exact USDC approval to the router for the order's total, then one
   `exactInputSingle` per stock with `amountOutMinimum` = the fresh quote less `ONE_CLICK_MAX_SLIPPAGE_BPS`
-  (50, at most 100) and a deadline ten minutes after the quote's block. The page rebuilds them, refuses
-  any difference, refuses a blocked or unattested visitor (`mayTransact`, the page's
+  (50, at most 100) and a deadline ten minutes after the quote's block. The page shows the approval
+  and the server's minimums, rebuilds the calls, refuses any difference or an approval that is not the
+  reviewed total to the base unit, refuses a blocked or unattested visitor (`mayTransact`, the page's
 `walletMayTransact`: the same geoblock and attestation refusal as `sendFromWallet`, applied before the
 simulation because the batch does not pass through those senders), simulates all of them from the
 wallet with `eth_simulateV1`, and sends one
@@ -406,9 +442,13 @@ OracleRegistry on Base, or a registry that cannot be read (`legsRegistryGate` in
 `oracleRegistryGate`, read at the quote's block in the browser preview and again on the server); any pool more than 1% from its feed
   (the publisher's `POOL_TOLERANCE`); a leg quoted at nothing; a router not on the pools' factory; over
   `ONE_CLICK_MAX_USD` (25) an order or the day's cap (also checked in the browser, per wallet in
-  localStorage, as a convenience). Minimum order $1.
-- **To enable it (the user's decision, not taken):** change `ONE_CLICK_BUY_ENABLED` to `"true"` in
-  `vite.config.ts`, rebuild and deploy. Untested with a real wallet and real USDC.
+  localStorage, as a convenience; the server's count is the cap). Minimum order $1.
+- **Not yet done, the owner's:** the first small order with a real wallet and real USDC (start at the
+  $1 minimum, in the US session). ⚠️VERIFY with it: that the wallet shows the approval for exactly the
+  order's total; that a batching wallet (Base Account) sends the eight calls as one `wallet_sendCalls`
+  on 8453 and a non-batching wallet walks approve then seven swaps; that the c-tokens arrive in the
+  wallet and Portfolio shows them; and that D1 `engine_state` exists on the deployed Worker (without
+  the database the quote route answers 503 and nothing can be prepared).
 
 ### On-chain US session (`contracts/GrabitSessionGuard.sol`)
 
@@ -501,6 +541,9 @@ files for Cancun. `npm run deploy:sepolia` deploys one guard around `GrabitNavFe
 - **Any key**: creating, funding or setting the administrator, relayer, keeper, faucet or
   OpenAI keys, or any Worker secret. Never print or commit a key or `.env*` (only `.env.example`).
 - Sending any transaction.
+- **Any change to the one-click basket buy's caps or gates** (`ONE_CLICK_MAX_USD`,
+  `ONE_CLICK_DAILY_USD`, `ONE_CLICK_MAX_SLIPPAGE_BPS`, `oneClickGates`, the geoblock and attestation),
+  and any other new path that can move real funds.
 
 ## Branches
 

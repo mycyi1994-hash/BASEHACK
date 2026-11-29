@@ -1,16 +1,20 @@
 /**
  * Sending a prepared one-click order from the visitor's wallet on Base mainnet: one EIP-5792 batch
  * (the exact USDC approval and every swap, atomically) where the wallet can, or one transaction after
- * another otherwise. Every path starts by refusing unless the order is enabled
- * (`ONE_CLICK_BUY_ENABLED`), the visitor may transact (the same US geoblock and attestation refusal as
- * sendFromWallet and sendFromWalletOnBase, checked here too because the batch does not go through
- * them), the calls are exactly the ones rebuilt here from the server's quote, and a simulation of all
- * of them from the wallet (eth_simulateV1 on Base) succeeds.
+ * another otherwise. Enabled by the owner's decision of 29 Nov 2026 (`ONE_CLICK_BUY_ENABLED` is "true"
+ * in vite.config.ts); with the var at anything else every path here refuses first. Every path starts
+ * by refusing unless the order is enabled, the visitor may transact (the same US geoblock and
+ * attestation refusal as sendFromWallet and sendFromWalletOnBase, checked here too because the batch
+ * does not go through them), the order is for exactly the total the visitor reviewed, the calls are
+ * exactly the ones rebuilt here from the server's quote, and a simulation of all of them from the
+ * wallet (eth_simulateV1 on Base) succeeds. Untested with a real wallet and real USDC until the
+ * owner's own first small order: only mocked providers and the recorded simulation so far.
  */
 import { canBatch, sendBatch, simulateCalls, type WalletCapabilities } from "../wallet/batch";
 import type { Eip1193Provider } from "../wallet/providers";
 import type { TransactState } from "../attestation";
 import { GEOBLOCK_MESSAGE } from "../geoblock";
+import { approvalMicros } from "./panel";
 import { buyCalls, ONE_CLICK_DISABLED, type QuotedLeg, type TransactionCall } from "./route";
 
 export const BASE_CHAIN_ID = 8453;
@@ -21,6 +25,8 @@ export type SendOrderInput = {
   from: string;
   /** The page's geoblock and attestation state for `from` (walletMayTransact); anything but "ready" refuses. */
   mayTransact: (from: string) => TransactState;
+  /** The order's total in USDC base units as the visitor reviewed it: the approval must be for exactly this. */
+  totalMicros: bigint;
   /** The server's legs (minimums included) and deadline; the calls are rebuilt from them and compared. */
   legs: readonly QuotedLeg[];
   deadline: bigint;
@@ -42,6 +48,8 @@ export async function sendBasketOrder(input: SendOrderInput): Promise<{ transact
   const allowed = input.mayTransact(input.from);
   if (allowed === "blocked") throw new Error(GEOBLOCK_MESSAGE);
   if (allowed !== "ready") throw new Error("Confirm that you are not a U.S. person and not in the United States, then try again.");
+  // The approval is the legs' total (buyCalls): it must be the amount on the review, to the base unit.
+  if (approvalMicros(input.legs) !== input.totalMicros) throw new Error("The prepared order is not for the amount you reviewed. Nothing was sent.");
   const calls = buyCalls(input.from, input.legs, input.deadline);
   if (!same(calls, input.serverCalls)) throw new Error("The prepared order does not match its quote. Nothing was sent.");
   await simulateCalls(input.rpc, input.from, calls, "latest");

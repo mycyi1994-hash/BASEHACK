@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./Icons";
 import { AskGuide, AskProvider } from "./AskGrabit";
 import { MarketProvider } from "./MarketProvider";
 import { WalletAccountProvider, useWalletAccount } from "./WalletAccount";
-import { ClientConfigProvider } from "./ClientConfig";
+import { ClientConfigProvider, useClientConfig } from "./ClientConfig";
 import { NavDelayNotice } from "./NavDelay";
 
 export type ProductSection = "markets" | "pools" | "borrow" | "options" | "verify" | "portfolio" | "activity" | "indexes" | "start";
@@ -73,6 +73,15 @@ function ProductSidebar({ preview }: { preview?: DesignScreen }) {
   </nav>;
 }
 
+/**
+ * Added to the Not an offer note while the one-click basket buy is on (the owner's decision of
+ * 29 Nov 2026): it is the one part of the site that is not a demo, so the note says so.
+ */
+function RealFundsException() {
+  const { oneClick } = useClientConfig();
+  return oneClick.enabled ? <> The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome’s pools with their own funds from their own wallet on Base mainnet. Grabit never holds those funds, issues nothing and gives no advice.</> : null;
+}
+
 /** Under a page's title bar: the notice while the NAV record is late, then Ask Grabit for that page. */
 export function PageGuide() { return <><NavDelayNotice /><AskGuide /></>; }
 
@@ -83,7 +92,7 @@ export function ProductShell({ children, section = "markets", preview }: { child
     <ProductHeader section={section} preview={preview} />
     <div className="grb-frame"><ProductSidebar preview={preview} /><div className="grb-workspace">
     <main id="product-main" className="grb-main">{children}</main>
-    <footer className="grb-footer"><div><b>Grabit</b><span>US stock baskets on Base · Reads Coinbase’s Chainlink NAV feeds on Base · Not investment advice</span></div><nav aria-label="Resources"><Link prefetch={false} href="/products/mag7/transparency">Transparency</Link><Link prefetch={false} href="/methodology">Methodology</Link><Link prefetch={false} href="/limitations">Risks</Link><Link prefetch={false} href="/developers">Integrations</Link><Link prefetch={false} href="/issuers">For issuers</Link></nav><p className="grb-disclaimer" role="note"><b>Not an offer.</b> A testnet demo: MAG7, dUSD and every balance here have no value, and nothing here is an offer or solicitation to buy or sell any security, a fund, or investment advice. No return is promised. MAG7 and user-created indexes give no claim on any company’s shares and no shareholder, voting or dividend rights. Grabit is independent: it is not affiliated with, endorsed by or sponsored by Coinbase, Base, Chainlink, Aerodrome, Uniswap or any company named here. Not available to U.S. persons or in the United States and its territories.</p></footer>
+    <footer className="grb-footer"><div><b>Grabit</b><span>US stock baskets on Base · Reads Coinbase’s Chainlink NAV feeds on Base · Not investment advice</span></div><nav aria-label="Resources"><Link prefetch={false} href="/products/mag7/transparency">Transparency</Link><Link prefetch={false} href="/methodology">Methodology</Link><Link prefetch={false} href="/limitations">Risks</Link><Link prefetch={false} href="/developers">Integrations</Link><Link prefetch={false} href="/issuers">For issuers</Link></nav><p className="grb-disclaimer" role="note"><b>Not an offer.</b> A testnet demo: MAG7, dUSD and every balance here have no value, and nothing here is an offer or solicitation to buy or sell any security, a fund, or investment advice. No return is promised.<RealFundsException /> MAG7 and user-created indexes give no claim on any company’s shares and no shareholder, voting or dividend rights. Grabit is independent: it is not affiliated with, endorsed by or sponsored by Coinbase, Base, Chainlink, Aerodrome, Uniswap or any company named here. Not available to U.S. persons or in the United States and its territories.</p></footer>
     </div></div>
   </AskProvider></div></MarketProvider></WalletAccountProvider></ClientConfigProvider>;
 }
