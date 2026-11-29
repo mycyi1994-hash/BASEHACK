@@ -97,7 +97,7 @@ async function main() {
       });
       guardAddress = guard.address;
       firstNonce = nextNonce;
-      deployment.contracts.GrabitSessionGuard = { address: guard.address, deployedAt: new Date().toISOString(), deploymentTransaction: guard.hash, constructorArgs: [feedAddress] };
+      deployment.contracts.GrabitSessionGuard = { address: guard.address, deployedAt: new Date().toISOString(), deploymentTransaction: guard.hash, constructorArgs: [feedAddress, 0] };
       writeFileSync(deploymentPath(rail), `${JSON.stringify(deployment, null, 2)}\n`);
     }
     const hookArtifact = await hre.artifacts.readArtifact("GrabitRwaLiquidityHook");

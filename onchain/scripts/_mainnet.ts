@@ -8,8 +8,18 @@
  *                       at the latest block when the run starts; that block, every answer and the
  *                       units are recorded under `fixing`. It reads each token's pause flag from
  *                       Coinbase's OracleRegistry (lib/stocks/oracle-registry.ts)
- *   GrabitSessionGuard  around that GrabitFeedNav (BASE_MAINNET_DEPLOYMENT.sessionGuard)
+ *   GrabitSessionGuard  around that GrabitFeedNav, twice, one per session mode: Extended, US trading
+ *                       hours (BASE_MAINNET_DEPLOYMENT.sessionGuard, the one the app has always
+ *                       pinned), and FeedHours, the hours the feeds are live
+ *                       (BASE_MAINNET_DEPLOYMENT.sessionGuardFeedHours), for an integrator that
+ *                       wants "closed" to mean the feed is frozen, not that New York is asleep
  *   GrabitIndexFactory  with the 13-feed universe of lib/stocks/index-universe.ts as its allowlist
+ *
+ * Optionally (`withIndicative`, the deploy's `--with-indicative`; never part of the default set), a
+ * fourth: GrabitIndicativeNav, the weekend indicative value of that GrabitFeedNav's basket from the
+ * pinned Aerodrome Slipstream pools' TWAP (scripts/_indicative.ts). Its pre-flight reads each pool's
+ * observation ring before anything is sent and, where one cannot cover the window, says which
+ * increaseObservationCardinalityNext calls would be needed and their cost, and stops: it sends none.
  *
  * None has an owner or holds anything; the deployer gets no role. Pre-flight before anything is
  * sent: chain id 8453; every universe feed's description and decimals as pinned and its answer
@@ -29,13 +39,15 @@ import { ORACLE_REGISTRY } from "../../lib/stocks/oracle-registry";
 import { feedQuotes } from "../../lib/stocks/prices";
 import type { Deployment, StepRecord } from "./_deployment";
 import type { MainnetRecord } from "./_pins";
-import { Runner, gitSource, type StackOptions } from "./_stack";
+import { Runner, SESSION_MODE, gitSource, type StackOptions } from "./_stack";
 import { estimateCost, eth, readEthUsd, usdOf, type EthUsd, type PlannedTx } from "./_gas";
+import { growthCost, indicativeArguments, indicativeConstituents, indicativePreflight } from "./_indicative";
+import { INDICATIVE, INDICATIVE_STATUS } from "../../lib/stocks/indicative";
 
 export const FEED_NAV_DESCRIPTION = "Grabit MAG7 / USD";
 export const MAX_FEED_AGE_SECONDS = BigInt(FEED_MAX_AGE_MS / 1000);
-/** The guard's deployment cost on the Sepolia rehearsal, with headroom: it cannot be estimated before the GrabitFeedNav it wraps exists. */
-const GUARD_GAS_ESTIMATE = 1_050_000n;
+/** One guard's deployment cost (about 1.26 million gas on Hardhat with the 2026–2028 calendar and both session modes), with headroom: it cannot be estimated before the GrabitFeedNav it wraps exists. */
+const GUARD_GAS_ESTIMATE = 1_400_000n;
 const FEED_ABI = parseAbi([
   "function description() view returns (string)",
   "function decimals() view returns (uint8)",
@@ -56,6 +68,16 @@ export interface MainnetOptions {
   /** Shown the pre-flight summary; throws to stop before anything is sent. */
   confirm: (summary: PreflightSummary) => Promise<void>;
   stopAfter?: string;
+  /** Also deploy GrabitIndicativeNav after the set (--with-indicative). Off by default. */
+  withIndicative?: boolean;
+  /** Shown the optional contract's cost before it is sent; throws to stop. Required with `withIndicative`. */
+  confirmIndicative?: (summary: IndicativeSummary) => Promise<void>;
+}
+
+export interface IndicativeSummary {
+  windowSeconds: number;
+  pools: Array<{ symbol: string; pool: string; observationCardinality: number; coversWindow: boolean; note: string }>;
+  estimate: { gas: string; eth: string; usd: number; requiredUsd: number };
 }
 
 export interface PreflightSummary {
@@ -103,12 +125,29 @@ export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: M
   if (chainId !== 8453) throw new Error(`The RPC reports chain ${chainId}, not Base (8453).`);
   log(`  ok    chain ${chainId} (Base)`);
 
+  // The optional fourth contract's pools, before anything is sent: a pool that cannot cover the
+  // window stops the whole run here, with the calls it would need and their cost. None is sent.
+  const wantsIndicative = Boolean(o.withIndicative) && !record.contracts.GrabitIndicativeNav;
+  if (wantsIndicative) {
+    if (!o.confirmIndicative) throw new Error("withIndicative needs confirmIndicative.");
+    const pools = await indicativePreflight(publicClient, { pause: o.live ? async () => { await sleep(600); } : undefined });
+    for (const [index, line] of pools.lines.entries()) log(`  ${pools.pools[index].plan.ok ? "ok   " : "STOP "} pool ${line}`);
+    if (!pools.ok) {
+      const fees = await publicClient.estimateFeesPerGas();
+      const growth = growthCost(pools.pools, fees.maxFeePerGas);
+      throw new Error(
+        `GrabitIndicativeNav needs every pool to answer for a ${INDICATIVE.windowSeconds / 60}-minute window, and ${pools.pools.filter(check => !check.plan.ok).map(check => check.symbol).join(", ")} ${growth.calls ? `would need ${growth.calls} increaseObservationCardinalityNext call(s), about ${growth.gas} gas (${formatEther(growth.wei)} ETH at the fee now)` : "cannot be helped by a call now"}. ` +
+          "Nothing was sent: growing a pool's observations is a transaction to someone else's contract and needs the user's approval. Run without --with-indicative to deploy the set alone.",
+      );
+    }
+  }
+
   let preflight: PreflightSummary | null = null;
   /** eth_estimateGas per deployment from the pre-flight; each is sent with 30% more. */
   const estimates: Record<string, bigint> = {};
   const limit = (id: string, fallback: bigint) => ((estimates[id] ?? fallback) * 13n) / 10n;
   const c = record.contracts;
-  if (!c.GrabitFeedNav || !c.GrabitSessionGuard || !c.GrabitIndexFactory) {
+  if (!c.GrabitFeedNav || !c.GrabitSessionGuard || !c.GrabitSessionGuardFeedHours || !c.GrabitIndexFactory) {
     // Every feed of the universe (MAG7's seven are among them): description, decimals and a fresh answer.
     const head = await publicClient.getBlock();
     const feeds: PreflightSummary["feeds"] = [];
@@ -162,7 +201,8 @@ export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: M
     };
     if (!c.GrabitFeedNav) await add("feedNav", "GrabitFeedNav", feedNavArgs, true);
     const predictedFeedNav = c.GrabitFeedNav?.address ?? getContractAddress({ from: deployer, nonce: BigInt(nonce) });
-    if (!c.GrabitSessionGuard) await add("sessionGuard", "GrabitSessionGuard", [predictedFeedNav], Boolean(c.GrabitFeedNav));
+    if (!c.GrabitSessionGuard) await add("sessionGuard", "GrabitSessionGuard", [predictedFeedNav, SESSION_MODE.Extended], Boolean(c.GrabitFeedNav));
+    if (!c.GrabitSessionGuardFeedHours) await add("sessionGuardFeedHours", "GrabitSessionGuard", [predictedFeedNav, SESSION_MODE.FeedHours], Boolean(c.GrabitFeedNav));
     if (!c.GrabitIndexFactory) await add("indexFactory", "GrabitIndexFactory", factoryArguments(), true);
     const cost = await estimateCost(publicClient, plan);
     const balance = await publicClient.getBalance({ address: deployer });
@@ -192,14 +232,44 @@ export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: M
   }
   const feedNav = getAddress(c.GrabitFeedNav.address);
   if (!c.GrabitSessionGuard) {
-    const { address, step } = await runner.deploy("sessionGuard", "GrabitSessionGuard", [feedNav], limit("sessionGuard", GUARD_GAS_ESTIMATE));
-    c.GrabitSessionGuard = { address, ...at(step), constructorArgs: [feedNav] };
+    const { address, step } = await runner.deploy("sessionGuard", "GrabitSessionGuard", [feedNav, SESSION_MODE.Extended], limit("sessionGuard", GUARD_GAS_ESTIMATE));
+    c.GrabitSessionGuard = { address, ...at(step), constructorArgs: [feedNav, SESSION_MODE.Extended] };
+    o.save(record);
+  }
+  if (!c.GrabitSessionGuardFeedHours) {
+    const { address, step } = await runner.deploy("sessionGuardFeedHours", "GrabitSessionGuard", [feedNav, SESSION_MODE.FeedHours], limit("sessionGuardFeedHours", GUARD_GAS_ESTIMATE));
+    c.GrabitSessionGuardFeedHours = { address, ...at(step), constructorArgs: [feedNav, SESSION_MODE.FeedHours] };
     o.save(record);
   }
   if (!c.GrabitIndexFactory) {
     const args = factoryArguments();
     const { address, step } = await runner.deploy("indexFactory", "GrabitIndexFactory", args, limit("indexFactory", 4_000_000n));
     c.GrabitIndexFactory = { address, ...at(step), constructorArgs: [...args] };
+    o.save(record);
+  }
+
+  if (wantsIndicative) {
+    log("optional contract (--with-indicative)");
+    const guard = getAddress(c.GrabitSessionGuard!.address);
+    const args = indicativeArguments(feedNav, guard, fixing.holdings.map(holding => holding.symbol));
+    const artifact = await o.hre.artifacts.readArtifact("GrabitIndicativeNav");
+    const data = encodeDeployData({ abi: artifact.abi as Abi, bytecode: artifact.bytecode as Hex, args: args as never });
+    // The GrabitFeedNav and the guard exist now, so the node can estimate it.
+    const gas = await publicClient.estimateGas({ account: deployer, data });
+    const cost = await estimateCost(publicClient, [{ id: "indicativeNav", label: "deploy GrabitIndicativeNav", gasLimit: gas, inputBytes: (data.length - 2) / 2 }]);
+    const ethUsd = await readEthUsd(publicClient);
+    const balance = await publicClient.getBalance({ address: deployer });
+    log(`  ok    GrabitIndicativeNav: ${gas} gas, ${eth(cost.totalWei, 8)} ≈ $${usdOf(cost.totalWei, ethUsd.answer).toFixed(4)} (with a 50% margin $${usdOf(cost.requiredWei, ethUsd.answer).toFixed(4)})`);
+    if (balance < cost.requiredWei) throw new Error(`The deployer ${deployer} holds ${formatEther(balance)} ETH; GrabitIndicativeNav needs ${formatEther(cost.requiredWei)} ETH with the margin.`);
+    const pools = await indicativePreflight(publicClient, { pause: o.live ? async () => { await sleep(600); } : undefined });
+    if (!pools.ok) throw new Error("A pool stopped answering for the window since the pre-flight; GrabitIndicativeNav was not deployed.");
+    await o.confirmIndicative!({
+      windowSeconds: pools.windowSeconds,
+      pools: pools.pools.map(check => ({ symbol: check.symbol, pool: check.pool, observationCardinality: check.observationCardinality, coversWindow: check.coversWindow, note: check.plan.note })),
+      estimate: { gas: gas.toString(), eth: formatEther(cost.totalWei), usd: usdOf(cost.totalWei, ethUsd.answer), requiredUsd: usdOf(cost.requiredWei, ethUsd.answer) },
+    });
+    const { address, step } = await runner.deploy("indicativeNav", "GrabitIndicativeNav", args, (gas * 13n) / 10n);
+    c.GrabitIndicativeNav = { address, ...at(step), constructorArgs: args.map(value => (Array.isArray(value) ? value.map(String) : String(value))) };
     o.save(record);
   }
 
@@ -240,7 +310,7 @@ const feedNavArguments = (fixing: NonNullable<MainnetRecord["fixing"]>) =>
   ] as const;
 const factoryArguments = () => [INDEX_UNIVERSE.map(stock => getAddress(stock.feed)), INDEX_UNIVERSE.map(stock => stock.description)] as const;
 
-/** Reads the three contracts back and compares GrabitFeedNav with the app's arithmetic at the same block. */
+/** Reads the contracts back and compares GrabitFeedNav with the app's arithmetic at the same block. */
 export async function checkMainnet(runner: Runner, record: MainnetRecord, publicClient: PublicClient): Promise<string[]> {
   const c = record.contracts;
   const fixing = record.fixing!;
@@ -277,13 +347,32 @@ export async function checkMainnet(runner: Runner, record: MainnetRecord, public
     if (getAddress(token) !== tokenOf(fixing.holdings[index].symbol)) throw new Error(`GrabitFeedNav constituent ${index} asks the registry about ${token}`);
   });
   lines.push(`GrabitFeedNav asks Coinbase's OracleRegistry ${registry} for each of the ${tokens.length} tokens' pause flag`);
-  const wrapped = await runner.read<Address>(guard, "GrabitSessionGuard", "feed");
-  if (getAddress(wrapped) !== feedNav) throw new Error(`GrabitSessionGuard wraps ${wrapped}`);
-  const [state, nextOpen] = await runner.read<readonly [number, bigint, bigint]>(guard, "GrabitSessionGuard", "sessionStatus");
-  lines.push(`GrabitSessionGuard ${guard} wraps GrabitFeedNav; session state ${state}${nextOpen ? `, next open ${new Date(Number(nextOpen) * 1000).toISOString()}` : ""}`);
+  for (const [address, mode, name] of [[guard, SESSION_MODE.Extended, "Extended"], [getAddress(c.GrabitSessionGuardFeedHours!.address), SESSION_MODE.FeedHours, "FeedHours"]] as const) {
+    const wrapped = await runner.read<Address>(address, "GrabitSessionGuard", "feed");
+    if (getAddress(wrapped) !== feedNav) throw new Error(`GrabitSessionGuard ${address} wraps ${wrapped}`);
+    const itsMode = await runner.read<number>(address, "GrabitSessionGuard", "mode");
+    if (itsMode !== mode) throw new Error(`GrabitSessionGuard ${address} has session mode ${itsMode}, not ${name}`);
+    const [state, nextOpen] = await runner.read<readonly [number, bigint, bigint]>(address, "GrabitSessionGuard", "sessionStatus");
+    lines.push(`GrabitSessionGuard ${address} (${name}) wraps GrabitFeedNav; session state ${state}${nextOpen ? `, next open ${new Date(Number(nextOpen) * 1000).toISOString()}` : ""}`);
+  }
   const allowed = await runner.read<readonly Address[]>(factory, "GrabitIndexFactory", "allowedFeeds");
   const expected = INDEX_UNIVERSE.map(stock => getAddress(stock.feed));
   if (allowed.length !== expected.length || allowed.some((feed, index) => getAddress(feed) !== expected[index])) throw new Error(`GrabitIndexFactory allows ${allowed.join(", ")}`);
   lines.push(`GrabitIndexFactory ${factory} allows the ${allowed.length} universe feeds`);
+  if (c.GrabitIndicativeNav) {
+    const indicative = getAddress(c.GrabitIndicativeNav.address);
+    const itsDescription = await runner.read<string>(indicative, "GrabitIndicativeNav", "description");
+    if (itsDescription !== `${FEED_NAV_DESCRIPTION} indicative (DEX TWAP)`) throw new Error(`GrabitIndicativeNav describes itself as "${itsDescription}"`);
+    const itsNav = await runner.read<Address>(indicative, "GrabitIndicativeNav", "officialNav");
+    const itsGuard = await runner.read<Address>(indicative, "GrabitIndicativeNav", "guard");
+    if (getAddress(itsNav) !== feedNav || getAddress(itsGuard) !== guard) throw new Error(`GrabitIndicativeNav reads the NAV ${itsNav} and the guard ${itsGuard}`);
+    const expectedPools = indicativeConstituents(fixing.holdings.map(holding => holding.symbol)).pools;
+    for (const [index, holding] of fixing.holdings.entries()) {
+      const [pool, , feed, unitsWad] = await runner.read<readonly [Address, boolean, Address, bigint]>(indicative, "GrabitIndicativeNav", "constituent", [BigInt(index)]);
+      if (getAddress(pool) !== expectedPools[index] || getAddress(feed) !== getAddress(holding.feed) || unitsWad !== BigInt(holding.unitsWad)) throw new Error(`GrabitIndicativeNav constituent ${index} is ${pool} / ${feed} × ${unitsWad}`);
+    }
+    const [value, frozenNav, deviationBps, indicativeStatus] = await runner.read<readonly [bigint, bigint, bigint, number, bigint]>(indicative, "GrabitIndicativeNav", "indicativeStatus", [], { blockNumber: block });
+    lines.push(`GrabitIndicativeNav ${indicative} ("${itsDescription}") reads the ${expectedPools.length} pinned pools over ${INDICATIVE.windowSeconds / 60} minutes: ${INDICATIVE_STATUS[indicativeStatus]}, indicative ${value} against the frozen NAV ${frozenNav} (${deviationBps} bps) at block ${block}. Indicative only, never a NAV`);
+  }
   return lines;
 }

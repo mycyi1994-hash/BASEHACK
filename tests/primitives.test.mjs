@@ -7,7 +7,7 @@ import { setTestDeployment, setTestMainnetDeployment, UNDEPLOYED_DEPLOYMENT, UND
 import { CORE_PRIMITIVES, DEMONSTRATIONS, PRIMITIVES, REPOSITORY, primitive, primitiveStatus, sourceUrl } from "../lib/primitives.ts";
 
 test("every primitive names files that exist in the repository, and says what it does and what goes wrong without it", () => {
-  assert.deepEqual(PRIMITIVES.map(item => item.id), ["session-guard", "feed-nav", "weekend-pools", "session-options", "publisher-gates", "index-factory"]);
+  assert.deepEqual(PRIMITIVES.map(item => item.id), ["session-guard", "feed-nav", "weekend-pools", "session-options", "publisher-gates", "index-factory", "guard-adapters", "indicative-nav"]);
   assert.deepEqual(CORE_PRIMITIVES, ["session-guard", "feed-nav", "weekend-pools", "session-options"]);
   for (const item of PRIMITIVES) {
     assert.ok(item.source.length > 0 && item.tests.length > 0, item.id);
@@ -48,6 +48,12 @@ test("a pinned contract makes its primitive LIVE with a link to that address on 
   setTestMainnetDeployment({ sessionGuard: address("a"), indexFactory: address("b"), indexFactoryBlock: 1 });
   try {
     assert.deepEqual(primitiveStatus("session-guard"), { state: "live", text: "Deployed on Base.", links: [{ label: "GrabitSessionGuard 0xaaaa…aaaa", href: `https://basescan.org/address/${address("a")}` }] });
+    // The second guard (feed hours) and the indicative value are linked once they are pinned too.
+    setTestMainnetDeployment({ sessionGuard: address("a"), sessionGuardFeedHours: address("c"), indexFactory: address("b"), indexFactoryBlock: 1, indicativeNav: address("d") });
+    assert.deepEqual(primitiveStatus("session-guard").links.map(link => link.label), ["GrabitSessionGuard 0xaaaa…aaaa", "GrabitSessionGuard, feed hours 0xcccc…cccc"]);
+    assert.deepEqual(primitiveStatus("indicative-nav"), { state: "live", text: "Deployed on Base. Indicative only, never a NAV.", links: [{ label: "GrabitIndicativeNav 0xdddd…dddd", href: `https://basescan.org/address/${address("d")}` }] });
+    // The adapters are deployed per market by whoever runs it: nothing of Grabit's is ever pinned.
+    assert.equal(primitiveStatus("guard-adapters").state, "unavailable");
     assert.deepEqual(primitiveStatus("index-factory").links, [{ label: "GrabitIndexFactory 0xbbbb…bbbb", href: `https://basescan.org/address/${address("b")}` }]);
     assert.equal(primitiveStatus("feed-nav").state, "live");
     assert.deepEqual(primitiveStatus("publisher-gates").links, [{ label: "GrabitNavRegistry 0x1111…1111", href: `https://sepolia.basescan.org/address/${address("1")}` }]);

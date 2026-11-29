@@ -110,7 +110,7 @@ async function main() {
   const router = await hre.viem.getContractAt("GrabitV4Router", deployed.router.address);
   const managerAddress = deployed.poolManager.address;
   const [sessionState, nextOpen] = await (await hre.viem.getContractAt("GrabitSessionGuard", guard.address)).read.sessionStatus();
-  const STATES = ["open", "weekend", "holiday", "before 04:00 New York", "after 20:00 New York", "past the calendar"];
+  const STATES = ["open", "weekend", "holiday", "before 04:00 New York", "after 20:00 New York", "past the calendar", "NYSE early close, after 17:00 New York"];
   console.log(`US session at the fork's time: ${sessionState === 0 ? "open" : `closed (${STATES[sessionState]}), next open ${nextOpen ? new Date(Number(nextOpen) * 1000).toISOString() : "none"}; swaps away from the NAV pay the closed-market fee`}`);
   const key = await hook.read.poolKey();
   const poolId = await hook.read.poolId();

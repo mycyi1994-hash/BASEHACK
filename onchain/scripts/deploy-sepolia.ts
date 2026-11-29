@@ -23,6 +23,12 @@
  *   --publish-first-record        publish one record now from RELAYER_PRIVATE_KEY, priced by the app's
  *                                 own code from the live Base feeds (in session only)
  *   --no-verify                   skip Basescan verification even with ETHERSCAN_API_KEY
+ *   --fresh                       start a new stack: the existing record is moved to
+ *                                 deployments/archive/base-sepolia-<timestamp>.json (kept, never
+ *                                 deleted) and every contract is deployed again from this commit
+ *   --resume-mixed                resume a record although contracts/ has changed since the commit
+ *                                 it was started on (refused otherwise: the stack would be built
+ *                                 from two versions of the sources; --fresh is the usual answer)
  *
  * It writes deployments/base-sepolia.json after every transaction, regenerates
  * lib/deployment-generated.ts (the app's pins), sets the keeper's addresses in
@@ -44,7 +50,7 @@ import { GAS_PRICE_ORACLE, estimateCost, eth } from "./_gas";
 import { measuredSteps } from "./_rehearsal";
 import { GENERATED_PINS_PATH, SEPOLIA_RECORD_PATH, pinsFromSepolia, writeGeneratedPins } from "./_pins";
 import { exportVerification, verifyOnExplorer } from "./_verify";
-import { KEEPER_CONFIG_PATH, addressFromEnv, addressOfKey, confirmTyped, flag, writeKeeperVars } from "./_operator";
+import { KEEPER_CONFIG_PATH, addressFromEnv, addressOfKey, archiveRecord, confirmTyped, contractsChangedSince, flag, writeKeeperVars } from "./_operator";
 import { publishNavAsRelayer } from "./_nav";
 import { STOCKS_PRODUCT, constituentsWithAddresses, evaluateBasket } from "../../lib/stocks/basket";
 import { FEED_MAX_AGE_MS, readChainlinkPrices } from "../../lib/stocks/chainlink-prices";
@@ -89,9 +95,22 @@ async function main() {
 
   const admin = (await hre.viem.getWalletClient(adminAddress)) as unknown as WalletClient;
   let record: Deployment;
+  if (existsSync(RECORD_PATH) && flag("FRESH")) {
+    // A fresh stack: the old record is kept in the archive, and the pins stay null until the new one is complete.
+    const previous = JSON.parse(readFileSync(RECORD_PATH, "utf8")) as Deployment;
+    const archived = archiveRecord(RECORD_PATH);
+    console.log(`  ok    --fresh: the existing record (${Object.keys(previous.contracts ?? {}).length} contracts, started ${previous.deployedAt ?? "?"}) is archived at ${archived}; its contracts stay on chain, unused`);
+  }
   if (existsSync(RECORD_PATH)) {
     record = JSON.parse(readFileSync(RECORD_PATH, "utf8")) as Deployment;
     if (record.chainId !== rail.chainId) throw new Error(`${RECORD_PATH} is for chain ${record.chainId}.`);
+    if (!record.completedAt && contractsChangedSince(record.source) && !flag("RESUME_MIXED")) {
+      throw new Error(
+        `${RECORD_PATH} was started on commit ${record.source?.commit ?? "unknown"}${record.source?.dirty ? " (with uncommitted changes)" : ""}, and contracts/ has changed since. ` +
+          "Resuming would finish the stack with contracts from two versions of the sources. Rerun with -- --fresh to archive this record and deploy everything from this commit " +
+          "(or -- --resume-mixed to resume it anyway).",
+      );
+    }
     if (!same(record.admin, adminAddress)) throw new Error(`The record's administrator is ${record.admin}, but ADMIN_PRIVATE_KEY is ${adminAddress}. Use the same key, or move the record aside to deploy a new stack.`);
     if (!same(record.relayer, relayerAddress)) throw new Error(`The record's relayer is ${record.relayer}, but RELAYER_ADDRESS is ${relayerAddress}.`);
     record.keeper ??= keeper;

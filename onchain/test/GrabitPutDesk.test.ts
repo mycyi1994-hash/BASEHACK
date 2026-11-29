@@ -126,7 +126,7 @@ async function settleAt(context: Awaited<ReturnType<typeof liveEpoch>>, nav: big
 
 describe("GrabitPutDesk", () => {
   // Other test files move the shared chain's clock far ahead (past 2028); start from a fresh chain at
-  // today's time, so the weekend-expiry test finds whole trading weeks in the 2026–2027 calendar.
+  // today's time, so the weekend-expiry test finds whole trading weeks in the calendar (2026–2028).
   // reset() also clears the fixture snapshots of the files before this one.
   before(async () => { await reset(); });
 

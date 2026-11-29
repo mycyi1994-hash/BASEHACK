@@ -1,0 +1,587 @@
+{
+  "ranAt": "2026-11-29T18:11:01.521Z",
+  "rpc": "https://mainnet.base.org",
+  "chainId": 8453,
+  "windowSeconds": 1800,
+  "maxTickDeviation": 100,
+  "maxNavDeviationBps": 1500,
+  "note": "Indicative only: the basket's units at each pool's 30-minute average price, USDC counted as $1. Not a NAV; nothing settles on it. The contract was read before any stand-in was installed; the stand-ins (decimals() = 8 at each c-token address) serve only the app's pool reader.",
+  "runs": [
+    {
+      "forkBlock": 63438124,
+      "forkBlockTime": "2026-11-28T15:00:00.000Z",
+      "readAtLocalBlock": 63438128,
+      "readAtTime": "2026-11-28T15:00:05.000Z",
+      "preflight": [
+        {
+          "symbol": "AAPLc",
+          "pool": "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-26T12:58:02.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "MSFTc",
+          "pool": "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-26T23:31:29.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "NVDAc",
+          "pool": "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-28T00:26:02.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "AMZNc",
+          "pool": "0x532e0F46d1e528507FC9454d5847C231f23bDDf6",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-27T07:30:11.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "METAc",
+          "pool": "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-27T10:46:16.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "TSLAc",
+          "pool": "0x7A33000372f3F028f074182CCb9d16cBEEfBF920",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-27T07:48:38.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "GOOGLc",
+          "pool": "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-27T10:13:56.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        }
+      ],
+      "contract": {
+        "description": "Grabit MAG7 / USD indicative (DEX TWAP)",
+        "deployGas": 3052142,
+        "constructorArgs": [
+          "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae",
+          "0x37bB0699E9810C66366358795d36D55480abAEcF",
+          "0x9CB220581b91b0C83223012FE69688b92aD07a76",
+          [
+            "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+            "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7",
+            "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC",
+            "0x532e0F46d1e528507FC9454d5847C231f23bDDf6",
+            "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96",
+            "0x7A33000372f3F028f074182CCb9d16cBEEfBF920",
+            "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3"
+          ],
+          [
+            "0xb200000000000000000000C2e324d24d7eEcd1fb",
+            "0xB200000000000000000000Ab99cFa739E253872B",
+            "0xb20000000000000000000078ee7ce2fE4908108C",
+            "0xb200000000000000000000d9192b6B456483C2E8",
+            "0xb2000000000000000000008bC8786B856E61707C",
+            "0xb2000000000000000000001e800a7f5189430cD0",
+            "0xb2000000000000000000002D0BA3164cc74f58B7"
+          ],
+          "8",
+          "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "6",
+          "1800",
+          "100",
+          "1500"
+        ],
+        "indicativeStatus": {
+          "status": "ok",
+          "value": "9959826560",
+          "frozenNav": "10000000005",
+          "deviationBps": -40
+        },
+        "latestRoundData": {
+          "roundId": "1795878005",
+          "answer": "9959826560",
+          "startedAt": "2026-11-28T14:30:05.000Z",
+          "updatedAt": "2026-11-28T15:00:05.000Z"
+        },
+        "pools": [
+          {
+            "symbol": "AAPLc",
+            "pool": "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -12768,
+            "spotTick": -12770,
+            "twapPrice8": "35849200202",
+            "unitsWad": "39879583861649446",
+            "feedAnswer8": "35832871417",
+            "feedUpdatedAt": "2026-11-27T15:17:49.000Z"
+          },
+          {
+            "symbol": "MSFTc",
+            "pool": "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -15983,
+            "spotTick": -15984,
+            "twapPrice8": "49442243152",
+            "unitsWad": "28874520105071731",
+            "feedAnswer8": "49490000000",
+            "feedUpdatedAt": "2026-11-27T19:27:40.000Z"
+          },
+          {
+            "symbol": "NVDAc",
+            "pool": "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -3901,
+            "spotTick": -3909,
+            "twapPrice8": "14770996901",
+            "unitsWad": "95514087632791819",
+            "feedAnswer8": "14961143864",
+            "feedUpdatedAt": "2026-11-27T18:35:16.000Z"
+          },
+          {
+            "symbol": "AMZNc",
+            "pool": "0x532e0F46d1e528507FC9454d5847C231f23bDDf6",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -9315,
+            "spotTick": -9314,
+            "twapPrice8": "25381955828",
+            "unitsWad": "56159463007066110",
+            "feedAnswer8": "25445400000",
+            "feedUpdatedAt": "2026-11-27T16:04:11.000Z"
+          },
+          {
+            "symbol": "METAc",
+            "pool": "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -18319,
+            "spotTick": -18319,
+            "twapPrice8": "62451702880",
+            "unitsWad": "22709300458510317",
+            "feedAnswer8": "62881725610",
+            "feedUpdatedAt": "2026-11-27T17:03:12.000Z"
+          },
+          {
+            "symbol": "TSLAc",
+            "pool": "0x7A33000372f3F028f074182CCb9d16cBEEfBF920",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -13835,
+            "spotTick": -13839,
+            "twapPrice8": "39885622579",
+            "unitsWad": "35809487508055880",
+            "feedAnswer8": "39877700000",
+            "feedUpdatedAt": "2026-11-27T18:41:08.000Z"
+          },
+          {
+            "symbol": "GOOGLc",
+            "pool": "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -10096,
+            "spotTick": -10108,
+            "twapPrice8": "27443644644",
+            "unitsWad": "51733684152439372",
+            "feedAnswer8": "27602905646",
+            "feedUpdatedAt": "2026-11-27T18:02:55.000Z"
+          }
+        ],
+        "guard": {
+          "state": 1,
+          "nextOpen": "2026-11-30T09:00:00.000Z"
+        },
+        "sessionAwareValue": {
+          "value": "9959826560",
+          "source": "IndicativeTwap",
+          "updatedAt": "2026-11-28T15:00:05.000Z"
+        },
+        "officialNav": {
+          "status": 0,
+          "nav": "10000000005"
+        },
+        "gasEstimate": {
+          "indicativeStatus": 764583,
+          "sessionAwareValue": 775859
+        }
+      },
+      "app": {
+        "indicative": {
+          "value8": "9959826560",
+          "frozenNav8": "10000000005",
+          "gapBps": -40.17,
+          "windowSeconds": 1800,
+          "twapsReadAtBlock": 63438128
+        },
+        "spotGauge": {
+          "state": "frozen",
+          "basketAtSpotMicros": "99629019",
+          "basketAtFeedsMicros": "99999993",
+          "gapBps": -37.09,
+          "rows": [
+            {
+              "symbol": "AAPLc",
+              "feedMicros": "358328714",
+              "spotMicros": "358536760",
+              "gapBps": 5.8,
+              "feedUpdatedAt": "2026-11-27T15:17:49.000Z"
+            },
+            {
+              "symbol": "MSFTc",
+              "feedMicros": "494900000",
+              "spotMicros": "494456473",
+              "gapBps": -8.96,
+              "feedUpdatedAt": "2026-11-27T19:27:40.000Z"
+            },
+            {
+              "symbol": "NVDAc",
+              "feedMicros": "149611438",
+              "spotMicros": "147819257",
+              "gapBps": -119.78,
+              "feedUpdatedAt": "2026-11-27T18:35:16.000Z"
+            },
+            {
+              "symbol": "AMZNc",
+              "feedMicros": "254454000",
+              "spotMicros": "253775849",
+              "gapBps": -26.65,
+              "feedUpdatedAt": "2026-11-27T16:04:11.000Z"
+            },
+            {
+              "symbol": "METAc",
+              "feedMicros": "628817256",
+              "spotMicros": "624484629",
+              "gapBps": -68.9,
+              "feedUpdatedAt": "2026-11-27T17:03:12.000Z"
+            },
+            {
+              "symbol": "TSLAc",
+              "feedMicros": "398777000",
+              "spotMicros": "398991547",
+              "gapBps": 5.38,
+              "feedUpdatedAt": "2026-11-27T18:41:08.000Z"
+            },
+            {
+              "symbol": "GOOGLc",
+              "feedMicros": "276029056",
+              "spotMicros": "274743694",
+              "gapBps": -46.56,
+              "feedUpdatedAt": "2026-11-27T18:02:55.000Z"
+            }
+          ]
+        },
+        "shownByTheGaugeAtThisTime": true
+      },
+      "identical": true,
+      "sessionSourceAsExpected": true
+    },
+    {
+      "forkBlock": 63015124,
+      "forkBlockTime": "2026-11-27T15:30:00.000Z",
+      "readAtLocalBlock": 63015128,
+      "readAtTime": "2026-11-27T15:30:05.000Z",
+      "preflight": [
+        {
+          "symbol": "AAPLc",
+          "pool": "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-25T19:01:00.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "MSFTc",
+          "pool": "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-26T01:19:57.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "NVDAc",
+          "pool": "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-27T05:45:11.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "AMZNc",
+          "pool": "0x532e0F46d1e528507FC9454d5847C231f23bDDf6",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-26T12:12:44.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "METAc",
+          "pool": "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-26T17:40:23.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "TSLAc",
+          "pool": "0x7A33000372f3F028f074182CCb9d16cBEEfBF920",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-26T13:55:29.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        },
+        {
+          "symbol": "GOOGLc",
+          "pool": "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3",
+          "observationCardinality": 5401,
+          "observationCardinalityNext": 5401,
+          "oldestObservationAt": "2026-11-26T16:23:09.000Z",
+          "coversWindow": true,
+          "note": "5,401 observation slots: enough for one observation a second over 30 minutes (1,801)."
+        }
+      ],
+      "contract": {
+        "description": "Grabit MAG7 / USD indicative (DEX TWAP)",
+        "deployGas": 3042546,
+        "constructorArgs": [
+          "0x7679D40aA37eB000AAbAED470DB7ba59334Fd594",
+          "0x361bB3AB969F78934f25F9F2C9954efcBcb8F73F",
+          "0x9CB220581b91b0C83223012FE69688b92aD07a76",
+          [
+            "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+            "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7",
+            "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC",
+            "0x532e0F46d1e528507FC9454d5847C231f23bDDf6",
+            "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96",
+            "0x7A33000372f3F028f074182CCb9d16cBEEfBF920",
+            "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3"
+          ],
+          [
+            "0xb200000000000000000000C2e324d24d7eEcd1fb",
+            "0xB200000000000000000000Ab99cFa739E253872B",
+            "0xb20000000000000000000078ee7ce2fE4908108C",
+            "0xb200000000000000000000d9192b6B456483C2E8",
+            "0xb2000000000000000000008bC8786B856E61707C",
+            "0xb2000000000000000000001e800a7f5189430cD0",
+            "0xb2000000000000000000002D0BA3164cc74f58B7"
+          ],
+          "8",
+          "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "6",
+          "1800",
+          "100",
+          "1500"
+        ],
+        "indicativeStatus": {
+          "status": "ok",
+          "value": "9972031739",
+          "frozenNav": "9999999998",
+          "deviationBps": -27
+        },
+        "latestRoundData": {
+          "roundId": "1795793405",
+          "answer": "9972031739",
+          "startedAt": "2026-11-27T15:00:05.000Z",
+          "updatedAt": "2026-11-27T15:30:05.000Z"
+        },
+        "pools": [
+          {
+            "symbol": "AAPLc",
+            "pool": "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -12745,
+            "spotTick": -12772,
+            "twapPrice8": "35766845903",
+            "unitsWad": "39879583861649446",
+            "feedAnswer8": "35832871417",
+            "feedUpdatedAt": "2026-11-27T15:17:49.000Z"
+          },
+          {
+            "symbol": "MSFTc",
+            "pool": "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -15909,
+            "spotTick": -15900,
+            "twapPrice8": "49077739105",
+            "unitsWad": "29168027433050293",
+            "feedAnswer8": "48992000000",
+            "feedUpdatedAt": "2026-11-27T15:01:31.000Z"
+          },
+          {
+            "symbol": "NVDAc",
+            "pool": "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -3839,
+            "spotTick": -3857,
+            "twapPrice8": "14679704583",
+            "unitsWad": "97061557458580933",
+            "feedAnswer8": "14722615619",
+            "feedUpdatedAt": "2026-11-27T15:12:10.000Z"
+          },
+          {
+            "symbol": "AMZNc",
+            "pool": "0x532e0F46d1e528507FC9454d5847C231f23bDDf6",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -9202,
+            "spotTick": -9212,
+            "twapPrice8": "25096768330",
+            "unitsWad": "56752516928453702",
+            "feedAnswer8": "25179500000",
+            "feedUpdatedAt": "2026-11-27T15:17:39.000Z"
+          },
+          {
+            "symbol": "METAc",
+            "pool": "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -18370,
+            "spotTick": -18421,
+            "twapPrice8": "62771004126",
+            "unitsWad": "22595678647979909",
+            "feedAnswer8": "63197924800",
+            "feedUpdatedAt": "2026-11-27T15:25:09.000Z"
+          },
+          {
+            "symbol": "TSLAc",
+            "pool": "0x7A33000372f3F028f074182CCb9d16cBEEfBF920",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -13699,
+            "spotTick": -13797,
+            "twapPrice8": "39346876823",
+            "unitsWad": "35978097199566196",
+            "feedAnswer8": "39690815000",
+            "feedUpdatedAt": "2026-11-27T15:29:31.000Z"
+          },
+          {
+            "symbol": "GOOGLc",
+            "pool": "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3",
+            "stableIsToken0": true,
+            "status": "ok",
+            "twapTick": -9998,
+            "spotTick": -9981,
+            "twapPrice8": "27176023791",
+            "unitsWad": "52658366358481365",
+            "feedAnswer8": "27118197923",
+            "feedUpdatedAt": "2026-11-27T15:02:21.000Z"
+          }
+        ],
+        "guard": {
+          "state": 0,
+          "nextOpen": "2026-11-27T09:00:00.000Z"
+        },
+        "sessionAwareValue": {
+          "value": "9999999998",
+          "source": "OfficialNav",
+          "updatedAt": "2026-11-27T15:01:31.000Z"
+        },
+        "officialNav": {
+          "status": 0,
+          "nav": "9999999998"
+        },
+        "gasEstimate": {
+          "indicativeStatus": 751179,
+          "sessionAwareValue": 212784
+        }
+      },
+      "app": {
+        "indicative": {
+          "value8": "9972031739",
+          "frozenNav8": "9999999998",
+          "gapBps": -27.96,
+          "windowSeconds": 1800,
+          "twapsReadAtBlock": 63015128
+        },
+        "spotGauge": {
+          "state": "live",
+          "basketAtSpotMicros": "99967806",
+          "basketAtFeedsMicros": "99999993",
+          "gapBps": -3.21,
+          "rows": [
+            {
+              "symbol": "AAPLc",
+              "feedMicros": "358328714",
+              "spotMicros": "358617776",
+              "gapBps": 8.06,
+              "feedUpdatedAt": "2026-11-27T15:17:49.000Z"
+            },
+            {
+              "symbol": "MSFTc",
+              "feedMicros": "489920000",
+              "spotMicros": "490320412",
+              "gapBps": 8.17,
+              "feedUpdatedAt": "2026-11-27T15:01:31.000Z"
+            },
+            {
+              "symbol": "NVDAc",
+              "feedMicros": "147226156",
+              "spotMicros": "147056913",
+              "gapBps": -11.49,
+              "feedUpdatedAt": "2026-11-27T15:12:10.000Z"
+            },
+            {
+              "symbol": "AMZNc",
+              "feedMicros": "251795000",
+              "spotMicros": "251198937",
+              "gapBps": -23.67,
+              "feedUpdatedAt": "2026-11-27T15:17:39.000Z"
+            },
+            {
+              "symbol": "METAc",
+              "feedMicros": "631979248",
+              "spotMicros": "630890219",
+              "gapBps": -17.23,
+              "feedUpdatedAt": "2026-11-27T15:25:09.000Z"
+            },
+            {
+              "symbol": "TSLAc",
+              "feedMicros": "396908150",
+              "spotMicros": "397313844",
+              "gapBps": 10.22,
+              "feedUpdatedAt": "2026-11-27T15:29:31.000Z"
+            },
+            {
+              "symbol": "GOOGLc",
+              "feedMicros": "271181979",
+              "spotMicros": "271274442",
+              "gapBps": 3.4,
+              "feedUpdatedAt": "2026-11-27T15:02:21.000Z"
+            }
+          ]
+        },
+        "shownByTheGaugeAtThisTime": false
+      },
+      "identical": true,
+      "sessionSourceAsExpected": true
+    }
+  ]
+}

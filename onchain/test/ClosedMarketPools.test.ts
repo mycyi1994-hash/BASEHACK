@@ -110,7 +110,7 @@ async function deploy(at: string, options: { guard?: boolean; twin?: boolean } =
     return stamp;
   }
   await publish(NAV);
-  const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed.address]);
+  const guard = await hre.viem.deployContract("GrabitSessionGuard", [feed.address, 0]);
   const guardAddress = useGuard ? guard.address : zeroAddress;
 
   await hre.network.provider.request({ method: "hardhat_setCode", params: [CREATE2_PROXY, CREATE2_PROXY_CODE] });

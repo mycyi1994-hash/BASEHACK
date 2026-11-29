@@ -4,6 +4,7 @@
     { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_stateAt", "reason": "Calendar arithmetic: (day + 4) % 7 is the weekday, not randomness." },
     { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_newYork", "reason": "Calendar arithmetic: local / DAY and local % DAY are the day and the time of day." },
     { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_nextOpen", "reason": "Calendar arithmetic: (candidate + 4) % 7 is the weekday." },
+    { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_isTradingDay", "reason": "Calendar arithmetic: (day + 4) % 7 is the weekday of a day number, for the FeedHours session mode." },
     { "check": "weak-prng", "file": "contracts/GrabitSessionGuard.sol", "function": "_nthSunday", "reason": "Calendar arithmetic: the weekday and the days to the next Sunday." },
     { "check": "reentrancy-balance", "file": "contracts/GrabitBasketVault.sol", "function": "create", "reason": "The balance delta around transferFrom is the fee-on-transfer check; create and redeem are nonReentrant and the tokens are the fixed constituents." },
     { "check": "reentrancy-balance", "file": "contracts/GrabitRangeArbitrage.sol", "function": "arbitrage", "reason": "The balance read is the amount being sent to the caller; nothing reads it after the transfer and the contract keeps no balance between calls." },

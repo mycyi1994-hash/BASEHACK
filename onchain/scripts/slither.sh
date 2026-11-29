@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Static analysis of every contract in contracts/ with Slither (pip install slither-analyzer;
+# Static analysis of every contract in contracts/ and contracts/adapters/ with Slither (pip install slither-analyzer;
 # solc-select install 0.8.28 && solc-select use 0.8.28), Uniswap v4-core resolved from this
 # package and its findings left out. Writes one JSON report per contract to $OUT (default
 # onchain/slither/, ignored by git) and prints the findings by impact and detector.
@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 OUT="${OUT:-onchain/slither}"
 mkdir -p "$OUT"
-for contract in contracts/*.sol; do
+for contract in contracts/*.sol contracts/adapters/*.sol; do
   name="$(basename "$contract" .sol)"
   # Slither exits non-zero when it reports findings; the summary below is what matters.
   slither "$contract" \

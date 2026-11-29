@@ -32,6 +32,9 @@ export const VERIFIABLE = {
   GrabitRangeArbitrage: "contracts/GrabitRangeArbitrage.sol:GrabitRangeArbitrage",
   GrabitFeedNav: "contracts/GrabitFeedNav.sol:GrabitFeedNav",
   GrabitIndexFactory: "contracts/GrabitIndexFactory.sol:GrabitIndexFactory",
+  // The Base mainnet set's second guard (SessionMode.FeedHours) and its optional indicative value.
+  GrabitSessionGuardFeedHours: "contracts/GrabitSessionGuard.sol:GrabitSessionGuard",
+  GrabitIndicativeNav: "contracts/GrabitIndicativeNav.sol:GrabitIndicativeNav",
 } as const;
 
 type Contracts = Record<string, { address: string; constructorArgs: unknown[] } | undefined>;

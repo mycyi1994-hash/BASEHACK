@@ -7,7 +7,7 @@ import { shortTime } from "@/lib/product-market";
 import { NOT_DEPLOYED_MAINNET, mainnetDeployment } from "@/lib/deployment";
 import { readDexNavGauge } from "@/lib/stocks/dex-nav-gauge";
 import { formatDifference } from "@/lib/stocks/pool-prices";
-import { feedsHeadline, marketNowFromApi, marketNowFromRead, sessionCountdown, sessionWord, widestGap, type MarketNow } from "@/lib/story/market-now";
+import { feedHoursLine, feedsHeadline, marketNowFromApi, marketNowFromRead, sessionCountdown, sessionWord, widestGap, type MarketNow } from "@/lib/story/market-now";
 import { Icon } from "./Icons";
 import { guardNotice, useGuardSession, useMarketSession } from "./NavDelay";
 
@@ -91,6 +91,7 @@ export function NowTiles({ market, retry }: { market: MarketNow | null; retry: (
     <Tile label="US stock session" tone={session ? "live" : "checking"} value={session ? sessionWord(session) : "Checking the session…"}>
       {countdown && <p className="grb-now-detail"><b>{countdown.label} {countdown.text}</b> · {shortTime(countdown.at)}</p>}
       {session && !countdown && <p className="grb-now-detail">No reopening time is known: this date is past the calendar Grabit carries.</p>}
+      {session && now ? <p className="grb-now-note">{feedHoursLine(now, shortTime)}. The NAV feeds also update overnight, from Sunday 20:00 to Friday 20:00 New York.</p> : null}
       <p className="grb-now-note">{guardPinned ? guard ?? "Reading the session guard on Base…" : `By the app’s calendar, the one GrabitSessionGuard computes on chain. The contract: ${NOT_DEPLOYED_MAINNET.replace(/^N/, "n")}.`}</p>
     </Tile>
 

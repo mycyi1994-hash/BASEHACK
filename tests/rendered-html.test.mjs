@@ -79,7 +79,7 @@ test("the story page walks one recorded weekend with dated figures, labelled exa
   assert.match(html, /Every figure below was read from Base at the time shown beside it\. Anything hypothetical is marked Example\. Nothing here is a forecast\./);
   // Four stops as tabs, the first shown; every stop is in the page.
   assert.deepEqual([...html.matchAll(/<button type="button" role="tab" id="weekend-tab-([a-z]+)" aria-selected="(true|false)"[^>]*><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map(([, id, selected, tab, at]) => [id, selected, tab, at]),
-    [["fri", "true", "Friday close", "Sat 28 Nov, 01:00 UTC"], ["sat", "false", "Saturday", "Sat 28 Nov, 06:28 UTC"], ["sun", "false", "Sunday", "Sun 29 Nov, 16:41 UTC"], ["mon", "false", "Monday open", "Mon 30 Nov, 09:00 UTC"]]);
+    [["fri", "true", "Friday close", "Fri 27 Nov, 22:00 UTC"], ["sat", "false", "Saturday", "Sat 28 Nov, 06:28 UTC"], ["sun", "false", "Sunday", "Sun 29 Nov, 16:41 UTC"], ["mon", "false", "Monday open", "Mon 30 Nov, 09:00 UTC"]]);
   const stops = Object.fromEntries([...html.matchAll(/<article class="grb-weekend-stop" role="tabpanel" id="weekend-stop-([a-z]+)"([^>]*)>([\s\S]*?)<\/article>/g)].map(([, id, attrs, body]) => [id, { hidden: /\shidden\b/.test(attrs), body }]));
   assert.deepEqual(Object.keys(stops), ["fri", "sat", "sun", "mon"]);
   assert.deepEqual(Object.values(stops).map(stop => stop.hidden), [false, true, true, true]);
@@ -115,16 +115,18 @@ test("the story page walks one recorded weekend with dated figures, labelled exa
   assert.doesNotMatch(html, /coming soon|forecasted|will rise|will fall/i);
 });
 
-test("the primitives page lists all six with their honest state, their source and their tests", async () => {
+test("the primitives page lists all eight with their honest state, their source and their tests", async () => {
   const response = await render("/primitives");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<title>Primitives · Grabit<\/title>/);
   assert.match(html, /<h1>Primitives<\/h1>/);
   assert.deepEqual([...html.matchAll(/<article class="grb-primitive" id="([a-z-]+)" aria-labelledby="primitive-[a-z-]+"><header><div><h3 id="primitive-[a-z-]+">([^<]*)<\/h3>/g)].map(([, id, name]) => [id, name]),
-    [["session-guard", "Session Guard"], ["feed-nav", "Basket NAV feed"], ["weekend-pools", "Weekend-aware pools"], ["session-options", "Session-settled options"], ["publisher-gates", "Publisher gates"], ["index-factory", "Index factory"]]);
-  assert.equal(html.match(/<span class="grb-state is-unavailable">UNAVAILABLE<\/span>/g)?.length, 6, "nothing is deployed");
-  assert.equal(html.match(/<b>Without it:<\/b>/g)?.length, 6);
+    [["session-guard", "Session Guard"], ["feed-nav", "Basket NAV feed"], ["weekend-pools", "Weekend-aware pools"], ["session-options", "Session-settled options"], ["publisher-gates", "Publisher gates"], ["index-factory", "Index factory"], ["guard-adapters", "Session guard adapters"], ["indicative-nav", "Weekend indicative value"]]);
+  assert.equal(html.match(/<span class="grb-state is-unavailable">UNAVAILABLE<\/span>/g)?.length, 8, "nothing is deployed");
+  assert.equal(html.match(/<b>Without it:<\/b>/g)?.length, 8);
+  assert.match(html, /It is indicative, not a NAV, and it gives a reason instead of a number/);
+  assert.match(html, /US trading hours \(04:00 to 20:00 New York\) or the hours the feeds are live \(Sunday 20:00 to Friday 20:00\)/);
   assert.match(html, /The NAV registry: Not deployed on Base Sepolia yet, so no record is taken\./);
   assert.doesNotMatch(html, /basescan\.org|is-live/);
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/contracts\/GrabitSessionGuard\.sol"/);
@@ -387,8 +389,12 @@ test("public pages are in US dollars and say nothing of paper portfolios", async
 
 test("public pages and llms.txt name no earlier network, wallet or token family", async () => {
   const earlier = /okx|onchainos|x[ -]?layer|\bokb\b|giwa|xstock|dojang/i;
+  // A built file's name ends in a content hash ("/assets/WalletPortfolio-C5f4OoKX.js"), eight random
+  // characters that can spell one of these by chance; the hash is not a name, so it is left out.
+  const named = html => visible(html).replace(/(\/assets\/[A-Za-z0-9_.-]*?)-[A-Za-z0-9_-]{8}(\.(?:js|css))/g, "$1$2");
+  assert.equal(named('<link href="/assets/WalletPortfolio-C5f4OoKX.js"/> OKX'), '<link href="/assets/WalletPortfolio.js"/> OKX');
   for (const path of ["/", "/weekend", "/primitives", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/status", "/embed/mag7", "/proof"]) {
-    assert.doesNotMatch(visible(await (await render(path)).text()), earlier, path);
+    assert.doesNotMatch(named(await (await render(path)).text()), earlier, path);
   }
   const { readFile } = await import("node:fs/promises");
   assert.doesNotMatch(await readFile(new URL("../public/llms.txt", import.meta.url), "utf8"), earlier, "llms.txt");
@@ -632,7 +638,12 @@ test("the home page, the story page and the sidebar lead to the quick start, and
 test("Integrations lists the Base primitives with their state and how to read each", async () => {
   const html = visible(await (await render("/developers")).text());
   assert.match(html, /What’s new on Base/);
-  for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk", "Cash-secured put desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
+  for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "Session guard adapters", "Weekend indicative value", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk", "Cash-secured put desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
+  assert.match(html, /new GrabitMorphoOracle\(guard, address\(0\), 8, 6/);
+  assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/docs\/INTEGRATING_SESSION_GUARD\.md"/);
+  assert.match(html, /Grabit is not affiliated with those protocols\./);
+  assert.match(html, /GrabitIndicativeNav: Not deployed on Base yet\./);
+  assert.match(html, /It is indicative, not a NAV: nothing here settles, lends or liquidates on it/);
   assert.match(html, /latestRoundData\(\) returns/);
   assert.match(html, /MarketClosed\(SessionState state, uint256 nextOpen\)/);
   assert.match(html, /GrabitCallDesk: Not deployed on Base Sepolia yet\./);
@@ -682,7 +693,7 @@ test("Status says what is alive now, and with nothing deployed and no database i
   assert.match(html, /No settlement relayer is configured/);
   // Pins: none filled, each named.
   assert.match(html, /Base Sepolia: 0 of 12 pinned/);
-  assert.match(html, /Base mainnet \(read-only price contracts\): 0 of 2 pinned/);
+  assert.match(html, /Base mainnet \(read-only price contracts\): 0 of 3 pinned/);
   assert.match(html, /<code>registry<\/code><\/td><td>GrabitNavRegistry<\/td><td>Not deployed<\/td>/);
   assert.match(html, /one-click basket buy enabled/);
   assert.match(html, /href="\/api\/v1\/status"/);

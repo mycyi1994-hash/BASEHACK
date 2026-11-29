@@ -9,7 +9,7 @@ import { formatDifference } from "@/lib/stocks/pool-prices";
 import { primitivesNow } from "@/lib/story/market-now";
 import { newYorkStamp, utcClock, utcStamp } from "@/lib/story/time";
 import {
-  ALL_FEEDS_STALE_AT, FEEDS_FIRST_UPDATE, FEEDS_LAST_UPDATE, FORK_STALE_CHECK, FRIDAY_CLOSE, MONDAY_OPEN, SATURDAY_FEEDS_READ_AT, SATURDAY_POOLS_READ_AT,
+  ALL_FEEDS_STALE_AT, FEEDS_FIRST_UPDATE, FEEDS_LAST_UPDATE, FORK_STALE_CHECK, FRIDAY_CLOSE, FRIDAY_ROUNDS, MONDAY_OPEN, SATURDAY_FEEDS_READ_AT, SATURDAY_INDICATIVE, SATURDAY_POOLS_READ_AT,
   SUNDAY_BLOCKS, SUNDAY_READ_AT, SUNDAY_RULE, WEEKEND_FIXTURES, WEEKEND_ROWS, span, widest,
 } from "@/lib/story/weekend-record";
 import { Icon } from "./Icons";
@@ -65,13 +65,14 @@ function Versus({ naive, children }: { naive: ReactNode; children: ReactNode }) 
 
 function Friday() {
   return <>
-    <p>Each of the seven Coinbase NAV feeds updated for the last time on Friday 27 November 2026, between {utcClock(FEEDS_FIRST_UPDATE)} and {utcClock(FEEDS_LAST_UPDATE)} (the last at {newYorkStamp(FEEDS_LAST_UPDATE)}). NYSE closed early that day, the day after Thanksgiving. By Grabit’s calendar the session ended at {newYorkStamp(FRIDAY_CLOSE)}, which is {utcStamp(FRIDAY_CLOSE)}.</p>
+    <p>Each of the seven Coinbase NAV feeds updated for the last time on Friday 27 November 2026, between {utcClock(FEEDS_FIRST_UPDATE)} and {utcClock(FEEDS_LAST_UPDATE)} (the last at {newYorkStamp(FEEDS_LAST_UPDATE)}). NYSE closed early that day, the day after Thanksgiving: its core session at 13:00 New York and its late trading sessions at 17:00, three hours before the usual 20:00. The feeds wrote {COUNT[FRIDAY_ROUNDS.afterCoreClose].toLowerCase()} more rounds after 13:00, the last at {FRIDAY_ROUNDS.lastNewYorkTime} New York, and none after 17:00. By Grabit’s calendar the session ended at {newYorkStamp(FRIDAY_CLOSE)}, which is {utcStamp(FRIDAY_CLOSE)}.</p>
     <div className="grb-data-table-scroll"><table className="grb-table"><caption className="grb-sr-only">The seven NAV feeds’ last answers and update times</caption><thead><tr><th>Stock</th><th>NAV feed’s answer</th><th>Feed last updated</th></tr></thead><tbody>
       {WEEKEND_ROWS.map(row => <tr key={row.symbol}><th scope="row">{row.symbol}</th><td>{usd(row.navMicros)}</td><td>{utcStamp(row.feedUpdatedAt)}</td></tr>)}
     </tbody></table></div>
-    <Sources paths={[WEEKEND_FIXTURES.feeds, WEEKEND_FIXTURES.sunday, WEEKEND_FIXTURES.holidays]}>Read from Base on {utcStamp(SATURDAY_FEEDS_READ_AT)} and again on {utcStamp(SUNDAY_READ_AT)}: the same answers and the same update times both times. The early close is NYSE’s own calendar.</Sources>
+    <Sources paths={[WEEKEND_FIXTURES.feeds, WEEKEND_FIXTURES.sunday, WEEKEND_FIXTURES.holidays, WEEKEND_FIXTURES.rounds]}>Read from Base on {utcStamp(SATURDAY_FEEDS_READ_AT)} and again on {utcStamp(SUNDAY_READ_AT)}: the same answers and the same update times both times. The early close is NYSE’s own calendar, and the rounds are each feed’s own history on Base.</Sources>
     <Versus naive="Nothing looks wrong yet. The feed still returns a positive answer with a recent timestamp, so the protocol carries on as if the market were open: it keeps lending, liquidating and settling on that answer for the whole weekend.">
       <Does id="session-guard" source="contracts/GrabitSessionGuard.sol" test="onchain/test/GrabitSessionGuard.test.ts">From the close, a strict read reverts MarketClosed with the time of the next open. The same contract answers “is the session open?” without reverting, for contracts that only need to know.</Does>
+      <Does id="guard-adapters" source="contracts/adapters/GrabitMorphoOracle.sol" test="onchain/test/GuardAdapters.test.ts">A lending market that takes its price through the guard gets the same revert, so borrowing and liquidations wait for the next session. On a fork of Base at 17:30 New York that Friday the oracle’s price read reverted MarketClosed with Monday’s open.</Does>
       <Does id="publisher-gates" source="lib/stocks/cycle.ts" test="tests/stocks-publication.test.mjs">The NAV publisher stops recording. The fund and the lending market refuse a NAV more than an hour old, so cash orders, new loans and liquidations stop an hour after the last record.</Does>
       <Does id="weekend-pools" source="lib/stocks/closed-market.ts" test="onchain/test/ClosedMarketPools.test.ts">The pools keep trading and switch to the closed-market rule: a swap away from the last NAV pays 1%, rising to 5% over 24 hours.</Does>
     </Versus>
@@ -87,9 +88,12 @@ function Saturday() {
     <Sources paths={[WEEKEND_FIXTURES.feeds, WEEKEND_FIXTURES.pools]}>Feeds read {utcStamp(SATURDAY_FEEDS_READ_AT)}, pools {utcStamp(SATURDAY_POOLS_READ_AT)}. The gap is the pool’s mid price against the feed’s answer, with the pool’s dollar stablecoin counted at $1.</Sources>
     <p>The same day the basket NAV feed contract was run on a fork of Base mainnet (block {FORK_STALE_CHECK.forkBlock.toLocaleString("en-US")}) with its clock set to {utcStamp(FORK_STALE_CHECK.at)}, one second after the {FORK_STALE_CHECK.symbol} feed passed 24 h 15 min: it reported {FORK_STALE_CHECK.status} and its strict read reverted.</p>
     <Sources paths={[WEEKEND_FIXTURES.forkRun]}>A fork run: only reads of Base, nothing was sent.</Sources>
+    <p>On another fork, at block {SATURDAY_INDICATIVE.forkBlock.toLocaleString("en-US")} ({utcStamp(SATURDAY_INDICATIVE.at)}), the indicative value contract valued a basket fixed at $100.00 at that block at each pool’s {SATURDAY_INDICATIVE.windowMinutes}-minute average price: {usd((BigInt(SATURDAY_INDICATIVE.value8) / 100n).toString())} against {usd((BigInt(SATURDAY_INDICATIVE.frozenNav8) / 100n).toString())} at the feeds’ frozen answers, {formatDifference(SATURDAY_INDICATIVE.gapBps)}. That figure is indicative, a pool price and not a NAV: nothing settles on it.</p>
+    <Sources paths={[WEEKEND_FIXTURES.indicative]}>A fork run over the seven real pools: only reads of Base, nothing was sent.</Sources>
     <Versus naive={`A lending market that reads the feed directly still values ${saturdayWidest.symbol} at ${usd(saturdayWidest.navMicros)} while its deepest pool pays ${usd(saturdayWidest.saturday.poolMicros)}. It lends, and liquidates, at a price last set on Friday.`}>
       <Does id="session-guard" source="contracts/examples/SessionAwareConsumer.sol" test="onchain/test/GrabitSessionGuard.test.ts">A consumer that values a position through the strict read gets MarketClosed instead of Friday’s number, and passes that on to its caller.</Does>
       <Does id="feed-nav" source="contracts/GrabitFeedNav.sol" test="onchain/test/GrabitFeedNav.test.ts">The basket price is served only while every feed is within 24 h 15 min. After that it refuses, as the fork run above shows; it has no owner who could override that.</Does>
+      <Does id="indicative-nav" source="contracts/GrabitIndicativeNav.sol" test="onchain/test/GrabitIndicativeNav.test.ts">Says how far the pools are from Friday’s NAV, as a figure marked indicative, and gives a reason instead of a number when a pool’s history is too short, a pool’s average is far from its last trade, or the value is more than 15% from the last NAV.</Does>
     </Versus>
   </>;
 }

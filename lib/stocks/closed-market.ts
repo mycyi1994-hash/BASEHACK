@@ -8,7 +8,7 @@
  * While the guard says the session is closed, a swap that moves the pool's price away from the last
  * NAV pays a closed-market fee, 1% at the record rising evenly to 5% after 24 hours; a swap back
  * toward the NAV pays the normal 0.30% and may not go past it; the pool uses a record up to four days
- * old (the calendar's longest closure is 80 hours). Liquidity can still be added and removed, and the
+ * old (the calendar's longest closure is 83 hours: an early close on Thursday 24 Dec 2026, Christmas, a weekend). Liquidity can still be added and removed, and the
  * first NAV record after the open re-centres the pool as always. While the session is open, or
  * without a guard, the fee is 0.30% rising to 1.00% over the record's hour, and an older record stops
  * swaps.
