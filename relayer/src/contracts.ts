@@ -53,6 +53,7 @@ export const NAV_REGISTRY_ABI = [
   { type: "error", name: "InvalidAddress", inputs: [] },
   { type: "error", name: "InvalidPayload", inputs: [] },
   { type: "error", name: "StalePublication", inputs: [] },
+  { type: "error", name: "FutureRecord", inputs: [] },
   { type: "error", name: "DuplicatePayload", inputs: [] },
   { type: "error", name: "ContractPaused", inputs: [] },
 ] as const;
@@ -149,6 +150,8 @@ export function classifyRevert(errorName: string | undefined): RevertDisposition
       return { kind: "settled", reason: "identical payload already published" };
     case "StalePublication":
       return { kind: "client", status: 409, code: "stale_publication", reason: "An equal or newer snapshot exists; this does not prove the requested payload was published." };
+    case "FutureRecord":
+      return { kind: "client", status: 400, code: "future_record", reason: "The record's effective time is more than a minute ahead of the chain; the registry refuses it." };
     case "InvalidAddress":
     case "InvalidPayload":
       return { kind: "client", status: 400, code: "invalid_payload", reason: `contract rejected the payload (${errorName})` };

@@ -44,6 +44,7 @@ test("reverts that mean the chain already holds the state count as settled", () 
   assert.equal(classifyRevert("DuplicatePayload")?.kind, "settled");
   // A newer snapshot alone does not prove this payload landed; the submitter checks publishedPayload.
   assert.equal(classifyRevert("StalePublication")?.status, 409);
+  assert.deepEqual([classifyRevert("FutureRecord")?.kind, classifyRevert("FutureRecord")?.status, classifyRevert("FutureRecord")?.code], ["client", 400, "future_record"]);
   assert.equal(classifyRevert("Unauthorized")?.code, "role_misconfigured");
   assert.equal(classifyRevert("ContractPaused")?.status, 503);
   assert.equal(classifyRevert("SomethingElse"), null);

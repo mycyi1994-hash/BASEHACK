@@ -3,6 +3,8 @@ pragma solidity ^0.8.28;
 
 /// @title GrabitNavRegistry
 /// @notice Append-only publication registry for fund NAV and rebalance evidence.
+/// @dev A product's NAV records only move forward: each one's effective time is later than the one
+///      before it, and never more than MAX_CLOCK_SKEW ahead of the block that publishes it.
 contract GrabitNavRegistry {
     struct NavSnapshot {
         uint256 navPerShareMicros;
@@ -21,6 +23,10 @@ contract GrabitNavRegistry {
     mapping(bytes32 => bytes32) public latestRebalanceHash;
     mapping(bytes32 => bool) public publishedPayload;
 
+    /// @notice How far ahead of its block a NAV record's effective time may be: room for two
+    ///         chains' clocks, as the v4 hooks' CLOCK_TOLERANCE allows.
+    uint256 public constant MAX_CLOCK_SKEW = 60;
+
     event NavPublished(bytes32 indexed productId, uint256 navPerShareMicros, uint256 sharesOutstandingMicros, bytes32 indexed holdingsHash, uint64 effectiveAt);
     event RebalancePublished(bytes32 indexed productId, bytes32 indexed rebalanceHash, uint64 effectiveAt);
     event PublisherChanged(address indexed previousPublisher, address indexed newPublisher);
@@ -33,6 +39,7 @@ contract GrabitNavRegistry {
     error InvalidAddress();
     error InvalidPayload();
     error StalePublication();
+    error FutureRecord();
     error DuplicatePayload();
     error ContractPaused();
 
@@ -65,7 +72,11 @@ contract GrabitNavRegistry {
         uint64 effectiveAt
     ) external onlyPublisher whenNotPaused {
         if (productId == bytes32(0) || holdingsHash == bytes32(0) || navPerShareMicros == 0) revert InvalidPayload();
-        if (effectiveAt <= latestNav[productId].effectiveAt) revert StalePublication();
+        uint64 previous = latestNav[productId].effectiveAt;
+        if (effectiveAt <= previous) revert StalePublication();
+        // A record dated ahead of the chain would never age, and every later record would have to be
+        // dated after it: one such record would freeze the product for good.
+        if (effectiveAt > block.timestamp + MAX_CLOCK_SKEW) revert FutureRecord();
         bytes32 payloadHash = keccak256(abi.encode(productId, navPerShareMicros, sharesOutstandingMicros, holdingsHash, effectiveAt));
         if (publishedPayload[payloadHash]) revert DuplicatePayload();
         publishedPayload[payloadHash] = true;

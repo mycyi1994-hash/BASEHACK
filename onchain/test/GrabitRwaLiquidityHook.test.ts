@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
-import { getAddress, getContract, maxUint256, parseAbi, parseEventLogs, toFunctionSelector, zeroAddress, type Address, type Hash, type Hex } from "viem";
+import { encodeAbiParameters, getAddress, getContract, keccak256, maxUint256, parseAbi, parseEventLogs, toFunctionSelector, zeroAddress, type Address, type Hash, type Hex } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 import { applyEvents, type LpMarkout } from "../../lib/stocks/lp-markout";
 import {
@@ -692,7 +692,12 @@ describe("GrabitRwaLiquidityHook", () => {
     expect(await hook.read.currentFee()).to.equal(3_000);
     expect((await swapFee(await buy(trader, 10n * USD))).charged).to.equal(3_000n);
     const future = BigInt(await time.latest()) + 30n * 24n * HOUR;
-    await publish(NAV, future);
+    // The registry itself refuses such a record now (FutureRecord, docs/SECURITY_REVIEW.md SR-02), so
+    // the hook's own check is for any other feed it may be given: the record's time is written
+    // straight into the registry's storage here (latestNav is slot 3; the time is the struct's 4th word).
+    await expectRevert(publish(NAV, future), "FutureRecord()");
+    const slot = BigInt(keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "uint256" }], [MAG7, 3n]))) + 3n;
+    await hre.network.provider.send("hardhat_setStorageAt", [registry.address, `0x${slot.toString(16)}`, `0x${future.toString(16).padStart(64, "0")}`]);
     expect((await registry.read.latestNav([MAG7]))[3]).to.equal(future);
     await expectRevert(hook.read.nav(), "NavInFuture(uint256)");
     await expectRevert(buy(trader, 100n * USD), "NavInFuture(uint256)");
