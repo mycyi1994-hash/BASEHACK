@@ -144,6 +144,10 @@ are needed only to invest with demo dollars.
   npm run verify:evidence -- mag7-evidence.json --offline  # document checks only
   ```
 
+- **Is it alive right now.** `/status` (and `GET /api/v1/status`) shows the last NAV record and its
+  age, the last record attempt and what stopped it, each pricing gate, the scheduled jobs' heartbeats,
+  the connection to Base Sepolia, which contracts are deployed and the commit the app was built from.
+  Every part is LIVE, STALE with its time or UNAVAILABLE with the reason.
 - **Live Base mainnet reads.** `npm run stocks:check` reads the pinned tokens, feeds and pools.
 - **The in-kind vault against the real tokens.** `npm run simulate:vault` simulates it on the public
   Base node (see "Real tokens" above); nothing is sent.

@@ -11,6 +11,7 @@
 
 ## Public API
 
+- [Status](/api/v1/status): whether the system is alive now: the last NAV record and its age, the last record attempt with its outcome and each pricing gate's verdict (US session, NAV feeds, Coinbase API, oracle registry, pools), the scheduled jobs' heartbeats, the Base Sepolia RPC and the settlement relayer, which contracts are deployed and the build's commit. Each part is live, stale (with its time) or unavailable (with the reason). Always HTTP 200.
 - [Latest NAV record](/api/v1/mag7): NAV per share, validity window (nav.usableForOrders says whether orders accept it now), contracts and how to verify it.
 - [Pools](/api/v1/mag7/pools): the three MAG7/dUSD pools (constant-product, Uniswap v4 held at the NAV, and the range pool of providers' own bins, shaped like Meteora's DLMM) and their results for liquidity providers.
 - [DEX vs NAV gauge](/api/v1/mag7/dex-gauge): each constituent's deepest Aerodrome pool on Base against its Coinbase NAV feed, and the basket valued at the pools against the NAV; read from Base mainnet, frozen-labelled outside the US session.
@@ -31,6 +32,7 @@
 - [Transparency](/products/mag7/transparency): the record checked in your browser. Who controls each contract is read on the [developer page](/developers#proof-controls).
 - [Indexes](/indexes): build your own index of Coinbase tokenized stocks with a live preview, and see the indexes others created.
 - [Methodology](/methodology) and [Risks](/limitations).
+- [Status](/status): the same as the status API, for people.
 
 ## Rules for answers
 

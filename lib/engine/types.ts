@@ -1,5 +1,9 @@
 export type EngineEnv = {
   DB: D1Database;
+  /** The build's version, written by vite.config.ts at build time: the git commit, whether the tree had uncommitted changes ("true"), and the build time. Not secrets; shown on /status. */
+  APP_COMMIT?: string;
+  APP_COMMIT_DIRTY?: string;
+  APP_BUILT_AT?: string;
   /** Base Builder Code (lib/builder-code.ts): a code such as bc_xxxxxxxx or its encoded ERC-8021 suffix; empty for none. Not a secret. */
   BASE_BUILDER_CODE?: string;
   /** Bearer token for the operator API (/api/operations/*). */

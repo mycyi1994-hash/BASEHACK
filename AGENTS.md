@@ -41,11 +41,20 @@ nothing:
   block's time, not the feeds' `updatedAt`.
 - The Coinbase Tokenized Stocks API (`lib/stocks/coinbase-api.ts`, public, no key) lists every
   constituent with the pinned address, decimals, multiplier and NAV feed and no pause. An
-  unreachable API stops the record (`COINBASE_API_FAIL_CLOSED`).
+  unreachable API stops the record (`COINBASE_API_FAIL_CLOSED`). The publisher
+  (`publisherListingGate`) reads `/nav-feeds` (1.9 KB) every cycle and the token list (1.04 MB for
+  435 tokens, about 60 KB gzipped) at most every 30 minutes (`COINBASE_LISTING_TTL_MS`), keeping the
+  seven pinned rows in D1 `engine_state` (`stocks:coinbase-listing`) in between. Only a list that
+  passes is kept; an expired, unreadable or mismatched one is never used; a kept list that would
+  block is read again first; when the list is due and the API fails, the record stops. The API has
+  nothing smaller with the gate's fields and no conditional requests
+  (`fixtures/base-tokenized-stocks/api-load-probe.json`, `node scripts/coinbase-api-probe.mjs`).
+  The one-click buy's server check still reads both endpoints for every order (`coinbaseListingGate`).
 - Coinbase's OracleRegistry on Base (`lib/stocks/oracle-registry.ts`,
   `0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD`, the contract the NAV feeds read) says no constituent
-  is paused, read with `getOracleParams(token)` at the feeds' block. A paused constituent, or a
-  registry that cannot be read, stops the record.
+  is paused and each multiplier is the pinned one (within 1e-14), read with `getOracleParams(token)`
+  at the feeds' block every cycle. A paused constituent, a changed multiplier, or a registry that
+  cannot be read, stops the record: this is what covers a corporate action between two list reads.
 - The basket valued at the Base pools is within 1% of the feed NAV (`POOL_TOLERANCE`). An
   unreadable pool RPC leaves a warning, not a block.
 
@@ -96,6 +105,18 @@ real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in
   "NAV feed frozen since <time> (US market closed)"; an unreadable feed or pool makes it
   UNAVAILABLE with the reason; with no basket fixing yet only the basket line is unavailable. The
   fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged.
+- **Status** (`/status`, `app/product-ui/Status.tsx`, `lib/status.ts`; also `GET /api/v1/status`):
+  whether the system is alive now. The last NAV record and its age (from the once-a-minute registry
+  snapshot, else this server's log of confirmed records), the last record attempt with its outcome
+  (recorded, market closed, Base RPC, a feed, the Coinbase API, the oracle registry, a pool gap,
+  nothing new, or the settlement's state) and each gate's verdict as that attempt stored it in
+  `stocks:latest` (`gates`, with the session computed now), the Coinbase API payload of that attempt,
+  the scheduled jobs' heartbeats, the Base Sepolia RPC and the relayer's `/v1/health` (two live
+  checks kept 60 s in memory), this server's settlement log, every pin filled or not, the build's
+  commit and three switches. Every part is LIVE, STALE with its time, or UNAVAILABLE with the
+  reason; the API always answers 200. It serves no key, token, RPC or relayer URL (only whether one
+  is configured), and every stored message passes `publicText`, which removes URLs. A public request
+  never writes. Linked from the sidebar (Verify) and the footer.
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
   by `npm run verify:evidence`, opened by "What's new on Base", `app/product-ui/BasePrimitives.tsx`: each Base primitive with its state now and how another protocol reads it), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
@@ -276,6 +297,7 @@ security control; the country is a network location a VPN changes.
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet).
+  `GET /api/v1/status` (whether the system is alive now; see Status under Pages; always 200).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
   minute per address. Ten tools, none signs or sends (`get_index` reads user-created indexes, `get_mag7_calls` the covered call desk, `get_mag7_puts` the put desk): `get_mag7_nav`, `verify_mag7_nav`,
@@ -303,6 +325,18 @@ ledger were removed with their tables.
   that the public API serves while under 90 seconds old.
 
 Jobs that need a contract log that they are skipped while nothing is deployed.
+
+Each scheduled run stores a heartbeat (`lib/engine/heartbeat.ts`, `withHeartbeat` in the scheduled
+handler): one row per job in D1 `engine_state` (`heartbeat:nav-record`, `heartbeat:market-activity`,
+`heartbeat:pool-results`, `heartbeat:pools-snapshot`, `heartbeat:nav-snapshot`), overwritten each
+run with when it started and finished, whether it threw, and one line on what it did ("skipped: Not
+deployed on Base Sepolia yet", "no record: …", "1 NAV record confirmed on Base Sepolia"). `/status`
+calls a job stale when its last run is older than two periods and a minute. A new cron needs a row in
+`CRON_JOBS` (a test compares it with the build's triggers).
+
+The build's version is in the Worker vars `APP_COMMIT`, `APP_COMMIT_DIRTY` and `APP_BUILT_AT`
+(`vite.config.ts`: `git rev-parse HEAD` at build time, or `APP_COMMIT` / `GITHUB_SHA` when there is no
+checkout). `npm run deploy:check` refuses a build made from a tree with uncommitted changes.
 
 ### Other Workers (`relayer/`)
 

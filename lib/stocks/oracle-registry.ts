@@ -16,9 +16,11 @@
  * fixtures/base-tokenized-stocks/oracle-registry-read.json: none paused, multipliers equal to each
  * token's `multiplier()`.
  *
- * The publisher reads every constituent's flag at the same block as the feeds, in addition to the
- * Coinbase API's `paused_features`; a paused constituent, or a registry it cannot read, stops the
- * record (fail closed, like the API gate).
+ * The publisher reads every constituent's flag and multiplier at the same block as the feeds, in
+ * addition to the Coinbase API's `paused_features` and `multiplier`; a paused constituent, a
+ * multiplier that is not the pinned one, or a registry it cannot read, stops the record (fail
+ * closed, like the API gate). The one-click buy's check passes no pinned multiplier and reads the
+ * pause flag only, as before.
  */
 import { COINBASE_STOCKS } from "./constituents";
 import { batch, hex, type Call } from "./mainnet";
@@ -54,12 +56,42 @@ export async function readOracleRegistry(blockNumber: number, fetcher: typeof fe
   };
 }
 
-/** The publisher's on-chain pause gate: a blocker per paused constituent, or one when the registry cannot be read. */
-export async function oracleRegistryGate(blockNumber: number, fetcher: typeof fetch = fetch, stocks: readonly { symbol: string; token: string }[] = COINBASE_STOCKS): Promise<{ blockers: string[]; read: OracleRegistryRead | null }> {
+/**
+ * How far the registry's multiplier (WAD) may be from a pinned decimal multiplier and still be the
+ * same one. The pins are the API's JSON numbers (16 significant digits), so they differ from the WAD
+ * by under 1e-15 (fixtures/base-tokenized-stocks/oracle-registry-read.json); a dividend or a split
+ * moves a multiplier by far more.
+ */
+export const MULTIPLIER_TOLERANCE_WAD = 10_000n;
+
+/** "1.0005003893019802" → 1000500389301980200n; null when it is not a plain decimal. */
+export function multiplierToWad(value: string): bigint | null {
+  if (!/^\d+(\.\d+)?$/.test(value)) return null;
+  const [whole, fraction = ""] = value.split(".");
+  return BigInt(whole) * 10n ** 18n + BigInt(fraction.padEnd(18, "0").slice(0, 18));
+}
+
+const wadText = (wad: bigint) => `${wad / 10n ** 18n}.${(wad % 10n ** 18n).toString().padStart(18, "0").replace(/0+$/, "") || "0"}`;
+
+/**
+ * The on-chain gate at `blockNumber`: a blocker per paused constituent, one per constituent whose
+ * multiplier in the registry is not the `multiplier` pinned for it (when the entry carries one: the
+ * publisher's do, so a corporate action stops the very next record even between two reads of the
+ * Coinbase API's token list), or one when the registry cannot be read.
+ */
+export async function oracleRegistryGate(blockNumber: number, fetcher: typeof fetch = fetch, stocks: readonly { symbol: string; token: string; multiplier?: string }[] = COINBASE_STOCKS): Promise<{ blockers: string[]; read: OracleRegistryRead | null }> {
   try {
     const read = await readOracleRegistry(blockNumber, fetcher, stocks);
     const paused = read.params.filter(entry => entry.paused).map(entry => entry.symbol);
-    return { read, blockers: paused.length ? [`${paused.join(", ")} ${paused.length === 1 ? "is" : "are"} paused in Coinbase's oracle registry on Base (block ${blockNumber}): the NAV feed holds its last value during a corporate action`] : [] };
+    const blockers = paused.length ? [`${paused.join(", ")} ${paused.length === 1 ? "is" : "are"} paused in Coinbase's oracle registry on Base (block ${blockNumber}): the NAV feed holds its last value during a corporate action`] : [];
+    stocks.forEach((stock, index) => {
+      if (stock.multiplier === undefined) return;
+      const pinned = multiplierToWad(stock.multiplier);
+      const onChain = BigInt(read.params[index].multiplierWad);
+      const gap = pinned === null ? null : onChain > pinned ? onChain - pinned : pinned - onChain;
+      if (gap === null || gap > MULTIPLIER_TOLERANCE_WAD) blockers.push(`${stock.symbol}'s multiplier in Coinbase's oracle registry on Base is ${wadText(onChain)} (block ${blockNumber}), not the pinned ${stock.multiplier}`);
+    });
+    return { read, blockers };
   } catch (error) {
     return { read: null, blockers: [`Coinbase's oracle registry on Base could not be read at block ${blockNumber}: ${error instanceof Error ? error.message : "unknown error"}`] };
   }

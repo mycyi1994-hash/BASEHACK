@@ -23,3 +23,12 @@ export async function runMag7NavCycle(env: EngineEnv): Promise<StocksCycleResult
     await repo.releaseLease(LEASE_NAME, owner).catch(() => undefined);
   }
 }
+
+/** One line on what a NAV record attempt did, for its cron heartbeat (lib/engine/heartbeat.ts). */
+export function navRecordOutcome(result: StocksCycleResult | null): string {
+  if (!result) return "skipped: another run holds the job lease";
+  if (result.navsPublished > 0) return `${result.navsPublished} NAV record${result.navsPublished === 1 ? "" : "s"} confirmed on Base Sepolia`;
+  // The warning that says why nothing was recorded, ahead of warnings about something else.
+  const why = result.warnings.find(warning => /not published|NAV publication|cooldown|lease lost/.test(warning)) ?? result.warnings[0];
+  return why ? `no record: ${why}` : "no record";
+}

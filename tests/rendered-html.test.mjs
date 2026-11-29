@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyBuiltVars, withVar } from "./built-vars.mjs";
+import { SEPOLIA_HEAD } from "./fixtures/sepolia-head.mjs";
 
 // Pages render with the vars the build pins (dist/server/wrangler.json), as the deployed Worker would:
 // the one-click basket buy is on there since the owner's decision of 29 Nov 2026.
@@ -242,10 +243,10 @@ test("the developer page keeps the checks, the experiment on a local copy and th
 });
 
 test("public pages are in US dollars and say nothing of paper portfolios", async () => {
-  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/status"]) {
     const html = visible(await (await render(path)).text());
     assert.doesNotMatch(html, /\bKRW\b|₩|paper portfolio|paper strateg|Strategy Lab|GRBCORE|share ledger|earlier work/i, path);
-    if (!["/developers", "/issuers"].includes(path)) {
+    if (!["/developers", "/issuers", "/status"].includes(path)) {
       assert.doesNotMatch(html, /SHA-256|canonical JSON|npm run|Public RPC|product key|database budget|arbitrage keeper|unitsWad|priceMicros|Try to break it|Who controls the contracts/i, path);
     }
   }
@@ -253,7 +254,7 @@ test("public pages are in US dollars and say nothing of paper portfolios", async
 
 test("public pages and llms.txt name no earlier network, wallet or token family", async () => {
   const earlier = /okx|onchainos|x[ -]?layer|\bokb\b|giwa|xstock|dojang/i;
-  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/status", "/embed/mag7", "/proof"]) {
     assert.doesNotMatch(visible(await (await render(path)).text()), earlier, path);
   }
   const { readFile } = await import("node:fs/promises");
@@ -264,7 +265,7 @@ test("public pages and llms.txt carry no earlier project or fund name", async ()
   // The project and the fund were renamed to Grabit and MAG7. The old names are spelled with a
   // character class here so that a repository-wide search for them finds nothing.
   const earlier = /gan[y]mede|us[ ]tech[ ]basket|us-tech[-]x|\bU[S]TX\b|\bg[m]d-|\bG[M]D\b/i;
-  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/embed/mag7", "/proof"]) {
+  for (const path of ["/", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/status", "/embed/mag7", "/proof"]) {
     const html = await (await render(path)).text();
     assert.doesNotMatch(html, earlier, path);
     if (path !== "/proof" && path !== "/calls") assert.match(visible(html), /Grabit|MAG7/, path); // /proof and /calls redirect
@@ -335,7 +336,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   // "Real tokens": the in-kind vault's recorded simulation, as a dated record of a vault that is not deployed.
   const realTokens = developers.slice(developers.indexOf('id="real-tokens"'), developers.indexOf("</article>", developers.indexOf('id="real-tokens"')));
   assert.match(realTokens, /Real tokens/);
-  assert.match(realTokens, /GrabitBasketVault, the in-kind vault: not deployed on base yet, and no deployment is planned/);
+  assert.match(realTokens, /GrabitBasketVault, the in-kind vault: Not deployed on Base yet, and no deployment is planned/);
   assert.match(realTokens, /one recorded simulation at Base block [\d,]+ \(\d{1,2} \w{3} 2026, \d\d:\d\d UTC\), not a live reading/);
   assert.match(realTokens, /eth_simulateV1/);
   assert.match(realTokens, /simulated USDC/);
@@ -487,7 +488,7 @@ test("Markets and the sidebar lead to the quick start, and the phone menu lists 
   assert.doesNotMatch(html, /Oracle|Palantir/);
   const menu = html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(menu, "the phone menu is rendered");
-  for (const href of ["/start", "/", "/pools", "/borrow", "/options", "/portfolio", "/products/mag7/transparency", "/methodology", "/limitations", "/indexes", "/developers", "/issuers"]) assert.match(menu, new RegExp(`href="${href}"`), href);
+  for (const href of ["/start", "/", "/pools", "/borrow", "/options", "/portfolio", "/products/mag7/transparency", "/methodology", "/limitations", "/status", "/indexes", "/developers", "/issuers"]) assert.match(menu, new RegExp(`href="${href}"`), href);
   assert.match(html, /aria-controls="grb-mobile-menu-panel"/);
 });
 
@@ -518,4 +519,39 @@ test("every page carries the Farcaster mini app embed, and the Worker serves the
   assert.equal(body.accountAssociation, undefined, "no association is configured in the build");
   assert.equal(body.miniapp.name, "Grabit");
   assert.equal(manifest.headers.get("X-Frame-Options"), "DENY");
+});
+
+test("Status says what is alive now, and with nothing deployed and no database it says exactly that", async () => {
+  const response = await render("/status");
+  assert.equal(response.status, 200);
+  const html = visible(await response.text());
+  assert.match(html, /<h1>Status<\/h1>/);
+  assert.match(html, /Whether Grabit is alive right now/);
+  assert.match(html, /As of \d{1,2} \w{3} 20\d\d, \d\d:\d\d UTC\. Read again every 30 seconds\./);
+  // The last record and the last attempt: unavailable, each with its reason, and no figure.
+  assert.match(html, /Last NAV record[\s\S]*?UNAVAILABLE[\s\S]*?Not deployed on Base Sepolia yet: there is no registry to hold a record\./);
+  assert.match(html, /Last record attempt[\s\S]*?UNAVAILABLE[\s\S]*?The engine database could not be read\./);
+  assert.doesNotMatch(html, /MAG7 \$\d/, "no NAV figure while there is no record");
+  // The session by the calendar, the build's commit.
+  assert.match(html, /US market session[\s\S]*?(Open until|Closed)/);
+  assert.match(html, new RegExp(`Commit <code>${BUILT_VARS.APP_COMMIT.slice(0, 12)}</code>`));
+  // Every gate, every scheduled job, each with a state.
+  for (const gate of ["US market session", "Coinbase NAV feeds on Base", "Coinbase Tokenized Stocks API", "Coinbase oracle registry on Base", "Base pools within 1% of the NAV", "Something new to record"]) assert.match(html, new RegExp(`<b>${gate}</b>`), gate);
+  assert.match(html, />NOT CHECKED</);
+  for (const job of ["nav-record", "market-activity", "pool-results", "pools-snapshot", "nav-snapshot"]) assert.match(html, new RegExp(`<b>${job}</b>`), job);
+  // Settlement: the RPC answered (the tests' stand-in), no relayer is configured.
+  assert.match(html, new RegExp(`Block ${SEPOLIA_HEAD.toLocaleString("en-US")}, checked`));
+  assert.match(html, /Chain 84532; the public RPC\./);
+  assert.match(html, /No settlement relayer is configured/);
+  // Pins: none filled, each named.
+  assert.match(html, /Base Sepolia: 0 of 12 pinned/);
+  assert.match(html, /Base mainnet \(read-only price contracts\): 0 of 2 pinned/);
+  assert.match(html, /<code>registry<\/code><\/td><td>GrabitNavRegistry<\/td><td>Not deployed<\/td>/);
+  assert.match(html, /one-click basket buy enabled/);
+  assert.match(html, /href="\/api\/v1\/status"/);
+  // No address is named before anything is deployed, and no URL of an RPC or a relayer anywhere.
+  assert.doesNotMatch(html, /0x[0-9a-f]{40}(?![0-9a-f])/i);
+  assert.doesNotMatch(html, /sepolia\.base\.org|mainnet\.base\.org|workers\.dev/);
+  // It is linked from the sidebar and the footer of every page.
+  assert.match(visible(await (await render("/")).text()), /href="\/status"/);
 });

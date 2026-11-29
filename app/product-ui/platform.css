@@ -607,6 +607,9 @@
 .grb-app .grb-base-item .grb-base-state { font-size: 15px; color: var(--grb-copy); overflow-wrap: anywhere; }
 .grb-base-item .grb-code { margin: 4px 0 0; min-width: 0; }
 .grb-base-item pre { overflow-x: auto; }
+/* /status: tables of text, so every cell reads from the left and from the top. */
+.grb-app .grb-status-table :is(th,td) { text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.grb-app .grb-status-table small { color: var(--grb-copy); }
 
 /* One-click basket buy on Base mainnet (app/product-ui/OneClickBuy.tsx): disabled preview by default. */
 .grb-app .grb-one-click { margin-top: 28px; }
