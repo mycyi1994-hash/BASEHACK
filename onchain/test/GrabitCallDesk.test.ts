@@ -398,7 +398,7 @@ describe("GrabitCallDesk", () => {
       expect((await fund.read.balanceOf([desk.address])) <= 3n).to.equal(true);
     });
 
-    it("settles on the first record at or after expiry, and an earlier one replaces a later one for two hours", async () => {
+    it("settles on the first record at or after expiry, which the registry proves, and on no later one", async () => {
       const context = await loadFixture(liveEpoch);
       const { desk, publish, registry, epoch, erin } = context;
       await context.buy(context.carol, 10n * SHARE);
@@ -412,12 +412,15 @@ describe("GrabitCallDesk", () => {
       await reverts(desk.write.submitSettlement([1n, before.navMicros, 0n, before.holdingsHash, BigInt(before.effectiveAt)]), "RecordBeforeExpiry");
       await reverts(desk.write.submitSettlement([1n, 999n * USD, 0n, first.holdingsHash, BigInt(first.effectiveAt)]), "RecordNotPublished");
       await reverts(desk.write.settle([1n]), "NoSettlementRecord");
-      // A buyer submits the later, higher record; anyone replaces it with the first one.
-      await desk.write.submitLatestSettlement([1n], { account: context.carol.account });
-      expect((await desk.read.epoch([1n])).settlementNavMicros).to.equal(130n * USD);
-      await reverts(desk.write.settle([1n]), "ChallengeWindowOpen");
+      // A buyer submits the later record, which suits them: the registry's link to the record
+      // before it shows it is not the first one at or after expiry (SR-01).
+      await reverts(desk.write.submitLatestSettlement([1n], { account: context.carol.account }), "RecordNotFirst");
+      await reverts(desk.write.submitSettlement([1n, later.navMicros, 0n, later.holdingsHash, BigInt(later.effectiveAt)], { account: context.carol.account }), "RecordNotFirst");
+      expect((await desk.read.epoch([1n])).settlementSubmittedAt).to.equal(0n);
       await desk.write.submitSettlement([1n, first.navMicros, 0n, first.holdingsHash, BigInt(first.effectiveAt)], { account: erin.account });
-      await reverts(desk.write.submitSettlement([1n, later.navMicros, 0n, later.holdingsHash, BigInt(later.effectiveAt)]), "RecordNotEarlier");
+      await reverts(desk.write.settle([1n]), "ChallengeWindowOpen");
+      await reverts(desk.write.submitSettlement([1n, later.navMicros, 0n, later.holdingsHash, BigInt(later.effectiveAt)]), "RecordNotFirst");
+      await reverts(desk.write.submitSettlement([1n, first.navMicros, 0n, first.holdingsHash, BigInt(first.effectiveAt)]), "RecordNotEarlier");
       await time.increase(CALL_DESK_RULES.challengeSeconds);
       await reverts(desk.write.submitSettlement([1n, first.navMicros, 0n, first.holdingsHash, BigInt(first.effectiveAt)]), "ChallengeWindowClosed");
       await desk.write.settle([1n]);

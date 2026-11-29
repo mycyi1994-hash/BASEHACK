@@ -109,6 +109,64 @@ async function deployLending() {
 }
 
 describe("Security review (docs/SECURITY_REVIEW.md)", () => {
+  describe("SR-01 the desks settle only on the first record at or after expiry", () => {
+    it("refuses a later record on the call desk, even when nobody is there to challenge it", async () => {
+      const { callDesk, publish, expiry, bob, erin } = await loadFixture(deployDesks);
+      await time.increaseTo(expiry + 30);
+      // The first record after expiry leaves the calls out of the money (strike $102).
+      const first = await publish(101n * USD);
+      await time.increase(3 * DAY);
+      // Days later MAG7 trades at $130. The buyer submits that record and waits out the two hours.
+      const later = await publish(130n * USD);
+      await reverts(callDesk.write.submitSettlement([1n, later.navMicros, 0n, later.holdingsHash, BigInt(later.effectiveAt)], { account: bob.account }), "RecordNotFirst");
+      await reverts(callDesk.write.submitLatestSettlement([1n], { account: bob.account }), "RecordNotFirst");
+      // The first record settles it, whoever submits it and whenever.
+      await callDesk.write.submitSettlement([1n, first.navMicros, 0n, first.holdingsHash, BigInt(first.effectiveAt)], { account: erin.account });
+      await time.increase(2 * HOUR);
+      await callDesk.write.settle([1n]);
+      const settled = await callDesk.read.epoch([1n]);
+      expect([settled.settlementNavMicros, Number(settled.settlementEffectiveAt), settled.payoutShares]).to.deep.equal([101n * USD, first.effectiveAt, 0n]);
+    });
+
+    it("refuses a later record on the put desk", async () => {
+      const { putDesk, publish, expiry, bob, erin } = await loadFixture(deployDesks);
+      await time.increaseTo(expiry + 30);
+      // The first record after expiry leaves the puts out of the money (strike $98).
+      const first = await publish(99n * USD);
+      await time.increase(3 * DAY);
+      const later = await publish(70n * USD);
+      await reverts(putDesk.write.submitSettlement([1n, later.navMicros, 0n, later.holdingsHash, BigInt(later.effectiveAt)], { account: bob.account }), "RecordNotFirst");
+      await reverts(putDesk.write.submitLatestSettlement([1n], { account: bob.account }), "RecordNotFirst");
+      await putDesk.write.submitSettlement([1n, first.navMicros, 0n, first.holdingsHash, BigInt(first.effectiveAt)], { account: erin.account });
+      await time.increase(2 * HOUR);
+      await putDesk.write.settle([1n]);
+      const settled = await putDesk.read.epoch([1n]);
+      expect([settled.settlementNavMicros, Number(settled.settlementEffectiveAt), settled.payoutMicros]).to.deep.equal([99n * USD, first.effectiveAt, 0n]);
+    });
+
+    it("links every record to the one before it in the registry", async () => {
+      const { registry, relayer, publish } = await loadFixture(deployBase);
+      const hashOf = async (record: { navMicros: bigint; holdingsHash: `0x${string}`; effectiveAt: number }) => {
+        const { encodeAbiParameters, keccak256 } = await import("viem");
+        return keccak256(encodeAbiParameters(
+          [{ type: "bytes32" }, { type: "uint256" }, { type: "uint256" }, { type: "bytes32" }, { type: "uint64" }],
+          [MAG7, record.navMicros, 0n, record.holdingsHash, BigInt(record.effectiveAt)],
+        ));
+      };
+      const [, , , firstAt] = await registry.read.latestNav([MAG7]);
+      const second = await publish(101n * USD);
+      const third = await publish(102n * USD);
+      expect(await registry.read.previousEffectiveAt([await hashOf(second)])).to.equal(firstAt);
+      expect(await registry.read.previousEffectiveAt([await hashOf(third)])).to.equal(BigInt(second.effectiveAt));
+      // Another product's records do not enter MAG7's chain.
+      const other = productKey("other");
+      const now = await time.latest();
+      await registry.write.publishNav([other, 5n * USD, 0n, third.holdingsHash, BigInt(now)], { account: relayer.account });
+      const fourth = await publish(103n * USD);
+      expect(await registry.read.previousEffectiveAt([await hashOf(fourth)])).to.equal(BigInt(third.effectiveAt));
+    });
+  });
+
   describe("SR-02 the registry refuses a record dated ahead of the chain", () => {
     it("reverts FutureRecord, so one bad record cannot freeze a product for good", async () => {
       const { registry, fund, relayer, publish } = await loadFixture(deployBase);
@@ -128,6 +186,29 @@ describe("Security review (docs/SECURITY_REVIEW.md)", () => {
       await time.increase(120);
       await publish(102n * USD);
       expect((await fund.read.currentNav())[0]).to.equal(102n * USD);
+    });
+  });
+
+  describe("SR-04 anyone can start an epoch on a dust deposit (accepted: nothing is lost)", () => {
+    it("holds the desk for one epoch, while later deposits wait for the next and stay withdrawable", async () => {
+      const { fund, dollar, alice, bob, publish } = await loadFixture(deployBase);
+      const desk = await hre.viem.deployContract("GrabitCallDesk", [fund.address, STRIKE_BPS, VOL, RATE]);
+      await fund.write.invest([1_000n * USD, 0n], { account: alice.account });
+      await fund.write.invest([1_000n * USD, 0n], { account: bob.account });
+      // One micro-share is enough to start epoch 1.
+      await fund.write.approve([desk.address, 1n], { account: alice.account });
+      await desk.write.deposit([1n], { account: alice.account });
+      await publish(NAV);
+      await desk.write.startEpoch({ account: alice.account });
+      // Bob's deposit goes to epoch 2, which cannot start for a week; he can take it back at any time.
+      await fund.write.approve([desk.address, 5n * SHARE], { account: bob.account });
+      await desk.write.deposit([5n * SHARE], { account: bob.account });
+      expect(await desk.read.depositOf([2n, bob.account.address])).to.equal(5n * SHARE);
+      await reverts(desk.write.startEpoch(), "PreviousEpochOpen");
+      const before = await fund.read.balanceOf([bob.account.address]);
+      await desk.write.withdrawDeposit([5n * SHARE], { account: bob.account });
+      expect((await fund.read.balanceOf([bob.account.address])) - before).to.equal(5n * SHARE);
+      expect(await dollar.read.balanceOf([desk.address])).to.equal(0n);
     });
   });
 });

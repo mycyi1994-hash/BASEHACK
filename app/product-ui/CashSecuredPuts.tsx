@@ -136,7 +136,7 @@ function PutDeskTerms({ terms }: { terms: PutDeskTerms }) {
       <div><dt>Collateral</dt><dd>Demo dollars; puts on at most collateral ÷ strike shares</dd></div>
       <div><dt>Volatility and rate</dt><dd>{percent(terms.volatility, 0)} and {percent(terms.rate, 0)} a year, fixed</dd></div>
       <div><dt>Sales close</dt><dd>A day before expiry</dd></div>
-      <div><dt>Settlement record</dt><dd>The first at or after expiry; an earlier one can replace a later one for 2 hours</dd></div>
+      <div><dt>Settlement record</dt><dd>The first at or after expiry, proved by the NAV registry; the epoch settles 2 hours after it is submitted</dd></div>
       <div><dt>If no record comes</dt><dd>After 14 days anyone can void the epoch: premiums go back to buyers, collateral to writers</dd></div>
       <div><dt>Administrator</dt><dd>None. No owner, no pause, no setter</dd></div>
     </dl>
@@ -172,7 +172,7 @@ function PutEpochCard({ desk }: { desk: PutDeskState }) {
         <p className={check.matches ? "grb-calls-match" : "grb-inline-error"}><Icon name={check.matches ? "check" : "info"} size={15} />Recomputed in your browser: {premiumUsd(check.recomputedMicros)}. {check.matches ? "It matches." : "It does not match. Do not buy until this is explained."}</p>
       </> : <p>{quote?.perShareMicros === null ? quote.reason : "Reading the price…"}</p>}
     </div>}
-    {epoch.settlementSubmittedAt > 0 && <p className="grb-caption">Settlement record: NAV {usd(epoch.settlementNavMicros)} at {newYork(epoch.settlementEffectiveAt)}{epoch.status === "live" ? `; an earlier record at or after expiry can replace it until ${newYork(epoch.settlementSubmittedAt + PUT_DESK_RULES.challengeSeconds)}.` : `; the puts paid ${usd(epoch.payoutMicros)}.`}</p>}
+    {epoch.settlementSubmittedAt > 0 && <p className="grb-caption">Settlement record: NAV {usd(epoch.settlementNavMicros)} at {newYork(epoch.settlementEffectiveAt)}{epoch.status === "live" ? `, the first at or after expiry by the NAV registry; the epoch can settle from ${newYork(epoch.settlementSubmittedAt + PUT_DESK_RULES.challengeSeconds)}.` : `; the puts paid ${usd(epoch.payoutMicros)}.`}</p>}
   </article>;
 }
 
@@ -323,7 +323,8 @@ function PutDeskSection() {
 
   const canStart = desk && desk.pendingCollateral > 0n && (!epoch || epoch.status === "settled" || epoch.status === "voided");
   const expired = live && desk && desk.time >= live.expiry;
-  const canSubmit = expired && (!live.settlementSubmittedAt || desk.time < live.settlementSubmittedAt + PUT_DESK_RULES.challengeSeconds);
+  // Only the first record at or after expiry can be submitted (the registry proves it), so once is enough.
+  const canSubmit = expired && !live.settlementSubmittedAt;
   const canSettle = expired && live.settlementSubmittedAt > 0 && desk.time >= live.settlementSubmittedAt + PUT_DESK_RULES.challengeSeconds;
   const canVoid = expired && live.settlementSubmittedAt === 0 && desk.time >= live.expiry + PUT_DESK_RULES.voidAfterSeconds;
   const openSteps = ready && !working && (canStart || canSubmit || canSettle || canVoid);

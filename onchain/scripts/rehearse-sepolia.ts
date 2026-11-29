@@ -365,7 +365,7 @@ async function main() {
   });
 
   // A week after the put epoch started: MAG7 falls, and the first in-session record at or after
-  // expiry settles the puts even though a later record is submitted first.
+  // expiry settles the puts; a later record is refused.
   await check("MAG7 falls; the put epoch settles on the first in-session record at or after expiry, and both sides claim", async () => {
     await travel(putExpiry - 61);
     await publish(97n * USD, BigInt(putExpiry - 60));
@@ -375,8 +375,9 @@ async function main() {
     await travel(putExpiry + 659);
     await publish(95n * USD, BigInt(putExpiry + 660));
     if (!marketSession((putExpiry + 60) * 1000).open) throw new Error("the first record after expiry is outside the session");
-    // Someone submits the latest record ($95); the app finds the first one ($93) and replaces it.
-    await send("put submitLatestSettlement", dave, putDeskCalls.submitLatestSettlement(1));
+    // Someone submits the latest record ($95): refused, the registry shows it is not the first one
+    // at or after expiry. The app finds the first one ($93), the only record the desk takes.
+    lines.push(await reverts("put submitLatestSettlement with a later record", dave, putDeskCalls.submitLatestSettlement(1), "RecordNotFirst"));
     const found = await firstRecordAtOrAfter(rpc, a.registry, putExpiry);
     if (!found || BigInt(found.effectiveAt) !== first || found.navMicros !== 93n * USD) throw new Error(`the app finds ${found?.navMicros} at ${found?.effectiveAt}`);
     await send("put submitSettlement (first record)", carol, putDeskCalls.submitSettlement(1, found));
@@ -403,7 +404,7 @@ async function main() {
     if ((await balance(dollar, carolAddress)) - carolBefore !== expectedBack + putPremium) throw new Error("the writer's collateral and premium did not arrive");
     const dust = await balance(dollar, a.putDesk);
     if (dust > 2n) throw new Error(`the put desk keeps ${dust} micros`);
-    return `${lines.join("; ")}; settled on $93 at ${iso(first)} (the $95 record submitted first was replaced); the buyer claimed $${formatUnits(owed, 6)} (= the app's putPayoutFor), the writer $${formatUnits(expectedBack, 6)} of collateral and $${formatUnits(putPremium, 6)} of premium; ${dust} micros of dust`;
+    return `${lines.join("; ")}; settled on $93 at ${iso(first)} (the later $95 record was refused); the buyer claimed $${formatUnits(owed, 6)} (= the app's putPayoutFor), the writer $${formatUnits(expectedBack, 6)} of collateral and $${formatUnits(putPremium, 6)} of premium; ${dust} micros of dust`;
   });
 
   // The next Friday's last record (frozen over the weekend), then Saturday after expiry.

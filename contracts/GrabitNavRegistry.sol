@@ -3,8 +3,11 @@ pragma solidity ^0.8.28;
 
 /// @title GrabitNavRegistry
 /// @notice Append-only publication registry for fund NAV and rebalance evidence.
-/// @dev A product's NAV records only move forward: each one's effective time is later than the one
-///      before it, and never more than MAX_CLOCK_SKEW ahead of the block that publishes it.
+/// @dev A product's NAV records are a chain: each one's effective time is later than the one before
+///      it, never more than MAX_CLOCK_SKEW ahead of the block that publishes it, and
+///      `previousEffectiveAt` remembers for every record the time of the one before it. So a
+///      contract that holds only a record's payload can prove on chain that no other record lies
+///      between two times, as the options desks do to settle on the first record at or after expiry.
 contract GrabitNavRegistry {
     struct NavSnapshot {
         uint256 navPerShareMicros;
@@ -22,6 +25,9 @@ contract GrabitNavRegistry {
     mapping(bytes32 => NavSnapshot) public latestNav;
     mapping(bytes32 => bytes32) public latestRebalanceHash;
     mapping(bytes32 => bool) public publishedPayload;
+    /// @notice For a NAV record's payload hash, the effective time of the record published before it
+    ///         for the same product; 0 for a product's first record (and for any other hash).
+    mapping(bytes32 => uint64) public previousEffectiveAt;
 
     /// @notice How far ahead of its block a NAV record's effective time may be: room for two
     ///         chains' clocks, as the v4 hooks' CLOCK_TOLERANCE allows.
@@ -80,6 +86,7 @@ contract GrabitNavRegistry {
         bytes32 payloadHash = keccak256(abi.encode(productId, navPerShareMicros, sharesOutstandingMicros, holdingsHash, effectiveAt));
         if (publishedPayload[payloadHash]) revert DuplicatePayload();
         publishedPayload[payloadHash] = true;
+        previousEffectiveAt[payloadHash] = previous;
         latestNav[productId] = NavSnapshot(navPerShareMicros, sharesOutstandingMicros, holdingsHash, effectiveAt, uint64(block.timestamp));
         emit NavPublished(productId, navPerShareMicros, sharesOutstandingMicros, holdingsHash, effectiveAt);
     }

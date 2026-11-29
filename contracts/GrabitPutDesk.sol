@@ -17,6 +17,7 @@ interface IPutDeskDollar {
 
 interface IPutDeskRegistry {
     function publishedPayload(bytes32 payloadHash) external view returns (bool);
+    function previousEffectiveAt(bytes32 payloadHash) external view returns (uint64);
     function latestNav(bytes32 productId)
         external
         view
@@ -41,10 +42,11 @@ interface IPutDeskRegistry {
 ///      what the puts can pay, sold × K, never exceeds the collateral, even if MAG7 went to nothing.
 ///
 ///      Settlement record. As in GrabitCallDesk: the registry remembers the hash of every record it
-///      accepted (`publishedPayload`); after expiry anyone submits a record with effective time at or
-///      after expiry, and during CHALLENGE_WINDOW anyone can replace it with a published record that
-///      is earlier but still at or after expiry, so the first record at or after expiry wins. Records
-///      are taken only during the US equity session, so an expiry on a weekend, a holiday or
+///      accepted (`publishedPayload`) and the effective time of the record before each
+///      (`previousEffectiveAt`); after expiry anyone submits a record with effective time at or after
+///      expiry whose predecessor is from before expiry, which makes it the first record at or after
+///      expiry, and no other record can be submitted. CHALLENGE_WINDOW then passes before the epoch
+///      settles. Records are taken only during the US equity session, so an expiry on a weekend, a holiday or
 ///      overnight settles on the first record of the next session. With no record within
 ///      VOID_AFTER of expiry, anyone can void the epoch: buyers get their premiums back and writers
 ///      all of their collateral.
@@ -92,7 +94,7 @@ contract GrabitPutDesk {
     uint256 public constant EPOCH_DURATION = 7 days;
     /// @notice Sales stop this long before expiry.
     uint256 public constant SALES_CLOSE = 1 days;
-    /// @notice After the first settlement record is submitted, earlier records may replace it for this long.
+    /// @notice The settlement record is on chain this long before settle() makes it final.
     uint256 public constant CHALLENGE_WINDOW = 2 hours;
     /// @notice With no settlement record this long after expiry, anyone can void the epoch.
     uint256 public constant VOID_AFTER = 14 days;
@@ -156,6 +158,7 @@ contract GrabitPutDesk {
     error NotExpired(uint64 expiry);
     error RecordBeforeExpiry();
     error RecordNotPublished();
+    error RecordNotFirst();
     error RecordNotEarlier();
     error ChallengeWindowOpen(uint64 endsAt);
     error ChallengeWindowClosed();
@@ -332,9 +335,9 @@ contract GrabitPutDesk {
 
     // ---- Settlement ----
 
-    /// @notice Submits a published NAV record at or after the epoch's expiry as its settlement
-    ///         record. The first submission opens CHALLENGE_WINDOW; until it ends, only an earlier
-    ///         published record (still at or after expiry) replaces it.
+    /// @notice Submits the first published NAV record at or after the epoch's expiry as its
+    ///         settlement record; any other record reverts. The submission opens CHALLENGE_WINDOW,
+    ///         after which settle() makes it final.
     function submitSettlement(uint256 id, uint256 navMicros, uint256 sharesOutstandingMicros, bytes32 holdingsHash, uint64 effectiveAt) public {
         Epoch storage e = _epochs[id];
         if (e.status != EpochStatus.Live) revert EpochNotLive();
@@ -342,6 +345,9 @@ contract GrabitPutDesk {
         if (effectiveAt < e.expiry || effectiveAt > block.timestamp) revert RecordBeforeExpiry();
         bytes32 payloadHash = keccak256(abi.encode(productId, navMicros, sharesOutstandingMicros, holdingsHash, effectiveAt));
         if (navMicros == 0 || !registry.publishedPayload(payloadHash)) revert RecordNotPublished();
+        // The registry links every record to the one before it: with that one before expiry, this is
+        // the first record at or after expiry, and no later record can be put in its place.
+        if (registry.previousEffectiveAt(payloadHash) >= e.expiry) revert RecordNotFirst();
         if (e.settlementSubmittedAt == 0) {
             e.settlementSubmittedAt = uint64(block.timestamp);
         } else {

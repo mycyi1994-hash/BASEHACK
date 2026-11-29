@@ -24,7 +24,7 @@ export const CALL_DESK_RULES = {
   epochSeconds: 7 * 86_400,
   /** Sales stop a day before expiry. */
   salesCloseSeconds: 86_400,
-  /** After the first settlement record, an earlier one may replace it for two hours. */
+  /** The settlement record (the first at or after expiry, which the registry proves) is on chain for two hours before the epoch settles. */
   challengeSeconds: 2 * 3_600,
   /** With no settlement record 14 days after expiry, anyone can void the epoch. */
   voidAfterSeconds: 14 * 86_400,
@@ -146,8 +146,8 @@ export const CALL_DESK_EVENTS = {
 export const CALL_DESK_ERRORS: Record<string, string> = {
   "0x646cf558": "You already claimed from this epoch.",
   "0xac235bb4": "That is more calls than the desk has left to sell this epoch.",
-  "0x2b11bdc2": "The settlement record can no longer be replaced: its two hours have passed.",
-  "0x9db52e49": "The settlement record can still be replaced for a while. Settle once its two hours have passed.",
+  "0x2b11bdc2": "This epoch already has its settlement record, and its two hours have passed. Settle the epoch.",
+  "0x9db52e49": "The settlement record was submitted less than two hours ago. Settle once its two hours have passed.",
   "0x7ed2aa28": "This epoch has not settled yet.",
   "0xea812c3e": "No epoch is live right now.",
   "0x0e1eddda": "That is more than you deposited for the next epoch.",
@@ -159,8 +159,9 @@ export const CALL_DESK_ERRORS: Record<string, string> = {
   "0xe9a56c20": "That buys too few calls to cost anything. Enter a larger amount.",
   "0x69ecd0c5": "The current epoch has to settle before the next one starts.",
   "0x1c42da14": "That NAV record is from before expiry.",
-  "0x7ef1cbc5": "The settlement record already is the first one at or after expiry.",
+  "0x7ef1cbc5": "This epoch already has its settlement record, the first one at or after expiry.",
   "0x59ea4052": "The NAV registry has no such record.",
+  "0xa46ea88d": "That is not the first NAV record at or after expiry. Submit the first one.",
   "0x0671dd5e": "Sales of this epoch's calls have closed. They close a day before expiry.",
   "0xfd2a22c9": "A settlement record was submitted, so this epoch settles rather than being voided.",
   "0x72bfa79e": "The premium went up before your order was confirmed. Review the order again.",
