@@ -17,6 +17,7 @@ import { SettlementClient } from "./engine/settlement";
 import type { EngineEnv } from "./engine/types";
 import { oneClickConfig } from "./oneclick/route";
 import { cachedRead } from "./read-cache";
+import { rpcFetch } from "./rpc/transport";
 import { COINBASE_LISTING_TTL_MS } from "./stocks/coinbase-api";
 import { BASE_MAINNET } from "./stocks/constituents";
 import { STATE_CONFIRMED, STATE_LATEST, type CycleGates, type GateState, type LatestState, type Publication } from "./stocks/cycle";
@@ -24,6 +25,7 @@ import { closedSessionText, marketSession, type MarketSession } from "./stocks/m
 import { utc } from "./status-format";
 import { STATE_NAV_SNAPSHOT, type NavRead } from "./stocks/nav-api";
 import type { Snapshot } from "./stocks/snapshot";
+import type { FeedSource } from "./stocks/feed-source";
 
 export type State = "live" | "stale" | "unavailable";
 /** The fund and the lending market use a NAV record for one hour (GrabitBasketFund.MAX_NAV_AGE). */
@@ -115,12 +117,14 @@ export type StatusReport = {
   crons: CronReport[];
   settlement: {
     chain: { name: string; chainId: number };
-    rpc: { state: State; reason: string | null; custom: boolean; blockNumber: string | null; checkedAt: string | null };
+    /** `host` is the endpoint that answered: a public host, or "private:<provider's domain>" for a configured one (never its URL). */
+    rpc: { state: State; reason: string | null; custom: boolean; host: string | null; blockNumber: string | null; checkedAt: string | null };
     relayer: { state: State; reason: string | null; configured: boolean; ready: boolean | null; signerConfigured: boolean | null; checkedAt: string | null };
     /** Settlements this server sent to the relayer, from its own table. */
     log: { state: State; reason: string | null; pending: number | null; last: { status: string; action: string; at: string; error: string | null } | null };
   };
-  pricing: { chain: { name: string; chainId: number }; rpc: string };
+  /** Where prices are read from; `feedSource` is which endpoints served the last attempt's feed read (lib/stocks/feed-source.ts). */
+  pricing: { chain: { name: string; chainId: number }; rpc: string; custom: boolean; feedSource: FeedSource | null };
   deployment: {
     baseSepolia: { state: State; reason: string | null; filled: number; total: number; pins: PinReport[] };
     baseMainnet: { state: State; reason: string | null; filled: number; total: number; pins: PinReport[] };
@@ -169,7 +173,7 @@ export type StatusInputs = {
     settlements: { pending: number; recent: Record<string, unknown>[] };
   } | null;
   /** The settlement RPC and relayer checks, with when each was made; null when not made. */
-  rpc: { connected: boolean; blockNumber: string | null; error: string | null; checkedAt: number } | null;
+  rpc: { connected: boolean; blockNumber: string | null; error: string | null; host?: string | null; checkedAt: number } | null;
   relayer: { reachable: boolean; ready: boolean; signerConfigured: boolean | null; checkedAt: number } | null;
 };
 
@@ -233,9 +237,12 @@ export function buildStatus(input: StatusInputs): StatusReport {
 
   // Settlement: the RPC, the relayer, and this server's log of what it sent.
   const relayerConfigured = Boolean(env.SETTLEMENT_RELAYER_URL && env.SETTLEMENT_RELAYER_TOKEN);
+  // Whether a private endpoint is configured (lib/rpc/server.ts); only that, never the endpoint.
+  const sepoliaCustom = Boolean(env.BASE_SEPOLIA_RPC_URL || env.SETTLEMENT_RPC_URL);
+  const mainnetCustom = Boolean(env.BASE_MAINNET_RPC_URL);
   const rpc: StatusReport["settlement"]["rpc"] = input.rpc
-    ? { state: input.rpc.connected ? "live" : "unavailable", reason: input.rpc.connected ? null : publicText(input.rpc.error ?? "Settlement RPC is unreachable or returned an error"), custom: Boolean(env.SETTLEMENT_RPC_URL), blockNumber: input.rpc.blockNumber, checkedAt: iso(input.rpc.checkedAt) }
-    : { state: "unavailable", reason: "Base Sepolia was not checked.", custom: Boolean(env.SETTLEMENT_RPC_URL), blockNumber: null, checkedAt: null };
+    ? { state: input.rpc.connected ? "live" : "unavailable", reason: input.rpc.connected ? null : publicText(input.rpc.error ?? "Settlement RPC is unreachable or returned an error"), custom: sepoliaCustom, host: input.rpc.host ? publicText(input.rpc.host, 120) : null, blockNumber: input.rpc.blockNumber, checkedAt: iso(input.rpc.checkedAt) }
+    : { state: "unavailable", reason: "Base Sepolia was not checked.", custom: sepoliaCustom, host: null, blockNumber: null, checkedAt: null };
   const relayer: StatusReport["settlement"]["relayer"] = !relayerConfigured
     ? { state: "unavailable", reason: "No settlement relayer is configured: a NAV that passes every gate is computed and kept, and nothing is sent to Base Sepolia.", configured: false, ready: null, signerConfigured: null, checkedAt: null }
     : !input.relayer ? { state: "unavailable", reason: "The relayer was not checked.", configured: true, ready: null, signerConfigured: null, checkedAt: null }
@@ -251,7 +258,7 @@ export function buildStatus(input: StatusInputs): StatusReport {
     session: { ...session, text: session.open ? `The US stock market session is open${session.closesAt ? ` until ${utc(session.closesAt)}` : ""}.` : closedSessionText(session, utc) },
     nav, cycle, gates, crons,
     settlement: { chain: { name: DEFAULT_SETTLEMENT_CHAIN.name, chainId: DEFAULT_SETTLEMENT_CHAIN.chainId }, rpc, relayer, log },
-    pricing: { chain: { name: BASE_MAINNET.name, chainId: BASE_MAINNET.chainId }, rpc: "the public Base RPC" },
+    pricing: { chain: { name: BASE_MAINNET.name, chainId: BASE_MAINNET.chainId }, rpc: mainnetCustom ? "a configured private RPC first, then public RPCs" : "public Base RPCs", custom: mainnetCustom, feedSource: latest?.feedSource ?? null },
     deployment: { baseSepolia: pins(SEPOLIA_PINS, NOT_DEPLOYED), baseMainnet: pins(MAINNET_PINS, NOT_DEPLOYED_MAINNET) },
     features: { oneClickBuy: config.enabled, gasSponsorship: Boolean(env.CDP_PAYMASTER_URL), builderCode: Boolean(env.BASE_BUILDER_CODE) },
     database: stored ? { state: "live", reason: null } : { state: "unavailable", reason: NO_DATABASE },
@@ -259,7 +266,7 @@ export function buildStatus(input: StatusInputs): StatusReport {
 }
 
 /** The relayer's unauthenticated health route: whether it answers, is ready and has a signer. Never throws. */
-export async function relayerHealth(env: Partial<EngineEnv>, fetcher: typeof fetch = fetch): Promise<{ reachable: boolean; ready: boolean; signerConfigured: boolean | null }> {
+export async function relayerHealth(env: Partial<EngineEnv>, fetcher: typeof fetch = rpcFetch): Promise<{ reachable: boolean; ready: boolean; signerConfigured: boolean | null }> {
   try {
     const response = await fetcher(`${env.SETTLEMENT_RELAYER_URL!.replace(/\/$/, "")}/v1/health`, { signal: AbortSignal.timeout(8_000) });
     const body = await response.json().catch(() => null) as { ready?: unknown; signerConfigured?: unknown } | null;
@@ -297,7 +304,7 @@ export async function readStatus(env: Partial<EngineEnv>, now: () => number = Da
   ]);
   return buildStatus({
     now: now(), env, stored,
-    rpc: rpc ? { connected: rpc.value.connected, blockNumber: rpc.value.blockNumber, error: rpc.value.error, checkedAt: rpc.checkedAt } : null,
+    rpc: rpc ? { connected: rpc.value.connected, blockNumber: rpc.value.blockNumber, error: rpc.value.error, host: rpc.value.rpcHost, checkedAt: rpc.checkedAt } : null,
     relayer: relayer ? { ...relayer.value, checkedAt: relayer.checkedAt } : null,
   });
 }

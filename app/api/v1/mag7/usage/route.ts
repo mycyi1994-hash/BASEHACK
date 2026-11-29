@@ -6,6 +6,7 @@ import { NOT_DEPLOYED, NOT_DEPLOYED_MAINNET, deployedAddress, isFundDeployed, ma
 import { STATE_USAGE, distinctWallets, parseUsage, summarizeUsage, type IndexUsage, type Usage } from "@/lib/stocks/usage";
 import { ASK_COUNT_KEY } from "@/lib/assistant/ask";
 import { cachedRead } from "@/lib/read-cache";
+import { rpcFetch } from "@/lib/rpc/transport";
 import { INDEX_LIST_LIMIT, readIndexList, type IndexList } from "@/lib/stocks/index-builder";
 import { INDEXES_FRESH_MS, INDEXES_STALE_MS } from "@/lib/stocks/indexes-api";
 
@@ -26,7 +27,7 @@ type Part<T> = ({ state: "live" | "stale" } & T) | { state: "unavailable"; reaso
 async function indexUsage(): Promise<{ part: Part<{ total: number; counted: number; creators: number; factory: string; readAt: string }>; usage: IndexUsage | null }> {
   if (!mainnetDeployment().indexFactory) return { part: { state: "unavailable", reason: `GrabitIndexFactory: ${NOT_DEPLOYED_MAINNET}` }, usage: null };
   try {
-    const { value, readAt, stale } = await cachedRead<IndexList>("indexes:list", () => readIndexList((input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8_000) })), { freshMs: INDEXES_FRESH_MS, staleMs: INDEXES_STALE_MS });
+    const { value, readAt, stale } = await cachedRead<IndexList>("indexes:list", () => readIndexList((input, init) => rpcFetch(input, { ...init, signal: AbortSignal.timeout(8_000) })), { freshMs: INDEXES_FRESH_MS, staleMs: INDEXES_STALE_MS });
     const creators = [...new Set(value.indexes.map(index => index.creator))];
     const team = teamWallets();
     return {

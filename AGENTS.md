@@ -12,7 +12,9 @@ Two chains are involved:
   token (`lib/stocks/chainlink-prices.ts`, `lib/stocks/prices.ts`); the deepest c-token/USDC
   Aerodrome Slipstream pools are the second check (`lib/stocks/pool-prices.ts`); Portfolio values
   any wallet's c-tokens there (`lib/stocks/wallet.ts`, `lib/stocks/mainnet.ts`). The public RPC
-  allows 25 calls a second, so batches go one at a time. The app sends nothing to Base mainnet itself
+  allows 25 calls a second, so batches go one at a time; the browser reads it directly, and the
+  Worker reads through its failover transport ("Base RPC endpoints" below), because that RPC refuses
+  Cloudflare's shared addresses. The app sends nothing to Base mainnet itself
   and holds no key for it. It asks a wallet to send there in two cases: a user's own `createIndex`
   (Indexes, below), only once the factory is deployed, and the one-click basket buy (below), which
   asks the visitor's wallet to buy c-tokens with its own USDC. The one-click buy is **enabled by the
@@ -57,11 +59,69 @@ nothing:
   cannot be read, stops the record: this is what covers a corporate action between two list reads.
 - The basket valued at the Base pools is within 1% of the feed NAV (`POOL_TOLERANCE`). An
   unreadable pool RPC leaves a warning, not a block.
+- When a fallback RPC endpoint served the feeds, a second, different endpoint returns the same
+  `latestRoundData()` for all seven at the same block (`lib/stocks/feed-source.ts`; see "Base RPC
+  endpoints"). A difference stops the record; no second endpoint leaves a warning.
 
 The feed answer is used as it stands: it already includes the multiplier, which is checked but
 never applied again (see `docs/BASE_PLAN.md` §1). The fund and the lending market refuse a NAV more
 than one hour old, so outside the session cash orders and new loans close until the next record.
 `npm run stocks:check` reads the pinned tokens, feeds and pools live.
+
+### Base RPC endpoints (`lib/rpc/`)
+
+`https://mainnet.base.org` limits requests per caller address, and a Worker leaves Cloudflare from
+addresses it shares with every other Worker: on 29 Nov 2026 the deployed app's server-side reads
+were all refused (HTTP 429, `-32007`), while a visitor's browser read the same RPC without trouble.
+So every **server-side** read of Base (8453) and Base Sepolia (84532) goes through one transport:
+
+- `lib/rpc/transport.ts` is a slot and `rpcFetch`, the default fetch of every chain reader (feeds,
+  pools, oracle registry, gauge, wallet and index reads, the one-click quote, `fundRpc`, the
+  registry and receipt reads, the settlement health check, the faucet's sender). In the browser the
+  slot is empty: readers use the page's fetch and the public RPC they name, and the bundle carries no
+  endpoint list and no secret name (tested). `worker/index.ts` fills the slot with
+  `installServerRpc(env)` before each request and cron. New readers must default to `rpcFetch`, never
+  a bare `fetch` (`tests/rpc-failover.test.mjs` scans `lib/`, `app/api/`, `app/mcp/` and `worker/`).
+- `lib/rpc/server.ts` gives the order per chain: a private endpoint from a Worker **secret** when
+  set (`BASE_MAINNET_RPC_URL`; `BASE_SEPOLIA_RPC_URL`, or the older `SETTLEMENT_RPC_URL`), then the
+  chain's own public RPC, then pinned public fallbacks: `base.rpc.blxrbdn.com` (bloXroute),
+  `base-pokt.nodies.app` and `base.api.pocket.network` (two gateways of the Pocket network) for
+  Base; `base-sepolia-rpc.publicnode.com` and `base-sepolia.gateway.tenderly.co` for Base Sepolia. A
+  secret must be an https URL without credentials, else it is ignored and the log names the variable.
+- `lib/rpc/failover.ts`: a rate limit, a refusal, an HTTP error, a timeout (5 s an endpoint) or an
+  answer that is not the JSON-RPC answer to the request moves on to the next endpoint and leaves the
+  failing one alone for 60 s; a revert is an answer and goes back as it is. Each endpoint must first
+  answer `eth_chainId` with the chain's id (kept for the isolate), so a wrong-chain endpoint is never
+  read. One upstream request at a time; when every endpoint is rate limited the reader gets a 429
+  and its own pause-and-retry runs as before. A request that sends a transaction (the faucet) goes
+  to a second endpoint only after a plain refusal, never after a timeout or a server error.
+- **No URL is ever published or logged**: a private endpoint's URL carries its key. Errors, logs and
+  answers carry labels: a public endpoint's host, or `private:<provider's domain>` (for example
+  `private:alchemy.com`). `GET /api/v1/mag7/dex-gauge` says which endpoint(s) served it
+  (`rpc.hosts`), `/api/health` which served the Base Sepolia check (`settlement.rpcHost`), and the NAV
+  state and each publication carry `feedSource` (`hosts`, `fallback`, `crossCheck`), served by
+  `/api/stocks`.
+- **Trust.** A third-party endpoint can answer anything. The publisher's defences: the pools within
+  1%, the browser's own re-check against Base, and the two-endpoint rule above (one batch of seven
+  calls). With bloXroute serving, the second read comes from a Pocket gateway; if only the two Pocket
+  gateways answer, the two reads come from the same network, which is weaker. The **one-click server
+  quote** sets the minimum a visitor's real swap must return, so it never reads through a
+  third-party fallback (`RpcTransport.own`, `readOwnQuote` in `lib/oneclick/server.ts`): only the
+  private endpoint or Base's own RPC. That is part of the one-click gates: do not loosen it without
+  the owner's approval.
+- **What answers a Worker** (measured 29 Nov 2026 from a remote preview session, eight batches of ten
+  calls, several passes; `fixtures/base-tokenized-stocks/rpc-cloudflare-egress.json`):
+  `mainnet.base.org` 0–2 of 8, `base-rpc.publicnode.com` 0–2 of 8 (and about three seconds for each
+  refusal), `base.gateway.tenderly.co` and `base.meowrpc.com` 0 of 8, the three pinned fallbacks 8 of
+  8 every pass; Base Sepolia's three endpoints all answer. Public endpoints change their limits
+  without notice: **the owner should set `BASE_MAINNET_RPC_URL`** to a private Base endpoint (a CDP or
+  Alchemy node, for example) with `npx wrangler secret put BASE_MAINNET_RPC_URL --name grabit-base`.
+  Until then the gauge, the indexes and the NAV publisher run on the public fallbacks, and the
+  one-click server quote answers 503 ("Base could not be read") whenever Base's own RPC refuses the
+  Worker, so no one-click order can be prepared.
+- The relayer and the keeper use one endpoint each (`relayer/src/rpc.ts`): the public Base Sepolia
+  RPC, or the secret `BASE_SEPOLIA_RPC_URL` (older name `SETTLEMENT_RPC_URL`). No rotation there: the
+  nonce queue relies on one node's counts, and a timed-out send must not go out again elsewhere.
 
 ### Pages
 
@@ -111,8 +171,10 @@ real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in
   (recorded, market closed, Base RPC, a feed, the Coinbase API, the oracle registry, a pool gap,
   nothing new, or the settlement's state) and each gate's verdict as that attempt stored it in
   `stocks:latest` (`gates`, with the session computed now), the Coinbase API payload of that attempt,
-  the scheduled jobs' heartbeats, the Base Sepolia RPC and the relayer's `/v1/health` (two live
-  checks kept 60 s in memory), this server's settlement log, every pin filled or not, the build's
+  the scheduled jobs' heartbeats, the Base Sepolia RPC (with the endpoint that answered, as the
+  failover labels it: a public host or `private:<provider's domain>`) and the relayer's `/v1/health`
+  (two live checks kept 60 s in memory), which endpoints served the last attempt's feed read
+  (`feedSource`), this server's settlement log, every pin filled or not, the build's
   commit and three switches. Every part is LIVE, STALE with its time, or UNAVAILABLE with the
   reason; the API always answers 200. It serves no key, token, RPC or relayer URL (only whether one
   is configured), and every stored message passes `publicText`, which removes URLs. A public request
@@ -616,7 +678,9 @@ files for Cancun. `npm run deploy:sepolia` deploys one guard around `GrabitNavFe
 - **Any administrator action** on a deployed contract: pausing or unpausing, naming a publisher
   or minter, allowlisting, handing over administration, or anything on the Uniswap PoolManager.
 - **Any key**: creating, funding or setting the administrator, relayer, keeper, faucet or
-  OpenAI keys, or any Worker secret. Never print or commit a key or `.env*` (only `.env.example`).
+  OpenAI keys, or any Worker secret (the private RPC URLs `BASE_MAINNET_RPC_URL` and
+  `BASE_SEPOLIA_RPC_URL` included: they carry a provider's key). Never print or commit a key or
+  `.env*` (only `.env.example`).
 - Sending any transaction.
 - **Any change to the one-click basket buy's caps or gates** (`ONE_CLICK_MAX_USD`,
   `ONE_CLICK_DAILY_USD`, `ONE_CLICK_MAX_SLIPPAGE_BPS`, `oneClickGates`, the geoblock and attestation),
@@ -719,17 +783,23 @@ compiled in.
 
 ### The app Worker
 
-The app Worker has not been deployed for Base. Build from a clean tree (`rm -rf .vinext dist`) with
+The app Worker is `grabit-base` (https://grabit-base.gana003.workers.dev, D1 `grabit-base`), first
+deployed on 29 Nov 2026. Build from a clean tree (`rm -rf .vinext dist`) with
 `CLOUDFLARE_WORKER_NAME`, `CLOUDFLARE_D1_DATABASE_NAME` and `CLOUDFLARE_D1_DATABASE_ID` set
-(`vite.config.ts`; for example `grabit-base`), then run
-`npx wrangler deploy -c dist/server/wrangler.json --keep-vars`. Never reuse an older `dist`. Once
-a Worker exists, compare it (`npx wrangler deployments list --name <worker>`) against the proposed
-build first, and record the source commit and the prior version in the deployment message.
+(`vite.config.ts`), then run
+`npx wrangler deploy -c dist/server/wrangler.json --keep-vars`. Never reuse an older `dist`.
+Compare the Worker (`npx wrangler deployments list --name <worker>`) against the proposed
+build first, and record the source commit and the prior version in the deployment message
+(`--message "source <short sha>, prior version <id>"`).
 When a deployment adds or changes a cron, confirm each cron runs in the Worker's logs; a new cron
 can register without running until `npx wrangler triggers deploy -c dist/server/wrangler.json`.
 
 After deploying, verify Markets, Pools, MAG7, Borrow, Transparency, Portfolio and the legacy
-redirects on the public URL, and check the NAV cron's outcome.
+redirects on the public URL, and check the NAV cron's outcome. Check the server's own reads too:
+`GET /api/v1/mag7/dex-gauge` must answer 200 and name its endpoint in `rpc.hosts` (frozen outside the
+US session), `/api/health` must say `connected: true`, and the Worker's log
+(`npx wrangler tail <worker>`) shows a line "Base RPC: <endpoint> <reason>; trying the next
+endpoint" for each endpoint that refused and "no endpoint answered" when all did.
 
 ## Security rules that must stay
 

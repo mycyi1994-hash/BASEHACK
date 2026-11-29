@@ -10,7 +10,8 @@
 import { decodeFunctionResult, encodeFunctionData, type Hex } from "viem";
 import { readChainlinkPrices } from "../stocks/chainlink-prices";
 import { marketSession, type MarketSession } from "../stocks/market-session";
-import { batch, hex, type Call } from "../stocks/mainnet";
+import { rpcFetch } from "../rpc/transport";
+import { batch, hex, MAINNET, type Call } from "../stocks/mainnet";
 import { oracleRegistryGate } from "../stocks/oracle-registry";
 import { POOL_FACTORY, differenceBps, readPoolPrices, STOCK_POOLS } from "../stocks/pool-prices";
 import { AERO_QUOTER, AERO_ROUTER_ABI, AERO_SWAP_ROUTER, POOL_FEE_ABI, decodeQuote, quoteData } from "./aero";
@@ -35,7 +36,7 @@ export async function legsRegistryGate(blockNumber: number, legs: readonly Pick<
 
 /** Reads and quotes; throws only when Base cannot be read, so the caller shows UNAVAILABLE with the reason. */
 export async function readBasketQuote(input: { legs: readonly Leg[]; totalMicros: bigint; slippageBps: number; fetcher?: typeof fetch; now?: number; listingBlockers?: readonly string[] | null }): Promise<BasketQuote> {
-  const fetcher = input.fetcher ?? ((url, init) => fetch(url, init));
+  const fetcher = input.fetcher ?? rpcFetch;
   const feeds = await readChainlinkPrices(fetcher);
   const pools = await readPoolPrices(fetcher, STOCK_POOLS.filter(entry => input.legs.some(leg => leg.pool === entry.pool)));
   const tag = `0x${pools.blockNumber.toString(16)}`;
@@ -78,14 +79,14 @@ export function quoteTotals(quote: Pick<BasketQuote, "legs">) {
 }
 
 /** One JSON-RPC call to the public Base mainnet RPC (the rail's fundRpc, for chain 8453). */
-export async function baseRpc(method: string, params: unknown[], fetcher: typeof fetch = (url, init) => fetch(url, init)): Promise<unknown> {
+export async function baseRpc(method: string, params: unknown[], fetcher: typeof fetch = rpcFetch): Promise<unknown> {
   const response = await fetcher(BASE_RPC_URL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(15_000), body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
   if (!response.ok) throw new Error("Base is temporarily unavailable.");
   const body = await response.json() as { result?: unknown; error?: { message?: unknown; data?: unknown } };
   if (body.error) throw Object.assign(new Error(typeof body.error.message === "string" ? body.error.message : "Base rejected the request."), { data: body.error.data });
   return body.result;
 }
-const BASE_RPC_URL = "https://mainnet.base.org";
+const BASE_RPC_URL = MAINNET.rpcUrl;
 
 /** Waits for a Base mainnet receipt: its block and whether it succeeded. */
 export async function waitForBaseReceipt(hash: string, options: { timeoutMs?: number; intervalMs?: number; fetcher?: typeof fetch } = {}): Promise<{ hash: string; block: number; status: "success" | "reverted" }> {

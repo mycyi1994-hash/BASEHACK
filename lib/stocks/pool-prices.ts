@@ -11,6 +11,7 @@
 import type { Composition } from "./basket";
 import { COINBASE_STOCKS, CTOKEN_DECIMALS } from "./constituents";
 import { batch, blockTimeOf, headBlock, hex, quantity, type Call } from "./mainnet";
+import { rpcFetch } from "../rpc/transport";
 
 /**
  * The Slipstream pool factory every pinned pool names in `factory()`; `getPool(token0, token1,
@@ -74,7 +75,7 @@ export type PoolPrice = { symbol: string; token: string; pool: string; stable: s
 export type PoolPrices = { blockNumber: number; blockTime: string; prices: PoolPrice[] };
 
 /** Reads every pool at one block, after confirming each pool, its tokens and their decimals on chain. */
-export async function readPoolPrices(fetcher: typeof fetch = fetch, entries: readonly PoolEntry[] = STOCK_POOLS): Promise<PoolPrices> {
+export async function readPoolPrices(fetcher: typeof fetch = rpcFetch, entries: readonly PoolEntry[] = STOCK_POOLS): Promise<PoolPrices> {
   const head = await headBlock(fetcher);
   const call = (to: string, data: string): Call => ({ method: "eth_call", params: [{ to, data }, head.tag] });
   const calls: Call[] = [{ method: "eth_getBlockByNumber", params: [head.tag, false] }, call(USDC.address, DECIMALS)];

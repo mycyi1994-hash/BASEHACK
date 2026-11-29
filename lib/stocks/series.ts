@@ -6,6 +6,7 @@
  */
 import { STOCKS_PRODUCT } from "./basket";
 import { decodeNavPublished, STOCKS_PRODUCT_KEY } from "./onchain";
+import { rpcFetch } from "../rpc/transport";
 
 export const STATE_SERIES = "stocks:series";
 export const STATE_SERIES_CURSOR = "stocks:series-cursor";
@@ -101,7 +102,7 @@ export async function updateNavSeries(repo: SeriesRepository, options: { rpcUrl:
     const recovered: SeriesPoint[] = [];
     for (const row of rows) {
       try {
-        const point = await receiptPoint(options.rpcUrl, options.registry, row.txHash, options.fetcher ?? fetch);
+        const point = await receiptPoint(options.rpcUrl, options.registry, row.txHash, options.fetcher ?? rpcFetch);
         if (point) recovered.push(point);
       } catch { break; }
       cursor = row.entityId;

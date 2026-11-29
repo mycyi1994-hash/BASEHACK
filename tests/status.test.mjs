@@ -231,11 +231,16 @@ test("settlement: the RPC, the relayer and the log each report their own state, 
   const secrets = {
     SETTLEMENT_RPC_URL: "https://base-sepolia.example/v2/RPCKEY123", SETTLEMENT_RELAYER_URL: "https://relayer.example.workers.dev", SETTLEMENT_RELAYER_TOKEN: "RELAYERTOKEN456",
     OPERATOR_TOKEN: "OPERATORTOKEN789", CDP_PAYMASTER_URL: "https://api.developer.coinbase.com/rpc/v1/base-sepolia/CDPKEY", OPENAI_API_KEY: "sk-OPENAIKEY", FAUCET_PRIVATE_KEY: `0x${"7".repeat(64)}`,
+    BASE_MAINNET_RPC_URL: "https://base-mainnet.provider.example/v2/MAINNETKEY", BASE_SEPOLIA_RPC_URL: "https://base-sepolia.provider.example/v2/SEPOLIAKEY",
     BASE_BUILDER_CODE: "bc_test1234", ONE_CLICK_BUY_ENABLED: "true", APP_COMMIT: "b".repeat(40), APP_COMMIT_DIRTY: "false", APP_BUILT_AT: iso(NOW - 3_600_000),
   };
-  const stored = { ...emptyStore(), latest: attempt({ blockers: ["Settlement RPC https://base-sepolia.example/v2/RPCKEY123 refused"], warnings: ["relayer at https://relayer.example.workers.dev/v1 timed out"] }), settlements: { pending: 1, recent: [{ entity_type: "nav", entity_id: "mag7:x", action: "publish_nav", status: "queued", tx_hash: null, error: "Settlement relayer 502: upstream https://base-sepolia.example/v2/RPCKEY123", updated_at: "2026-11-30 14:55:01" }] } };
-  const report = buildStatus({ now: NOW, env: secrets, stored, rpc: { connected: true, blockNumber: "42", error: null, checkedAt: NOW - 5_000 }, relayer: { reachable: true, ready: true, signerConfigured: true, checkedAt: NOW - 5_000 } });
-  assert.deepEqual([report.settlement.rpc.state, report.settlement.rpc.custom, report.settlement.rpc.blockNumber], ["live", true, "42"]);
+  const feedSource = { hosts: ["private:provider.example"], fallback: false, crossCheck: null };
+  const stored = { ...emptyStore(), latest: attempt({ feedSource, blockers: ["Settlement RPC https://base-sepolia.example/v2/RPCKEY123 refused"], warnings: ["relayer at https://relayer.example.workers.dev/v1 timed out"] }), settlements: { pending: 1, recent: [{ entity_type: "nav", entity_id: "mag7:x", action: "publish_nav", status: "queued", tx_hash: null, error: "Settlement relayer 502: upstream https://base-sepolia.example/v2/RPCKEY123", updated_at: "2026-11-30 14:55:01" }] } };
+  const report = buildStatus({ now: NOW, env: secrets, stored, rpc: { connected: true, blockNumber: "42", error: null, host: "private:provider.example", checkedAt: NOW - 5_000 }, relayer: { reachable: true, ready: true, signerConfigured: true, checkedAt: NOW - 5_000 } });
+  assert.deepEqual([report.settlement.rpc.state, report.settlement.rpc.custom, report.settlement.rpc.blockNumber, report.settlement.rpc.host], ["live", true, "42", "private:provider.example"]);
+  // Which endpoints served the last attempt's feeds (lib/stocks/feed-source.ts), and that a private one is configured: labels, never URLs.
+  assert.deepEqual(report.pricing, { chain: { name: "Base", chainId: 8453 }, rpc: "a configured private RPC first, then public RPCs", custom: true, feedSource });
+  assert.deepEqual(buildStatus({ now: NOW, env: {}, stored: emptyStore(), rpc: null, relayer: null }).pricing, { chain: { name: "Base", chainId: 8453 }, rpc: "public Base RPCs", custom: false, feedSource: null });
   assert.deepEqual([report.settlement.relayer.state, report.settlement.relayer.configured, report.settlement.relayer.ready, report.settlement.relayer.signerConfigured], ["live", true, true, true]);
   assert.deepEqual(report.settlement.log.last, { status: "queued", action: "publish_nav", at: "2026-11-30T14:55:01Z", error: "Settlement relayer 502: upstream [url]" });
   assert.equal(report.settlement.log.pending, 1);
@@ -244,7 +249,7 @@ test("settlement: the RPC, the relayer and the log each report their own state, 
   assert.deepEqual(report.cycle.blockers, ["Settlement RPC [url] refused"]);
   // Nothing configured as a secret, and no URL at all, is anywhere in what is served.
   const served = JSON.stringify(report);
-  for (const value of ["RPCKEY123", "RELAYERTOKEN456", "OPERATORTOKEN789", "CDPKEY", "sk-OPENAIKEY", "7".repeat(64), "relayer.example", "base-sepolia.example", "bc_test1234"]) assert.ok(!served.includes(value), value);
+  for (const value of ["MAINNETKEY", "SEPOLIAKEY", "RPCKEY123", "RELAYERTOKEN456", "OPERATORTOKEN789", "CDPKEY", "sk-OPENAIKEY", "7".repeat(64), "relayer.example", "base-sepolia.example", "bc_test1234"]) assert.ok(!served.includes(value), value);
   assert.doesNotMatch(served, /https?:\/\//);
 
   // A relayer that does not answer, one that is not ready, and an RPC on the wrong chain.
@@ -302,7 +307,8 @@ test("GET /api/v1/status: the document's schema, open to any origin, always 200 
   const beat = body.crons.find((cron) => cron.job === "nav-record");
   assert.deepEqual([beat.state, beat.ok, beat.ageSeconds], ["live", true, 30]);
   assert.match(beat.outcome, /^no record: MAG7 NAV publication: Settlement relayer is not configured/);
-  assert.deepEqual([body.settlement.rpc.state, body.settlement.rpc.blockNumber, body.settlement.rpc.custom], ["live", "42", false]);
+  // No failover transport is installed in this test, so no endpoint is named (the Worker installs one, and then it is).
+  assert.deepEqual([body.settlement.rpc.state, body.settlement.rpc.blockNumber, body.settlement.rpc.custom, body.settlement.rpc.host], ["live", "42", false, null]);
   assert.equal(body.settlement.relayer.configured, false);
   assert.equal(body.version.commit, "c".repeat(40));
   assert.equal(body.database.state, "live");

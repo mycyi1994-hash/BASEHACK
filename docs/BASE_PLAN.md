@@ -31,6 +31,7 @@ Also verified on 28 Nov 2026 (phase 2, fixtures in the same folder):
 | (29 Nov 2026) `eth_simulateV1` on `https://mainnet.base.org` accepts `stateOverrides` with `stateDiff` on USDC, on a B20 token and on the Policy Registry precompile, contract creation calls, several `blockStateCalls` and about 100 calls in one request. | `vault-simulation.json` (the requests and the node's answers) |
 | The Coinbase API paginates with `page_size` (≤ 500) and `page_token`; responses carry `next_page_token` until the last page. No token carries a `paused_features` field today. | `list-page-size-2*.json` |
 | `https://mainnet.base.org` limits calls to 25 a second, counted per call inside a batch, answering error -32007. | seen live; `fixtures/base-tokenized-stocks/README.md` |
+| That limit is per caller address, and a Cloudflare Worker shares its egress addresses: on 29 Nov 2026 the deployed app Worker's reads of `mainnet.base.org` were refused (HTTP 429, -32007) nearly every time, as were `base-rpc.publicnode.com`, `base.gateway.tenderly.co` and `base.meowrpc.com`, which all answer an ordinary host. `base.rpc.blxrbdn.com`, `base-pokt.nodies.app` and `base.api.pocket.network` answered a Worker every time, with the same block hash, feed round and pool price as Base's own RPC at one block. Base Sepolia's public RPC answers a Worker. | `rpc-cloudflare-egress.json`, `rpc-refusals.json`; the Worker's log |
 | NYSE full-day holidays 2026–27 (Thanksgiving 26 Nov, Christmas 25 Dec 2026, …) and early closes. | nyse.com, `nyse-holidays.json` |
 
 **Decision (price):** a token's price is its feed's answer as it stands. The feed is a total-return reference value that already includes the multiplier ("Token Price = Underlying Equity Market Price × Multiplier"), so the multiplier is never applied again; it is pinned, checked against the API each cycle, and recorded in each holding. The data cannot settle it: feeds and pools differ by more (AAPLc 358.33 feed vs 358.81 pool, +0.13%) than a second application of AAPLc's 1.0005 would add, so this rests on the docs.
@@ -170,6 +171,7 @@ Build in public: a dated post on X every day from 29 Nov to 10 Dec (`docs/submis
 - **The issuer's controls reach any holder contract.** The c-tokens carry a transfer blocklist, a pause and a seizure role (base/base-std `IB20`). A vault holding them can be frozen by the issuer, and `redeem` pays every constituent or none (simulated: `fixtures/base-tokenized-stocks/vault-simulation.json`).
 - **Legal and compliance (Rules §6).** No US users, no claim of shareholder rights, demo dollars only, no fund shares on mainnet.
 - **Feed coverage.** If Coinbase pauses a feed or changes a multiplier, the NAV must stop rather than guess. This needs tests.
+- **The server's RPC.** Base's public RPC refuses Cloudflare's shared addresses, so the Worker reads Base through an ordered list (`lib/rpc/`, AGENTS.md "Base RPC endpoints"): a private endpoint from the secret `BASE_MAINNET_RPC_URL` when the owner sets one, then Base's RPC, then three pinned public fallbacks run by third parties. A fallback could report a wrong price, so: the record names the endpoint that served the feeds (`feedSource`); when it was a fallback, `latestRoundData()` of the seven feeds is read again at the same block from a second, different endpoint and any difference stops the record; the pools must still agree within 1%; and the browser re-checks every record against Base on its own. The one-click server quote, whose minimums real funds follow, never uses a third-party fallback: without a private endpoint it answers 503 whenever Base's RPC refuses the Worker. Public endpoints change their limits without notice, so **the private endpoint is the fix and the fallbacks are the stopgap**. The relayer and keeper use one endpoint each and take the same optional secret for Base Sepolia (`BASE_SEPOLIA_RPC_URL`).
 
 ## 9. Deployment readiness (28 Nov 2026)
 
@@ -187,8 +189,12 @@ Both deployments are one command, rehearsed end to end; the runbook is `onchain/
 
 The user provides: fresh keys (administrator, relayer, keeper and faucet on Base Sepolia; a separate
 mainnet deployer), test ETH and about $1 of ETH on Base, a Cloudflare account with two D1 databases,
-`OPERATOR_TOKEN` and `RELAYER_API_TOKEN`, the Builder Code from the Base Dashboard, and optionally an
-Etherscan v2 key (Basescan verification) and an OpenAI key. `npm run deploy:check` at the root lists
+`OPERATOR_TOKEN` and `RELAYER_API_TOKEN`, the Builder Code from the Base Dashboard, a private Base
+mainnet RPC URL for the app Worker's secret `BASE_MAINNET_RPC_URL` (a CDP or Alchemy node, for
+example; without it the one-click server quote cannot read Base from Cloudflare and the publisher
+rests on public fallbacks), and optionally a private Base Sepolia RPC URL (`BASE_SEPOLIA_RPC_URL`,
+for the app, the relayer and the keeper), an Etherscan v2 key (Basescan verification) and an OpenAI
+key. `npm run deploy:check` at the root lists
 every Worker setting still missing, by name.
 
 After both deploys: `/status` on the app (the last record, each gate, the jobs' heartbeats, the relayer, the pins), and `npm run e2e:sepolia` with a throwaway test key (`AGENTS.md`, "End-to-end test with a real wallet"): the browser mode from a machine outside the United States, or `E2E_API_ONLY=1` from anywhere. The harness is proved on a local chain (`npm run e2e:local`, `onchain/rehearsal/e2e-local.json`); the pages' transacting flows are first exercised on deploy day.

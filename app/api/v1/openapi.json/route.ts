@@ -97,6 +97,7 @@ export const OPENAPI = {
             basket: { type: "object", required: ["state"], properties: {
               state: { enum: ["live", "frozen", "unavailable"] }, reason: { type: "string" }, unitsFixedAt: iso, navMicros: micros, dexMicros: micros, gapBps: { type: "number" },
             } },
+            rpc: { type: "object", description: "The RPC endpoint(s) this server read Base mainnet through for this answer.", properties: { chainId: { type: "integer" }, hosts: { type: "array", items: { type: "string", description: "A host name, or private:<provider's domain> for the operator's own endpoint; never a URL." } } } },
             rule: { type: "string" },
             readAt: { ...iso, description: "When Base mainnet was read for this answer." },
             stale: { type: "boolean", description: "True when Base could not be read and an earlier read (at most 10 minutes old) is served." },
@@ -228,11 +229,12 @@ export const OPENAPI = {
             } } },
             settlement: { type: "object", required: ["chain", "rpc", "relayer", "log"], properties: {
               chain: { type: "object", properties: { name: { type: "string" }, chainId: { type: "integer" } } },
-              rpc: { type: "object", required: ["state", "custom"], properties: { state, reason, custom: { type: "boolean", description: "Whether an RPC other than the public one is configured; its address is never served." }, blockNumber: { type: ["string", "null"] }, checkedAt: { type: ["string", "null"], format: "date-time" } } },
+              rpc: { type: "object", required: ["state", "custom"], properties: { state, reason, custom: { type: "boolean", description: "Whether a private RPC is configured; its address is never served." }, host: { type: ["string", "null"], description: "The endpoint that answered the check: a public host, or private:<provider's domain>." }, blockNumber: { type: ["string", "null"] }, checkedAt: { type: ["string", "null"], format: "date-time" } } },
               relayer: { type: "object", required: ["state", "configured"], properties: { state, reason, configured: { type: "boolean" }, ready: { type: ["boolean", "null"] }, signerConfigured: { type: ["boolean", "null"] }, checkedAt: { type: ["string", "null"], format: "date-time" } } },
               log: { type: "object", required: ["state"], properties: { state, reason, pending: { type: ["integer", "null"] }, last: { type: ["object", "null"], properties: { status: { type: "string" }, action: { type: "string" }, at: { type: "string" }, error: { type: ["string", "null"] } } } } },
             } },
-            pricing: { type: "object", properties: { chain: { type: "object", properties: { name: { type: "string" }, chainId: { type: "integer" } } }, rpc: { type: "string" } } },
+            pricing: { type: "object", properties: { chain: { type: "object", properties: { name: { type: "string" }, chainId: { type: "integer" } } }, rpc: { type: "string" }, custom: { type: "boolean" },
+              feedSource: { type: ["object", "null"], description: "Which RPC endpoints served the feed read of the last attempt, whether any was a fallback, and the second endpoint the rounds were read from again.", properties: { hosts: { type: "array", items: { type: "string" } }, fallback: { type: "boolean" }, crossCheck: { type: ["object", "null"] } } } } },
             deployment: { type: "object", required: ["baseSepolia", "baseMainnet"], properties: { baseSepolia: pinSet, baseMainnet: pinSet } },
             features: { type: "object", properties: { oneClickBuy: { type: "boolean" }, gasSponsorship: { type: "boolean" }, builderCode: { type: "boolean" } } },
             database: { type: "object", required: ["state"], properties: { state, reason } },

@@ -24,6 +24,7 @@
  */
 import { COINBASE_STOCKS } from "./constituents";
 import { batch, hex, type Call } from "./mainnet";
+import { rpcFetch } from "../rpc/transport";
 
 export const ORACLE_REGISTRY = "0x3f3e8cf41cdd3b1d118c16471ab0113dfddd5cad";
 export const GET_ORACLE_PARAMS = "0xd4197e82";
@@ -43,7 +44,7 @@ export function decodeOracleParams(value: unknown, symbol: string): { multiplier
 }
 
 /** Reads each pinned token's parameters from the registry at `blockNumber` (the feeds' block). */
-export async function readOracleRegistry(blockNumber: number, fetcher: typeof fetch = fetch, stocks: readonly { symbol: string; token: string }[] = COINBASE_STOCKS): Promise<OracleRegistryRead> {
+export async function readOracleRegistry(blockNumber: number, fetcher: typeof fetch = rpcFetch, stocks: readonly { symbol: string; token: string }[] = COINBASE_STOCKS): Promise<OracleRegistryRead> {
   const tag = `0x${blockNumber.toString(16)}`;
   const calls: Call[] = stocks.map(stock => ({ method: "eth_call", params: [{ to: ORACLE_REGISTRY, data: `${GET_ORACLE_PARAMS}${word(stock.token)}` }, tag] }));
   const results = await batch(calls, fetcher);
@@ -79,7 +80,7 @@ const wadText = (wad: bigint) => `${wad / 10n ** 18n}.${(wad % 10n ** 18n).toStr
  * publisher's do, so a corporate action stops the very next record even between two reads of the
  * Coinbase API's token list), or one when the registry cannot be read.
  */
-export async function oracleRegistryGate(blockNumber: number, fetcher: typeof fetch = fetch, stocks: readonly { symbol: string; token: string; multiplier?: string }[] = COINBASE_STOCKS): Promise<{ blockers: string[]; read: OracleRegistryRead | null }> {
+export async function oracleRegistryGate(blockNumber: number, fetcher: typeof fetch = rpcFetch, stocks: readonly { symbol: string; token: string; multiplier?: string }[] = COINBASE_STOCKS): Promise<{ blockers: string[]; read: OracleRegistryRead | null }> {
   try {
     const read = await readOracleRegistry(blockNumber, fetcher, stocks);
     const paused = read.params.filter(entry => entry.paused).map(entry => entry.symbol);

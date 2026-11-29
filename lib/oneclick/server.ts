@@ -13,8 +13,12 @@
  * the wallet's UTC-day total in D1 before the calls are returned, and taken back off and refused when
  * that total would pass `ONE_CLICK_DAILY_USD`; the browser's own count is only a convenience. It never
  * sends anything: the visitor's wallet does.
+ *
+ * Base is read through the Worker's own RPC endpoint or Base's public one only (`readOwnQuote`).
  */
 import { sha256Hex } from "../engine/fixed";
+import { installedRpcTransport, rpcFetch } from "../rpc/transport";
+import { BASE_MAINNET } from "../stocks/constituents";
 import { coinbaseListingGate } from "../stocks/coinbase-api";
 import { readBasketQuote, quoteTotals, type BasketQuote } from "./quote";
 import { ONE_CLICK_DISABLED, basketLegs, buyCalls, capProblem, legJson, orderDeadline, type LegTarget, type OneClickConfig } from "./route";
@@ -52,6 +56,14 @@ async function bump(db: D1, key: string, at: string, by: bigint = 1n): Promise<b
   return BigInt((await db.prepare("SELECT value FROM engine_state WHERE key = ?").bind(key).first<{ value: string }>())?.value ?? "0");
 }
 const read = async (db: D1, key: string) => BigInt((await db.prepare("SELECT value FROM engine_state WHERE key = ?").bind(key).first<{ value: string }>())?.value ?? "0");
+
+/**
+ * The server's quote sets the minimum each swap must return, so it is read only through the
+ * operator's own endpoint (the secret BASE_MAINNET_RPC_URL) or Base's own public RPC, never through
+ * a third-party fallback of the Worker's list (lib/rpc/server.ts). When neither answers, Base "could
+ * not be read" and nothing is prepared.
+ */
+const readOwnQuote: typeof readBasketQuote = input => readBasketQuote({ ...input, fetcher: input.fetcher ?? installedRpcTransport()?.own(BASE_MAINNET.chainId) ?? rpcFetch });
 
 export function quoteJson(quote: BasketQuote) {
   const totals = quoteTotals(quote);
@@ -91,7 +103,7 @@ export async function oneClickQuote(body: QuoteBody, deps: QuoteDeps): Promise<R
   try { listing = await (deps.listing ?? (() => coinbaseListingGate()))(); } catch { listing = { blockers: ["Coinbase Tokenized Stocks API unavailable; nothing is prepared until it answers"] }; }
   let quote: BasketQuote;
   try {
-    quote = await (deps.quote ?? readBasketQuote)({ legs: legs.legs, totalMicros, slippageBps: config.maxSlippageBps, now: now.getTime(), listingBlockers: listing.blockers });
+    quote = await (deps.quote ?? readOwnQuote)({ legs: legs.legs, totalMicros, slippageBps: config.maxSlippageBps, now: now.getTime(), listingBlockers: listing.blockers });
   } catch (error) {
     return json({ error: `Base could not be read: ${error instanceof Error ? error.message : "unavailable"}.`, code: "unavailable" }, 503);
   }

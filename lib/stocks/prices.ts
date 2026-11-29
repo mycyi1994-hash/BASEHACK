@@ -16,6 +16,7 @@ import { MAX_COOLDOWN_MS, publisherListingGate, type ListingCacheStore, type Lis
 import { COINBASE_STOCKS } from "./constituents";
 import { oracleRegistryGate, type OracleRegistryRead } from "./oracle-registry";
 import type { Quote } from "./basket";
+import { rpcFetch } from "../rpc/transport";
 
 export { MAX_COOLDOWN_MS };
 export const PRICE_SOURCE = "coinbase-chainlink-nav-feed-base";
@@ -62,7 +63,7 @@ export function feedQuotes(read: ChainlinkPrices, constituents: Array<{ symbol: 
  * passes its D1 row) the token list is read from the API at most once per COINBASE_LISTING_TTL_MS;
  * the NAV-feed mapping, the feeds and the oracle registry's pause flag and multiplier are read every time.
  */
-export async function fetchStockQuotes(constituents: Array<{ symbol: string; address: string | null }>, fetcher: typeof fetch = fetch, listingCache: ListingCacheStore | null = null, now: number = Date.now()): Promise<QuoteResult> {
+export async function fetchStockQuotes(constituents: Array<{ symbol: string; address: string | null }>, fetcher: typeof fetch = rpcFetch, listingCache: ListingCacheStore | null = null, now: number = Date.now()): Promise<QuoteResult> {
   const unpinned = constituents.filter(constituent => !CHAINLINK_FEEDS.some(feed => feed.symbol === constituent.symbol)).map(constituent => constituent.symbol);
   const [gate, feeds] = await Promise.all([
     publisherListingGate(fetcher, listingCache, { now }),

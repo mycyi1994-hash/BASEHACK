@@ -9,8 +9,10 @@ RELAYER_PRIVATE_KEY=
 
 # base-sepolia (the default and only rail).
 SETTLEMENT_CHAIN=base-sepolia
-# Optional. Defaults to the chain's public RPC.
-SETTLEMENT_RPC_URL=
+# Optional secret: a private Base Sepolia RPC endpoint (https; the URL carries the provider's key).
+# Defaults to the chain's public RPC, which can refuse a Worker's shared Cloudflare address.
+# SETTLEMENT_RPC_URL is the older name and is read when this one is empty.
+BASE_SEPOLIA_RPC_URL=
 
 # Written by `cd onchain && npm run deploy`.
 NAV_REGISTRY_ADDRESS=

@@ -1,4 +1,6 @@
 import { resolveSettlementChain, type SettlementChain } from "../chains";
+import { RPC_HOST_HEADER } from "../rpc/failover";
+import { rpcFetch } from "../rpc/transport";
 import { newId, sha256Hex, stableJson } from "./fixed";
 import type { EngineEnv } from "./types";
 
@@ -42,8 +44,9 @@ export type SettlementResult = {
   error: string | null;
 };
 
-async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
-  const response = await fetch(rpcUrl, {
+/** One read of the settlement chain, with the label of the endpoint that served it (null under a plain fetch). */
+async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<{ result: T; host: string | null }> {
+  const response = await rpcFetch(rpcUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal: AbortSignal.timeout(10_000),
@@ -53,7 +56,7 @@ async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promis
   const payload = await response.json() as { result?: T; error?: { message?: string } };
   if (payload.error) throw new Error(payload.error.message ?? "Settlement RPC error");
   if (payload.result === undefined) throw new Error("Settlement RPC returned no result");
-  return payload.result;
+  return { result: payload.result, host: response.headers.get(RPC_HOST_HEADER) };
 }
 
 /**
@@ -64,15 +67,21 @@ async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promis
 export class SettlementClient {
   private readonly env: EngineEnv;
   readonly chain: SettlementChain;
+  /**
+   * The chain's public RPC URL: the name every read of the rail is addressed to. In the Worker the
+   * failover transport (lib/rpc/server.ts) answers it from the private endpoint in the secret
+   * BASE_SEPOLIA_RPC_URL (or the older SETTLEMENT_RPC_URL) first, then the public endpoints, so a
+   * URL with a key never travels through this client or its errors.
+   */
   readonly rpcUrl: string;
 
   constructor(env: EngineEnv) {
     this.env = env;
     this.chain = resolveSettlementChain(env.SETTLEMENT_CHAIN);
-    this.rpcUrl = env.SETTLEMENT_RPC_URL || this.chain.rpcUrl;
+    this.rpcUrl = this.chain.rpcUrl;
   }
 
-  async health(): Promise<{ chain: string; chainName: string; explorerUrl: string; configured: boolean; connected: boolean; blockNumber: string | null; chainId: number; relayer: boolean; error: string | null }> {
+  async health(): Promise<{ chain: string; chainName: string; explorerUrl: string; configured: boolean; connected: boolean; blockNumber: string | null; chainId: number; relayer: boolean; rpcHost: string | null; error: string | null }> {
     const base = {
       chain: this.chain.key,
       chainName: this.chain.name,
@@ -81,17 +90,20 @@ export class SettlementClient {
       relayer: Boolean(this.env.SETTLEMENT_RELAYER_URL && this.env.SETTLEMENT_RELAYER_TOKEN),
     };
     try {
-      const [blockHex, chainHex] = await Promise.all([
+      const [block, chain] = await Promise.all([
         rpc<string>(this.rpcUrl, "eth_blockNumber", []),
         rpc<string>(this.rpcUrl, "eth_chainId", []),
       ]);
-      const chainId = Number(BigInt(chainHex));
+      const blockHex = block.result;
+      const chainId = Number(BigInt(chain.result));
       return {
         ...base,
         // An RPC answering for a different chain is not a working rail.
         connected: chainId === this.chain.chainId,
         blockNumber: BigInt(blockHex).toString(),
         chainId,
+        // Which endpoint answered: a host or "private:<provider>", never a URL (lib/rpc/server.ts).
+        rpcHost: block.host,
         error: chainId === this.chain.chainId ? null : `RPC reports chain ${chainId}, expected ${this.chain.chainId}`,
       };
     } catch (error) {
@@ -102,6 +114,7 @@ export class SettlementClient {
         connected: false,
         blockNumber: null,
         chainId: this.chain.chainId,
+        rpcHost: null,
         error: "Settlement RPC is unreachable or returned an error",
       };
     }

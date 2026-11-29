@@ -540,8 +540,8 @@ test("Status says what is alive now, and with nothing deployed and no database i
   assert.match(html, />NOT CHECKED</);
   for (const job of ["nav-record", "market-activity", "pool-results", "pools-snapshot", "nav-snapshot"]) assert.match(html, new RegExp(`<b>${job}</b>`), job);
   // Settlement: the RPC answered (the tests' stand-in), no relayer is configured.
-  assert.match(html, new RegExp(`Block ${SEPOLIA_HEAD.toLocaleString("en-US")}, checked`));
-  assert.match(html, /Chain 84532; the public RPC\./);
+  assert.match(html, new RegExp(`Block ${SEPOLIA_HEAD.toLocaleString("en-US")}, answered by sepolia\\.base\\.org, checked`));
+  assert.match(html, /Chain 84532; public RPCs\./);
   assert.match(html, /No settlement relayer is configured/);
   // Pins: none filled, each named.
   assert.match(html, /Base Sepolia: 0 of 12 pinned/);
@@ -551,7 +551,7 @@ test("Status says what is alive now, and with nothing deployed and no database i
   assert.match(html, /href="\/api\/v1\/status"/);
   // No address is named before anything is deployed, and no URL of an RPC or a relayer anywhere.
   assert.doesNotMatch(html, /0x[0-9a-f]{40}(?![0-9a-f])/i);
-  assert.doesNotMatch(html, /sepolia\.base\.org|mainnet\.base\.org|workers\.dev/);
+  assert.doesNotMatch(html, /https?:\/\/[^"\s<]*(sepolia\.base\.org|mainnet\.base\.org|workers\.dev)/);
   // It is linked from the sidebar and the footer of every page.
   assert.match(visible(await (await render("/")).text()), /href="\/status"/);
 });

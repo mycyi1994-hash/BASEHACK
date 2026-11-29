@@ -10,6 +10,7 @@ import { COUNTRY_HEADER, cloudflareCountry, geoblock } from "../lib/geoblock";
 import { withHeartbeat } from "../lib/engine/heartbeat";
 import { NOT_DEPLOYED } from "../lib/deployment";
 import { frameAncestors, miniappManifestResponse } from "../lib/miniapp";
+import { installServerRpc } from "../lib/rpc/server";
 
 interface Env extends EngineEnv {
   ASSETS: Fetcher;
@@ -82,6 +83,8 @@ function withSecurityHeaders(response: Response, pathname: string, nonce: string
 
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // Every server-side read of Base and Base Sepolia goes through the failover transport (lib/rpc/).
+    installServerRpc(env);
     const url = new URL(request.url);
     const nonce = scriptNonce();
 
@@ -117,6 +120,7 @@ const worker = {
       controller.noRetry();
       return;
     }
+    installServerRpc(env);
     // Each job stores a heartbeat (lib/engine/heartbeat.ts) with one line on what the run did, for
     // the status page, and still fails loudly when it throws.
     const skipped = `skipped: ${NOT_DEPLOYED}`;
