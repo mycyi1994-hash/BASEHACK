@@ -29,8 +29,8 @@ export async function readSnapshot<T>(db: Db, key: string): Promise<Snapshot<T> 
 }
 
 /**
- * What a public request serves: the snapshot while it is under freshMs old, otherwise a read of X
- * Layer now, otherwise (Base Sepolia down) a snapshot up to staleMs old, marked stale. Reads only.
+ * What a public request serves: the snapshot while it is under freshMs old, otherwise a read of Base
+ * Sepolia now, otherwise (Base Sepolia down) a snapshot up to staleMs old, marked stale. Reads only.
  */
 export async function snapshotOrRead<T>(db: Db, key: string, read: () => Promise<T>, options: { freshMs: number; staleMs: number; now?: () => number }): Promise<Snapshot<T> & { stale: boolean }> {
   const now = options.now ?? Date.now;

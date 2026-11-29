@@ -17,7 +17,8 @@
  * Run: npm run deploy:mainnet-readonly [-- --yes]
  */
 import hre from "hardhat";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import type { PublicClient, WalletClient } from "viem";
 import { BASE_MAINNET } from "./_deployment";
 import { MAINNET_RECORD_PATH, pinsFromMainnet, writeGeneratedPins, type MainnetRecord } from "./_pins";
@@ -39,7 +40,7 @@ async function main() {
   console.log(`pre-flight (${BASE_MAINNET.name}, deployer ${deployerAddress}${existsSync(MAINNET_RECORD_PATH) ? `, resuming ${MAINNET_RECORD_PATH}` : ""})`);
   const { preflight } = await runMainnetReadonly({
     hre, publicClient, deployer, record, live: true, fetcher: providerFetch(hre.network.provider),
-    save: value => writeFileSync(MAINNET_RECORD_PATH, `${JSON.stringify(value, null, 2)}\n`),
+    save: value => { mkdirSync(dirname(MAINNET_RECORD_PATH), { recursive: true }); writeFileSync(MAINNET_RECORD_PATH, `${JSON.stringify(value, null, 2)}\n`); },
     log: line => console.log(line),
     confirm: async summary => {
       console.log("\nMAG7 units of the fixing:");

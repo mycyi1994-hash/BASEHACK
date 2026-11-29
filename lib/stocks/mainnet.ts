@@ -1,10 +1,12 @@
 /**
  * Read-only access to the Coinbase tokenized stocks on Base mainnet (8453). The browser calls the
- * public RPC directly; nothing is signed or sent, and no key is involved. The tokens are B20
+ * public RPC directly; the Worker's requests to the same URL go through its failover transport
+ * (lib/rpc/transport.ts). Nothing is signed or sent, and the browser holds no key. The tokens are B20
  * precompiles (`eth_getCode` answers `0xef`) that answer the standard ERC-20 reads
  * (fixtures/base-tokenized-stocks/b20-balance-and-feed-batch.json).
  */
 import { BASE_MAINNET, COINBASE_STOCKS, CTOKEN_DECIMALS } from "./constituents";
+import { rpcFetch } from "../rpc/transport";
 
 export const MAINNET = BASE_MAINNET;
 
@@ -110,7 +112,7 @@ export function blockTimeOf(header: unknown, what = "Base RPC"): string {
 export type TokenFact = { symbol: string; address: string; hasCode: boolean; chainSymbol: string | null; decimals: number | null; matches: boolean };
 
 /** Confirms each pinned address holds a contract with the expected symbol and 8 decimals. */
-export async function readTokenFacts(fetcher: typeof fetch = fetch): Promise<TokenFact[]> {
+export async function readTokenFacts(fetcher: typeof fetch = rpcFetch): Promise<TokenFact[]> {
   const calls: Call[] = [{ method: "eth_chainId", params: [] }];
   for (const token of STOCK_TOKENS) calls.push({ method: "eth_getCode", params: [token.address, "latest"] }, { method: "eth_call", params: [{ to: token.address, data: SYMBOL }, "latest"] }, { method: "eth_call", params: [{ to: token.address, data: DECIMALS }, "latest"] });
   const results = await batch(calls, fetcher);
@@ -131,7 +133,7 @@ export type WalletBalances = { owner: string; blockNumber: number; blockTime: st
 const addressWord = (owner: string) => owner.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 
 /** Reads every balance at one block, so the statement can name exactly what was read. */
-export async function readBalances(owner: string, fetcher: typeof fetch = fetch): Promise<WalletBalances> {
+export async function readBalances(owner: string, fetcher: typeof fetch = rpcFetch): Promise<WalletBalances> {
   if (!/^0x[0-9a-f]{40}$/i.test(owner)) throw new Error("Enter a valid public EVM address.");
   const head = await headBlock(fetcher);
   const calls: Call[] = [{ method: "eth_getBlockByNumber", params: [head.tag, false] }];

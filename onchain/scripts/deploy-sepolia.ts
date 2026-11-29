@@ -33,7 +33,7 @@
  */
 import hre from "hardhat";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { formatEther, type Address, type PublicClient, type WalletClient } from "viem";
 import { RAILS, type Deployment } from "./_deployment";
 import {
@@ -154,7 +154,9 @@ async function main() {
   };
   const options: StackOptions = {
     hre, publicClient, admin, record, live: true, freshNav,
-    save: value => writeFileSync(RECORD_PATH, `${JSON.stringify(value, null, 2)}\n`),
+    // The deployments folder does not exist before the first deploy: create it, or the first save fails
+    // after its transaction is already sent.
+    save: value => { mkdirSync(dirname(RECORD_PATH), { recursive: true }); writeFileSync(RECORD_PATH, `${JSON.stringify(value, null, 2)}\n`); },
     poolManager: { mode: "official", address: BASE_SEPOLIA_POOL_MANAGER, source: POOL_MANAGER_SOURCE },
     log: line => console.log(line),
   };

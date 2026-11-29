@@ -1,0 +1,590 @@
+{
+  "readAt": "2026-11-29T16:15:32.992Z",
+  "from": "A Cloudflare Worker (colo ORD) in a remote preview session (`wrangler dev --remote`), never deployed: the same shared egress addresses the deployed app Worker leaves from.",
+  "note": "Which public Base RPC endpoints answer a Worker. `load` is the readers' shape: eight JSON-RPC batches of ten eth_calls (the AAPL NAV feed's decimals() and latestRoundData()), one at a time, twice; a gauge read needs about eight such batches. `once` is one eth_chainId, then one batch of eth_chainId + eth_blockNumber + eth_call. Earlier the same day three more passes gave the same picture: base.rpc.blxrbdn.com, base-pokt.nodies.app and base.api.pocket.network 8/8 each time; mainnet.base.org 0-2/8 (HTTP 429, -32007, at once); base-rpc.publicnode.com 0-2/8 (429 after about three seconds each); base.gateway.tenderly.co 0/8; base.meowrpc.com 0/8. base.drpc.org, rpc.sentio.xyz and base.public.blockpi.network refuse a batch of ten outright (their public plans allow fewer calls per batch). lib/rpc/server.ts pins the three that answered.",
+  "load": [
+    {
+      "at": "2026-11-29T16:14:17.773Z",
+      "rows": [
+        {
+          "url": "https://mainnet.base.org",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 189,
+          "firstRefusals": [
+            "429:{\"code\":-32007,\"message\":\"25/second request limit reached\"}",
+            "429:{\"code\":-32007,\"message\":\"25/second request limit reached\"}",
+            "429:{\"code\":-32007,\"message\":\"25/second request limit reached\"}"
+          ]
+        },
+        {
+          "url": "https://base-rpc.publicnode.com",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 24277,
+          "firstRefusals": [
+            "429:[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"Rate lim",
+            "429:[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"Rate lim",
+            "429:[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"Rate lim"
+          ]
+        },
+        {
+          "url": "https://base.gateway.tenderly.co",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 344,
+          "firstRefusals": [
+            "429:{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"ra",
+            "429:{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"ra",
+            "429:{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"ra"
+          ]
+        },
+        {
+          "url": "https://base.meowrpc.com",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 801,
+          "firstRefusals": [
+            "400:Bad Request",
+            "400:Bad Request",
+            "400:Bad Request"
+          ]
+        },
+        {
+          "url": "https://base.rpc.blxrbdn.com",
+          "batchesAnswered": 8,
+          "ofBatches": 8,
+          "ms": 741,
+          "firstRefusals": []
+        },
+        {
+          "url": "https://base-pokt.nodies.app",
+          "batchesAnswered": 8,
+          "ofBatches": 8,
+          "ms": 202,
+          "firstRefusals": []
+        },
+        {
+          "url": "https://base.api.pocket.network",
+          "batchesAnswered": 8,
+          "ofBatches": 8,
+          "ms": 3557,
+          "firstRefusals": []
+        },
+        {
+          "url": "https://base.drpc.org",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 294,
+          "firstRefusals": [
+            "400:[{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"Batch of more t",
+            "400:[{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"Batch of more t",
+            "400:[{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"Batch of more t"
+          ]
+        },
+        {
+          "url": "https://8453.rpc.thirdweb.com",
+          "batchesAnswered": 5,
+          "ofBatches": 8,
+          "ms": 641,
+          "firstRefusals": [
+            "429:{\"error\":{\"code\":-32005,\"message\":\"Rate limit exceeded. Upgr",
+            "429:You are using a public-good RPC with strict rate limits. To ",
+            "429:You are using a public-good RPC with strict rate limits. To "
+          ]
+        },
+        {
+          "url": "https://base.public.blockpi.network/v1/rpc/public",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 1002,
+          "firstRefusals": [
+            "503:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"Max messa",
+            "503:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"Max messa",
+            "503:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"Max messa"
+          ]
+        },
+        {
+          "url": "https://rpc.sentio.xyz/base",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 517,
+          "firstRefusals": [
+            "429:{\"code\":8,\"message\":\"JSON-RPC batch exceeds the maximum of 5",
+            "429:{\"code\":8,\"message\":\"JSON-RPC batch exceeds the maximum of 5",
+            "429:{\"code\":8,\"message\":\"JSON-RPC batch exceeds the maximum of 5"
+          ]
+        },
+        {
+          "url": "https://base-mainnet.public.blastapi.io",
+          "batchesAnswered": 8,
+          "ofBatches": 8,
+          "ms": 368,
+          "firstRefusals": []
+        },
+        {
+          "url": "https://base.api.onfinality.io/public",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 409,
+          "firstRefusals": [
+            "429:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32029,\"message\":\"Too Many ",
+            "429:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32029,\"message\":\"Too Many ",
+            "429:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32029,\"message\":\"Too Many "
+          ]
+        },
+        {
+          "url": "https://base.merkle.io",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 586,
+          "firstRefusals": [
+            "429:{\"id\":null,\"error\":{\"code\":-32005,\"message\":\"Rate limit exce",
+            "429:{\"id\":null,\"error\":{\"code\":-32005,\"message\":\"Rate limit exce",
+            "429:{\"id\":null,\"error\":{\"code\":-32005,\"message\":\"Rate limit exce"
+          ]
+        },
+        {
+          "url": "https://1rpc.io/base",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 2263,
+          "firstRefusals": [
+            "200:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"You've re",
+            "200:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"You've re",
+            "200:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"You've re"
+          ]
+        },
+        {
+          "url": "https://base.llamarpc.com",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 1987,
+          "firstRefusals": [
+            "525:error code: 525 ",
+            "525:error code: 525 ",
+            "525:error code: 525 "
+          ]
+        }
+      ]
+    },
+    {
+      "at": "2026-11-29T16:14:56.749Z",
+      "rows": [
+        {
+          "url": "https://mainnet.base.org",
+          "batchesAnswered": 2,
+          "ofBatches": 8,
+          "ms": 189,
+          "firstRefusals": [
+            "429:{\"code\":-32007,\"message\":\"25/second request limit reached\"}",
+            "429:{\"code\":-32007,\"message\":\"25/second request limit reached\"}",
+            "429:{\"code\":-32007,\"message\":\"25/second request limit reached\"}"
+          ]
+        },
+        {
+          "url": "https://base-rpc.publicnode.com",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 24286,
+          "firstRefusals": [
+            "429:[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"Rate lim",
+            "429:[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"Rate lim",
+            "429:[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"Rate lim"
+          ]
+        },
+        {
+          "url": "https://base.gateway.tenderly.co",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 341,
+          "firstRefusals": [
+            "429:{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"ra",
+            "429:{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"ra",
+            "429:{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"ra"
+          ]
+        },
+        {
+          "url": "https://base.meowrpc.com",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 801,
+          "firstRefusals": [
+            "400:Bad Request",
+            "400:Bad Request",
+            "400:Bad Request"
+          ]
+        },
+        {
+          "url": "https://base.rpc.blxrbdn.com",
+          "batchesAnswered": 8,
+          "ofBatches": 8,
+          "ms": 602,
+          "firstRefusals": []
+        },
+        {
+          "url": "https://base-pokt.nodies.app",
+          "batchesAnswered": 8,
+          "ofBatches": 8,
+          "ms": 221,
+          "firstRefusals": []
+        },
+        {
+          "url": "https://base.api.pocket.network",
+          "batchesAnswered": 8,
+          "ofBatches": 8,
+          "ms": 1938,
+          "firstRefusals": []
+        },
+        {
+          "url": "https://base.drpc.org",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 236,
+          "firstRefusals": [
+            "400:[{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"Batch of more t",
+            "400:[{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"Batch of more t",
+            "400:[{\"id\":0,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"Batch of more t"
+          ]
+        },
+        {
+          "url": "https://8453.rpc.thirdweb.com",
+          "batchesAnswered": 5,
+          "ofBatches": 8,
+          "ms": 766,
+          "firstRefusals": [
+            "429:{\"error\":{\"code\":-32005,\"message\":\"Rate limit exceeded. Upgr",
+            "429:{\"error\":{\"code\":-32005,\"message\":\"Rate limit exceeded. Upgr",
+            "429:{\"error\":{\"code\":-32005,\"message\":\"Rate limit exceeded. Upgr"
+          ]
+        },
+        {
+          "url": "https://base.public.blockpi.network/v1/rpc/public",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 997,
+          "firstRefusals": [
+            "503:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"Max messa",
+            "503:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"Max messa",
+            "503:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"Max messa"
+          ]
+        },
+        {
+          "url": "https://rpc.sentio.xyz/base",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 483,
+          "firstRefusals": [
+            "429:{\"code\":8,\"message\":\"JSON-RPC batch exceeds the maximum of 5",
+            "429:{\"code\":8,\"message\":\"JSON-RPC batch exceeds the maximum of 5",
+            "429:{\"code\":8,\"message\":\"JSON-RPC batch exceeds the maximum of 5"
+          ]
+        },
+        {
+          "url": "https://base-mainnet.public.blastapi.io",
+          "batchesAnswered": 8,
+          "ofBatches": 8,
+          "ms": 330,
+          "firstRefusals": []
+        },
+        {
+          "url": "https://base.api.onfinality.io/public",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 722,
+          "firstRefusals": [
+            "429:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32029,\"message\":\"Too Many ",
+            "429:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32029,\"message\":\"Too Many ",
+            "429:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32029,\"message\":\"Too Many "
+          ]
+        },
+        {
+          "url": "https://base.merkle.io",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 301,
+          "firstRefusals": [
+            "429:{\"id\":null,\"error\":{\"code\":-32005,\"message\":\"Rate limit exce",
+            "429:{\"id\":null,\"error\":{\"code\":-32005,\"message\":\"Rate limit exce",
+            "429:{\"id\":null,\"error\":{\"code\":-32005,\"message\":\"Rate limit exce"
+          ]
+        },
+        {
+          "url": "https://1rpc.io/base",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 1516,
+          "firstRefusals": [
+            "200:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"You've re",
+            "200:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"You've re",
+            "200:{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"You've re"
+          ]
+        },
+        {
+          "url": "https://base.llamarpc.com",
+          "batchesAnswered": 0,
+          "ofBatches": 8,
+          "ms": 1982,
+          "firstRefusals": [
+            "525:error code: 525 ",
+            "525:error code: 525 ",
+            "525:error code: 525 "
+          ]
+        }
+      ]
+    }
+  ],
+  "once": {
+    "baseMainnet": [
+      {
+        "url": "https://mainnet.base.org",
+        "single": {
+          "status": 429,
+          "ms": 24,
+          "body": "{\"code\":-32007,\"message\":\"25/second request limit reached\"}"
+        },
+        "batch": {
+          "status": 429,
+          "ms": 23,
+          "body": "{\"code\":-32007,\"message\":\"25/second request limit reached\"}"
+        }
+      },
+      {
+        "url": "https://base-rpc.publicnode.com",
+        "single": {
+          "status": 200,
+          "ms": 44,
+          "body": "{\"jsonrpc\":\"2.0\",\"result\":\"0x2105\",\"id\":1} "
+        },
+        "batch": {
+          "status": 429,
+          "ms": 3036,
+          "body": "[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32005,\"message\":\"Rate limit exceeded. To obtain higher limits, please request a personal token or a dedicated node: https://www.allnodes.com/publicnode\"},\"id\":0},{\"j"
+        }
+      },
+      {
+        "url": "https://base.gateway.tenderly.co",
+        "single": {
+          "status": 200,
+          "ms": 43,
+          "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":\"0x2105\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 45,
+          "body": "[{\"id\":0,\"jsonrpc\":\"2.0\",\"result\":\"0x2105\"},{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":\"0x3ceed43\"},{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://base.meowrpc.com",
+        "single": {
+          "status": 429,
+          "ms": 100,
+          "body": "Too Many Requests"
+        },
+        "batch": {
+          "status": 429,
+          "ms": 99,
+          "body": "Too Many Requests"
+        }
+      },
+      {
+        "url": "https://base.rpc.blxrbdn.com",
+        "single": {
+          "status": 200,
+          "ms": 159,
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x2105\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 230,
+          "body": "[{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":\"0x2105\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x3ceed3f\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://base-pokt.nodies.app",
+        "single": {
+          "status": 200,
+          "ms": 25,
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x2105\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 25,
+          "body": "[{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":\"0x2105\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x3ceed47\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://base.api.pocket.network",
+        "single": {
+          "status": 200,
+          "ms": 132,
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x2105\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 308,
+          "body": "[{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":\"0x2105\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x3ceed48\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://base.drpc.org",
+        "single": {
+          "status": 200,
+          "ms": 24,
+          "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":\"0x2105\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 52,
+          "body": "[{\"id\":0,\"jsonrpc\":\"2.0\",\"result\":\"0x2105\"},{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":\"0x3ceed4a\"},{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://8453.rpc.thirdweb.com",
+        "single": {
+          "status": 200,
+          "ms": 62,
+          "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":\"0x2105\"} "
+        },
+        "batch": {
+          "status": 200,
+          "ms": 92,
+          "body": "[{\"id\":0,\"jsonrpc\":\"2.0\",\"result\":\"0x2105\"},{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":\"0x3ceed49\"},{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://base.public.blockpi.network/v1/rpc/public",
+        "single": {
+          "status": 200,
+          "ms": 169,
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x2105\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 128,
+          "body": "[{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":\"0x2105\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x3ceed4c\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://rpc.sentio.xyz/base",
+        "single": {
+          "status": 200,
+          "ms": 66,
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x2105\"} "
+        },
+        "batch": {
+          "status": 200,
+          "ms": 60,
+          "body": "[{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":\"0x2105\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x3ceed4d\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://base-mainnet.public.blastapi.io",
+        "single": {
+          "status": 200,
+          "ms": 33,
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x2105\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 41,
+          "body": "[{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":\"0x2105\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x3ceed4d\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"0x00000000000000000000000000000000000000000000000200000000000002870000000000"
+        }
+      },
+      {
+        "url": "https://base.api.onfinality.io/public",
+        "single": {
+          "status": 429,
+          "ms": 29,
+          "body": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32029,\"message\":\"Too Many Requests, Please apply an OnFinality API key or contact us to receive a higher rate limit\"},\"id\":1}"
+        },
+        "batch": {
+          "status": 429,
+          "ms": 30,
+          "body": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32029,\"message\":\"Too Many Requests, Please apply an OnFinality API key or contact us to receive a higher rate limit\"},\"id\":0}"
+        }
+      },
+      {
+        "url": "https://base.merkle.io",
+        "single": {
+          "status": 200,
+          "ms": 35,
+          "body": "{\"id\":1,\"result\":\"0x2105\",\"jsonrpc\":\"2.0\"} "
+        },
+        "batch": {
+          "status": 429,
+          "ms": 44,
+          "body": "{\"id\":null,\"error\":{\"code\":-32005,\"message\":\"Rate limit exceeded\"},\"jsonrpc\":\"2.0\"} "
+        }
+      },
+      {
+        "url": "https://1rpc.io/base",
+        "single": {
+          "status": 200,
+          "ms": 57,
+          "body": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"You've reached the usage limit for your current plan. To continue with higher limits and uninterrupted access, please upgrade here: https://www.1rpc."
+        },
+        "batch": {
+          "status": 200,
+          "ms": 151,
+          "body": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"You've reached the usage limit for your current plan. To continue with higher limits and uninterrupted access, please upgrade here: https://www.1rpc."
+        }
+      },
+      {
+        "url": "https://base.llamarpc.com",
+        "single": {
+          "status": 525,
+          "ms": 245,
+          "body": "error code: 525 "
+        },
+        "batch": {
+          "status": 525,
+          "ms": 244,
+          "body": "error code: 525 "
+        }
+      }
+    ],
+    "baseSepolia": [
+      {
+        "url": "https://sepolia.base.org",
+        "single": {
+          "status": 200,
+          "ms": 27,
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x14a34\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 30,
+          "body": "[{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":\"0x14a34\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x3e36999\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"0x\"}] "
+        }
+      },
+      {
+        "url": "https://base-sepolia-rpc.publicnode.com",
+        "single": {
+          "status": 200,
+          "ms": 47,
+          "body": "{\"jsonrpc\":\"2.0\",\"result\":\"0x14a34\",\"id\":1} "
+        },
+        "batch": {
+          "status": 200,
+          "ms": 35,
+          "body": "[{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":\"0x14a34\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x3e3699a\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"0x\"}]"
+        }
+      },
+      {
+        "url": "https://base-sepolia.gateway.tenderly.co",
+        "single": {
+          "status": 200,
+          "ms": 246,
+          "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":\"0x14a34\"}"
+        },
+        "batch": {
+          "status": 200,
+          "ms": 45,
+          "body": "[{\"id\":0,\"jsonrpc\":\"2.0\",\"result\":\"0x14a34\"},{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":\"0x3e3699c\"},{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":\"0x\"}]"
+        }
+      }
+    ]
+  }
+}

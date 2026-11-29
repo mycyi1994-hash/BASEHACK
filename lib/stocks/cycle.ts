@@ -8,6 +8,10 @@
  * feed has updated within its heartbeat, the Coinbase Tokenized Stocks API lists every constituent
  * as pinned, and the Base pools agree within 1%. Outside the session nothing is recorded, so the
  * last record passes the fund's one-hour limit and cash orders close until the session reopens.
+ *
+ * Base is read through the Worker's failover transport (lib/rpc/). The state and each publication
+ * name the endpoint that served the feeds (`feedSource`); when that was a fallback, the rounds are
+ * read again from a second endpoint and a difference stops the record (lib/stocks/feed-source.ts).
  */
 import { sha256Hex } from "../engine/fixed";
 import type { EngineRepository } from "../engine/repository";
@@ -24,12 +28,16 @@ import {
   type Evaluation,
 } from "./basket";
 import { fetchStockQuotes, MAX_COOLDOWN_MS } from "./prices";
+import type { ListingCacheStore, ListingRead } from "./coinbase-api";
 import { FEED_MAX_AGE_MS } from "./chainlink-prices";
 import { closedSessionText, marketSession, type MarketSession } from "./market-session";
 import { comparePrices, formatDifference, POOL_TOLERANCE, readPoolPrices, STOCK_POOLS, type PoolPrices } from "./pool-prices";
 import { parseComposition } from "./proof";
 import { updateNavSeries } from "./series";
 import { fundRpc, parseStoredWalletTotals, readFundTotals, STATE_WALLET_SHARES } from "./fund";
+import { traceRpc } from "../rpc/failover";
+import { installedRpcTransport, rpcFetch, type RpcTransport } from "../rpc/transport";
+import { checkFeedSource, type FeedSource } from "./feed-source";
 
 export const STATE_BASKET = "stocks:basket";
 export const STATE_LATEST = "stocks:latest";
@@ -37,6 +45,8 @@ export const STATE_HISTORY = "stocks:history";
 export const STATE_CONFIRMED = "stocks:confirmed";
 export const STATE_DOCUMENT_PREFIX = "stocks:document:";
 export const STATE_REBALANCE = "stocks:rebalance";
+/** The pinned constituents' rows of the Coinbase API's token list, kept between list reads (lib/stocks/coinbase-api.ts). */
+export const STATE_LISTING = "stocks:coinbase-listing";
 const HISTORY_LIMIT = 12;
 /** Publications whose outcome was unknown are asked about again, a few per cycle. */
 const RECONCILE_LIMIT = 3;
@@ -63,6 +73,8 @@ export type Publication = {
   status: SettlementResult["status"];
   txHash: string | null;
   error: string | null;
+  /** Which RPC endpoint served the feeds for this record, and the second read when it was a fallback; absent when unknown. */
+  feedSource?: FeedSource;
 };
 
 /** The latest quarterly (or address-change) re-fixing and its on-chain evidence. */
@@ -76,6 +88,30 @@ export type RebalanceEvidence = {
   error: string | null;
 };
 
+/**
+ * One gate of a record attempt: `pass`, `block` (it stopped the record), `warn` (it could not be
+ * checked and the record went on, the pools only) or `not_checked` (an earlier gate stopped the
+ * attempt first). `detail` is the reason, already safe to publish.
+ */
+export type GateState = { state: "pass" | "block" | "warn" | "not_checked"; detail: string | null };
+export type CycleGates = {
+  /** The US equity session by the app's calendar. */
+  session: GateState;
+  /** The Coinbase NAV feeds on Base: readable, every one priced, the read fresh and inside the heartbeat. */
+  feeds: GateState;
+  /** The Coinbase Tokenized Stocks API: every constituent listed as pinned, the API reachable. */
+  coinbaseApi: GateState;
+  /** Coinbase's OracleRegistry on Base: no constituent paused, the multipliers as pinned, the registry readable. */
+  oracleRegistry: GateState;
+  /** The Base pools within 1% of the feed NAV. */
+  pools: GateState;
+  /** Whether this attempt had anything new to record (a price newer than the last record, a document the verifier accepts). */
+  record: GateState;
+};
+
+const NOT_CHECKED: GateState = { state: "not_checked", detail: null };
+const gate = (blockers: readonly string[]): GateState => blockers.length ? { state: "block", detail: blockers.join("; ") } : { state: "pass", detail: null };
+
 export type LatestState = {
   evaluatedAt: string;
   retryAt?: string | null;
@@ -88,6 +124,12 @@ export type LatestState = {
   canonical: string | null;
   holdingsHash: string | null;
   publication: Publication | null;
+  /** Each gate at this attempt; absent on states from before it was recorded. */
+  gates?: CycleGates;
+  /** What this attempt read from the Coinbase API (the token list from the API or the cache, and the bytes fetched). */
+  listing?: ListingRead;
+  /** Which RPC endpoint served the feeds in this attempt (lib/stocks/feed-source.ts); absent when unknown or nothing was read. */
+  feedSource?: FeedSource;
 };
 
 export type StocksCycleResult = { navsPublished: number; settlementsQueued: number; warnings: string[] };
@@ -181,7 +223,7 @@ async function readWalletShares(repo: EngineRepository, now: string, warnings: s
 }
 
 /** Bounded, like the wallet-share read: a slow mainnet RPC delays a record by seconds, never a cycle. */
-const readPoolsBounded = () => readPoolPrices((input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8_000) }));
+const readPoolsBounded = () => readPoolPrices((input, init) => rpcFetch(input, { ...init, signal: AbortSignal.timeout(8_000) }));
 
 /**
  * The second price source. A NAV of the pinned c-tokens is recorded only if, valued at the Base
@@ -211,7 +253,7 @@ async function poolDisagreement(composition: Composition, warnings: string[], re
   return `The NAV at the Base pools (block ${pools.blockNumber}) is ${formatDifference(comparison.navDifferenceBps)} from the NAV at the Coinbase NAV feeds, beyond ${POOL_TOLERANCE.navBps / 100}% (widest: ${widest.symbol} pool ${formatDifference(widest.differenceBps)})`;
 }
 
-export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, settlementClient: SettlementClient, now = new Date().toISOString(), sources: { poolPrices?: () => Promise<PoolPrices>; renewLease?: () => Promise<boolean> } = {}): Promise<StocksCycleResult> {
+export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, settlementClient: SettlementClient, now = new Date().toISOString(), deps: { poolPrices?: () => Promise<PoolPrices>; renewLease?: () => Promise<boolean>; rpc?: RpcTransport | null; fetcher?: typeof fetch } = {}): Promise<StocksCycleResult> {
   const cycleStarted = Date.now();
   // Reconciling earlier attempts needs no prices, so it runs even outside the session or in a cooldown.
   let settlementsQueued = await reconcileUnresolved(repo, settlementClient);
@@ -220,7 +262,8 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
   const session = marketSession(now);
   if (!session.open) {
     const blocker = `${closedSessionText(session)} No NAV is recorded until then, so cash orders at the fund close once the last record is an hour old.`;
-    const closed: LatestState = { evaluatedAt: now, retryAt: null, status: "market_closed", session, blockers: [blocker], warnings: [], composition: null, canonical: null, holdingsHash: null, publication: null };
+    const gates: CycleGates = { session: { state: "block", detail: closedSessionText(session) }, feeds: NOT_CHECKED, coinbaseApi: NOT_CHECKED, oracleRegistry: NOT_CHECKED, pools: NOT_CHECKED, record: NOT_CHECKED };
+    const closed: LatestState = { evaluatedAt: now, retryAt: null, status: "market_closed", session, blockers: [blocker], warnings: [], composition: null, canonical: null, holdingsHash: null, publication: null, gates };
     await repo.setState(STATE_LATEST, JSON.stringify(closed));
     const warnings = [`${STOCKS_PRODUCT.ticker} not published: ${blocker}`];
     try {
@@ -238,32 +281,56 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
     return { navsPublished: 0, settlementsQueued, warnings: [`MAG7 price provider cooldown until ${previousLatest!.retryAt}`] };
   }
   const constituents = constituentsWithAddresses();
-  const { quotes, warnings, blockers: gateBlockers, retryAt } = await fetchStockQuotes(constituents);
+  // The token list of the Coinbase API is kept in one state row between reads; a cycle that loses
+  // the lease below may still have refreshed it, which is harmless (it holds only a list that passed).
+  const listingCache: ListingCacheStore = { read: async () => (await repo.getState(STATE_LISTING))?.value ?? null, write: (value) => repo.setState(STATE_LISTING, value) };
+  // The feed read is traced, so the record can say which endpoint served it; a fallback endpoint's
+  // rounds must come back the same from a second one.
+  const transport = deps.rpc === undefined ? installedRpcTransport() : deps.rpc;
+  const trace = traceRpc(deps.fetcher ?? transport?.fetch ?? rpcFetch);
+  const { quotes, warnings, blockers: gateBlockers, retryAt, feeds, sources, listing } = await fetchStockQuotes(constituents, trace.fetch, listingCache, Date.parse(now));
+  const feedCheck = await checkFeedSource(feeds, trace.served, transport);
+  const feedSource = feedCheck.source ? { feedSource: feedCheck.source } : {};
+  warnings.push(...feedCheck.warnings);
+  gateBlockers.push(...feedCheck.blockers);
   // Reconciling earlier attempts can take a minute or two, and quotes are stamped with the block
   // they were read at. The calculation happens then, so its time moves on by the whole seconds the
   // cycle has run.
   const calculatedAt = new Date(Date.parse(now) + Math.floor((Date.now() - cycleStarted) / 1000) * 1000).toISOString();
   // Waiting for prices can outlast the job lease; renew it before any write so cycles never overlap.
-  if (sources.renewLease && !(await sources.renewLease())) {
+  if (deps.renewLease && !(await deps.renewLease())) {
     return { navsPublished: 0, settlementsQueued, warnings: [...warnings, `${STOCKS_PRODUCT.ticker} lease lost while waiting for prices; stopped before writing`] };
   }
   const previous = deserializeBasket((await repo.getState(STATE_BASKET))?.value);
   const limits = { maxQuoteAgeMinutes: maxQuoteAgeMinutes(env), maxFeedAgeMs: FEED_MAX_AGE_MS };
   const evaluation = await evaluateBasket({ constituents, quotes, previous, now: calculatedAt, ...limits });
-  // The Coinbase API gate (a constituent missing, paused, re-multiplied or re-mapped) and the oracle
-  // registry's on-chain pause flags at the feeds' block: either stops the record.
+  // Each gate's verdict, for the status page. The feeds gate is what the evaluation found (a missing,
+  // stale or mistimed price), a fallback RPC's rounds that a second endpoint did not confirm, or the
+  // reason Base could not be read.
+  const gates: CycleGates = {
+    session: { state: "pass", detail: null },
+    feeds: sources.feedsError ? { state: "block", detail: `Coinbase NAV feeds on Base unreadable: ${sources.feedsError}` } : gate([...evaluation.blockers, ...feedCheck.blockers]),
+    coinbaseApi: gate(sources.coinbaseApi),
+    oracleRegistry: sources.feedsError ? NOT_CHECKED : gate(sources.oracleRegistry),
+    pools: NOT_CHECKED,
+    record: NOT_CHECKED,
+  };
+  // The Coinbase API gate (a constituent missing, paused, re-multiplied or re-mapped), the oracle
+  // registry's on-chain pause flags and multipliers at the feeds' block, and a fallback RPC's feed
+  // rounds that a second endpoint did not confirm: any of them stops the record.
   if (gateBlockers.length) {
     evaluation.publishable = false;
     evaluation.blockers.push(...gateBlockers);
   }
 
   // Publish only what the browser verifier will accept: the same parser runs here first.
+  const recordBlockers: string[] = [];
   if (evaluation.publishable && evaluation.canonical) {
     try {
       parseComposition(evaluation.canonical);
     } catch (error) {
       evaluation.publishable = false;
-      evaluation.blockers.push(`The composition would not pass verification: ${error instanceof Error ? error.message : "invalid document"}`);
+      recordBlockers.push(`The composition would not pass verification: ${error instanceof Error ? error.message : "invalid document"}`);
     }
   }
 
@@ -273,12 +340,16 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
     const lastConfirmed = JSON.parse((await repo.getState(STATE_CONFIRMED))?.value ?? "null") as Publication | null;
     if (lastConfirmed && Math.floor(Date.parse(evaluation.composition.asOf) / 1000) <= Math.floor(Date.parse(lastConfirmed.asOf) / 1000)) {
       evaluation.publishable = false;
-      evaluation.blockers.push("No price is newer than the last NAV record");
+      recordBlockers.push("No price is newer than the last NAV record");
     }
   }
+  evaluation.blockers.push(...recordBlockers);
+  if (recordBlockers.length || evaluation.publishable) gates.record = gate(recordBlockers);
 
   if (evaluation.publishable && evaluation.composition) {
-    const disagreement = await poolDisagreement(evaluation.composition, warnings, sources.poolPrices ?? readPoolsBounded);
+    const warned = warnings.length;
+    const disagreement = await poolDisagreement(evaluation.composition, warnings, deps.poolPrices ?? readPoolsBounded);
+    gates.pools = disagreement ? { state: "block", detail: disagreement } : warnings.length > warned ? { state: "warn", detail: warnings.slice(warned).join("; ") } : { state: "pass", detail: null };
     if (disagreement) {
       evaluation.publishable = false;
       evaluation.blockers.push(disagreement);
@@ -312,7 +383,7 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
     const history = JSON.parse((await repo.getState(STATE_HISTORY))?.value ?? "[]") as Publication[];
     const confirmed = history.find((entry) => entry.status === "confirmed");
     if (confirmed && !(await repo.getState(STATE_CONFIRMED))) await repo.setState(STATE_CONFIRMED, JSON.stringify(confirmed));
-    const pending: Publication = { asOf, calculatedAt, navPerShareMicros: evaluation.composition.navPerShareMicros, sharesOutstandingMicros, holdingsHash: evaluation.holdingsHash, canonical: evaluation.canonical, status: "queued", txHash: null, error: null };
+    const pending: Publication = { asOf, calculatedAt, navPerShareMicros: evaluation.composition.navPerShareMicros, sharesOutstandingMicros, holdingsHash: evaluation.holdingsHash, canonical: evaluation.canonical, status: "queued", txHash: null, error: null, ...feedSource };
     // Content-addressed evidence survives a lost receipt. Documents are pruned with the
     // rolling history below, except for the latest confirmed one.
     await repo.setState(`${STATE_DOCUMENT_PREFIX}${pending.holdingsHash}`, JSON.stringify(pending));
@@ -349,6 +420,9 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
     canonical: evaluation.canonical,
     holdingsHash: evaluation.holdingsHash,
     publication,
+    gates,
+    listing,
+    ...feedSource,
   };
   await repo.setState(STATE_LATEST, JSON.stringify(latest));
   // The chart series is kept apart from publication: its failure never changes a NAV result.

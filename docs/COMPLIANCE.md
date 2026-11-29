@@ -24,7 +24,7 @@ Worker (every page under `app/`, no wallet connected, nothing deployed):
 
 | Surface | Where |
 | --- | --- |
-| Pages | `/`, `/start`, `/products/mag7`, `/products/mag7/transparency`, `/pools`, `/borrow`, `/options` (`/calls` redirects there), `/options/puts`, `/indexes`, `/indexes/<address>`, `/portfolio`, `/methodology`, `/limitations`, `/permissions` (added 29 Nov 2026 with the security review: who holds a key on each contract, read with the same scan), `/developers`, `/issuers`, `/embed/mag7`, the footer and header of `ProductShell` |
+| Pages | `/`, `/weekend`, `/primitives`, `/start`, `/products/mag7`, `/products/mag7/transparency`, `/pools`, `/borrow`, `/options` (`/calls` redirects there), `/options/puts`, `/indexes`, `/indexes/<address>`, `/portfolio`, `/methodology`, `/limitations`, `/permissions` (added 29 Nov 2026 with the security review: who holds a key on each contract, read with the same scan), `/developers`, `/issuers`, `/embed/mag7`, the footer and header of `ProductShell` |
 | Assistant | the prompts and the action labels of `app/product-ui/AskGrabit.tsx` |
 | API messages | `lib/geoblock.ts` (451 message), `NOT_DEPLOYED`, the OpenAPI document (`app/api/v1/openapi.json/route.ts`) |
 | MCP | `MCP_INSTRUCTIONS` (`lib/mcp/server.ts`) and every tool's title, description and input schema (`app/mcp/tools.ts`) |
@@ -68,6 +68,12 @@ Each string was checked for:
 | `/start` heading and step 6 (`Start.tsx`), while it is on | "Nothing here is real money."; "… with USDC, in one wallet confirmation." | "Steps 1 to 5 use demo funds only; step 6 has one optional action with real funds, marked as such."; "Real funds, optional: buy the real Coinbase tokenized stocks on Base mainnet … with your own USDC, within small limits per order and per day." | 3, 5 |
 | Risks (`ProductGuide.tsx`, `/limitations`), while it is on | "No real money moves … Orders run only on Base Sepolia" | "Apart from buying the stocks directly, described next, no real money moves …", and a new section "Buying the stocks directly uses real funds" (what it buys, that it cannot be undone, pool prices and failed swaps, other parties’ unaudited contracts, not yet used with a real wallet, Grabit holds and issues nothing, not for U.S. persons) | 3, 5 |
 | `README.md`, `docs/submission/FORM.md` (29 Nov 2026) | "Demo funds only"; "Base mainnet use is read-only … built but disabled"; "No US users, no real money." | the demo with one named exception, the one-click basket buy, with who holds what, the caps, the gates, the geoblock and that it is untested with a real wallet | 3, 5 |
+
+The home page, `/weekend` and `/primitives` (added 29 Nov 2026) were written to the same rules: they
+name Coinbase's NAV feeds and the Aerodrome pools as data the contracts read, with no claim of a
+relationship; "protect liquidity providers" describes a fee rule and promises nothing; the story page's
+hypothetical cases are marked "Example" and its figures are dated recordings, not forecasts; each
+primitive says "Not deployed …" while its pin is `null`. All three are in the rendered-page scans.
 
 Left as they are, on purpose:
 

@@ -13,8 +13,9 @@ Grabit
 
 ## One-liner
 
-Programmable baskets of Coinbase tokenized stocks on Base: on-chain basket and index prices from
-Coinbase's NAV feeds, a US-session guard any contract can read, and weekend-aware pools.
+Programmable stock markets on Base, built to stay correct when the oracle sleeps: an on-chain
+US-session calendar, an owner-less basket NAV feed, weekend-aware v4 pools and session-settled
+options for Coinbase tokenized stocks.
 
 ## Track
 
@@ -22,43 +23,45 @@ Programmable Stock Markets
 
 ## Description (≤ 150 words)
 
-Grabit builds on Coinbase tokenized stocks on Base. Coinbase's Chainlink NAV feeds price 14 of
-them, but they update only during US market hours and freeze off-hours, while the tokens trade all
-week. Grabit adds the pieces a protocol needs to use those feeds safely. `GrabitFeedNav` computes a
-basket's NAV on chain from the feeds and serves it as a standard Chainlink feed. `GrabitSessionGuard`
-computes the US session on chain and refuses a frozen price. `GrabitIndexFactory` lets anyone create
-an index of up to ten stocks with its own on-chain price. Built for Base Sepolia with demo dollars:
-a demo MAG7 basket fund, a covered call desk priced by on-chain Black–Scholes, and Uniswap v4 pools
-that charge a closed-market fee on weekends. The browser re-checks every price against Base mainnet.
-No US users. Demo dollars, except buying the stocks themselves from your own wallet (capped).
+Programmable stock markets on Base, built to stay correct when the oracle sleeps. Coinbase's NAV
+feeds for tokenized stocks on Base update only during US market hours and hold their last value the
+rest of the week, while the same stocks' pools trade around the clock. Grabit is a set of contracts
+built for that gap. `GrabitSessionGuard` computes the US session on chain and refuses a frozen price.
+`GrabitFeedNav` computes a basket's NAV from the feeds as a standard Chainlink feed, with no owner.
+Two Uniswap v4 hooks keep pools trading on weekends and charge more to swaps away from the last NAV.
+Option desks settle on the first in-session record after expiry. MAG7, lending, options and the
+index builder demonstrate those primitives, built for Base Sepolia with demo funds that have no
+value. No US users. One capped exception: buying the stocks from your own wallet.
 <!-- FILL AFTER DEPLOY: say "deployed on Base Sepolia" here, or "not yet deployed" if it is not. -->
 
 ## Description (≤ 300 words)
 
+Programmable stock markets on Base, built to stay correct when the oracle sleeps.
+
 Coinbase tokenized stocks on Base (`AAPLc`, `NVDAc` and others) have Chainlink NAV feeds on Base
 mainnet for 14 tokens. The feeds update on a 0.5% move or a 24-hour heartbeat, during US market
-hours only. Off-hours they hold the last value, and Base's docs say never to settle or liquidate
-against a frozen feed. The tokens and their Aerodrome pools trade around the clock.
+hours only. Off-hours they hold the last value, while the tokens' Aerodrome pools trade around the
+clock. On the weekend of 27 to 30 November 2026 we recorded NVDAc's pool 0.90% below its frozen feed
+on Saturday and 1.30% above it on Sunday (`/weekend`). Grabit is a set of contracts built for that
+gap:
 
-- `GrabitFeedNav` computes a basket's NAV on chain from the Coinbase feeds and serves it through
-  Chainlink's `AggregatorV3Interface`, so any Base protocol can read a basket price. No owner,
-  no setters.
-- `GrabitSessionGuard` wraps any feed and computes the US equity session on chain, with NYSE
-  holidays for 2026–2027. Its strict read reverts `MarketClosed(state, nextOpen)`.
-- `GrabitIndexFactory` lets anyone create an index of 1 to 10 of 13 Coinbase tokenized stocks, with
-  chosen weights, starting at $100.00. Each index is its own on-chain price feed.
-- Built for Base Sepolia with demo dollars (not deployed yet): the demo MAG7 basket fund, Uniswap v4
-  pools that keep trading on weekends but charge 1% rising to 5% to swaps that move away from the
-  last NAV, and a weekly covered call desk priced by Black–Scholes on chain and settled on the first
-  NAV record after expiry.
+- `GrabitSessionGuard` computes the US equity session on chain, NYSE holidays included. Its strict
+  read reverts `MarketClosed(state, nextOpen)`.
+- `GrabitFeedNav` computes a basket's NAV on chain from the Coinbase feeds and serves it as a
+  Chainlink feed. No owner, no setters; it refuses a stale or paused feed.
+- Two Uniswap v4 hooks keep pools trading while the market is closed: 1% rising to 5% for a swap
+  away from the last NAV, 0.30% back toward it.
+- `GrabitCallDesk` and `GrabitPutDesk` price weekly options by Black–Scholes on chain and settle on
+  the first NAV record at or after expiry, never on the frozen feed.
+- The NAV publisher records only in session, with fresh feeds, no paused token and the Base pools
+  within 1%. `GrabitIndexFactory` lets anyone create an index with its own on-chain price.
 
-A Worker takes a MAG7 NAV record only when the US session is open, every feed is fresh, the Coinbase
-Tokenized Stocks API agrees, and the Base pools are within 1% of the feed NAV. A DEX-vs-NAV gauge
-compares each stock's Aerodrome price with its feed. The browser re-checks every record against Base
-mainnet. Wallets: EIP-6963 injected wallets and Base Account. Builder Codes are appended to every
-transaction when configured. Nine read-only MCP tools serve agents.
+MAG7 (a demo basket), lending, the options desks and the index builder are
+demonstrations of those primitives, built for Base Sepolia with demo funds that have no value (not
+deployed yet). The browser re-checks every record against Base mainnet. Ten read-only MCP tools serve
+agents.
 
-Closed to US users. Demo dollars, except buying the stocks from your own wallet (capped). Not audited.
+Closed to US users. Demo funds, except buying the stocks from your own wallet (capped). Not audited.
 
 ## What was built during the quest period
 
@@ -160,7 +163,7 @@ geoblock existed in it.
 
 ## Usage and team activity
 
-Usage figures (`GET /api/v1/mag7/usage`, "Usage since launch" on `/start` and Markets) count the
+Usage figures (`GET /api/v1/mag7/usage`, "Usage since launch" on `/start` and the home page) count the
 team's wallets (`lib/stocks/team-wallets.ts`) apart. Everything the team did on chain for the demo
 (deploy seeding, the first index, the first call desk epoch, the video's orders) is team activity
 and is not reported as usage. <!-- FILL AT SUBMISSION: the usage figures outside the team's wallets, with the time read. -->

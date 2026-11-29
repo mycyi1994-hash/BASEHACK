@@ -7,6 +7,7 @@
 import { PRICE_CLOCK_TOLERANCE_MS, PROOF_DEPLOYMENT, type Check } from "./proof";
 import { layeredChecks } from "./proof-experiment";
 import { NOT_DEPLOYED, deployedAddress } from "../deployment";
+import { rpcFetch } from "../rpc/transport";
 import { STOCKS_PRODUCT } from "./basket";
 import { decodeNavPublished, readLatestNav, STOCKS_PRODUCT_KEY, type NavPublishedEvent, type OnchainNav } from "./onchain";
 
@@ -97,7 +98,7 @@ export async function verifyEvidence(bundle: EvidenceBundle, options: { offline?
     results.push({ label: "Base Sepolia record", state: "fail", detail: `${NOT_DEPLOYED}: there is no registry to compare the file's record with.` });
     return results;
   }
-  const rpc = rpcClient(options.rpcUrl ?? PROOF_DEPLOYMENT.rpcUrl, options.fetcher ?? fetch);
+  const rpc = rpcClient(options.rpcUrl ?? PROOF_DEPLOYMENT.rpcUrl, options.fetcher ?? rpcFetch);
   try {
     const chainId = await rpc("eth_chainId", []);
     if (typeof chainId !== "string" || BigInt(chainId) !== BigInt(PROOF_DEPLOYMENT.chainId)) {

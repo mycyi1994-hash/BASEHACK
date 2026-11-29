@@ -1,10 +1,42 @@
-# Grabit on Base
+# Grabit: programmable stock markets on Base
 
 [![CI](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml/badge.svg)](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml)
 
-Grabit turns Coinbase tokenized stocks on Base into programmable baskets: a demo MAG7 basket, indexes
-anyone can create, a covered call desk and Uniswap v4 pools, all priced by reading Coinbase's Chainlink
-NAV feeds. Every price the app shows can be re-checked in your browser against Base mainnet.
+**Programmable stock markets on Base, built to stay correct when the oracle sleeps.**
+
+Coinbase's NAV feeds for tokenized stocks on Base update only during US market hours and hold their
+last value the rest of the week, while the same stocks' pools trade around the clock. Grabit is a set
+of contracts built for that gap: the US session computed on chain, a basket NAV feed with no owner,
+Uniswap v4 pools that protect liquidity providers while the market is closed, and options that settle
+on the first in-session price after expiry. MAG7, lending, the options desks and the index builder
+are demonstrations of those primitives, on Base Sepolia with demo funds that have no value.
+
+Live: <https://grabit-base.gana003.workers.dev> · the story of one recorded weekend:
+[`/weekend`](https://grabit-base.gana003.workers.dev/weekend) · the three-minute tour:
+[`/start`](https://grabit-base.gana003.workers.dev/start)
+
+## Why it matters on Base
+
+Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase Onchain
+SPV Ltd, with a Chainlink NAV feed for 14 of them on Base mainnet
+(`fixtures/base-tokenized-stocks/nav-feeds.json`). The feeds update on a 0.5% move or a 24-hour
+heartbeat, during US market hours only. Off-hours they hold the last value, and Base's docs say never
+to settle or liquidate against a frozen feed, while the tokens and their Aerodrome pools trade around
+the clock. On the weekend of 27 to 30 November 2026 the seven feeds MAG7 reads last updated on Friday
+between 15:17 and 19:27 UTC; on Saturday morning NVDAc's deepest pool traded 0.90% below its feed, and
+by Sunday afternoon 1.30% above it, a 2.22% move the feed never showed (recorded in
+`fixtures/base-tokenized-stocks/`, told stop by stop on `/weekend`). A lending market, an options desk
+or a pool that reads the feed as it is acts on Friday's price all weekend. Each primitive below is a
+piece a protocol on Base needs to avoid that, and each product page is a demonstration of them.
+
+| Primitive | What it does while the feeds are frozen | Demonstrated by |
+| --- | --- | --- |
+| Session Guard (`GrabitSessionGuard`) | The US session computed on chain; a strict read reverts `MarketClosed` with the next open | `/weekend`, the pools' fee rule |
+| Basket NAV feed (`GrabitFeedNav`) | A basket's NAV from the Coinbase feeds as a Chainlink feed, no owner; refuses a feed past 24 h 15 min or a paused stock | MAG7's price, every index (`/indexes`) |
+| Weekend-aware pools (two Uniswap v4 hooks) | Keep trading: 1% rising to 5% for a swap away from the last NAV, 0.30% back toward it | Pools (`/pools`) |
+| Session-settled options (`GrabitCallDesk`, `GrabitPutDesk`) | Settle on the first NAV record at or after expiry, never on the frozen feed | Options (`/options`) |
+| Publisher gates (`lib/stocks/cycle.ts`) | Record a NAV only in session, with fresh feeds, no paused stock and the pools within 1% | MAG7 (`/products/mag7`), Borrow (`/borrow`), Transparency |
+| Index factory (`GrabitIndexFactory`) | Anyone creates an index; each is its own basket NAV feed | Build your own index (`/indexes`) |
 
 Entry for **Base Builder Quest: Stocks Maxxing Season**, Programmable Stock Markets track.
 Quest period: 5 November – 12 December 2026; the submission form is due by 23:59 UTC on 12 Dec 2026
@@ -32,21 +64,6 @@ apart from usage, and any demo activity by the team is labelled as such (Rules �
   Uniswap v4 hooks (without session awareness) and their router, browser verification, the MCP
   server and the public API. It ran on another testnet with another price source and other tokens.
 
-## Why it matters on Base
-
-Base has Coinbase Tokenized Stocks: tokens such as `AAPLc` and `NVDAc`, issued by Coinbase Onchain SPV Ltd, with a
-Chainlink NAV feed for 14 of them on Base mainnet (`fixtures/base-tokenized-stocks/nav-feeds.json`).
-The feeds update on a 0.5% move or a 24-hour heartbeat, during US market hours only. Off-hours they
-hold the last value, and Base's docs say never to settle or liquidate against a frozen feed. The
-tokens and their Aerodrome pools trade around the clock.
-
-Grabit adds what a protocol needs to build on those feeds:
-
-- a basket price on chain, in the shape every Chainlink consumer already reads;
-- the US session on chain, so a contract can refuse a frozen price;
-- pools and a call desk that keep working on weekends without letting traders pick off providers;
-- a factory so anyone can create their own index with its own on-chain price.
-
 ## Built during the quest period
 
 | Primitive | What it does | Code |
@@ -72,12 +89,55 @@ The Base port itself is also quest-period work: Base Sepolia as the settlement r
 NAV feeds as the price source, the seven c-token constituents, and the removal of the previous price
 source, products and testnet. `docs/submission/FORM.md` lists each item with its commits.
 
+## Real tokens: the in-kind vault on Base mainnet, by simulation
+
+`GrabitBasketVault` creates and redeems a basket share against the stocks themselves. It is **not
+deployed**, and a Hardhat fork cannot run it against the real tokens: Coinbase tokenized stocks are B20
+tokens, native precompiles of the Base node. The public Base node can simulate them, so the whole path
+was run with `eth_simulateV1` against the real AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc and GOOGLc and
+their Aerodrome pools. Nothing was signed or sent, and no real funds were used: the simulated account's
+USDC is a balance override inside the simulation.
+
+<!-- vault-simulation:start (written by npm run simulate:vault) -->
+Recorded at Base mainnet block 63903202 (2026-11-29T16:50:16Z): a simulated account with $200 of simulated USDC
+deployed the vault, bought the seven tokens through the Aerodrome router, created 1.96 shares in kind and
+redeemed them (0.78 from a second account, the rest from the first). 23 of 23 checks passed.
+
+| Token | Bought on Aerodrome | Delivered to the vault | Returned on redemption | Left in the vault |
+| --- | --- | --- | --- | --- |
+| AAPLc | 0.07938019 | 0.07816402 | 0.07816398 | 0.00000004 |
+| MSFTc | 0.05749880 | 0.05659410 | 0.05659406 | 0.00000004 |
+| NVDAc | 0.18855024 | 0.18720764 | 0.18720760 | 0.00000004 |
+| AMZNc | 0.11153645 | 0.11007259 | 0.11007255 | 0.00000004 |
+| METAc | 0.04524582 | 0.04451027 | 0.04451023 | 0.00000004 |
+| TSLAc | 0.07087945 | 0.07018663 | 0.07018659 | 0.00000004 |
+| GOOGLc | 0.10221910 | 0.10139806 | 0.10139802 | 0.00000004 |
+
+Gas in the simulation: deployment 1,705,784, the seven swaps 2,492,268, `create` 396,714,
+the two `redeem` calls 332,251 and 207,691.
+
+- **Multiplier.** AAPLc's multiplier set from 1.0005 to 2.0010 and NVDAc's multiplier set from 1.0005 to 0.5003 between creation and
+  redemption (written to the tokens' storage in the simulation): `balanceOf(vault)` and `holdingsPerShare()` did not
+  change (AAPLc 7816402 → 7816402 base units, `balanceOfUI` 7820313 → 15640626; NVDAc 18720764 → 18720764 base units, `balanceOfUI` 18730834 → 9365417),
+  and the redemption paid the same amounts. B20 balances are raw units; the multiplier is a display scale (ERC-8056).
+- **Transfer policy.** All seven tokens use transfer policy 5 (a blocklist) for sender, receiver and caller, and it
+  authorizes the vault's address today. With the vault placed on it in the simulation, a transfer to the vault
+  reverted `PolicyForbids` and `redeem` reverted `TransferFailed`: the tokens' issuer could freeze everything such a vault holds.
+<!-- vault-simulation:end -->
+
+Reproduce it with `npm run simulate:vault` (after `npm ci` at the root and in `onchain/`; reads only,
+no key). The calls are built in [`lib/vault/simulate.ts`](lib/vault/simulate.ts), the node's answers are
+recorded in [`fixtures/base-tokenized-stocks/vault-simulation.json`](fixtures/base-tokenized-stocks/vault-simulation.json),
+and `tests/vault-simulation.test.mjs` rebuilds every call from the record and reads the answers again
+without the network. What it does not show: a real transaction, a real wallet, or how the vault would
+behave under a pause of a token's transfers (not simulated).
+
 ## Try it in 3 minutes
 
 Open **`/start`**, the judge quick start, on the live app:
 <!-- FILL AFTER DEPLOY: public app URL + /start -->
 
-1. See MAG7's NAV and where each price comes from (Markets, `/`).
+1. See MAG7's NAV and where each price comes from (the demo market on the home page, `/`).
 2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
    says "NAV feed frozen since <time> (US market closed)".
 3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.
@@ -101,7 +161,19 @@ are needed only to invest with demo dollars.
   npm run verify:evidence -- mag7-evidence.json --offline  # document checks only
   ```
 
+- **Is it alive right now.** `/status` (and `GET /api/v1/status`) shows the last NAV record and its
+  age, the last record attempt and what stopped it, each pricing gate, the scheduled jobs' heartbeats,
+  the connection to Base Sepolia, which contracts are deployed and the commit the app was built from.
+  Every part is LIVE, STALE with its time or UNAVAILABLE with the reason.
+- **End to end with a real test wallet, after deployment.** `E2E_PRIVATE_KEY=0x… E2E_SITE=https://<the
+  app> npm run e2e:sepolia` drives the deployed app in Chromium with an injected test wallet pinned to
+  Base Sepolia and asserts every step on chain; `E2E_API_ONLY=1` sends the app's own calldata without
+  the pages and works from anywhere (the app refuses transacting from the United States, so the
+  browser mode is run from elsewhere). Not run against a deployment yet: nothing is deployed.
+  `npm run e2e:local` proves the harness on a local chain ([`onchain/rehearsal/e2e-local.json`](onchain/rehearsal/e2e-local.json)).
 - **Live Base mainnet reads.** `npm run stocks:check` reads the pinned tokens, feeds and pools.
+- **The in-kind vault against the real tokens.** `npm run simulate:vault` simulates it on the public
+  Base node (see "Real tokens" above); nothing is sent.
 - **Base mainnet fork runs** (in `onchain/`, no key, nothing sent):
 
   ```sh

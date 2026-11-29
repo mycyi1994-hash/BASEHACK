@@ -124,7 +124,30 @@ nonce belongs to a signer on one chain.
   next ask.
 - Error bodies never include the RPC URL (it can carry a provider key); details
   go to the Worker log. `/v1/health` reports `ready: false` if the RPC answers
-  for a different chain id.
+  for a different chain id, and `rpc` says which setting names the endpoint
+  (`BASE_SEPOLIA_RPC_URL`, `SETTLEMENT_RPC_URL` or `public`), never the URL.
+
+## The RPC endpoint
+
+The relayer and the keeper use one endpoint for every read, simulation and send
+(`src/rpc.ts`): the chain's public RPC, `https://sepolia.base.org`, unless the
+**secret** `BASE_SEPOLIA_RPC_URL` names a private one (https only; the older
+`SETTLEMENT_RPC_URL` is read when it is unset):
+
+```bash
+npx wrangler secret put BASE_SEPOLIA_RPC_URL                            # the relayer
+npx wrangler secret put BASE_SEPOLIA_RPC_URL -c wrangler.keeper.jsonc   # the keeper
+```
+
+The public RPC limits requests per caller address, and a Worker leaves Cloudflare
+from addresses shared with other Workers, so it can refuse the relayer where it
+answers a laptop (seen for Base mainnet from the app Worker on 29 Nov 2026). A
+private endpoint (a CDP or Alchemy Base Sepolia node, for example) removes that.
+There is deliberately no rotation through other public endpoints here, unlike the
+app's read-only failover (`lib/rpc/`): the nonce queue relies on one node's view
+of `latest` and `pending`, and a send that timed out at one endpoint must not go
+out again through another outside that queue. A refused RPC is a `502`, which the
+app retries with the same `Idempotency-Key`.
 
 ## Operational notes
 

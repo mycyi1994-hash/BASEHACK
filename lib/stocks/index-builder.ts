@@ -19,6 +19,7 @@ import { WAD, fixBasket } from "./basket";
 import { FEED_MAX_AGE_MS, answerToMicros, decodeRound, readFeedPrices, type ChainlinkPrices } from "./chainlink-prices";
 import { INDEX_UNIVERSE, universeByFeed, universeBySymbol } from "./index-universe";
 import { batch, blockTimeOf, chainCheck, hex, MAINNET, type Call } from "./mainnet";
+import { rpcFetch } from "../rpc/transport";
 
 export const INDEX_LAUNCH_NAV_MICROS = 100_000_000n;
 export const INDEX_LAUNCH_NAV = 10_000_000_000n;
@@ -124,7 +125,7 @@ export function previewIndex(selection: IndexSelection, read: ChainlinkPrices): 
 }
 
 /** Every universe feed, read at one block over the public Base RPC. */
-export const readUniversePrices = (fetcher: typeof fetch = fetch) => readFeedPrices(INDEX_UNIVERSE, fetcher);
+export const readUniversePrices = (fetcher: typeof fetch = rpcFetch) => readFeedPrices(INDEX_UNIVERSE, fetcher);
 
 /** The transaction that creates the index, for the user's own wallet on Base mainnet. Throws while the factory is not deployed. */
 export function createIndexCall(name: string, symbol: string, selection: IndexSelection): { to: string; data: Hex } {
@@ -166,7 +167,7 @@ async function head(fetcher: typeof fetch) {
 type Info = { creator: string; createdAt: bigint; name: string; symbol: string; weightsBps: readonly number[] };
 
 /** The newest indexes (up to INDEX_LIST_LIMIT), newest first, with each one's NAV now. */
-export async function readIndexList(fetcher: typeof fetch = fetch): Promise<IndexList> {
+export async function readIndexList(fetcher: typeof fetch = rpcFetch): Promise<IndexList> {
   const factory = mainnetDeployment().indexFactory;
   if (!factory) throw new FactoryNotDeployedError();
   const at = await head(fetcher);
@@ -201,7 +202,7 @@ export type IndexDetail = {
 };
 
 /** One index's constituents, units and NAV, its feeds read at the same block, and the NAV recomputed from them. */
-export async function readIndex(address: string, fetcher: typeof fetch = fetch): Promise<IndexDetail | null> {
+export async function readIndex(address: string, fetcher: typeof fetch = rpcFetch): Promise<IndexDetail | null> {
   const factory = mainnetDeployment().indexFactory;
   if (!factory) throw new FactoryNotDeployedError();
   if (!/^0x[0-9a-f]{40}$/i.test(address)) throw new Error("Enter a valid index address.");

@@ -3,6 +3,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { sha256Hex } from "./engine/fixed";
 import { FUND_DEPLOYMENT, fundRpc, quantity, type Rpc } from "./stocks/fund";
 import { FAUCET_TERMS } from "./faucet-terms";
+import { rpcFetch } from "./rpc/transport";
 
 /**
  * Sends a first-time wallet a little Base Sepolia ETH for network fees, from the Worker secret
@@ -36,7 +37,7 @@ const settlementChain = defineChain({
 });
 
 export function faucetSender(privateKey: string): Sender {
-  const client = createWalletClient({ account: privateKeyToAccount(privateKey as `0x${string}`), chain: settlementChain, transport: http(FUND_DEPLOYMENT.rpcUrl, { timeout: 12_000 }) });
+  const client = createWalletClient({ account: privateKeyToAccount(privateKey as `0x${string}`), chain: settlementChain, transport: http(FUND_DEPLOYMENT.rpcUrl, { timeout: 12_000, fetchFn: rpcFetch }) });
   return (to, wei) => client.sendTransaction({ to, value: wei });
 }
 

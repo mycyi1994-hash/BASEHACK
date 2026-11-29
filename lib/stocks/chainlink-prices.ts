@@ -11,6 +11,7 @@ import type { Composition } from "./basket";
 import { BASE_MAINNET, COINBASE_STOCKS } from "./constituents";
 import { batch, blockTimeOf, decodeSymbol, headBlock, hex, quantity, type Call } from "./mainnet";
 import { POOL_TOLERANCE } from "./pool-prices";
+import { rpcFetch } from "../rpc/transport";
 
 export const CHAINLINK_CHAIN = BASE_MAINNET;
 
@@ -57,12 +58,12 @@ export function decodeRound(value: unknown, symbol: string): { roundId: bigint; 
 export const answerToMicros = (answer: bigint) => answer / ANSWER_PER_MICRO;
 
 /** Reads every feed at one block, after confirming the chain and each feed's description and decimals. */
-export async function readChainlinkPrices(fetcher: typeof fetch = fetch): Promise<ChainlinkPrices> {
+export async function readChainlinkPrices(fetcher: typeof fetch = rpcFetch): Promise<ChainlinkPrices> {
   return readFeedPrices(CHAINLINK_FEEDS, fetcher);
 }
 
 /** Reads any pinned feeds at one block, after confirming the chain and each feed's description and decimals. */
-export async function readFeedPrices(feeds: readonly { symbol: string; token: string; feed: string; description: string }[], fetcher: typeof fetch = fetch): Promise<ChainlinkPrices> {
+export async function readFeedPrices(feeds: readonly { symbol: string; token: string; feed: string; description: string }[], fetcher: typeof fetch = rpcFetch): Promise<ChainlinkPrices> {
   const head = await headBlock(fetcher);
   const call = (to: string, data: string): Call => ({ method: "eth_call", params: [{ to, data }, head.tag] });
   const calls: Call[] = [{ method: "eth_getBlockByNumber", params: [head.tag, false] }];
