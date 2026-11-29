@@ -1,0 +1,130 @@
+{
+ "recordedAt": "2026-11-29T16:41:45.000Z",
+ "request": "GET /api/v1/mag7/dex-gauge on the deployed app (public, read-only, CORS open)",
+ "note": "The response as served. It reads Base mainnet through the endpoints named in rpc.hosts; nothing was sent.",
+ "response": {
+  "state": "frozen",
+  "label": "NAV feed frozen since 2026-11-27T19:27:40.000Z (US market closed)",
+  "frozenSince": "2026-11-27T19:27:40.000Z",
+  "session": {
+   "open": false,
+   "reason": "weekend",
+   "holiday": null,
+   "nextOpenAt": "2026-11-30T09:00:00.000Z",
+   "closesAt": null
+  },
+  "feeds": {
+   "source": "Coinbase Chainlink NAV feeds on Base mainnet",
+   "blockNumber": 63900611,
+   "blockTime": "2026-11-29T16:41:37.000Z"
+  },
+  "pools": {
+   "source": "Aerodrome Slipstream c-token/USDC pools on Base mainnet",
+   "factory": "0x9cb220581b91b0c83223012fe69688b92ad07a76",
+   "tickSpacing": 10,
+   "blockNumber": 63900592,
+   "blockTime": "2026-11-29T16:41:34.000Z"
+  },
+  "constituents": [
+   {
+    "symbol": "AAPLc",
+    "token": "0xb200000000000000000000c2e324d24d7eecd1fb",
+    "pool": "0xf5fcb9cdafce67d50afef298f88e709d2b946ba6",
+    "feed": "0x787f13dea48db0897cbcdd985de77809d837f988",
+    "navMicros": "358328714",
+    "poolMicros": "359973146",
+    "gapBps": 45.89,
+    "feedUpdatedAt": "2026-11-27T15:17:49.000Z",
+    "navUsd": "358.328714",
+    "poolUsd": "359.973146"
+   },
+   {
+    "symbol": "MSFTc",
+    "token": "0xb200000000000000000000ab99cfa739e253872b",
+    "pool": "0x2740c0faab738f6e346e545fde02aef9b1a01ee7",
+    "feed": "0xeb10a6c9aa7e537aed766c08c35dae35b321b18c",
+    "navMicros": "494900000",
+    "poolMicros": "496587956",
+    "gapBps": 34.1,
+    "feedUpdatedAt": "2026-11-27T19:27:40.000Z",
+    "navUsd": "494.900000",
+    "poolUsd": "496.587956"
+   },
+   {
+    "symbol": "NVDAc",
+    "token": "0xb20000000000000000000078ee7ce2fe4908108c",
+    "pool": "0xf668e21993f0acd7ab00bb1cfbaed0df28a3c8ec",
+    "feed": "0x04689a41629776563e6822f76f2e57d148d28513",
+    "navMicros": "149611438",
+    "poolMicros": "151562041",
+    "gapBps": 130.37,
+    "feedUpdatedAt": "2026-11-27T18:35:16.000Z",
+    "navUsd": "149.611438",
+    "poolUsd": "151.562041"
+   },
+   {
+    "symbol": "AMZNc",
+    "token": "0xb200000000000000000000d9192b6b456483c2e8",
+    "pool": "0x532e0f46d1e528507fc9454d5847c231f23bddf6",
+    "feed": "0x06a8e4b3abb3b7543d8396fb2b763d22820cb295",
+    "navMicros": "254454000",
+    "poolMicros": "256178246",
+    "gapBps": 67.76,
+    "feedUpdatedAt": "2026-11-27T16:04:11.000Z",
+    "navUsd": "254.454000",
+    "poolUsd": "256.178246"
+   },
+   {
+    "symbol": "METAc",
+    "token": "0xb2000000000000000000008bc8786b856e61707c",
+    "pool": "0xd072410fa13d242e1d53721bcf7af02e3455dc96",
+    "feed": "0x6526ae6797a76123638b863aee4dd27ba4e4b27d",
+    "navMicros": "628817256",
+    "poolMicros": "631131326",
+    "gapBps": 36.8,
+    "feedUpdatedAt": "2026-11-27T17:03:12.000Z",
+    "navUsd": "628.817256",
+    "poolUsd": "631.131326"
+   },
+   {
+    "symbol": "TSLAc",
+    "token": "0xb2000000000000000000001e800a7f5189430cd0",
+    "pool": "0x7a33000372f3f028f074182ccb9d16cbeefbf920",
+    "feed": "0xfaf869185383a24f8cb00e27bda6b63b9905dcb4",
+    "navMicros": "398777000",
+    "poolMicros": "402853990",
+    "gapBps": 102.23,
+    "feedUpdatedAt": "2026-11-27T18:41:08.000Z",
+    "navUsd": "398.777000",
+    "poolUsd": "402.853990"
+   },
+   {
+    "symbol": "GOOGLc",
+    "token": "0xb2000000000000000000002d0ba3164cc74f58b7",
+    "pool": "0x16c70f04c3080a127486cdf5a4c33c066bbf47c3",
+    "feed": "0x5bf49e0ffa937ce2fff033c739ad7c634c4d34f2",
+    "navMicros": "276029056",
+    "poolMicros": "279325572",
+    "gapBps": 119.42,
+    "feedUpdatedAt": "2026-11-27T18:02:55.000Z",
+    "navUsd": "276.029056",
+    "poolUsd": "279.325572"
+   }
+  ],
+  "basket": {
+   "state": "unavailable",
+   "reason": "No MAG7 basket has been fixed yet, so there are no units per share to value."
+  },
+  "rpc": {
+   "chainId": 8453,
+   "hosts": [
+    "mainnet.base.org",
+    "base-pokt.nodies.app",
+    "base.rpc.blxrbdn.com"
+   ]
+  },
+  "rule": "gapBps is (pool − feed) / feed in basis points, positive when the pool is above. The basket's dexMicros is Σ units × pool price and navMicros Σ units × feed answer, with the units of the current basket fixing and the NAV's rounding. USDC counts as $1. rpc.hosts names the RPC endpoint(s) this server read Base through (a host, or private:<provider>), so a reader can repeat the read elsewhere. The pools trade around the clock; outside the US session the feeds hold their last answer, so state is frozen and frozenSince is the latest feed update. This informs; the publisher's own check is the 1% NAV tolerance in /api/v1/mag7.",
+  "readAt": "2026-11-29T16:41:39.025Z",
+  "stale": false
+ }
+}
