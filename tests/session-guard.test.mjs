@@ -21,7 +21,10 @@ test("sessionStatus() is decoded into a state and New York times, and nothing el
   assert.deepEqual(closed, { state: "after_close", nextOpenAt: "2026-12-01T09:00:00.000Z", closesAt: null });
   assert.equal(guardText({ ...closed, address: GUARD, readAt: "" }), "The session guard on Base says the session is closed (after 20:00 New York), reopening 2026-12-01T09:00:00.000Z.");
   assert.deepEqual(decodeSessionStatus(`0x${word(5)}${word(0)}${word(0)}`), { state: "calendar_expired", nextOpenAt: null, closesAt: null });
-  assert.throws(() => decodeSessionStatus(`0x${word(6)}${word(0)}${word(0)}`), /unknown state/);
+  const early = decodeSessionStatus(`0x${word(6)}${word(1796029200)}${word(0)}`);
+  assert.deepEqual(early, { state: "early_close", nextOpenAt: "2026-11-30T09:00:00.000Z", closesAt: null });
+  assert.equal(guardText({ ...early, address: GUARD, readAt: "" }), "The session guard on Base says the session is closed (NYSE early close, from 17:00 New York), reopening 2026-11-30T09:00:00.000Z.");
+  assert.throws(() => decodeSessionStatus(`0x${word(7)}${word(0)}${word(0)}`), /unknown state/);
   assert.throws(() => decodeSessionStatus("0x"), /unexpected answer/);
 });
 

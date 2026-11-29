@@ -12,46 +12,64 @@ pragma solidity ^0.8.28;
 ///
 ///         The session is the one the app records in (lib/stocks/market-session.ts): Monday to
 ///         Friday, 04:00 to 20:00 America/New_York (pre-market through after-hours), except NYSE
-///         full-day holidays. NYSE's early closes (13:00 on some days) keep the full window, as in
-///         the app. It has no owner, no setters and no pause.
+///         full-day holidays, and only to 17:00 on NYSE's early-close days (the core session ends at
+///         13:00 and the late trading sessions at 17:00 on those days). It has no owner, no setters
+///         and no pause.
 /// @dev New York time is computed from `block.timestamp` with the US daylight-saving rule in force
 ///      since 2007: EDT (UTC-4) from the second Sunday of March at 02:00 local (07:00 UTC) to the
 ///      first Sunday of November at 02:00 local (06:00 UTC), EST (UTC-5) otherwise. Dates come from
 ///      days since 1970-01-01 with Howard Hinnant's civil-from-days algorithm.
 ///
-///      The NYSE full-day holidays for 2026 and 2027 are constants (NYSE's own list, recorded in
-///      fixtures/base-tokenized-stocks/nyse-holidays.json; the same table as the app's
-///      NYSE_HOLIDAYS, and the tests check every hour of both years against the app's function).
-///      Outside those two New York calendar years, i.e. from 2028-01-01 00:00 New York time
-///      (2028-01-01T05:00:00Z) on, and before 2026, the guard reports `CalendarExpired`: closed, with
-///      no next open. It fails closed, like the app; a later calendar is a new deployment.
+///      The NYSE full-day holidays and early closes for 2026, 2027 and 2028 are constants (NYSE's
+///      own list, https://www.nyse.com/markets/hours-calendars, recorded in
+///      fixtures/base-tokenized-stocks/nyse-holidays.json; the same tables as the app's
+///      NYSE_HOLIDAYS and NYSE_EARLY_CLOSES, and the tests check every hour of the three years
+///      against the app's function). Outside those three New York calendar years, i.e. from
+///      2029-01-01 00:00 New York time (2029-01-01T05:00:00Z) on, and before 2026, the guard reports
+///      `CalendarExpired`: closed, with no next open. It fails closed, like the app; a later calendar
+///      is a new deployment.
+///
+///      Early closes. On the day after Thanksgiving, on Christmas Eve and on 3 July in some years
+///      NYSE closes at 13:00 and its late trading sessions at 17:00, three hours before the usual
+///      20:00. The Coinbase NAV feeds were read round by round on Base for Friday 27 Nov 2026, an
+///      early close (fixtures/base-tokenized-stocks/feed-rounds-history.json): they kept updating
+///      after 13:00 (the last update of any of the seven MAG7 feeds was at 14:27 New York) and none
+///      updated again that day, while on the ordinary Friday and Wednesday before they updated 11
+///      and 10 times between 17:00 and 20:00. One quiet afternoon cannot prove the minute the feeds
+///      stopped, so the guard takes the latest time any NYSE venue trades that day: an early-close
+///      day is closed from 17:00 (`EarlyClose`). If the feeds stop earlier, the consumer's own
+///      staleness limit still applies; the guard never reports open after the venues have shut.
 contract GrabitSessionGuard {
-    /// @notice The session at a moment. BeforeOpen and AfterClose are a trading day outside 04:00-20:00.
+    /// @notice The session at a moment. BeforeOpen and AfterClose are a trading day outside 04:00-20:00;
+    ///         EarlyClose is an NYSE early-close day from 17:00. Values 0 to 5 are those of version 1.
     enum SessionState {
         Open,
         Weekend,
         Holiday,
         BeforeOpen,
         AfterClose,
-        CalendarExpired
+        CalendarExpired,
+        EarlyClose
     }
 
     /// @notice The strict reads refuse while the session is closed. `nextOpen` is 0 when none is known.
     error MarketClosed(SessionState state, uint256 nextOpen);
     error InvalidFeed();
 
-    uint256 public constant version = 1;
+    uint256 public constant version = 2;
 
     uint256 private constant DAY = 86_400;
     uint256 private constant HOUR = 3_600;
     /// @notice The session's opening and closing minute of the New York day.
     uint256 public constant OPEN_MINUTE = 4 * 60;
     uint256 public constant CLOSE_MINUTE = 20 * 60;
-    /// @notice The New York calendar the guard carries, in days since 1970-01-01: 2026-01-01 to 2027-12-31.
+    /// @notice The closing minute on an NYSE early-close day: 17:00, when the late trading sessions end.
+    uint256 public constant EARLY_CLOSE_MINUTE = 17 * 60;
+    /// @notice The New York calendar the guard carries, in days since 1970-01-01: 2026-01-01 to 2028-12-31.
     uint256 public constant FIRST_CALENDAR_DAY = 20_454;
-    uint256 public constant LAST_CALENDAR_DAY = 21_183;
-    /// @notice From this instant (2028-01-01 00:00 New York, EST) the guard reports CalendarExpired.
-    uint256 public constant CALENDAR_END = 1_830_315_600;
+    uint256 public constant LAST_CALENDAR_DAY = 21_549;
+    /// @notice From this instant (2029-01-01 00:00 New York, EST) the guard reports CalendarExpired.
+    uint256 public constant CALENDAR_END = 1_861_938_000;
 
     /// @notice The feed this guard serves.
     IAggregatorV3Full public immutable feed;
@@ -90,7 +108,9 @@ contract GrabitSessionGuard {
         uint256 minute;
         (state, day, minute) = _stateAt(timestamp);
         if (state == SessionState.CalendarExpired) return (state, 0, 0);
-        if (state == SessionState.Open) return (state, _instant(day, OPEN_MINUTE), _instant(day, CLOSE_MINUTE));
+        if (state == SessionState.Open) {
+            return (state, _instant(day, OPEN_MINUTE), _instant(day, _isEarlyClose(day) ? EARLY_CLOSE_MINUTE : CLOSE_MINUTE));
+        }
         return (state, _nextOpen(day, minute), 0);
     }
 
@@ -102,12 +122,21 @@ contract GrabitSessionGuard {
         if (weekday == 0 || weekday == 6) return (SessionState.Weekend, day, minute);
         if (_isHoliday(day)) return (SessionState.Holiday, day, minute);
         if (minute < OPEN_MINUTE) return (SessionState.BeforeOpen, day, minute);
+        // Before 17:00 every trading day is open; only later does an early close matter.
+        if (minute < EARLY_CLOSE_MINUTE) return (SessionState.Open, day, minute);
+        if (_isEarlyClose(day)) return (SessionState.EarlyClose, day, minute);
         state = minute < CLOSE_MINUTE ? SessionState.Open : SessionState.AfterClose;
     }
 
     /// @notice Whether a New York calendar day (days since 1970-01-01) is an NYSE full-day holiday.
     function isHoliday(uint256 day) external pure returns (bool) {
         return _isHoliday(day);
+    }
+
+    /// @notice Whether a New York calendar day (days since 1970-01-01) is an NYSE early close: the
+    ///         session then ends at EARLY_CLOSE_MINUTE (17:00) instead of CLOSE_MINUTE (20:00).
+    function isEarlyCloseDay(uint256 day) external pure returns (bool) {
+        return _isEarlyClose(day);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -179,8 +208,8 @@ contract GrabitSessionGuard {
         return day + (7 - weekday) % 7;
     }
 
-    /// The UTC instant of a New York wall-clock minute on a New York day. 04:00 and 20:00 are never
-    /// inside a daylight-saving change (02:00 local), so the offset at the EDT candidate decides.
+    /// The UTC instant of a New York wall-clock minute on a New York day. 04:00, 17:00 and 20:00 are
+    /// never inside a daylight-saving change (02:00 local), so the offset at the EDT candidate decides.
     function _instant(uint256 day, uint256 minuteOfDay) private pure returns (uint256) {
         uint256 edt = day * DAY + minuteOfDay * 60 + 4 * HOUR;
         return _isDaylightTime(edt) ? edt : edt + HOUR;
@@ -200,7 +229,7 @@ contract GrabitSessionGuard {
         return 0;
     }
 
-    /// NYSE full-day holidays 2026-2027, as New York days since 1970-01-01.
+    /// NYSE full-day holidays 2026-2028, as New York days since 1970-01-01.
     function _isHoliday(uint256 day) private pure returns (bool) {
         if (day < FIRST_CALENDAR_DAY || day > LAST_CALENDAR_DAY) return false;
         if (day < 20_819) {
@@ -209,11 +238,24 @@ contract GrabitSessionGuard {
             return day == 20_454 || day == 20_472 || day == 20_500 || day == 20_546 || day == 20_598
                 || day == 20_623 || day == 20_637 || day == 20_703 || day == 20_783 || day == 20_812;
         }
-        // 2027: New Year's Day, MLK Day, Washington's Birthday, Good Friday, Memorial Day,
-        // Juneteenth (observed 18 Jun), Independence Day (observed 5 Jul), Labor Day, Thanksgiving,
-        // Christmas (observed 24 Dec).
-        return day == 20_819 || day == 20_836 || day == 20_864 || day == 20_903 || day == 20_969
-            || day == 20_987 || day == 21_004 || day == 21_067 || day == 21_147 || day == 21_176;
+        if (day < 21_184) {
+            // 2027: New Year's Day, MLK Day, Washington's Birthday, Good Friday, Memorial Day,
+            // Juneteenth (observed 18 Jun), Independence Day (observed 5 Jul), Labor Day, Thanksgiving,
+            // Christmas (observed 24 Dec).
+            return day == 20_819 || day == 20_836 || day == 20_864 || day == 20_903 || day == 20_969
+                || day == 20_987 || day == 21_004 || day == 21_067 || day == 21_147 || day == 21_176;
+        }
+        // 2028: MLK Day, Washington's Birthday, Good Friday, Memorial Day, Juneteenth, Independence
+        // Day, Labor Day, Thanksgiving, Christmas. No New Year's Day: 1 Jan 2028 is a Saturday and
+        // NYSE observes none.
+        return day == 21_200 || day == 21_235 || day == 21_288 || day == 21_333 || day == 21_354
+            || day == 21_369 || day == 21_431 || day == 21_511 || day == 21_543;
+    }
+
+    /// NYSE early closes 2026-2028, as New York days since 1970-01-01: 27 Nov and 24 Dec 2026,
+    /// 26 Nov 2027, 3 Jul and 24 Nov 2028.
+    function _isEarlyClose(uint256 day) private pure returns (bool) {
+        return day == 20_784 || day == 20_811 || day == 21_148 || day == 21_368 || day == 21_512;
     }
 
     /// Days since 1970-01-01 of a proleptic Gregorian date (Hinnant's days_from_civil), year >= 1970.

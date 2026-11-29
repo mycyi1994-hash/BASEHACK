@@ -17,7 +17,8 @@ const SCHEDULE = [0, 6, 12, 24].map(hours => ({ hours, pips: closedMarketFeePips
 
 const GUARD_STATE_TEXT = {
   open: "open", weekend: "closed for the weekend", holiday: "closed for an NYSE holiday", before_open: "closed until 04:00 New York time",
-  after_close: "closed since 20:00 New York time", calendar_expired: "closed: its calendar ends with 2027",
+  after_close: "closed since 20:00 New York time", calendar_expired: "closed: its calendar ends with 2028",
+  early_close: "closed since 17:00 New York time (an NYSE early close)",
 } as const;
 
 export type PoolSessionLine = {
@@ -56,7 +57,7 @@ export function ClosedMarketRule({ pools }: { pools?: PoolSessionLine[] }) {
   return <section id="closed-market" className="grb-terms grb-closed-market" aria-labelledby="closed-market-title">
     <h2 id="closed-market-title">When the US market is closed</h2>
     <p>{CLOSED_MARKET_RULE[0]} {CLOSED_MARKET_RULE[1]}</p>
-    <p className="grb-caption">MAG7’s NAV is recorded only during the US session (Monday to Friday, 04:00 to 20:00 New York time, except NYSE holidays), while the pools trade around the clock. The higher fee away from the last NAV protects liquidity providers from trades on news the NAV cannot show yet, such as a Monday gap.</p>
+    <p className="grb-caption">MAG7’s NAV is recorded only during the US session (Monday to Friday, 04:00 to 20:00 New York time, except NYSE holidays, and to 17:00 on NYSE’s early-close days), while the pools trade around the clock. The higher fee away from the last NAV protects liquidity providers from trades on news the NAV cannot show yet, such as a Monday gap.</p>
     <dl>
       {pools?.length
         ? pools.map(pool => <div key={pool.name}><dt>{pool.name}</dt><dd aria-live="polite">{poolLine(pool)}</dd></div>)
@@ -65,7 +66,7 @@ export function ClosedMarketRule({ pools }: { pools?: PoolSessionLine[] }) {
         <ul className="grb-closed-schedule">{SCHEDULE.map(step => <li key={step.hours}><b>{formatFeePips(step.pips)}</b><span>{step.hours === 0 ? "at the last record" : `${step.hours} hours after it${step.hours === 24 ? " and later" : ""}`}</span></li>)}</ul>
       </dd></div>
       <div><dt>Toward the NAV</dt><dd>{formatFeePips(OPEN_MIN_FEE_PIPS)}, for a trade that stops at the NAV or before it.</dd></div>
-      <div><dt>Liquidity</dt><dd>Deposits, withdrawals and positions stay open. The pools use a record up to four days old while the market is closed; the longest closure is 80 hours.</dd></div>
+      <div><dt>Liquidity</dt><dd>Deposits, withdrawals and positions stay open. The pools use a record up to four days old while the market is closed; the longest closure is 83 hours.</dd></div>
     </dl>
   </section>;
 }

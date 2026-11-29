@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { closedSessionText, marketSession, NYSE_HOLIDAYS, newYorkInstant } from "../lib/stocks/market-session.ts";
+import { CALENDAR_YEARS, closedSessionText, marketSession, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, newYorkInstant, sessionCloseMinute } from "../lib/stocks/market-session.ts";
 
 const open = (iso) => marketSession(iso).open;
 
@@ -52,27 +52,103 @@ test("NYSE holidays are closed all day, and the next open skips them", () => {
   assert.equal(thanksgiving.holiday, "Thanksgiving Day");
   assert.equal(thanksgiving.nextOpenAt, "2026-11-27T09:00:00.000Z");
   // The evening before Christmas Day (a Friday) reopens on Monday 28 December.
-  assert.equal(open("2026-12-24T20:00:00.000Z"), true, "24 Dec is an early close at NYSE but a session day here");
+  assert.equal(open("2026-12-24T20:00:00.000Z"), true, "24 Dec is an early close at NYSE: still open at 15:00");
   assert.equal(marketSession("2026-12-25T15:00:00.000Z").holiday, "Christmas Day");
   assert.equal(marketSession("2026-12-25T02:00:00.000Z").nextOpenAt, "2026-12-28T09:00:00.000Z");
   assert.match(closedSessionText(thanksgiving), /NYSE holiday \(Thanksgiving Day\)/);
 });
 
-test("the holiday table is NYSE's 2026 and 2027 list as recorded", () => {
+test("the holiday table is NYSE's 2026, 2027 and 2028 list as recorded", () => {
   const recorded = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/nyse-holidays.json", import.meta.url), "utf8"));
   const months = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7, September: 9, November: 11, December: 12 };
   const dates = Object.entries(recorded.holidays).flatMap(([year, days]) => Object.values(days).map((text) => {
-    const [, month, day] = text.match(/^\w+, (\w+) (\d+)/);
-    return `${year}-${String(months[month]).padStart(2, "0")}-${day.padStart(2, "0")}`;
+    const [, weekday, month, day] = text.match(/^(\w+), (\w+) (\d+)/);
+    const date = `${year}-${String(months[month]).padStart(2, "0")}-${day.padStart(2, "0")}`;
+    // The weekday NYSE prints is the date's own.
+    assert.equal(new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }), weekday, date);
+    return date;
   }));
   assert.deepEqual(dates.sort(), Object.keys(NYSE_HOLIDAYS).sort());
+  assert.deepEqual(Object.keys(recorded.holidays).map(Number), [...CALENDAR_YEARS]);
+  assert.equal(Object.keys(NYSE_HOLIDAYS).length, 29, "ten in 2026, ten in 2027, nine in 2028");
+  // 1 January 2028 is a Saturday: NYSE observes no New Year's Day, and Friday 31 December 2027 trades.
+  assert.equal(NYSE_HOLIDAYS["2028-01-01"], undefined);
+  assert.equal(NYSE_HOLIDAYS["2027-12-31"], undefined);
+  assert.equal(open("2027-12-31T15:00:00.000Z"), true);
+  assert.equal(marketSession("2028-01-01T15:00:00.000Z").reason, "weekend");
+  assert.equal(open("2028-01-03T15:00:00.000Z"), true, "Monday 3 January 2028 is the year's first session");
+  // The early closes are the dates of the recorded footnotes, each named in its footnote's text.
+  assert.deepEqual(Object.keys(recorded.earlyCloses).sort(), Object.keys(NYSE_EARLY_CLOSES).sort());
+  const footnotes = Object.values(recorded.footnotes).join(" ");
+  for (const date of Object.keys(NYSE_EARLY_CLOSES)) {
+    const [year, month, day] = date.split("-").map(Number);
+    const monthName = Object.keys(months).find(name => months[name] === month);
+    assert.match(footnotes, new RegExp(`${monthName} ${day}, ${year}`), date);
+    assert.equal(NYSE_HOLIDAYS[date], undefined, `${date} is a trading day`);
+  }
+});
+
+test("an NYSE early-close day ends at 17:00 New York time, in EST and EDT", () => {
+  // Friday 27 Nov 2026 (EST): 17:00 is 22:00Z. The feeds' last update that day was 14:27 New York.
+  assert.equal(sessionCloseMinute("2026-11-27"), 17 * 60);
+  assert.equal(sessionCloseMinute("2026-11-30"), 20 * 60);
+  assert.equal(open("2026-11-27T09:00:00.000Z"), true, "04:00");
+  assert.equal(marketSession("2026-11-27T15:00:00.000Z").closesAt, "2026-11-27T22:00:00.000Z");
+  assert.equal(open("2026-11-27T21:59:59.000Z"), true, "16:59:59");
+  const closed = marketSession("2026-11-27T22:00:00.000Z");
+  assert.deepEqual(closed, { open: false, reason: "early_close", holiday: null, nextOpenAt: "2026-11-30T09:00:00.000Z", closesAt: null });
+  assert.equal(marketSession("2026-11-28T04:59:00.000Z").reason, "early_close", "to midnight New York");
+  assert.equal(marketSession("2026-11-28T05:00:00.000Z").reason, "weekend");
+  assert.match(closedSessionText(closed), /closed: it closed early at 17:00 New York time \(an NYSE early close\)\. It reopens 2026-11-30T09:00:00\.000Z\./);
+  // Thursday 24 Dec 2026, then Christmas Day and the weekend: 83 hours to Monday's open.
+  assert.equal(marketSession("2026-12-24T22:00:00.000Z").nextOpenAt, "2026-12-28T09:00:00.000Z");
+  // Monday 3 July 2028 (EDT): 17:00 is 21:00Z; Tuesday 4 July is the holiday.
+  assert.equal(open("2028-07-03T20:59:59.000Z"), true);
+  assert.deepEqual(marketSession("2028-07-03T21:00:00.000Z"), { open: false, reason: "early_close", holiday: null, nextOpenAt: "2028-07-05T08:00:00.000Z", closesAt: null });
+  // The other two.
+  assert.equal(marketSession("2027-11-26T23:00:00.000Z").reason, "early_close");
+  assert.equal(marketSession("2028-11-24T23:00:00.000Z").reason, "early_close");
+  // 2 July 2027 and 24 December 2027 (the observed holiday) are not early closes.
+  assert.equal(open("2027-07-02T22:00:00.000Z"), true);
+  assert.equal(marketSession("2027-12-24T15:00:00.000Z").reason, "holiday");
+});
+
+test("the early close rests on the feeds' recorded rounds of Friday 27 Nov 2026", () => {
+  const recorded = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/feed-rounds-history.json", import.meta.url), "utf8"));
+  const updates = (date) => recorded.feeds.flatMap(feed => feed.rounds.filter(round => round.newYorkDate === date).map(round => round.newYorkTime)).sort();
+  const between = (date, from, to) => updates(date).filter(time => time >= from && time < to).length;
+  assert.equal(recorded.feeds.length, 7);
+  // The feeds kept updating after NYSE's 13:00 core close, and the last update was 14:27.
+  assert.equal(between("2026-11-27", "13:00", "17:00"), 5);
+  assert.equal(updates("2026-11-27").at(-1), "14:27");
+  assert.equal(between("2026-11-27", "17:00", "24:00"), 0);
+  // The Friday and the Wednesday before, ordinary days ahead of a closure, updated from 17:00 to 20:00 and never after.
+  assert.equal(between("2026-11-20", "17:00", "20:00"), 11);
+  assert.equal(between("2026-11-25", "17:00", "20:00"), 10);
+  assert.equal(between("2026-11-20", "20:00", "24:00"), 0);
+  assert.equal(between("2026-11-25", "20:00", "24:00"), 0);
+  // No update while the app's calendar says a weekend or a full-day holiday before 20:00 New York.
+  assert.equal(updates("2026-11-21").length, 0);
+  assert.equal(updates("2026-11-22").filter(time => time < "20:00").length, 0);
+  assert.equal(updates("2026-11-26").filter(time => time < "20:00").length, 0);
+  // Every recorded update that falls in the app's session is on a day the calendar calls a trading day.
+  for (const feed of recorded.feeds) for (const round of feed.rounds) {
+    const session = marketSession(round.updatedAt);
+    if (session.open) assert.equal(NYSE_HOLIDAYS[round.newYorkDate], undefined);
+  }
 });
 
 test("a date past the calendar fails closed", () => {
-  const later = marketSession("2028-01-04T15:00:00.000Z");
+  const later = marketSession("2029-01-02T15:00:00.000Z");
   assert.equal(later.open, false);
   assert.equal(later.reason, "calendar");
   assert.equal(later.nextOpenAt, null);
-  assert.equal(marketSession("2027-12-31T03:00:00.000Z").nextOpenAt, "2027-12-31T09:00:00.000Z");
-  assert.equal(marketSession("2027-12-31T08:00:00.000Z").reason, "before_open");
+  assert.equal(marketSession("2025-12-31T15:00:00.000Z").reason, "calendar");
+  // The last session of the calendar: Friday 29 December 2028; nothing is known after it.
+  assert.equal(marketSession("2028-12-29T03:00:00.000Z").nextOpenAt, "2028-12-29T09:00:00.000Z");
+  assert.equal(marketSession("2028-12-29T08:00:00.000Z").reason, "before_open");
+  assert.equal(open("2028-12-29T15:00:00.000Z"), true);
+  assert.deepEqual(marketSession("2028-12-30T02:00:00.000Z"), { open: false, reason: "after_close", holiday: null, nextOpenAt: null, closesAt: null });
+  // The year boundary inside the calendar: Friday 31 December 2027 reopens Monday 3 January 2028.
+  assert.equal(marketSession("2028-01-01T02:00:00.000Z").nextOpenAt, "2028-01-03T09:00:00.000Z");
 });

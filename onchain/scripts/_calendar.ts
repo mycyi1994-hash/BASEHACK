@@ -3,10 +3,10 @@
  * tests and the rehearsal that travel in time. Hardhat starts its chain at the wall clock and time
  * travel only goes forward, so a fixed date stops working once it has passed. These helpers pick the
  * next suitable week or holiday after a given time from the same calendar the app and
- * GrabitSessionGuard carry (lib/stocks/market-session.ts: New York 2026–2027), and fail with a
+ * GrabitSessionGuard carry (lib/stocks/market-session.ts: New York 2026–2028), and fail with a
  * plain message once the calendar has none left.
  */
-import { CALENDAR_YEARS, NYSE_HOLIDAYS, marketSession, newYorkInstant, newYorkTime } from "../../lib/stocks/market-session";
+import { CALENDAR_YEARS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, marketSession, newYorkInstant, newYorkTime } from "../../lib/stocks/market-session";
 
 const DAY = 86_400;
 
@@ -14,7 +14,7 @@ export class CalendarExpiredError extends Error {
   constructor(what: string, after: number) {
     super(
       `No ${what} is left in the market calendar after ${new Date(after * 1000).toISOString()}: lib/stocks/market-session.ts and ` +
-        `GrabitSessionGuard cover New York ${CALENDAR_YEARS.join("–")} only. Extend both calendars (a new guard deployment) to keep the time-travel tests and the rehearsal running.`,
+        `GrabitSessionGuard cover New York ${CALENDAR_YEARS[0]}–${CALENDAR_YEARS.at(-1)} only. Extend both calendars (a new guard deployment) to keep the time-travel tests and the rehearsal running.`,
     );
     this.name = "CalendarExpiredError";
   }
@@ -33,6 +33,9 @@ const inCalendar = (date: string) => CALENDAR_YEARS.includes(Number(date.slice(0
 
 /** Whether `date` is an NYSE trading day the calendar knows. */
 export const isTradingDay = (date: string): boolean => inCalendar(date) && weekdayOf(date) >= 1 && weekdayOf(date) <= 5 && !NYSE_HOLIDAYS[date];
+
+/** A trading day with the whole 04:00–20:00 session: not one of NYSE's early closes (17:00). */
+export const isFullTradingDay = (date: string): boolean => isTradingDay(date) && !NYSE_EARLY_CLOSES[date];
 
 /** Unix seconds of a New York wall-clock time, "HH:MM". */
 export function nyAt(date: string, clock: string): number {
@@ -63,7 +66,7 @@ export interface TradingWeeks {
 /**
  * The first run of `weeks` whole trading weeks that starts after `after` (unix seconds, with the
  * Sunday before the first Monday still ahead): every weekday from the first Monday to the Monday
- * after the last week is a trading day, and New York's UTC offset does not change from that Sunday
+ * after the last week is a full trading day (no early close), and New York's UTC offset does not change from that Sunday
  * to that last Monday, so a fixed number of seconds is the same wall-clock span.
  */
 export function nextTradingWeeks(after: number, weeks = 1): TradingWeeks {
@@ -71,10 +74,10 @@ export function nextTradingWeeks(after: number, weeks = 1): TradingWeeks {
   while (weekdayOf(monday) !== 1 || nyAt(addDays(monday, -1), "00:00") <= after) monday = addDays(monday, 1);
   for (; inCalendar(monday); monday = addDays(monday, 7)) {
     const span = 7 * weeks;
-    let ok = isTradingDay(addDays(monday, span)) && offsetOf(addDays(monday, -1)) === offsetOf(addDays(monday, span));
+    let ok = isFullTradingDay(addDays(monday, span)) && offsetOf(addDays(monday, -1)) === offsetOf(addDays(monday, span));
     for (let day = 0; ok && day < span; day += 1) {
       const date = addDays(monday, day);
-      if (weekdayOf(date) >= 1 && weekdayOf(date) <= 5 && !isTradingDay(date)) ok = false;
+      if (weekdayOf(date) >= 1 && weekdayOf(date) <= 5 && !isFullTradingDay(date)) ok = false;
     }
     if (ok) {
       const start = monday;
@@ -93,27 +96,47 @@ export interface WeekdayHoliday {
   /** The holiday's New York date, a Monday to Friday NYSE full-day holiday. */
   date: string;
   name: string;
-  /** The trading day before it. */
+  /** The trading day before it, a full one (no early close). */
   eve: string;
   /** When the session opens after it (ISO). */
   nextOpenAt: string;
 }
 
 /**
- * The first NYSE weekday holiday whose eve (the day before) is a trading day and starts after
- * `after`; with `friday`, only a Friday holiday (the longest closed stretch: holiday and weekend).
+ * The first NYSE weekday holiday whose eve (the day before) is a full trading day (open to 20:00,
+ * so not Christmas after an early-close Christmas Eve) and starts after `after`; with `friday`, only
+ * a Friday holiday (a long closed stretch: holiday and weekend).
  */
 export function nextWeekdayHoliday(after: number, options: { friday?: boolean } = {}): WeekdayHoliday {
   const dates = Object.keys(NYSE_HOLIDAYS).sort();
   for (const date of dates) {
     const eve = addDays(date, -1);
-    if (nyAt(eve, "00:00") <= after || !isTradingDay(eve)) continue;
+    if (nyAt(eve, "00:00") <= after || !isFullTradingDay(eve)) continue;
     if (options.friday && weekdayOf(date) !== 5) continue;
     const nextOpenAt = marketSession(nyAt(date, "10:00") * 1000).nextOpenAt;
     if (!nextOpenAt) continue;
     return { date, name: NYSE_HOLIDAYS[date], eve, nextOpenAt };
   }
   throw new CalendarExpiredError(options.friday ? "Friday NYSE holiday" : "weekday NYSE holiday", after);
+}
+
+export interface EarlyClose {
+  /** The early close's New York date: the session ends at 17:00. */
+  date: string;
+  name: string;
+  /** When the session opens after it (ISO). */
+  nextOpenAt: string;
+}
+
+/** The first NYSE early-close day that starts after `after`. */
+export function nextEarlyClose(after: number): EarlyClose {
+  for (const date of Object.keys(NYSE_EARLY_CLOSES).sort()) {
+    if (nyAt(date, "00:00") <= after) continue;
+    const nextOpenAt = marketSession(nyAt(date, "18:00") * 1000).nextOpenAt;
+    if (!nextOpenAt) continue;
+    return { date, name: NYSE_EARLY_CLOSES[date], nextOpenAt };
+  }
+  throw new CalendarExpiredError("NYSE early close", after);
 }
 
 export { DAY };

@@ -119,7 +119,7 @@ contract GrabitRwaLiquidityHook is IHooks, IUnlockCallback {
     /// @notice With a session guard, while the US market is closed: the fee of a swap that moves the
     ///         price away from the NAV, from CLOSED_MIN_FEE (1%) at the record rising linearly to
     ///         CLOSED_MAX_FEE (5%) after CLOSED_FEE_RAMP, and the oldest record swaps may then use. The
-    ///         longest closure of the calendar (a weekend with a holiday next to it) is 80 hours.
+    ///         longest closure of the calendar (an early close, a holiday and a weekend) is 83 hours.
     uint24 public constant CLOSED_MIN_FEE = 10_000;
     uint24 public constant CLOSED_MAX_FEE = 50_000;
     uint256 public constant CLOSED_FEE_RAMP = 24 hours;

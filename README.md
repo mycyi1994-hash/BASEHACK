@@ -52,7 +52,7 @@ Grabit adds what a protocol needs to build on those feeds:
 | Primitive | What it does | Code |
 | --- | --- | --- |
 | `GrabitFeedNav` | Basket NAV computed on chain from the Coinbase NAV feeds, served as a Chainlink `AggregatorV3Interface`; optionally refuses a constituent Coinbase's OracleRegistry marks paused (`ConstituentPaused`). No owner, no setters. | [`contracts/GrabitFeedNav.sol`](contracts/GrabitFeedNav.sol) |
-| `GrabitSessionGuard` | Wraps any Chainlink feed and computes the US equity session on chain (NYSE holidays 2026–2027). Strict read reverts `MarketClosed`. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol) |
+| `GrabitSessionGuard` | Wraps any Chainlink feed and computes the US equity session on chain (NYSE holidays and early closes 2026–2028). Strict read reverts `MarketClosed`. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol) |
 | `GrabitIndexFactory` | Anyone creates an index of 1 to 10 of 13 Coinbase tokenized stocks; each index is its own `GrabitFeedNav`. | [`contracts/GrabitIndexFactory.sol`](contracts/GrabitIndexFactory.sol), [`app/product-ui/Indexes.tsx`](app/product-ui/Indexes.tsx) |
 | Weekend-aware v4 hooks | While the session guard says closed, swaps away from the last NAV pay 1% rising to 5%; swaps toward it pay 0.30%. | [`contracts/GrabitRwaLiquidityHook.sol`](contracts/GrabitRwaLiquidityHook.sol), [`contracts/GrabitRangeLiquidityHook.sol`](contracts/GrabitRangeLiquidityHook.sol), [`lib/stocks/closed-market.ts`](lib/stocks/closed-market.ts) |
 | `GrabitCallDesk` | Weekly covered calls on MAG7, priced by Black–Scholes on chain, settled on the first NAV record at or after expiry. No administrator. | [`contracts/GrabitCallDesk.sol`](contracts/GrabitCallDesk.sol), [`contracts/GrabitBlackScholes.sol`](contracts/GrabitBlackScholes.sol), [`lib/calls/`](lib/calls/) |
@@ -151,12 +151,12 @@ contract BasketReader {
 ```
 
 `GrabitSessionGuard` wraps any feed (a Coinbase NAV feed or a `GrabitFeedNav`). Its
-`latestRoundData()` reverts `MarketClosed(state, nextOpen)` outside Mon–Fri 04:00–20:00 New York
-and on NYSE holidays, so a settlement never uses a frozen price.
+`latestRoundData()` reverts `MarketClosed(state, nextOpen)` outside Mon–Fri 04:00–20:00 New York,
+on NYSE holidays and from 17:00 on NYSE's early-close days, so a settlement never uses a frozen price.
 
 ```solidity
 interface IGrabitSessionGuard {
-    // state: 0 Open, 1 Weekend, 2 Holiday, 3 BeforeOpen, 4 AfterClose, 5 CalendarExpired
+    // state: 0 Open, 1 Weekend, 2 Holiday, 3 BeforeOpen, 4 AfterClose, 5 CalendarExpired, 6 EarlyClose
     error MarketClosed(uint8 state, uint256 nextOpen);
     function isSessionOpen() external view returns (bool);
     function sessionStatus() external view returns (uint8 state, uint256 nextOpen, uint256 closesAt);
@@ -178,14 +178,14 @@ contract Settler {
     }
 
     function canSettleNow() external view returns (bool) {
-        return guard.isSessionOpen(); // about 8,600 gas with the call
+        return guard.isSessionOpen(); // about 8,650 gas with the call
     }
 }
 ```
 
 A full example with a staleness check is in
 [`contracts/examples/SessionAwareConsumer.sol`](contracts/examples/SessionAwareConsumer.sol).
-From 2028-01-01 00:00 New York the guard reports `CalendarExpired` and stays closed; a later calendar
+From 2029-01-01 00:00 New York the guard reports `CalendarExpired` and stays closed; a later calendar
 is a new deployment.
 
 Off chain: the read-only REST API is described at `/api/v1/openapi.json` (`GET /api/v1/mag7`,

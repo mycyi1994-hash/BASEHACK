@@ -33,6 +33,14 @@ Slither 0.11 on 28 Nov 2026, `--optimize --optimize-runs 200 --evm-version cancu
 
 Low and informational findings: `timestamp` (the guard is about the time; that is its purpose).
 
+29 Nov 2026, after the 2028 calendar and the early closes (Slither 0.11.6, same settings): 32 findings
+in the guard, the same 5 High `weak-prng` results at the same four functions (all in
+`onchain/slither-triage.json`), and one new Medium:
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `incorrect-equality` | `_isEarlyClose` (and `sessionStatusAt`, `isSessionOpen`, which compare the state it feeds) | Intended, as for `_isHoliday`: an early close is one of five exact day numbers. No balance or amount is compared. |
+
 ## SessionAwareConsumer (example)
 
 | Impact | Detector | Where | Triage |

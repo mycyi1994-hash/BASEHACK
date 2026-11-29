@@ -44,7 +44,7 @@ against a frozen feed. The tokens and their Aerodrome pools trade around the clo
   Chainlink's `AggregatorV3Interface`, so any Base protocol can read a basket price. No owner,
   no setters.
 - `GrabitSessionGuard` wraps any feed and computes the US equity session on chain, with NYSE
-  holidays for 2026–2027. Its strict read reverts `MarketClosed(state, nextOpen)`.
+  holidays and early closes for 2026–2028. Its strict read reverts `MarketClosed(state, nextOpen)`.
 - `GrabitIndexFactory` lets anyone create an index of 1 to 10 of 13 Coinbase tokenized stocks, with
   chosen weights, starting at $100.00. Each index is its own on-chain price feed.
 - Built for Base Sepolia with demo dollars (not deployed yet): the demo MAG7 basket fund, Uniswap v4
@@ -71,7 +71,7 @@ merges) are quest-period work, dated 28 Nov 2026 (`git log --format='%h %ad %s' 
 - **Base Sepolia settlement rail.** The relayer and app sign and settle for Base Sepolia only; the
   previous testnet and its products were removed: `ac94784`, `8afd4b4`, `8a8da9b`, `21bfc69`.
 - **Base pricing gates and Coinbase Tokenized Stocks API.** MAG7 priced from the seven Coinbase NAV
-  feeds, gated by the US session (NYSE calendar 2026–2027), feed age, the Coinbase API and the
+  feeds, gated by the US session (NYSE calendar 2026–2028), feed age, the Coinbase API and the
   Aerodrome pools: `c2596b1`, `59979d0`, `776a1b8`, `3fd098e`, `4b184ab`, `ef42033`.
 - **`GrabitFeedNav`.** On-chain basket NAV in the `AggregatorV3Interface` shape, tested against the
   app's arithmetic and on a Base mainnet fork: `7b3490b`, `7b24795`, `8d824a1`, `f8cb946`, `01c1f7b`.

@@ -2,7 +2,7 @@
  * The on-chain US equity session from GrabitSessionGuard (contracts/GrabitSessionGuard.sol) on Base
  * mainnet, read-only. Pinned in lib/deployment.ts (`sessionGuard`); while it is null nothing is read
  * and nothing is shown. The guard computes the same calendar as lib/stocks/market-session.ts on chain
- * (onchain/test/GrabitSessionGuard.test.ts checks every hour of 2026 and 2027 against it).
+ * (onchain/test/GrabitSessionGuard.test.ts checks every hour of 2026, 2027 and 2028 against it).
  */
 import { mainnetDeployment } from "../deployment";
 import { batch, chainCheck, hex, type Call } from "./mainnet";
@@ -11,7 +11,7 @@ import { batch, chainCheck, hex, type Call } from "./mainnet";
 export const SESSION_STATUS_SELECTOR = "0x8d680ecc";
 
 /** GrabitSessionGuard.SessionState, in declaration order. */
-export const GUARD_STATES = ["open", "weekend", "holiday", "before_open", "after_close", "calendar_expired"] as const;
+export const GUARD_STATES = ["open", "weekend", "holiday", "before_open", "after_close", "calendar_expired", "early_close"] as const;
 export type GuardState = (typeof GUARD_STATES)[number];
 export type GuardStatus = { state: GuardState; nextOpenAt: string | null; closesAt: string | null; address: string; readAt: string };
 
@@ -39,7 +39,8 @@ export async function readSessionGuard(fetcher: typeof fetch = fetch): Promise<G
 
 const STATE_TEXT: Record<GuardState, string> = {
   open: "open", weekend: "closed (weekend)", holiday: "closed (NYSE holiday)", before_open: "closed (before 04:00 New York)",
-  after_close: "closed (after 20:00 New York)", calendar_expired: "closed (its calendar ends with 2027)",
+  after_close: "closed (after 20:00 New York)", calendar_expired: "closed (its calendar ends with 2028)",
+  early_close: "closed (NYSE early close, from 17:00 New York)",
 };
 
 /** One plain sentence on what the contract on Base says. */

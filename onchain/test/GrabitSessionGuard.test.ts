@@ -2,13 +2,13 @@ import { expect } from "chai";
 import hre from "hardhat";
 import { reset, time } from "@nomicfoundation/hardhat-network-helpers";
 import { encodeFunctionData, getAddress, zeroAddress } from "viem";
-import { marketSession, newYorkInstant, NYSE_HOLIDAYS, type ClosedReason } from "../../lib/stocks/market-session";
+import { marketSession, newYorkInstant, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, type ClosedReason } from "../../lib/stocks/market-session";
 import { decodeSessionStatus, GUARD_STATES, SESSION_STATUS_SELECTOR } from "../../lib/stocks/session-guard";
-import { nextTradingWeeks, nextWeekdayHoliday, nyAt, type TradingWeeks } from "../scripts/_calendar";
+import { nextEarlyClose, nextTradingWeeks, nextWeekdayHoliday, nyAt, type TradingWeeks } from "../scripts/_calendar";
 
 /** GrabitSessionGuard.SessionState, in declaration order, keyed by the app's reasons. */
-const STATE: Record<"open" | ClosedReason, number> = { open: 0, weekend: 1, holiday: 2, before_open: 3, after_close: 4, calendar: 5 };
-const NAMES = ["Open", "Weekend", "Holiday", "BeforeOpen", "AfterClose", "CalendarExpired"];
+const STATE: Record<"open" | ClosedReason, number> = { open: 0, weekend: 1, holiday: 2, before_open: 3, after_close: 4, calendar: 5, early_close: 6 };
+const NAMES = ["Open", "Weekend", "Holiday", "BeforeOpen", "AfterClose", "CalendarExpired", "EarlyClose"];
 const HOUR = 3_600;
 const DAY = 86_400;
 const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
@@ -24,10 +24,10 @@ function expected(unix: number): [number, bigint, bigint] {
   ];
 }
 
-/** Every New York date of 2026 and 2027. */
+/** Every New York date of 2026, 2027 and 2028. */
 function calendarDates(): string[] {
   const dates: string[] = [];
-  for (let day = Date.UTC(2026, 0, 1); day <= Date.UTC(2027, 11, 31); day += DAY * 1000) dates.push(new Date(day).toISOString().slice(0, 10));
+  for (let day = Date.UTC(2026, 0, 1); day <= Date.UTC(2028, 11, 31); day += DAY * 1000) dates.push(new Date(day).toISOString().slice(0, 10));
   return dates;
 }
 
@@ -65,7 +65,7 @@ async function compare({ guard, probe }: Deployed, timestamps: number[]): Promis
 
 describe("GrabitSessionGuard", () => {
   // Other test files move the shared chain's clock far ahead (past 2028); start from a fresh chain at
-  // today's time, so the on-chain tests can travel to chosen moments of 2026 and 2027. reset() also
+  // today's time, so the on-chain tests can travel to chosen moments of 2026 to 2028. reset() also
   // clears the fixture snapshots of the files before this one.
   // The tests that travel go to the next whole trading week after today (scripts/_calendar.ts), so they
   // keep working on any date the calendar covers; the views compare fixed moments without travelling.
@@ -80,36 +80,39 @@ describe("GrabitSessionGuard", () => {
   afterEach(async () => { await hre.network.provider.request({ method: "evm_revert", params: [snapshot] }); });
 
   describe("calendar, against the app's lib/stocks/market-session.ts", () => {
-    it("agrees at every hour boundary from 30 Dec 2025 to 2 Jan 2028", async () => {
+    it("agrees at every hour boundary from 30 Dec 2025 to 2 Jan 2029", async () => {
       const deployed = await deploy();
       const hours: number[] = [];
-      for (let unix = seconds("2025-12-30T00:00:00Z"); unix <= seconds("2028-01-02T00:00:00Z"); unix += HOUR) hours.push(unix);
-      expect(await compare(deployed, hours)).to.equal(733 * 24 + 1);
+      for (let unix = seconds("2025-12-30T00:00:00Z"); unix <= seconds("2029-01-02T00:00:00Z"); unix += HOUR) hours.push(unix);
+      expect(await compare(deployed, hours)).to.equal(1_099 * 24 + 1);
     });
 
-    it("agrees one second either side of 04:00 and 20:00 New York time on every day of 2026 and 2027", async () => {
+    it("agrees one second either side of 04:00, 17:00 and 20:00 New York time on every day of 2026, 2027 and 2028", async () => {
       const deployed = await deploy();
       const edges = calendarDates().flatMap(date => {
         const open = newYorkInstant(date, 4 * 60).getTime() / 1000;
+        const early = newYorkInstant(date, 17 * 60).getTime() / 1000;
         const close = newYorkInstant(date, 20 * 60).getTime() / 1000;
-        return [open - 1, open, close - 1, close];
+        return [open - 1, open, early - 1, early, close - 1, close];
       });
-      expect(await compare(deployed, edges)).to.equal(730 * 4);
+      expect(await compare(deployed, edges)).to.equal((365 + 365 + 366) * 6);
     });
 
     it("agrees across every daylight-saving change, the calendar's ends, every holiday and a random sample", async () => {
       const deployed = await deploy();
       // Changes at 02:00 local: 07:00Z in March, 06:00Z in November.
-      const changes = ["2025-03-09T07:00:00Z", "2025-11-02T06:00:00Z", "2026-03-08T07:00:00Z", "2026-11-01T06:00:00Z", "2027-03-14T07:00:00Z", "2027-11-07T06:00:00Z", "2028-03-12T07:00:00Z"];
-      // The calendar is New York's 2026 and 2027: from 2026-01-01 00:00 EST to 2028-01-01 00:00 EST.
-      const ends = ["2026-01-01T05:00:00Z", "2028-01-01T05:00:00Z"];
+      const changes = ["2025-03-09T07:00:00Z", "2025-11-02T06:00:00Z", "2026-03-08T07:00:00Z", "2026-11-01T06:00:00Z", "2027-03-14T07:00:00Z", "2027-11-07T06:00:00Z", "2028-03-12T07:00:00Z", "2028-11-05T06:00:00Z", "2029-03-11T07:00:00Z"];
+      // The calendar is New York's 2026 to 2028: from 2026-01-01 00:00 EST to 2029-01-01 00:00 EST.
+      // 2028-01-01T05:00:00Z, the old calendar's end, is now an ordinary Saturday.
+      const ends = ["2026-01-01T05:00:00Z", "2028-01-01T05:00:00Z", "2029-01-01T05:00:00Z"];
       const around = [...changes, ...ends].map(seconds).flatMap(unix => [unix - 3_601, unix - 1, unix, unix + 1, unix + 3_600]);
-      const holidays = Object.keys(NYSE_HOLIDAYS).flatMap(date => [0, 4 * 60, 12 * 60, 20 * 60 - 1].map(minute => newYorkInstant(date, minute).getTime() / 1000));
+      const special = [...Object.keys(NYSE_HOLIDAYS), ...Object.keys(NYSE_EARLY_CLOSES)];
+      const holidays = special.flatMap(date => [0, 4 * 60, 12 * 60, 17 * 60 - 1, 17 * 60, 18 * 60 + 30, 20 * 60 - 1, 20 * 60, 23 * 60 + 59].map(minute => newYorkInstant(date, minute).getTime() / 1000));
       const random = lcg(20261128);
       const from = seconds("2025-06-01T00:00:00Z");
-      const to = seconds("2028-06-01T00:00:00Z");
-      const sample = Array.from({ length: 4_000 }, () => from + Math.floor(random() * (to - from)));
-      expect(await compare(deployed, [...around, ...holidays, ...sample])).to.equal(around.length + holidays.length + 4_000);
+      const to = seconds("2029-06-01T00:00:00Z");
+      const sample = Array.from({ length: 6_000 }, () => from + Math.floor(random() * (to - from)));
+      expect(await compare(deployed, [...around, ...holidays, ...sample])).to.equal(around.length + (29 + 5) * 9 + 6_000);
     });
 
     it("names the session's state at the edges in New York time, in EST and EDT", async () => {
@@ -128,7 +131,21 @@ describe("GrabitSessionGuard", () => {
       expect(await at("2026-11-28T15:00:00Z")).to.equal(STATE.weekend);
       expect(await at("2026-11-26T15:00:00Z")).to.equal(STATE.holiday);
       expect(await at("2027-12-24T15:00:00Z")).to.equal(STATE.holiday, "Christmas Day (observed)");
-      expect(await at("2026-12-24T20:00:00Z")).to.equal(STATE.open, "an NYSE early close keeps the full window, as in the app");
+      // Thursday 24 Dec 2026, an NYSE early close (EST): open to 17:00 (22:00Z), EarlyClose to midnight.
+      expect(await at("2026-12-24T20:00:00Z")).to.equal(STATE.open, "15:00 on an early-close day");
+      expect(await at("2026-12-24T21:59:59Z")).to.equal(STATE.open);
+      expect(await at("2026-12-24T22:00:00Z")).to.equal(STATE.early_close);
+      expect(await at("2026-12-25T04:59:59Z")).to.equal(STATE.early_close, "23:59:59");
+      expect(await at("2026-12-25T05:00:00Z")).to.equal(STATE.holiday);
+      // Monday 3 July 2028 (EDT): 17:00 is 21:00Z; the ordinary Friday before stays open to 20:00.
+      expect(await at("2028-07-03T20:59:59Z")).to.equal(STATE.open);
+      expect(await at("2028-07-03T21:00:00Z")).to.equal(STATE.early_close);
+      expect(await at("2028-06-30T23:59:59Z")).to.equal(STATE.open);
+      // 2028: no New Year's Day holiday; Monday 3 January is a session, Monday 17 January is MLK Day.
+      expect(await at("2027-12-31T15:00:00Z")).to.equal(STATE.open);
+      expect(await at("2028-01-03T15:00:00Z")).to.equal(STATE.open);
+      expect(await at("2028-01-17T15:00:00Z")).to.equal(STATE.holiday);
+      expect(await at("2028-12-25T15:00:00Z")).to.equal(STATE.holiday);
     });
 
     it("reports the next open across weekends, holidays and the spring change, and none past the calendar", async () => {
@@ -140,11 +157,21 @@ describe("GrabitSessionGuard", () => {
       expect((await status("2026-12-25T02:00:00Z"))[1]).to.equal(BigInt(seconds("2026-12-28T09:00:00Z")));
       // While open: today's open and close.
       expect(await status("2026-11-30T12:00:00Z")).to.deep.equal([STATE.open, BigInt(seconds("2026-11-30T09:00:00Z")), BigInt(seconds("2026-12-01T01:00:00Z"))]);
-      // Friday 31 Dec 2027 after the close: the next trading day is in 2028, outside the calendar.
-      expect(await status("2028-01-01T02:00:00Z")).to.deep.equal([STATE.after_close, 0n, 0n]);
-      expect(await status("2028-01-01T05:00:00Z")).to.deep.equal([STATE.calendar, 0n, 0n]);
+      // An early close: open until 17:00 (22:00Z), then closed until Monday; Christmas Eve 2026 reopens 83 hours later.
+      expect(await status("2026-11-27T15:00:00Z")).to.deep.equal([STATE.open, BigInt(seconds("2026-11-27T09:00:00Z")), BigInt(seconds("2026-11-27T22:00:00Z"))]);
+      expect(await status("2026-11-27T22:00:00Z")).to.deep.equal([STATE.early_close, BigInt(seconds("2026-11-30T09:00:00Z")), 0n]);
+      expect(await status("2026-12-24T22:00:00Z")).to.deep.equal([STATE.early_close, BigInt(seconds("2026-12-28T09:00:00Z")), 0n]);
+      expect(await status("2028-07-03T21:00:00Z")).to.deep.equal([STATE.early_close, BigInt(seconds("2028-07-05T08:00:00Z")), 0n]);
+      // Friday 31 Dec 2027 after the close: Monday 3 Jan 2028 (1 Jan 2028 is a Saturday, no holiday observed).
+      expect(await status("2028-01-01T02:00:00Z")).to.deep.equal([STATE.after_close, BigInt(seconds("2028-01-03T09:00:00Z")), 0n]);
+      expect(await status("2028-01-01T05:00:00Z")).to.deep.equal([STATE.weekend, BigInt(seconds("2028-01-03T09:00:00Z")), 0n]);
+      // Friday 29 Dec 2028 after the close: the next trading day is in 2029, outside the calendar.
+      expect(await status("2028-12-30T02:00:00Z")).to.deep.equal([STATE.after_close, 0n, 0n]);
+      expect(await status("2028-12-31T15:00:00Z")).to.deep.equal([STATE.weekend, 0n, 0n]);
+      expect(await status("2029-01-01T05:00:00Z")).to.deep.equal([STATE.calendar, 0n, 0n]);
       expect(await status("2025-12-31T15:00:00Z")).to.deep.equal([STATE.calendar, 0n, 0n]);
-      expect(await guard.read.CALENDAR_END()).to.equal(BigInt(seconds("2028-01-01T05:00:00Z")));
+      expect(await guard.read.CALENDAR_END()).to.equal(BigInt(seconds("2029-01-01T05:00:00Z")));
+      expect(await guard.read.LAST_CALENDAR_DAY()).to.equal(BigInt(Date.parse("2028-12-31T00:00:00Z") / 1000 / DAY));
     });
 
     it("carries the app's holiday table, day by day", async () => {
@@ -152,6 +179,23 @@ describe("GrabitSessionGuard", () => {
       const holidayDays = new Set(Object.keys(NYSE_HOLIDAYS).map(date => Date.parse(`${date}T00:00:00Z`) / 1000 / DAY));
       for (let day = Number(await guard.read.FIRST_CALENDAR_DAY()) - 3; day <= Number(await guard.read.LAST_CALENDAR_DAY()) + 3; day += 1) {
         expect(await guard.read.isHoliday([BigInt(day)])).to.equal(holidayDays.has(day), iso(day * DAY));
+      }
+      expect(holidayDays.size).to.equal(29);
+    });
+
+    it("carries the app's early-close table, day by day, closing those days at 17:00", async () => {
+      const { guard } = await deploy();
+      const earlyDays = new Set(Object.keys(NYSE_EARLY_CLOSES).map(date => Date.parse(`${date}T00:00:00Z`) / 1000 / DAY));
+      expect(earlyDays.size).to.equal(5);
+      for (let day = Number(await guard.read.FIRST_CALENDAR_DAY()) - 3; day <= Number(await guard.read.LAST_CALENDAR_DAY()) + 3; day += 1) {
+        expect(await guard.read.isEarlyCloseDay([BigInt(day)])).to.equal(earlyDays.has(day), iso(day * DAY));
+      }
+      expect(await guard.read.EARLY_CLOSE_MINUTE()).to.equal(17n * 60n);
+      for (const date of Object.keys(NYSE_EARLY_CLOSES)) {
+        const close = BigInt(newYorkInstant(date, 17 * 60).getTime() / 1000);
+        expect((await guard.read.sessionStatusAt([close - 1n]))[2], date).to.equal(close);
+        expect((await guard.read.sessionStatusAt([close]))[0], date).to.equal(STATE.early_close);
+        expect(await guard.read.isHoliday([BigInt(Date.parse(`${date}T00:00:00Z`) / 1000 / DAY)]), date).to.equal(false);
       }
     });
   });
@@ -185,16 +229,30 @@ describe("GrabitSessionGuard", () => {
 
     it("is closed for good past the calendar", async () => {
       const { guard } = await deploy();
-      await time.increaseTo(seconds("2028-01-03T15:00:00Z"));
+      await time.increaseTo(seconds("2029-01-02T15:00:00Z"));
       expect(await guard.read.sessionStatus()).to.deep.equal([STATE.calendar, 0n, 0n]);
       await expect(guard.read.latestRoundData()).to.be.rejectedWith(/MarketClosed\(5, 0\)/);
+    });
+
+    it("closes at 17:00 New York on the next NYSE early-close day, and reverts the strict read from then", async () => {
+      const { feed, guard } = await deploy();
+      const early = nextEarlyClose(Number(await time.latest()) + 3_600);
+      await time.increaseTo(nyAt(early.date, "16:59"));
+      expect(await guard.read.isSessionOpen()).to.equal(true);
+      expect(await guard.read.sessionStatus()).to.deep.equal([STATE.open, BigInt(nyAt(early.date, "04:00")), BigInt(nyAt(early.date, "17:00"))]);
+      expect(await guard.read.latestRoundData()).to.deep.equal(await feed.read.latestRoundData());
+      await time.increaseTo(nyAt(early.date, "17:00"));
+      expect(await guard.read.isSessionOpen()).to.equal(false);
+      expect(await guard.read.sessionStatus()).to.deep.equal(expected(await time.latest()));
+      await expect(guard.read.latestRoundData()).to.be.rejectedWith(new RegExp(`MarketClosed\\(6, ${seconds(early.nextOpenAt)}\\)`));
+      expect(await guard.read.latestRoundDataUnchecked()).to.deep.equal(await feed.read.latestRoundData());
     });
 
     it("passes decimals, the description and past rounds through unchanged", async () => {
       const { feed, guard } = await deploy();
       expect(await guard.read.decimals()).to.equal(8);
       expect(await guard.read.description()).to.equal("Coinbase NVDA");
-      expect(await guard.read.version()).to.equal(1n);
+      expect(await guard.read.version()).to.equal(2n);
       expect(getAddress(await guard.read.feed())).to.equal(getAddress(feed.address));
       const [roundId] = await feed.read.latestRoundData();
       expect(await guard.read.getRoundData([roundId])).to.deep.equal(await feed.read.getRoundData([roundId]));
@@ -241,7 +299,10 @@ describe("GrabitSessionGuard", () => {
       report.isSessionOpenOpen = await gasOf("isSessionOpen");
       report.latestRoundDataOpen = await gasOf("latestRoundData");
       report.sessionStatusOpen = await gasOf("sessionStatus");
-      await time.increaseTo(nyAt(nextWeekdayHoliday(week.at(0, "11:00"), { friday: true }).eve, "21:00"));
+      // From 17:00 the state also asks whether the day is an early close.
+      await time.increaseTo(week.at(0, "18:00"));
+      report.isSessionOpenEvening = await gasOf("isSessionOpen");
+      await time.increaseTo(nyAt(nextWeekdayHoliday(week.at(0, "19:00"), { friday: true }).eve, "21:00"));
       report.sessionStatusThursdayNight = await gasOf("sessionStatus");
       console.log("      gas (incl. 21,000 base):", Object.entries(report).map(([name, gas]) => `${name} ${gas}`).join(", "));
       for (const gas of Object.values(report)) expect(gas < 80_000n).to.equal(true);

@@ -7,7 +7,7 @@ interface ISessionStatusAt {
 
 /// @title SessionGuardProbe
 /// @notice Tests only, never deployed: asks a GrabitSessionGuard about many moments in one call, so
-///         the calendar can be compared with the app's over every hour of 2026-2027.
+///         the calendar can be compared with the app's over every hour of 2026-2028.
 contract SessionGuardProbe {
     function statusMany(address guard, uint256[] calldata timestamps)
         external

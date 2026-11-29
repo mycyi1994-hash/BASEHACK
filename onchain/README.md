@@ -203,8 +203,9 @@ These fork a chain into Hardhat's in-process network, need no key and broadcast 
 The tests that travel in time (`ClosedMarketPools`, the session guard's on-chain tests, the call
 desk's weekend expiry) pick the next whole trading week and the next weekday NYSE holiday after the
 chain's time (`scripts/_calendar.ts`) instead of fixed dates, and fail with `CalendarExpiredError`
-once the 2026–2027 calendar has none left (about mid-December 2027; the calendar then needs a new
-year in `lib/stocks/market-session.ts` and a new guard). `HARDHAT_INITIAL_DATE=2027-11-20T12:00:00Z
+once the 2026–2028 calendar has none left (about mid-December 2028; the calendar then needs a new
+year in `lib/stocks/market-session.ts` and a new guard). A whole trading week has no holiday and no
+NYSE early close, and a holiday's eve is a full trading day. `HARDHAT_INITIAL_DATE=2028-11-20T12:00:00Z
 npx hardhat test` runs the suite as if on that date.
 
 ## Verify the sources

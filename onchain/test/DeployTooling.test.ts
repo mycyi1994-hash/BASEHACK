@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CalendarExpiredError, nextTradingWeeks, nextWeekdayHoliday, nyAt } from "../scripts/_calendar";
+import { CalendarExpiredError, nextEarlyClose, nextTradingWeeks, nextWeekdayHoliday, nyAt } from "../scripts/_calendar";
 import { GENERATED_PINS_PATH, MAINNET_RECORD_PATH, SEPOLIA_RECORD_PATH, pinsFromMainnet, pinsFromSepolia, renderPins, sepoliaComplete, type MainnetRecord } from "../scripts/_pins";
 import { KEEPER_CONFIG_PATH, writeKeeperVars } from "../scripts/_operator";
 import { typedArgs } from "../scripts/_verify";
@@ -27,16 +27,28 @@ describe("Deploy tooling (scripts/_calendar.ts, _pins.ts, _operator.ts, _verify.
     });
 
     it("finds the next weekday holiday with a trading eve, and a Friday one on request", () => {
-      expect(nextWeekdayHoliday(unix("2026-11-28T12:00:00Z"))).to.deep.include({ date: "2026-12-25", eve: "2026-12-24", nextOpenAt: "2026-12-28T09:00:00.000Z" });
+      // Christmas 2026 follows an early close (24 Dec ends at 17:00), so the next holiday with a full eve is New Year's Day.
+      expect(nextWeekdayHoliday(unix("2026-11-28T12:00:00Z"))).to.deep.include({ date: "2027-01-01", eve: "2026-12-31", nextOpenAt: "2027-01-04T09:00:00.000Z" });
+      expect(nextWeekdayHoliday(unix("2026-11-28T12:00:00Z"), { friday: true }).date).to.equal("2027-01-01");
+      expect(nextWeekdayHoliday(unix("2028-01-02T12:00:00Z")).date).to.equal("2028-04-14", "Good Friday 2028");
       expect(nextWeekdayHoliday(unix("2027-01-02T12:00:00Z")).date).to.equal("2027-03-26", "MLK Day and Presidents' Day fall on Mondays, after a weekend");
       expect(nextWeekdayHoliday(unix("2027-03-27T12:00:00Z"), { friday: true }).date).to.equal("2027-06-18");
       expect(nyAt("2027-07-01", "04:00")).to.equal(unix("2027-07-01T08:00:00Z"));
     });
 
-    it("fails with a plain message once the 2026–2027 calendar has nothing left", () => {
-      expect(() => nextTradingWeeks(unix("2027-12-14T12:00:00Z"))).to.throw(CalendarExpiredError, /2026–2027 only/);
-      expect(() => nextTradingWeeks(unix("2027-12-05T12:00:00Z"), 2)).to.throw(CalendarExpiredError, /run of 2 whole trading weeks/);
-      expect(() => nextWeekdayHoliday(unix("2027-12-24T12:00:00Z"))).to.throw(CalendarExpiredError);
+    it("finds the next NYSE early close, and no whole week contains one", () => {
+      expect(nextEarlyClose(unix("2026-11-28T12:00:00Z"))).to.deep.equal({ date: "2026-12-24", name: "Christmas Eve", nextOpenAt: "2026-12-28T09:00:00.000Z" });
+      expect(nextEarlyClose(unix("2026-12-25T12:00:00Z")).date).to.equal("2027-11-26");
+      expect(nextEarlyClose(unix("2027-11-27T12:00:00Z"))).to.deep.include({ date: "2028-07-03", nextOpenAt: "2028-07-05T08:00:00.000Z" });
+      expect(() => nextEarlyClose(unix("2028-11-25T12:00:00Z"))).to.throw(CalendarExpiredError, /NYSE early close/);
+      // The year boundary is inside the calendar now: 27–31 Dec 2027 is whole, and so is the Monday after it, 3 Jan 2028.
+      expect(nextTradingWeeks(unix("2027-12-14T12:00:00Z")).monday).to.equal("2027-12-27");
+    });
+
+    it("fails with a plain message once the 2026–2028 calendar has nothing left", () => {
+      expect(() => nextTradingWeeks(unix("2028-12-12T12:00:00Z"))).to.throw(CalendarExpiredError, /2026–2028 only/);
+      expect(() => nextTradingWeeks(unix("2028-12-03T12:00:00Z"), 2)).to.throw(CalendarExpiredError, /run of 2 whole trading weeks/);
+      expect(() => nextWeekdayHoliday(unix("2028-12-24T12:00:00Z"))).to.throw(CalendarExpiredError);
     });
   });
 

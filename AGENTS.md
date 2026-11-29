@@ -34,8 +34,9 @@ Two chains are involved:
 A NAV record is taken only when all of these hold; otherwise the cycle records why and publishes
 nothing:
 
-- The US equity session is open: Mon–Fri 04:00–20:00 New York time, except NYSE full-day holidays
-  (`lib/stocks/market-session.ts`, calendar for 2026–2027 only; a date outside it is closed).
+- The US equity session is open: Mon–Fri 04:00–20:00 New York time, except NYSE full-day holidays,
+  and only to 17:00 on NYSE's early-close days (`lib/stocks/market-session.ts`, calendar for
+  2026–2028 only; a date outside it is closed).
 - Every feed has updated within 24 h 15 min (`FEED_MAX_AGE_MS`), and the Base block the feeds were
   read at is younger than `STOCKS_MAX_QUOTE_AGE_MINUTES` (default 10). The record's time is that
   block's time, not the feeds' `updatedAt`.
@@ -455,19 +456,40 @@ OracleRegistry on Base, or a registry that cannot be read (`legsRegistryGate` in
 `GrabitSessionGuard` wraps any Chainlink feed (a Coinbase NAV feed or a `GrabitFeedNav`) and computes
 on chain whether the US equity session is open, with the same calendar as
 `lib/stocks/market-session.ts`: Mon–Fri 04:00–20:00 New York, US daylight saving computed from the
-timestamp, the NYSE full-day holidays of 2026–2027 as constants. `latestRoundData()` reverts
+timestamp, the NYSE full-day holidays of 2026–2028 and NYSE's five early closes of those years
+(27 Nov and 24 Dec 2026, 26 Nov 2027, 3 Jul and 24 Nov 2028) as constants. On an early-close day
+the session ends at 17:00 New York (`EARLY_CLOSE_MINUTE`, state `EarlyClose` = 6, appended so 0–5
+keep their meaning; `isEarlyCloseDay(day)`); the app's `NYSE_EARLY_CLOSES` and `sessionCloseMinute`
+say the same, so the publisher records nothing after 17:00 on those days. `latestRoundData()` reverts
 `MarketClosed(state, nextOpen)` while closed; `latestRoundDataUnchecked()`, `isSessionOpen()`,
-`sessionStatus()` and `sessionStatusAt(t)` report without reverting. From 2028-01-01 00:00 New York
-it reports `CalendarExpired` and stays closed; extending the calendar is a new deployment. Its tests
-compare it with the app's function at every hour of 2026–2027 and at every open and close edge
+`sessionStatus()` and `sessionStatusAt(t)` report without reverting. From 2029-01-01 00:00 New York
+it reports `CalendarExpired` and stays closed; extending the calendar is a new deployment (`version`
+is 2). Its tests compare it with the app's function at every hour of 2026–2028, one second either
+side of 04:00, 17:00 and 20:00 on every day, and around every clock change, holiday and early close
 (`onchain/test/GrabitSessionGuard.test.ts`). `contracts/examples/SessionAwareConsumer.sol` shows a
 consumer that settles only through the strict read; the lending market is unchanged (its NAV from
 the fund is refused after an hour, which already stops loans and liquidations after each close).
-`isSessionOpen()` computes the state alone (about 8,600 gas with the call), for the v4 hooks below.
+`isSessionOpen()` computes the state alone (8,648 gas with the call before 17:00 New York, 8,830
+after, when it also asks whether the day is an early close; 8,613 before the 2028 calendar), for the
+v4 hooks below.
 The app pins it for Base mainnet in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.sessionGuard`,
 `null` now); once pinned, the "US market closed" notice adds what the contract says
 (`lib/stocks/session-guard.ts`), or that it could not be read. While `null`, nothing extra is shown.
 It is **not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval.
+
+**What the calendar rests on** (`fixtures/base-tokenized-stocks/nyse-holidays.json`,
+`feed-rounds-history.json`; `scripts/feed-rounds-record.mjs` re-records the second): NYSE's own page
+for the holidays and early closes, and every round of the seven MAG7 feeds from 16 to 27 Nov 2026
+read on Base. On the early close of Fri 27 Nov the feeds updated after 13:00 (last at 14:27 New York)
+and never later, against 11 and 10 updates between 17:00 and 20:00 on the ordinary Fri 20 and Wed 25
+Nov; one quiet afternoon cannot prove the minute they stopped, so both calendars take 17:00, the
+latest time an NYSE venue trades that day. **The same rounds show the feeds also update overnight**:
+from Sunday 20:00 New York through Friday 20:00, and from 20:00 on the evening of a holiday (all seven
+updated within a minute of 20:00 on Sun 22 Nov and on Thanksgiving, Thu 26 Nov), so the session here
+(04:00–20:00) is a subset of when the feeds are live. It never reports open while the feeds are
+frozen; it does report closed overnight while they update. Widening the session to the feeds' own
+hours is the owner's decision (it changes when records, orders and liquidations are taken) and is not
+done.
 
 ### Covered call desk (`contracts/GrabitCallDesk.sol`)
 

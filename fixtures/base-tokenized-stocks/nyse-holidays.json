@@ -1,7 +1,8 @@
 {
-  "source": "https://www.nyse.com/trade/hours-calendars",
-  "readAt": "2026-11-28T06:30:00Z",
-  "note": "Holiday table and footnotes as shown on the page (HTML table text, transcribed). All times are Eastern Time.",
+  "source": "https://www.nyse.com/markets/hours-calendars",
+  "readAt": "2026-11-29T16:45:00Z",
+  "previousRead": { "source": "https://www.nyse.com/trade/hours-calendars", "readAt": "2026-11-28T06:30:00Z", "note": "The 2026 and 2027 columns and the *** and **** footnotes, transcribed from the page's HTML table; unchanged on 29 Nov 2026." },
+  "note": "Page title \"Holidays & Trading Hours\". The table has the columns 2026, 2027 and 2028. nyse.com answers a plain HTTP client with a Cloudflare challenge (HTTP 403), so the 29 Nov 2026 read went through a fetch tool that returns the page as text: the 2028 column was taken from its rendering of the table and each date checked against the calendar (weekday, nth Monday or Thursday, Easter 16 April 2028 for Good Friday); the footnotes are quoted as that tool returned them. All times are Eastern Time.",
   "holidays": {
     "2026": {
       "New Year's Day": "Thursday, January 1",
@@ -26,10 +27,35 @@
       "Labor Day": "Monday, September 6",
       "Thanksgiving Day": "Thursday, November 25***",
       "Christmas Day": "Friday, December 24 (Christmas Day observed)"
+    },
+    "2028": {
+      "Martin Luther King, Jr. Day": "Monday, January 17",
+      "Washington's Birthday": "Monday, February 21",
+      "Good Friday": "Friday, April 14",
+      "Memorial Day": "Monday, May 29",
+      "Juneteenth National Independence Day": "Monday, June 19",
+      "Independence Day": "Tuesday, July 4**",
+      "Labor Day": "Monday, September 4",
+      "Thanksgiving Day": "Thursday, November 23***",
+      "Christmas Day": "Monday, December 25"
     }
   },
+  "noHoliday": {
+    "2028": { "New Year's Day": "—*" }
+  },
   "footnotes": {
+    "*": "Because the holiday falls on Saturday, January 1, 2028, no New Year’s Day holiday is observed.",
+    "**": "Each market will close early at 1:00 p.m. (1:15 p.m. for eligible options) on Monday, July 3, 2028. NYSE American Equities, NYSE Arca Equities, NYSE National, and NYSE Texas late trading sessions will close at 5:00 p.m. All times are Eastern Time.",
     "***": "Each market will close early at 1:00 p.m. (1:15 p.m. for eligible options) on Friday, November 27, 2026, Friday, November 26, 2027, and Friday, November 24, 2028 (the day after Thanksgiving). NYSE American Equities, NYSE Arca Equities, NYSE National, and NYSE Texas late trading sessions will close at 5:00 p.m.",
     "****": "Each market will close early at 1:00 p.m. (1:15 p.m. for eligible options) on Thursday, December 24, 2026. NYSE American Equities, NYSE Arca Equities, NYSE National, and NYSE Texas late trading sessions will close at 5:00 p.m."
-  }
+  },
+  "earlyCloses": {
+    "2026-11-27": "Friday, November 27, 2026 (the day after Thanksgiving)",
+    "2026-12-24": "Thursday, December 24, 2026",
+    "2027-11-26": "Friday, November 26, 2027 (the day after Thanksgiving)",
+    "2028-07-03": "Monday, July 3, 2028",
+    "2028-11-24": "Friday, November 24, 2028 (the day after Thanksgiving)"
+  },
+  "earlyCloseTimes": { "coreClose": "13:00", "lateTradingSessionsClose": "17:00", "ordinaryLateTradingSessionsClose": "20:00" },
+  "tradingSessions": "NYSE Arca Equities: early trading 4:00 a.m. to 9:30 a.m., core 9:30 a.m. to 4:00 p.m., late trading 4:00 p.m. to 8:00 p.m. NYSE American, NYSE National and NYSE Texas: early trading from 7:00 a.m., the same core and late sessions."
 }
