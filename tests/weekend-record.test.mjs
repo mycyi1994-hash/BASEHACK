@@ -10,7 +10,7 @@ import { closedMarketFeePips } from "../lib/stocks/closed-market.ts";
 import { marketSession } from "../lib/stocks/market-session.ts";
 import { differenceBps, poolPriceMicros, STOCK_POOLS } from "../lib/stocks/pool-prices.ts";
 import {
-  ALL_FEEDS_STALE_AT, FEEDS_FIRST_UPDATE, FEEDS_LAST_UPDATE, FORK_STALE_CHECK, FRIDAY_CLOSE, MONDAY_OPEN, SATURDAY_FEEDS_READ_AT, SATURDAY_POOLS_READ_AT,
+  ALL_FEEDS_STALE_AT, FEEDS_FIRST_UPDATE, FEEDS_LAST_UPDATE, FORK_STALE_CHECK, FRIDAY_ADAPTER_REVERT, FRIDAY_CLOSE, FRIDAY_ROUNDS, MONDAY_OPEN, SATURDAY_FEEDS_READ_AT, SATURDAY_INDICATIVE, SATURDAY_POOLS_READ_AT,
   SUNDAY_BLOCKS, SUNDAY_READ_AT, SUNDAY_RULE, WEEKEND_FIXTURES, WEEKEND_ROWS, span, widest,
 } from "../lib/story/weekend-record.ts";
 import { newYorkStamp, utcClock, utcStamp } from "../lib/story/time.ts";
@@ -118,4 +118,38 @@ test("the fee the story quotes for Sunday is the hooks' closed-market rule at th
   assert.equal(SUNDAY_RULE.towardFeePips, 3_000);
   // The page says the fee is more than the widest gap only because it is.
   assert.ok(SUNDAY_RULE.awayFeePips / 100 > Math.max(...WEEKEND_ROWS.map(row => Math.abs(row.sunday.gapBps))));
+});
+
+test("Friday's early close: the session ends at 17:00 New York, and the feeds' own rounds and the adapter's fork run say the same", () => {
+  assert.equal(FRIDAY_CLOSE, "2026-11-27T22:00:00.000Z");
+  assert.equal(newYorkStamp(FRIDAY_CLOSE), "Fri 27 Nov, 17:00 New York");
+  assert.equal(utcStamp(FRIDAY_CLOSE), "Fri 27 Nov, 22:00 UTC");
+  assert.match(Object.values(HOLIDAYS.footnotes).join(" "), /close early at 1:00 p\.m\..*Friday, November 27, 2026.*late trading sessions will close at 5:00 p\.m\./);
+  // Every feed's last update of the day was before the early close.
+  for (const row of WEEKEND_ROWS) assert.ok(Date.parse(row.feedUpdatedAt) < Date.parse(FRIDAY_CLOSE), row.symbol);
+  // The rounds each feed wrote that Friday, from its own history on Base.
+  const rounds = fixture(WEEKEND_FIXTURES.rounds).feeds.flatMap(feed => feed.rounds.filter(round => round.newYorkDate === "2026-11-27").map(round => round.newYorkTime)).sort();
+  assert.equal(rounds.filter(time => time >= "13:00").length, FRIDAY_ROUNDS.afterCoreClose);
+  assert.equal(rounds.filter(time => time >= "17:00").length, FRIDAY_ROUNDS.afterLateClose);
+  assert.equal(rounds.at(-1), FRIDAY_ROUNDS.lastNewYorkTime);
+  // The Morpho oracle around the NVDA feed, on a fork half an hour after that close.
+  const run = fixture(WEEKEND_FIXTURES.adapters).runs.find(entry => entry.forkBlock === FRIDAY_ADAPTER_REVERT.forkBlock);
+  assert.equal(run.forkBlockTime, FRIDAY_ADAPTER_REVERT.at);
+  assert.equal(newYorkStamp(run.forkBlockTime), "Fri 27 Nov, 17:30 New York");
+  assert.deepEqual(run.morphoOracle.strict, { revert: FRIDAY_ADAPTER_REVERT.error, args: [String(FRIDAY_ADAPTER_REVERT.state), String(Date.parse(MONDAY_OPEN) / 1000)] });
+  assert.equal(run.guard.state, "EarlyClose");
+});
+
+test("Saturday's indicative value is the one the contract returned on the fork, to the unit", () => {
+  const run = fixture(WEEKEND_FIXTURES.indicative).runs.find(entry => entry.forkBlock === SATURDAY_INDICATIVE.forkBlock);
+  assert.equal(run.forkBlockTime, SATURDAY_INDICATIVE.at);
+  assert.equal(run.contract.indicativeStatus.status, "ok");
+  assert.equal(run.contract.indicativeStatus.value, SATURDAY_INDICATIVE.value8);
+  assert.equal(run.contract.indicativeStatus.frozenNav, SATURDAY_INDICATIVE.frozenNav8);
+  assert.equal(run.app.indicative.gapBps, SATURDAY_INDICATIVE.gapBps);
+  assert.equal(run.app.indicative.value8, SATURDAY_INDICATIVE.value8, "the app's own arithmetic gave the same");
+  assert.equal(run.app.indicative.windowSeconds, SATURDAY_INDICATIVE.windowMinutes * 60);
+  assert.equal(run.contract.sessionAwareValue.source, "IndicativeTwap");
+  assert.equal(marketSession(SATURDAY_INDICATIVE.at).reason, "weekend");
+  assert.match(run.contract.description, /indicative \(DEX TWAP\)$/);
 });

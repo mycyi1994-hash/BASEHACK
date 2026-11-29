@@ -13,6 +13,12 @@
  *   - dex-gauge-2026-11-29.json: GET /api/v1/mag7/dex-gauge on the deployed app, served
  *     2026-11-29T16:41:39Z (Sunday): the same seven feeds and pools, read again.
  *   - nyse-holidays.json: NYSE's calendar, with the early close on Friday 27 November 2026.
+ *   - indicative-fork-run.json: GrabitIndicativeNav on a Base mainnet fork at block 63438124
+ *     (Saturday 15:00 UTC): a basket fixed at $100 at that block, valued at the seven pools'
+ *     30-minute average prices. Indicative, not a NAV.
+ *   - feed-rounds-history.json: every round of the seven feeds from 15 to 27 November 2026.
+ *   - guard-adapters-fork-run.json: the session guard's Morpho oracle around the Coinbase NVDA feed on
+ *     a fork at block 63141124 (Friday 22:30 UTC, 17:30 New York): its price read reverts MarketClosed.
  *
  * Nothing was recorded at Monday's open; the page says so and points to the live reading instead.
  */
@@ -27,6 +33,9 @@ export const WEEKEND_FIXTURES = {
   forkRun: "fixtures/base-tokenized-stocks/feed-nav-fork-run.json",
   sunday: "fixtures/base-tokenized-stocks/dex-gauge-2026-11-29.json",
   holidays: "fixtures/base-tokenized-stocks/nyse-holidays.json",
+  indicative: "fixtures/base-tokenized-stocks/indicative-fork-run.json",
+  rounds: "fixtures/base-tokenized-stocks/feed-rounds-history.json",
+  adapters: "fixtures/base-tokenized-stocks/guard-adapters-fork-run.json",
 } as const;
 
 /** When each recording was made (UTC). */
@@ -36,6 +45,20 @@ export const SUNDAY_READ_AT = "2026-11-29T16:41:39.025Z";
 export const SUNDAY_BLOCKS = { feeds: 63900611, pools: 63900592 } as const;
 /** The fork run: GrabitFeedNav asked one second after the oldest feed (AAPLc) passed 24 h 15 min. */
 export const FORK_STALE_CHECK = { at: "2026-11-28T15:32:50.000Z", status: "StaleFeed", symbol: "AAPLc", forkBlock: 63287574 } as const;
+
+/**
+ * The indicative value contract on a fork of Base at Saturday 15:00 UTC: MAG7's units (a basket fixed
+ * at $100 at that block) at each pool's 30-minute average price, beside the same units at the feeds'
+ * last answers, with 8 decimals as the contract returns them. Indicative, a DEX price and not a NAV.
+ */
+export const SATURDAY_INDICATIVE = { forkBlock: 63438124, at: "2026-11-28T15:00:00.000Z", windowMinutes: 30, value8: "9959826560", frozenNav8: "10000000005", gapBps: -40.17 } as const;
+/**
+ * Friday's last round of any of the seven feeds, and how many rounds they wrote that day after NYSE's
+ * 13:00 early close and after 17:00 New York, when its late trading sessions ended.
+ */
+/** The Morpho oracle's strict read on a fork at Friday 17:30 New York: MarketClosed(EarlyClose, Monday's open). */
+export const FRIDAY_ADAPTER_REVERT = { forkBlock: 63141124, at: "2026-11-27T22:30:00.000Z", error: "MarketClosed", state: 6 } as const;
+export const FRIDAY_ROUNDS = { afterCoreClose: 5, afterLateClose: 0, lastNewYorkTime: "14:27" } as const;
 
 type Recorded = {
   symbol: string;

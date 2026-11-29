@@ -3,7 +3,9 @@
  * reading and never from a stored or assumed value.
  *
  *   - the US session, from the app's calendar (lib/stocks/market-session.ts, the calendar
- *     GrabitSessionGuard computes on chain) and this browser's clock;
+ *     GrabitSessionGuard computes on chain) and this browser's clock, with a second word for the
+ *     hours the feeds are live ("feed_hours": Sunday 20:00 to Friday 20:00 New York), which run on
+ *     overnight while the US session is closed;
  *   - how long the Coinbase NAV feeds have been frozen, from the feeds' own `updatedAt`;
  *   - the widest gap between a stock's Aerodrome pool and its NAV feed.
  *
@@ -15,7 +17,7 @@ import { FEED_MAX_AGE_MS } from "../stocks/chainlink-prices";
 import { closedMarketFeePips, OPEN_MIN_FEE_PIPS } from "../stocks/closed-market";
 import { COINBASE_STOCKS } from "../stocks/constituents";
 import type { GaugeRead } from "../stocks/dex-nav-gauge";
-import { marketSession, newYorkInstant, newYorkTime, SESSION_CLOSE_MINUTE, type MarketSession } from "../stocks/market-session";
+import { marketSession, newYorkInstant, newYorkTime, sessionCloseMinute, type MarketSession } from "../stocks/market-session";
 
 export type NowRow = { symbol: string; navMicros: string; poolMicros: string; gapBps: number; feedUpdatedAt: string };
 
@@ -82,9 +84,19 @@ export function sessionCountdown(session: MarketSession, now: number): { label: 
   return { label: session.open ? "Closes in" : "Opens in", at, text: durationText(Date.parse(at) - now) };
 }
 
-const CLOSED_WORDS = { weekend: "weekend", holiday: "NYSE holiday", before_open: "before 04:00 New York", after_close: "after 20:00 New York", calendar: "past the calendar" } as const;
+const CLOSED_WORDS = { weekend: "weekend", holiday: "NYSE holiday", before_open: "before 04:00 New York", after_close: "after 20:00 New York", calendar: "past the calendar", early_close: "NYSE early close, after 17:00 New York" } as const;
 /** "Open" or "Closed · weekend". */
 export const sessionWord = (session: MarketSession) => session.open ? "Open" : `Closed · ${session.reason === "holiday" && session.holiday ? session.holiday : CLOSED_WORDS[session.reason ?? "calendar"]}`;
+
+/**
+ * The guard's other session mode beside the US session: whether the NAV feeds' own hours are open
+ * now (Sunday 20:00 to Friday 20:00 New York, holidays and early closes apart), and until or from when.
+ */
+export function feedHoursLine(now: number, formatTime: (iso: string) => string = iso => iso): string {
+  const feeds = marketSession(now, "feed_hours");
+  if (feeds.open) return `Feed hours: live${feeds.closesAt ? ` until ${formatTime(feeds.closesAt)}` : ""}`;
+  return `Feed hours: closed${feeds.nextOpenAt ? `, live again ${formatTime(feeds.nextOpenAt)}` : ""}`;
+}
 
 /** The feeds in one headline: frozen for how long while the session is closed, or how long since the newest update while it is open. */
 export function feedsHeadline(session: MarketSession, latestFeedUpdate: string, now: number): string {
@@ -102,7 +114,8 @@ export function lastSessionClose(now: number): string | null {
   for (let back = 0; back < 14; back += 1) {
     const date = new Date(Date.UTC(year, month - 1, day - back)).toISOString().slice(0, 10);
     let close: Date;
-    try { close = newYorkInstant(date, SESSION_CLOSE_MINUTE); } catch { continue; }
+    // 20:00 New York, or 17:00 on an NYSE early-close day.
+    try { close = newYorkInstant(date, sessionCloseMinute(date)); } catch { continue; }
     // A trading day's session is open one minute before its close.
     if (close.getTime() <= now && marketSession(close.getTime() - 60_000).open) return close.toISOString();
   }

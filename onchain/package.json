@@ -5,7 +5,8 @@
   "description": "Base Sepolia deployment, verification and evidence tooling for the Grabit settlement contracts.",
   "scripts": {
     "build": "hardhat compile",
-    "test": "hardhat test",
+    "test": "node scripts/test-each.mjs",
+    "test:one-process": "hardhat test",
     "deploy:sepolia": "node scripts/run.mjs deploy-sepolia.ts --network baseSepolia",
     "deploy:mainnet-readonly": "node scripts/run.mjs deploy-mainnet-readonly.ts --network base",
     "rehearse": "npm run rehearse:sepolia && npm run rehearse:mainnet && npm run rehearse:fork",
@@ -30,6 +31,8 @@
     "fork:feed-nav": "HARDHAT_CHAIN_ID=8453 hardhat run scripts/fork-feed-nav.ts",
     "fork:index-factory": "HARDHAT_CHAIN_ID=8453 hardhat run scripts/fork-index-factory.ts",
     "fork:oracle-registry": "HARDHAT_CHAIN_ID=8453 hardhat run scripts/fork-oracle-registry.ts",
+    "fork:guard-adapters": "HARDHAT_CHAIN_ID=8453 hardhat run scripts/fork-guard-adapters.ts",
+    "fork:indicative": "HARDHAT_CHAIN_ID=8453 hardhat run scripts/fork-indicative.ts",
     "fork:v4": "hardhat run scripts/fork-v4.ts",
     "fork:range": "hardhat run scripts/deploy-range.ts",
     "fork:range-arbitrage": "hardhat run scripts/deploy-range-arbitrage.ts",

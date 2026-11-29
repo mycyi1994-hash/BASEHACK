@@ -36,6 +36,11 @@ The contracts are unaudited and the Base Sepolia stack holds demo funds only.
   sender, the receiver and the caller, which their issuer controls. Nothing deployed here holds
   them. `GrabitBasketVault` would: blocklisted, it could pay nothing out, for any holder (it is
   not deployed, and this is one reason).
+- **DEX prices (the weekend indicative value).** `GrabitIndicativeNav` values the basket at the
+  Aerodrome pools' average prices while the market is closed. Whoever trades in those pools moves
+  it, within its bounds (the average against the spot tick, and a band around the frozen NAV). It
+  is a figure to show, labelled as such; nothing here settles, lends or liquidates on it, and a
+  protocol that did would be trusting a thin weekend market.
 - **RPC endpoints.** The browser reads the chains' own public RPCs (`mainnet.base.org`,
   `sepolia.base.org`). The server reads through a failover (`lib/rpc/`): a private endpoint from a
   Worker secret when one is set, then the chain's public RPC, then pinned third-party public
@@ -58,19 +63,22 @@ The contracts are unaudited and the Base Sepolia stack holds demo funds only.
   and liquidations; it can stop records; and by naming a publisher or a minter it can do what they can.
 - **Cloudflare.** It holds the relayer's, keeper's and faucet's keys as Worker secrets and serves
   the code users run. The geoblock trusts its country header.
-- **No key at all:** `GrabitFeedNav`, `GrabitSessionGuard`, `GrabitIndexFactory` and its indexes,
+- **No key at all:** `GrabitFeedNav`, `GrabitSessionGuard`, `GrabitIndicativeNav`, the two lending
+  adapters (`GrabitMorphoOracle`, `GrabitGuardedAggregator`), `GrabitIndexFactory` and its indexes,
   both options desks, the pools, the hooks, the routers and the arbitrage contracts.
 
 ## When the feeds freeze
 
-The NAV feeds update in the US session (04:00–20:00 New York, weekdays) and hold their last value
-outside it.
+The NAV feeds update from Sunday 20:00 to Friday 20:00 New York, less NYSE holidays, and hold their
+last value outside that (the guard's `FeedHours` mode, from the rounds recorded on Base). The app
+records the NAV in a narrower window, 04:00–20:00 New York on trading days and to 17:00 on NYSE's
+early-close days (the guard's `Extended` mode); the calendar in both runs to the end of 2028.
 
 | Scenario | What happens | Fails closed? |
 | --- | --- | --- |
 | **Weekend, night** | No record is published outside the session (the app's calendar). An hour after the last record the fund, the lending market (loans, collateral withdrawals with a loan, liquidations) and the desks' sales and epoch starts refuse the NAV. The v4 pools follow the on-chain session guard: swaps away from the last NAV pay 1% rising to 5%, swaps toward it may not pass it, and after four days they stop. A desk whose epoch expires then settles on the first record of the next session, and on no other. On Base, the session guard's strict read reverts `MarketClosed`, and `GrabitFeedNav` answers until the oldest feed is 24 h 15 min old, then reverts. | Yes, except the constant-product pool, which has no NAV guard and trades at its own price throughout. |
 | **Reopening gap** | Monday's first record can be far from Friday's. The v4 pool re-centres without trading; the range pool refuses swaps that end outside 5% of the new NAV until arbitrage brings it back; a loan at the 50% limit becomes liquidatable after a fall of about 23%, and a fall of about a half leaves debt that its collateral does not cover. | Prices are right again; losses from the gap fall on providers, writers and lenders. |
-| **NYSE holiday** | As a weekend, by the 2026–2027 calendar in the app and in the guard. | Yes for listed holidays. **No for a closure the calendar does not list** (an unscheduled closing; the hours after one of NYSE's early closes): the frozen feed answer would be recorded as fresh every five minutes, and the guard would report the session open. From 2028 both the app and the guard report closed. |
+| **NYSE holiday, early close** | As a weekend, by the 2026–2028 calendar in the app and in the guard: full-day holidays are closed, and an early-close day is closed from 17:00, when the last NYSE venue stops. | Yes for what the calendar lists. **No for a closure it does not list** (an unscheduled closing): the frozen feed answer would be recorded as fresh every five minutes, and the guard would report the session open. From 2029 both the app and the guard report closed. |
 | **Feed pause** (a corporate action in flight) | The feed keeps answering its last value. The publisher reads the OracleRegistry's pause flag and the API and records nothing; `GrabitFeedNav` reports `ConstituentPaused`; the one-click buy is refused. | Yes for MAG7. **No for indexes** made by the factory, which do not read the pause flag and keep answering. |
 | **Multiplier change** (a split, a dividend) | The feed's answer already includes the multiplier, so the NAV is continuous across the change. The app pins each token's multiplier and stops recording when the API reports another, until the pin is updated. | Yes: records stop until a person confirms the new multiplier. |
 | **Publisher or every RPC endpoint down** | No record. The contracts stop an hour later as on a weekend; in session the v4 pools stop too. One endpoint down or rate limited moves the server to the next. | Yes. |

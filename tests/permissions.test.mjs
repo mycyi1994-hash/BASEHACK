@@ -14,15 +14,16 @@ import { schemaErrors } from "./openapi-check.mjs";
 
 const root = new URL("../", import.meta.url);
 const schema = OPENAPI.paths["/api/v1/permissions"].get.responses[200].content["application/json"].schema;
-const KEYLESS = ["GrabitFeedNav", "GrabitSessionGuard", "GrabitIndexFactory", "GrabitCallDesk", "GrabitPutDesk"];
+const KEYLESS = ["GrabitFeedNav", "GrabitSessionGuard", "GrabitIndexFactory", "GrabitCallDesk", "GrabitPutDesk", "GrabitIndicativeNav", "GrabitMorphoOracle", "GrabitGuardedAggregator"];
 
 test("the catalogue lists every contract in contracts/, and says which have no key", () => {
   const catalogue = permissionCatalogue();
   const contracts = new Set(catalogue.map((entry) => entry.contract));
-  // Every deployable contract of the repository is on the page; the vault (never deployed) and the library are not.
-  const sources = readFileSync(new URL("contracts/README.md", root), "utf8").match(/`Grabit\w+\.sol`/g).map((name) => name.slice(1, -5));
+  // Every contract of the repository that is deployed on its own is on the page.
+  const sources = readFileSync(new URL("contracts/README.md", root), "utf8").match(/`(?:adapters\/)?Grabit\w+\.sol`/g).map((name) => name.slice(1, -5).replace("adapters/", ""));
   for (const name of new Set(sources)) {
-    if (name === "GrabitBasketVault" || name === "GrabitBlackScholes") continue;
+    // Not deployable on their own: the vault (never deployed) and the two libraries.
+    if (name === "GrabitBasketVault" || name === "GrabitBlackScholes" || name === "GrabitGuardedRead") continue;
     assert.ok(contracts.has(name), `${name} is missing from the permissions catalogue`);
   }
   for (const name of KEYLESS) {

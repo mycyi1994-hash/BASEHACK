@@ -143,16 +143,23 @@ export function setTestDeployment(pins: Partial<Deployment> | null): void {
  * Nothing that transacts with value is ever pinned here.
  */
 export type MainnetDeployment = {
-  /** GrabitSessionGuard: a Coinbase NAV feed with the US equity session computed on chain. */
+  /** GrabitSessionGuard in SessionMode.Extended around GrabitFeedNav: US trading hours computed on chain. */
   sessionGuard: string | null;
+  /** The same in SessionMode.FeedHours: open while the NAV feeds are live (Sunday 20:00 to Friday 20:00 New York). */
+  sessionGuardFeedHours: string | null;
   /** GrabitIndexFactory: user-created indexes of Coinbase tokenized stocks with on-chain NAVs. */
   indexFactory: string | null;
   /** The block the index factory was deployed at, where its IndexCreated events start. */
   indexFactoryBlock: number | null;
+  /**
+   * GrabitIndicativeNav: MAG7's units at the Aerodrome pools' TWAP while the US market is closed. An
+   * indicative value, not a NAV; optional (`npm run deploy:mainnet-readonly -- --with-indicative`).
+   */
+  indicativeNav: string | null;
 };
 
 /** Base mainnet with nothing deployed. */
-export const UNDEPLOYED_MAINNET: MainnetDeployment = { sessionGuard: null, indexFactory: null, indexFactoryBlock: null };
+export const UNDEPLOYED_MAINNET: MainnetDeployment = { sessionGuard: null, sessionGuardFeedHours: null, indexFactory: null, indexFactoryBlock: null, indicativeNav: null };
 
 /** Generated from onchain/deployments/base-mainnet.json once `npm run deploy:mainnet-readonly` has run; none (null) yet. */
 export const BASE_MAINNET_DEPLOYMENT: MainnetDeployment = GENERATED_BASE_MAINNET ?? UNDEPLOYED_MAINNET;

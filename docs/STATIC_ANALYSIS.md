@@ -1,6 +1,6 @@
 # Static analysis
 
-`npm run analyze` in `onchain/` runs Slither on every contract in `contracts/` (`onchain/scripts/slither.sh`).
+`npm run analyze` in `onchain/` runs Slither on every contract in `contracts/` and `contracts/adapters/` (`onchain/scripts/slither.sh`).
 This page records the triage of the High and Medium findings on the contracts added since the script
 was written, and of every High finding; a finding fixed in the code is not listed.
 
@@ -12,13 +12,16 @@ CI (`.github/workflows/ci.yml`, job `slither`) runs Slither 0.11.6 with solc 0.8
 new High of the same detector elsewhere still fails; nothing is disabled by detector. Medium and lower
 findings are not gated: they are triaged below by hand.
 
-Run on 29 Nov 2026, after the security review (`docs/SECURITY_REVIEW.md`): 293 findings, 8 High, all
-triaged (10 High before it: the two in `GrabitRangeArbitrage` were removed by restructuring the code,
-see "Re-triage of the High findings" below).
+Run on 28 Nov 2026: 295 findings (287 before the OracleRegistry check in `GrabitFeedNav`), 10 High, all triaged.
+Run on 29 Nov 2026, with the 2026–2028 session guard, `contracts/adapters/` and `GrabitIndicativeNav`
+(22 files scanned) and after the security review (`docs/SECURITY_REVIEW.md`): 354 findings, 9 High, all
+triaged. The review removed the two High findings in `GrabitRangeArbitrage` by restructuring the code
+(see "Re-triage of the High findings" below); the guard's session modes added one `weak-prng` of the
+same kind as its others, in `_isTradingDay` (triaged in its section below):
 
 | Detector | File | Function | Triage |
 | --- | --- | --- | --- |
-| `weak-prng` | `GrabitSessionGuard.sol` | `_stateAt`, `_newYork`, `_nextOpen`, `_nthSunday` (5 results) | False positive: calendar arithmetic (`(day + 4) % 7` is the weekday, `local % DAY` the time of day, `(7 − weekday) % 7` the days to Sunday). Nothing is drawn from `block.timestamp`; see the guard's section below. |
+| `weak-prng` | `GrabitSessionGuard.sol` | `_stateAt`, `_newYork`, `_nextOpen`, `_isTradingDay`, `_nthSunday` (6 results) | False positive: calendar arithmetic (`(day + 4) % 7` is the weekday, `local % DAY` the time of day, `(7 − weekday) % 7` the days to Sunday). Nothing is drawn from `block.timestamp`; see the guard's section below. |
 | `reentrancy-balance` | `GrabitBasketVault.sol` | `create` (3 results) | False positive, re-examined below. The balance read before `transferFrom` and compared after it is the deliberate fee-on-transfer check (the vault must receive what it is owed). |
 
 ### Re-triage of the High findings (security review, 29 Nov 2026)
@@ -72,10 +75,26 @@ Slither 0.11 on 28 Nov 2026, `--optimize --optimize-runs 200 --evm-version cancu
 | Impact | Detector | Where | Triage |
 | --- | --- | --- | --- |
 | High | `weak-prng` | `(day + 4) % 7`, `local % DAY` | False positive. The modulo is calendar arithmetic (the weekday and the minute of the day), not randomness; nothing is drawn from `block.timestamp`. |
-| Medium | `divide-before-multiply` | `_days`, `_civil` | Intended. These are Howard Hinnant's `days_from_civil` and `civil_from_days`, whose integer divisions (eras of 400 years, 5-month groups) are the algorithm. The tests check every hour of 2026 and 2027 against the app's `Intl`-based calendar. |
+| Medium | `divide-before-multiply` | `_days`, `_civil` | Intended. These are Howard Hinnant's `days_from_civil` and `civil_from_days`, whose integer divisions (eras of 400 years, 5-month groups) are the algorithm. The tests check every hour of 2026 to 2028 against the app's `Intl`-based calendar. |
 | Medium | `incorrect-equality` | `_isHoliday`, `_nextOpen` | Intended. A holiday is an exact day number; `ahead == 0` is the loop's first day. No balance or amount is compared. |
 
 Low and informational findings: `timestamp` (the guard is about the time; that is its purpose).
+
+29 Nov 2026, after the 2028 calendar and the early closes (Slither 0.11.6, same settings): 32 findings
+in the guard, the same 5 High `weak-prng` results at the same four functions (all in
+`onchain/slither-triage.json`), and one new Medium:
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `incorrect-equality` | `_isEarlyClose` (and `sessionStatusAt`, `isSessionOpen`, which compare the state it feeds) | Intended, as for `_isHoliday`: an early close is one of five exact day numbers. No balance or amount is compared. |
+
+29 Nov 2026, after the session modes (`SessionMode`, `sessionStatusFor`, `_isTradingDay`,
+`_nextFeedOpen`, `_feedClose`): 35 findings in the guard and one new High, triaged:
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| High | `weak-prng` | `_isTradingDay`: `(day + 4) % 7` | False positive, as in `_stateAt`, `_nextOpen` and `_nthSunday`: the weekday of a day number, here to tell whether the next day trades (FeedHours opens the evening before a trading day). Nothing is drawn from `block.timestamp`. Added to `onchain/slither-triage.json`. |
+| Medium | `incorrect-equality` | `sessionStatusFor`, `_stateAt` (`sessionMode == SessionMode.FeedHours`, `state == SessionState.Open`) | Intended: comparisons of the contract's own enum values. |
 
 ## SessionAwareConsumer (example)
 
@@ -141,3 +160,38 @@ immutable registry per constituent, at most 32, in `navStatus()` and the constru
 reverts is the wanted `RegistryCallFailed`, not a stuck loop) and `low-level-calls` (`_pauseStatus`
 uses `staticcall` so a failing registry becomes a status instead of reverting `navStatus()`, as
 `_readFeed` does for the feeds).
+
+## Session guard adapters (contracts/adapters)
+
+Slither 0.11.6 on 29 Nov 2026, same settings; `onchain/scripts/slither.sh` now scans
+`contracts/adapters/*.sol` as well, so the CI gate covers them. No High finding.
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `unused-return` | `GrabitGuardedRead.latest`: `guard.latestRoundData()` | Intended. While the session is closed in strict mode the guard's strict read is called only so that its `MarketClosed(state, nextOpen)` revert reaches the caller; if it ever returned, the next line reverts `SessionClosed`. |
+| Medium | `unused-return` | `GrabitMorphoOracle.price`, `GrabitGuardedAggregator.getAnswer` / `getTimestamp` | Intended. Only the answer (and, for the quote feed, `updatedAt`) of a round is needed; `GrabitGuardedRead.latest` has already checked the rest. |
+| Medium | `unused-return` | Both constructors: `decimals()`, `isSessionOpen()` | Intended. Called to refuse an address that is not a session guard; the deployment reverts if either cannot answer. |
+
+Low: `timestamp` (the staleness limits). Informational: `naming-convention` (`SCALE_FACTOR`, the name
+Morpho's own oracle gives the same immutable).
+
+## GrabitIndicativeNav
+
+Slither 0.11.6 on 29 Nov 2026, same settings. No High finding.
+
+| Impact | Detector | Where | Triage |
+| --- | --- | --- | --- |
+| Medium | `incorrect-equality` | `_revertFor` (`status == Status.…`), `sessionAwareValue` (`source == Source.OfficialNav`) | False positive: comparisons of the contract's own enum values, which choose the custom error to revert with. No balance or amount is compared. |
+| Medium | `unused-return` | `sessionAwareStatus`: `officialNav.navStatus()` | Intended. The official NAV's round ID is not part of `(value, source, updatedAt)`. |
+
+Low: `calls-loop` (per constituent, at most 32: one `slot0`, one `observe` and one feed round, all
+`staticcall`s of contracts fixed at construction, plus up to two `observations` reads only when
+`observe` fails; a pool or feed that reverts becomes a status code, not a stuck loop) and `timestamp`
+(the age of a pool's oldest observation against the window). Informational: `low-level-calls`
+(`staticcall`, so a failing pool or feed is a status instead of a revert of `indicativeStatus()`),
+`cyclomatic-complexity` (the constructor's input checks) and `missing-inheritance`.
+
+What Slither cannot see, stated plainly: a TWAP can be moved by anyone willing to hold a pool's price
+away from the market for the window, and a thin weekend pool makes that cheaper. The spot-deviation
+bound and the 15% band limit how far, not whether. That is why the value is labelled indicative,
+why the description says so on chain, and why nothing settles on it.

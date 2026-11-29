@@ -52,6 +52,9 @@ export function sqrtForPrice(micros) {
  * @param {Record<string, bigint>} [options.answers] feed answers by symbol (8 decimals)
  * @param {Record<string, string> | string} [options.updatedAt] each feed's updatedAt, or one for all
  * @param {Record<string, bigint>} [options.poolPrices] pool prices by symbol in micros (default: the feed answers)
+ * @param {Record<string, { spotTick: number, twapTick: number } | "old">} [options.twap] each pool's spot tick and its average
+ *   tick over any window asked of observe(), by symbol; "old" makes observe() revert as a pool whose observations
+ *   do not cover the window does. Without it the pools answer no observe() at all.
  * @param {string[]} [options.paused] symbols whose pause flag is set in Coinbase's oracle registry
  * @param {(call) => unknown} [options.rpc] override for one JSON-RPC call; return undefined to fall through
  * @param {(tokens) => tokens} [options.list] edits the token list the API serves
@@ -96,7 +99,15 @@ export function baseMarket(options = {}) {
     if (pool) {
       if (data === "0x0dfe1681") return `0x${word(USDC.address)}`;
       if (data === "0xd21220a7") return `0x${word(pool.token)}`;
-      if (data === "0x3850c7bd") return `0x${word(sqrtForPrice(poolPrice(pool.symbol)))}${word(0)}${word(0)}${word(1)}${word(1)}${word(1)}`;
+      const twap = options.twap?.[pool.symbol];
+      // slot0: sqrtPriceX96, tick, observationIndex, observationCardinality, observationCardinalityNext, unlocked.
+      if (data === "0x3850c7bd") return `0x${word(sqrtForPrice(poolPrice(pool.symbol)))}${word(twap && twap !== "old" ? twap.spotTick : 0)}${word(0)}${word(1)}${word(1)}${word(1)}`;
+      // observe([window, 0]): two tick cumulatives, window × the average tick apart, and two liquidity cumulatives.
+      if (data.startsWith("0x883bdbfd") && twap) {
+        if (twap === "old") throw new Error("execution reverted: OLD");
+        const window = BigInt(`0x${data.slice(10 + 128, 10 + 192)}`);
+        return `0x${word(64)}${word(160)}${word(2)}${word(-777n)}${word(-777n + BigInt(twap.twapTick) * window)}${word(2)}${word(0)}${word(0)}`;
+      }
     }
     if (target === POOL_FACTORY && data.startsWith("0x28af8d0b")) {
       const named = STOCK_POOLS.find((entry) => data.includes(entry.token.slice(2)));

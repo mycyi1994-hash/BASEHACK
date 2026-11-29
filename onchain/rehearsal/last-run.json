@@ -2,8 +2,8 @@
   "about": "npm run rehearse in onchain/: the Base Sepolia stack and a user's journey on a local chain (sepolia), the Base mainnet read-only set on a fork (mainnet), and the live deploy script against a Base Sepolia fork (sepoliaFork). Nothing is broadcast.",
   "sepolia": {
     "status": "passed",
-    "startedAt": "2026-11-29T18:23:27.831Z",
-    "finishedAt": "2026-11-29T18:23:39.446Z",
+    "startedAt": "2026-11-29T18:48:23.763Z",
+    "finishedAt": "2026-11-29T18:48:34.807Z",
     "chain": {
       "chainId": 84532,
       "kind": "local Hardhat chain reporting Base Sepolia's chain id",
@@ -21,13 +21,13 @@
         "step": "deploy run 1 stops after the v4 hook, with everything before it recorded",
         "ok": true,
         "detail": "stopped after v4.hook; 19 steps recorded",
-        "ms": 310
+        "ms": 193
       },
       {
         "step": "deploy run 2 resumes: nothing deployed twice, the unrecorded router found by its hash",
         "ok": true,
         "detail": "4 steps skipped, 1 found by its hash (the router 0x3Aa5ebB10DC797CAC828524e59A333d0A371443c), 15 sent",
-        "ms": 1
+        "ms": 0
       },
       {
         "step": "deploy run 3 sends nothing (idempotent)",
@@ -39,12 +39,12 @@
         "step": "every transaction's gas limit leaves at least 30% headroom",
         "ok": true,
         "detail": "35 transactions",
-        "ms": 0
+        "ms": 1
       },
       {
         "step": "the pre-flight plan lists every transaction the deploy sent (on Base Sepolia, where the PoolManager is Uniswap's)",
         "ok": true,
-        "detail": "34 planned transactions, 37514864 gas in all (with the local PoolManager)",
+        "detail": "34 planned transactions, 37770154 gas in all (with the local PoolManager)",
         "ms": 0
       },
       {
@@ -57,84 +57,84 @@
         "step": "the relayer publishes an in-session NAV record",
         "ok": true,
         "detail": "$100.25 at 2026-12-07T14:00:37.000Z (the session closes 2026-12-08T01:00:00.000Z); the feed and the guard agree",
-        "ms": 4
+        "ms": 6
       },
       {
         "step": "a wallet claims dUSD, invests at the NAV and redeems part",
         "ok": true,
         "detail": "claimed 10,000 dUSD; $2,000 bought 19.950124 MAG7; redeemed 4.987531 for 499.999982 dUSD; the app reads the same balance",
-        "ms": 13
+        "ms": 28
       },
       {
         "step": "the wallet adds liquidity to the v4 pool, converted at the next record",
         "ok": true,
         "detail": "2 MAG7 + 200.000013 dUSD became 400000053 LP shares at the keeper's re-peg",
-        "ms": 48
+        "ms": 55
       },
       {
         "step": "the wallet swaps on the v4 pool and the range pool at the in-session fee",
         "ok": true,
         "detail": "$100 bought 0.995031 MAG7; fees 3000 (v4) and 3000 (range) pips",
-        "ms": 63
+        "ms": 13
       },
       {
         "step": "the wallet supplies MAG7 as collateral and borrows dUSD",
         "ok": true,
         "detail": "6.978812 MAG7 against a $349.812951 limit; borrowed $174.906475",
-        "ms": 7
+        "ms": 5
       },
       {
         "step": "the wallet deposits MAG7 into the call desk's pending epoch",
         "ok": true,
         "detail": "6.978812 MAG7 in epoch 1",
-        "ms": 3
+        "ms": 4
       },
       {
         "step": "a writer deposits dUSD into the put desk, the epoch starts in the session and puts are bought",
         "ok": true,
         "detail": "$5,000 of collateral secures 51.020408 MAG7 at the $98 strike; expiry 2026-12-14T14:05:59.000Z; puts on 30 MAG7 for $24.21276 (the app's Black–Scholes within 0 micros of the quote)",
-        "ms": 17
+        "ms": 22
       },
       {
         "step": "after Friday's close the epoch starts on the session's last record, and calls are bought",
         "ok": true,
         "detail": "strike $102, expiry 2026-12-19T01:30:00.000Z; 3.489406 calls for $3.087881 (the app's Black–Scholes within 2 micros)",
-        "ms": 22
+        "ms": 58
       },
       {
         "step": "MAG7 falls; the put epoch settles on the first in-session record at or after expiry, and both sides claim",
         "ok": true,
         "detail": "put submitLatestSettlement before expiry: reverts NotExpired; put submitLatestSettlement with a later record: reverts RecordNotFirst; put settle in the challenge window: reverts ChallengeWindowOpen; settled on $93 at 2026-12-14T14:06:59.000Z (the later $95 record was refused); the buyer claimed $150 (= the app's putPayoutFor), the writer $4850 of collateral and $24.21276 of premium; 0 micros of dust",
-        "ms": 3223
+        "ms": 3218
       },
       {
         "step": "on the Saturday after expiry both v4 pools charge the closed-market fee away from the frozen NAV and 0.30% back",
         "ok": true,
         "detail": "NAV frozen 14.08 h: v4 away 33473 pips (= the app's closedMarketFeePips), toward 3000; range away 33474",
-        "ms": 106
+        "ms": 36
       },
       {
         "step": "settlement waits for the next session: Friday's frozen record cannot settle the epoch",
         "ok": true,
         "detail": "submitLatestSettlement: reverts RecordBeforeExpiry; voidEpoch: reverts TooEarlyToVoid; the app finds no record at or after expiry",
-        "ms": 2127
+        "ms": 2121
       },
       {
         "step": "Monday's first record settles the epoch, and both sides claim",
         "ok": true,
         "detail": "settled at $106 on 2026-12-21T09:00:00.000Z; the buyer claimed 0.131675 MAG7, the depositor 6.847137 MAG7 and $3.087881 of premium",
-        "ms": 10
+        "ms": 16
       },
       {
         "step": "the app's readers read the deployed stack back from the pins",
         "ok": true,
         "detail": "pool market, v4 pool (NAV $106, session open by its guard), range pool, call desk and put desk (each with epoch 1 settled, epoch 2 pending) read",
-        "ms": 207
+        "ms": 100
       }
     ],
     "gas": {
-      "deploy": "37514864",
-      "deployWithoutPoolManager": "32271257",
+      "deploy": "37770154",
+      "deployWithoutPoolManager": "32526547",
       "deployTransactions": 35,
       "byStep": {
         "registry": "723698",
@@ -142,7 +142,7 @@
         "fund": "1222600",
         "dollar.minter": "47864",
         "feed": "398034",
-        "sessionGuard": "994181",
+        "sessionGuard": "1248699",
         "lending": "1747409",
         "callDesk": "2556673",
         "putDesk": "2541645",
@@ -155,25 +155,25 @@
         "pool.seed.approveDollar": "46206",
         "pool.seed.approveShares": "46162",
         "pool.seed.add": "220959",
-        "v4.hook": "5276031",
+        "v4.hook": "5276215",
         "v4.router": "1031183",
         "v4.seed.invest": "101667",
         "v4.seed.approveDollar": "46206",
         "v4.seed.approveShares": "46162",
-        "v4.seed.deposit": "617498",
-        "range.hook": "4502930",
+        "v4.seed.deposit": "617596",
+        "range.hook": "4503126",
         "range.arbitrage": "1606035",
         "range.seed.invest": "97254",
         "range.seed.approveDollar": "46206",
         "range.seed.approveShares": "46162",
-        "range.seed.open.spot": "1990569",
-        "range.seed.open.curve": "1534103",
-        "range.seed.open.bidask": "1531083",
+        "range.seed.open.spot": "1990667",
+        "range.seed.open.curve": "1534201",
+        "range.seed.open.bidask": "1531181",
         "lending.unpause": "24832",
         "lending.seed.approve": "46206",
         "lending.seed.supply": "117349"
       },
-      "journey": "6879423",
+      "journey": "6880403",
       "journeyByAction": {
         "relayer publishNav": "902024",
         "claim dUSD": "297508",
@@ -182,12 +182,12 @@
         "redeem": "68717",
         "approve v4 MAG7": "46162",
         "approve v4 dUSD": "46218",
-        "v4 deposit": "701106",
-        "keeper repeg": "1379223",
+        "v4 deposit": "701204",
+        "keeper repeg": "1379825",
         "claim v4 shares": "61684",
         "approve router dUSD": "92424",
-        "v4 swap": "215846",
-        "range swap": "213416",
+        "v4 swap": "215944",
+        "range swap": "213514",
         "approve lending MAG7": "46162",
         "supply collateral": "112810",
         "borrow": "116959",
@@ -204,10 +204,10 @@
         "put settle": "64698",
         "put claim (buyer)": "76844",
         "put claim (writer)": "78868",
-        "v4 swap (weekend, away)": "186649",
+        "v4 swap (weekend, away)": "186677",
         "approve router MAG7": "46162",
-        "v4 swap (weekend, toward)": "180557",
-        "range swap (weekend, away)": "180889",
+        "v4 swap (weekend, toward)": "180585",
+        "range swap (weekend, away)": "180917",
         "submitLatestSettlement": "89413",
         "settle": "62555",
         "claim (buyer)": "101403",
@@ -215,25 +215,25 @@
       }
     },
     "baseSepoliaEstimate": {
-      "readAt": "2026-11-29T18:23:39.445Z",
+      "readAt": "2026-11-29T18:48:34.807Z",
       "transactions": "34",
-      "gas": "32271257",
+      "gas": "32526547",
       "maxFeePerGasWei": "7000000",
-      "l2": "0.000226 ETH",
-      "l1DataFeeUpperBound": "0.000037 ETH",
-      "total": "0.000263 ETH",
-      "withMargin": "0.000394 ETH",
+      "l2": "0.000228 ETH",
+      "l1DataFeeUpperBound": "0.000030 ETH",
+      "total": "0.000258 ETH",
+      "withMargin": "0.000386 ETH",
       "note": "the deploy's own transactions only (Uniswap's PoolManager is not deployed on Base Sepolia); the relayer pays its records apart"
     },
     "record": "onchain/rehearsal/base-sepolia.local.json",
     "pins": "onchain/rehearsal/pins.json"
   },
   "status": "passed",
-  "updatedAt": "2026-11-29T18:24:21.024Z",
+  "updatedAt": "2026-11-29T18:49:30.808Z",
   "mainnet": {
     "status": "passed",
-    "startedAt": "2026-11-29T18:23:42.117Z",
-    "finishedAt": "2026-11-29T18:23:46.170Z",
+    "startedAt": "2026-11-29T18:48:37.492Z",
+    "finishedAt": "2026-11-29T18:48:53.775Z",
     "fork": {
       "rpc": "https://mainnet.base.org",
       "block": 63287574,
@@ -244,38 +244,50 @@
       {
         "step": "pre-flight passes on the fork: feeds, fixing, ETH/USD on chain, cost and balance",
         "ok": true,
-        "detail": "13 feeds; fixing at block 63287575, NAV $99.999993; ETH/USD $1658.75 (description() = \"ETH / USD\"); eth_estimateGas 7079258 for the three deployments",
-        "ms": 191
+        "detail": "13 feeds; fixing at block 63287575, NAV $99.999993; ETH/USD $1658.75 (description() = \"ETH / USD\"); eth_estimateGas 8829258 for the four deployments",
+        "ms": 560
       },
       {
         "step": "an interrupted run (stopped after GrabitFeedNav) resumes without deploying it again",
         "ok": true,
-        "detail": "sessionGuard, indexFactory sent; GrabitFeedNav 0x261cfCF1831Fa5873a6910C769d4976D845508E3 kept",
-        "ms": 126
+        "detail": "sessionGuard, sessionGuardFeedHours, indexFactory sent; GrabitFeedNav 0x261cfCF1831Fa5873a6910C769d4976D845508E3 kept",
+        "ms": 416
       },
       {
-        "step": "GrabitFeedNav answers the app's arithmetic, the guard wraps it, the factory allows the 13 feeds",
+        "step": "GrabitFeedNav answers the app's arithmetic, both guards wrap it, the factory allows the 13 feeds",
         "ok": true,
-        "detail": "GrabitFeedNav 0x261cfCF1831Fa5873a6910C769d4976D845508E3 answers 10000000005 ($100.00000005), identical to the app's basketNavMicros at block 63287578; GrabitFeedNav holds the fixing's 7 feeds and units (Σ units × answer / 1000000000000000000 at 8 decimals); GrabitFeedNav asks Coinbase's OracleRegistry 0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD for each of the 7 tokens' pause flag; GrabitSessionGuard 0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8 wraps GrabitFeedNav; session state 1, next open 2026-11-30T09:00:00.000Z; GrabitIndexFactory 0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae allows the 13 universe feeds",
+        "detail": "GrabitFeedNav 0x261cfCF1831Fa5873a6910C769d4976D845508E3 answers 10000000005 ($100.00000005), identical to the app's basketNavMicros at block 63287579; GrabitFeedNav holds the fixing's 7 feeds and units (Σ units × answer / 1000000000000000000 at 8 decimals); GrabitFeedNav asks Coinbase's OracleRegistry 0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD for each of the 7 tokens' pause flag; GrabitSessionGuard 0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8 (Extended) wraps GrabitFeedNav; session state 1, next open 2026-11-30T09:00:00.000Z; GrabitSessionGuard 0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae (FeedHours) wraps GrabitFeedNav; session state 1, next open 2026-11-30T01:00:00.000Z; GrabitIndexFactory 0x37bB0699E9810C66366358795d36D55480abAEcF allows the 13 universe feeds",
         "ms": 0
       },
       {
         "step": "the session guard reports the fork's Saturday as closed and reverts the strict read",
         "ok": true,
-        "detail": "Weekend, next open 2026-11-30T09:00:00.000Z; latestRoundData() MarketClosed(1, 1796029200); latestRoundDataUnchecked() = GrabitFeedNav's 10000000005",
-        "ms": 1093
+        "detail": "Weekend, next open 2026-11-30T09:00:00.000Z; latestRoundData() MarketClosed(1, 1796029200); latestRoundDataUnchecked() = GrabitFeedNav's 10000000005; the FeedHours guard: Weekend, next open 2026-11-30T01:00:00.000Z",
+        "ms": 1163
       },
       {
         "step": "the app creates an index through the pinned factory and reads it back",
         "ok": true,
-        "detail": "AICLOUD at 0x88f095b9254e2df516665ebd604cf3bd9352e5d1: NAV 10000000024 on chain = 10000000024 recomputed by the app; createIndex gas 1411177",
-        "ms": 86
+        "detail": "AICLOUD at 0x46239aad760e494cf2a4a42f062b67bdb571740b: NAV 10000000024 on chain = 10000000024 recomputed by the app; createIndex gas 1411177",
+        "ms": 546
+      },
+      {
+        "step": "--with-indicative adds GrabitIndicativeNav to the finished set after its pools' pre-flight, and it gives the app's indicative value",
+        "ok": true,
+        "detail": "7 pools cover 30 minutes (5401 slots each); GrabitIndicativeNav 0x800703a540e944E17305FA8dB1473eE5459f4d18: indicative 9977013953 against the frozen NAV 10000000005 (-22 bps), identical to the app's; sessionAwareValue() source IndicativeTwap; deployment 3039083 gas",
+        "ms": 10981
       }
     ],
     "contracts": {
       "GrabitFeedNav": "0x261cfCF1831Fa5873a6910C769d4976D845508E3",
       "GrabitSessionGuard": "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8",
-      "GrabitIndexFactory": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae"
+      "GrabitSessionGuardFeedHours": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae",
+      "GrabitIndexFactory": "0x37bb0699e9810c66366358795d36d55480abaecf"
+    },
+    "optional": {
+      "GrabitIndicativeNav": "0x800703a540e944E17305FA8dB1473eE5459f4d18",
+      "gas": "3039083",
+      "note": "Deployed only with --with-indicative; not part of the default set or its gas and cost below."
     },
     "fixing": {
       "block": 63287575,
@@ -350,45 +362,56 @@
       ]
     },
     "gas": {
-      "deploy": "7023507",
+      "deploy": "8526804",
       "byStep": {
         "feedNav": "1626421",
-        "sessionGuard": "994249",
+        "sessionGuard": "1248767",
+        "sessionGuardFeedHours": "1248779",
         "indexFactory": "4402837"
       }
     },
     "cost": {
       "ethUsdAtForkBlock": 1658.75295891,
-      "ethUsdChecksAtForkBlock": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1658.75, updated 527 s before block 63287579",
+      "ethUsdChecksAtForkBlock": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1658.75, updated 539 s before block 63287581",
       "now": {
-        "readAt": "2026-11-29T18:23:46.170Z",
+        "readAt": "2026-11-29T18:48:53.775Z",
         "maxFeePerGasWei": "7000000",
-        "l2": "0.00004916 ETH",
-        "l1DataFeeUpperBound": "0.00000030 ETH",
-        "total": "0.00004946 ETH",
-        "usd": 0.0824,
-        "withMarginUsd": 0.1236,
-        "ethUsd": 1665.72265003,
-        "ethUsdChecks": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1665.72, updated 215 s before block 63931253"
+        "l2": "0.00005969 ETH",
+        "l1DataFeeUpperBound": "0.00000026 ETH",
+        "total": "0.00005995 ETH",
+        "usd": 0.1001,
+        "withMarginUsd": 0.1502,
+        "ethUsd": 1670.16,
+        "ethUsdChecks": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1670.16, updated 522 s before block 63938791"
       },
       "note": "Hardhat's fork prices gas at its own local base fee (about 1 gwei), not Base's; the deploy's pre-flight on Base reads Base's live fee"
     },
     "preflightGasEstimate": {
       "feedNav": "1626421",
-      "sessionGuard": "1050000",
+      "sessionGuard": "1400000",
+      "sessionGuardFeedHours": "1400000",
       "indexFactory": "4402837"
     },
     "pins": {
       "sessionGuard": "0x04d3c0190b9192caec1b956ca75cbfdd78cdafd8",
-      "indexFactory": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae",
-      "indexFactoryBlock": 63287578
+      "sessionGuardFeedHours": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae",
+      "indexFactory": "0x37bb0699e9810c66366358795d36d55480abaecf",
+      "indexFactoryBlock": 63287579,
+      "indicativeNav": null
+    },
+    "pinsWithIndicative": {
+      "sessionGuard": "0x04d3c0190b9192caec1b956ca75cbfdd78cdafd8",
+      "sessionGuardFeedHours": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae",
+      "indexFactory": "0x37bb0699e9810c66366358795d36d55480abaecf",
+      "indexFactoryBlock": 63287579,
+      "indicativeNav": "0x800703a540e944e17305fa8db1473ee5459f4d18"
     },
     "record": "onchain/rehearsal/base-mainnet.fork.json"
   },
   "sepoliaFork": {
     "status": "passed",
-    "startedAt": "2026-11-29T18:23:47.286Z",
-    "finishedAt": "2026-11-29T18:24:21.024Z",
+    "startedAt": "2026-11-29T18:48:54.824Z",
+    "finishedAt": "2026-11-29T18:49:30.808Z",
     "upstream": "https://sepolia.base.org",
     "about": "npm run deploy:sepolia itself against a local fork of Base Sepolia (Uniswap's PoolManager 0x05E7…3408), with Hardhat's public test keys; paused for a NAV record, resumed, then rerun with nothing left",
     "runs": [
@@ -398,7 +421,7 @@
         "sent": 13,
         "skipped": 0,
         "transactionsLeftAtPreflight": 34,
-        "seconds": 6,
+        "seconds": 5,
         "paused": "pool.seed.invest"
       },
       {
@@ -407,7 +430,7 @@
         "sent": 21,
         "skipped": 1,
         "transactionsLeftAtPreflight": 21,
-        "seconds": 22,
+        "seconds": 24,
         "paused": null
       },
       {
@@ -416,19 +439,19 @@
         "sent": 0,
         "skipped": 5,
         "transactionsLeftAtPreflight": 0,
-        "seconds": 4,
+        "seconds": 3,
         "paused": null
       }
     ],
     "poolManager": {
       "address": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
-      "deployedAt": "2026-11-29T18:23:54.541Z",
+      "deployedAt": "2026-11-29T18:49:01.942Z",
       "source": "docs.uniswap.org/contracts/v4/deployments (Base Sepolia: 84532, PoolManager)",
       "constructorArgs": [],
       "codeMatchesV4Core": true,
-      "checkedAt": "2026-11-29T18:23:54.541Z"
+      "checkedAt": "2026-11-29T18:49:01.942Z"
     },
-    "completedAt": "2026-11-29T18:24:16.510Z",
+    "completedAt": "2026-11-29T18:49:26.492Z",
     "record": "onchain/rehearsal/sepolia-fork/base-sepolia.json"
   }
 }

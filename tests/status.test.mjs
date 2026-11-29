@@ -126,7 +126,7 @@ test("with nothing deployed and no database, every part says so and none shows a
   assert.equal(report.deployment.baseSepolia.state, "unavailable");
   assert.match(report.deployment.baseSepolia.reason, /Not deployed on Base Sepolia yet/);
   assert.ok(report.deployment.baseSepolia.pins.every((pin) => pin.address === null));
-  assert.deepEqual([report.deployment.baseMainnet.filled, report.deployment.baseMainnet.total], [0, 2]);
+  assert.deepEqual([report.deployment.baseMainnet.filled, report.deployment.baseMainnet.total], [0, 3]);
   assert.match(report.deployment.baseMainnet.reason, /Not deployed on Base yet/);
   assert.equal(report.settlement.relayer.configured, false);
   assert.match(report.settlement.relayer.reason, /No settlement relayer is configured/);

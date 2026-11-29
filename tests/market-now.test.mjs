@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { marketSession } from "../lib/stocks/market-session.ts";
-import { durationText, feedsHeadline, lastSessionClose, marketNowFromApi, marketNowFromRead, primitivesNow, sessionCountdown, sessionWord, widestGap } from "../lib/story/market-now.ts";
+import { durationText, feedHoursLine, feedsHeadline, lastSessionClose, marketNowFromApi, marketNowFromRead, primitivesNow, sessionCountdown, sessionWord, widestGap } from "../lib/story/market-now.ts";
 
 // A real answer of GET /api/v1/mag7/dex-gauge, recorded on Sunday 29 Nov 2026.
 const SERVED = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/dex-gauge-2026-11-29.json", import.meta.url), "utf8")).response;
@@ -58,8 +58,14 @@ test("the session tile: open or why it is closed, and the time to the next open 
   assert.equal(sessionWord(marketSession("2026-12-01T02:00:00.000Z")), "Closed · after 20:00 New York");
   assert.equal(sessionWord(marketSession("2026-12-01T08:00:00.000Z")), "Closed · before 04:00 New York");
   // Past the calendar there is no reopening time to count down to.
-  assert.equal(sessionCountdown(marketSession("2028-01-03T15:00:00.000Z"), Date.parse("2028-01-03T15:00:00.000Z")), null);
-  assert.equal(sessionWord(marketSession("2028-01-03T15:00:00.000Z")), "Closed · past the calendar");
+  assert.equal(sessionCountdown(marketSession("2029-01-03T15:00:00.000Z"), Date.parse("2029-01-03T15:00:00.000Z")), null);
+  assert.equal(sessionWord(marketSession("2029-01-03T15:00:00.000Z")), "Closed · past the calendar");
+  assert.equal(sessionWord(marketSession("2026-11-27T22:30:00.000Z")), "Closed · NYSE early close, after 17:00 New York");
+  // The feeds' own hours beside it: live overnight and from Sunday 20:00 New York, closed on a Saturday.
+  assert.equal(feedHoursLine(Date.parse("2026-12-01T02:00:00.000Z")), "Feed hours: live until 2026-12-05T01:00:00.000Z");
+  assert.equal(feedHoursLine(sunday), "Feed hours: closed, live again 2026-11-30T01:00:00.000Z");
+  assert.equal(feedHoursLine(Date.parse("2026-11-30T01:00:00.000Z")), "Feed hours: live until 2026-12-05T01:00:00.000Z");
+  assert.equal(feedHoursLine(Date.parse("2029-01-03T15:00:00.000Z")), "Feed hours: closed");
   assert.equal(text(durationText(59_000)), "under a minute");
   assert.equal(text(durationText(14 * 60_000)), "14 min");
   assert.equal(text(durationText(-5)), "under a minute");
@@ -73,10 +79,13 @@ test("the feeds tile: frozen for how long while closed, how long since the newes
 });
 
 test("the last session close is found from the calendar, across a weekend and a holiday", () => {
-  assert.equal(lastSessionClose(Date.parse("2026-11-29T16:45:00.000Z")), "2026-11-28T01:00:00.000Z", "Sunday: Friday's close");
-  assert.equal(lastSessionClose(Date.parse("2026-11-28T00:59:00.000Z")), "2026-11-26T01:00:00.000Z", "Friday in session: Wednesday's close, Thursday being Thanksgiving");
+  // Friday 27 Nov 2026 was an NYSE early close: the session ended at 17:00 New York, 22:00 UTC.
+  assert.equal(lastSessionClose(Date.parse("2026-11-29T16:45:00.000Z")), "2026-11-27T22:00:00.000Z", "Sunday: Friday's early close");
+  assert.equal(lastSessionClose(Date.parse("2026-11-27T21:59:00.000Z")), "2026-11-26T01:00:00.000Z", "Friday in session: Wednesday's close, Thursday being Thanksgiving");
+  assert.equal(lastSessionClose(Date.parse("2026-11-27T22:00:00.000Z")), "2026-11-27T22:00:00.000Z", "the moment of the early close");
   assert.equal(lastSessionClose(Date.parse("2026-12-01T02:00:00.000Z")), "2026-12-01T01:00:00.000Z", "Monday after the close");
-  assert.equal(lastSessionClose(Date.parse("2028-03-01T12:00:00.000Z")), null, "past the calendar");
+  assert.equal(lastSessionClose(Date.parse("2028-03-01T12:00:00.000Z")), "2028-03-01T01:00:00.000Z", "2028 is in the calendar");
+  assert.equal(lastSessionClose(Date.parse("2029-03-01T12:00:00.000Z")), null, "past the calendar");
 });
 
 test("what each primitive's rule gives now, closed and open, fresh and stale", () => {
@@ -85,7 +94,7 @@ test("what each primitive's rule gives now, closed and open, fresh and stale", (
   assert.deepEqual(Object.keys(closed), ["session-guard", "feed-nav", "weekend-pools", "session-options"]);
   assert.equal(closed["session-guard"], "A strict read reverts MarketClosed, with the next open (2026-11-30T09:00:00.000Z), so a contract that settles through it cannot use the frozen price.");
   assert.equal(closed["feed-nav"], "Refuses to answer: the oldest of the seven feeds last updated 49 h 27 min ago, past the 24 h 15 min limit.");
-  assert.equal(closed["weekend-pools"], "Example: for a NAV record taken at the last close (2026-11-28T01:00:00.000Z), a swap away from it pays 5.00% now and a swap back toward it 0.30%.");
+  assert.equal(closed["weekend-pools"], "Example: for a NAV record taken at the last close (2026-11-27T22:00:00.000Z), a swap away from it pays 5.00% now and a swap back toward it 0.30%.");
   assert.match(closed["session-options"], /waits: it settles on the first NAV record after the market reopens \(2026-11-30T09:00:00\.000Z\), not on the frozen feed\./);
   // Three hours after a close the fee is still on its way from 1% to 5%.
   const evening = Date.parse("2026-12-01T04:00:00.000Z");

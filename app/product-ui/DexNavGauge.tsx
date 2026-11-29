@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Composition } from "@/lib/stocks/basket";
-import { frozenLabel, gaugeUnitsOf, readDexNavGauge, type GaugeRead, type GaugeUnits } from "@/lib/stocks/dex-nav-gauge";
+import { frozenLabel, gaugeUnitsOf, readDexNavGauge, type GaugeIndicative, type GaugeIndicativeContract, type GaugeRead, type GaugeUnits } from "@/lib/stocks/dex-nav-gauge";
 import { addressExplorerUrl } from "@/lib/stocks/mainnet";
 import { formatDifference } from "@/lib/stocks/pool-prices";
 import { parseComposition } from "@/lib/stocks/proof";
@@ -46,6 +46,27 @@ export function useDexNavGauge(units: GaugeUnits | null) {
   return { state, gauge, retry: () => { setRead(null); setAttempt(value => value + 1); } };
 }
 
+/**
+ * The basket's units at the pools' 30-minute average while the US market is closed. Indicative: a
+ * DEX price, not a NAV, shown beside the frozen NAV and never in its place.
+ */
+/** What the contract on Base says beside the app's figure, once GrabitIndicativeNav is pinned. */
+function contractLine(contract: GaugeIndicativeContract | null): string {
+  if (!contract) return "";
+  if (contract.state === "unreadable") return ` ${contract.reason}.`;
+  return contract.state === "matches" ? " The GrabitIndicativeNav contract on Base gives the same value at that block." : ` The GrabitIndicativeNav contract on Base answers differently at that block (${contract.status}); treat this figure with care.`;
+}
+
+function IndicativeValue({ indicative }: { indicative: GaugeIndicative }) {
+  if (indicative.state === "unavailable") return <p className="grb-pool-summary" role="status">Indicative value while the market is closed: unavailable. {indicative.reason}</p>;
+  const minutes = Math.round(indicative.windowSeconds / 60);
+  const contract = indicative.contract;
+  return <div className="grb-premium grb-indicative" role="group" aria-labelledby="indicative-title">
+    <div className="grb-premium-head"><div><h3 id="indicative-title">{indicative.label} <span className="grb-badge is-muted">Indicative, not a NAV</span></h3><p>One share’s units at each pool’s {minutes}-minute average price: {formatUsdMicros(indicative.valueMicros, 4)}, against the last NAV of {formatUsdMicros(indicative.frozenNavMicros, 4)} from the frozen feeds</p></div><strong>{formatDifference(indicative.gapBps)}</strong></div>
+    <p className="grb-caption">A reference for the hours the NAV feeds do not update, from Aerodrome pool prices at Base block {indicative.blockNumber.toLocaleString("en-US")}, {shortTime(indicative.blockTime)}, with the pools’ dollar stablecoin counted at $1. It is what recent traders paid in a thin market, not what the stocks will open at; no order, loan or settlement here uses it. It is not shown when a pool’s price history is shorter than {minutes} minutes, when a pool’s average is more than {(indicative.maxTickDeviation / 100).toFixed(0)}% from its last trade, or when the value is more than {(indicative.maxNavDeviationBps / 100).toFixed(0)}% from the last NAV.{contractLine(contract)}</p>
+  </div>;
+}
+
 const at = (bps: number) => `${50 + Math.max(-RANGE_BPS, Math.min(RANGE_BPS, bps)) / RANGE_BPS * 50}%`;
 
 /** DEX vs NAV: each c-token's deepest Base pool against its Coinbase NAV feed, and the basket at both. */
@@ -70,6 +91,7 @@ export function DexNavGaugeView({ units, composition = null }: { units?: GaugeUn
         <div className="grb-premium-scale" aria-hidden="true"><span>2% below</span><span style={{ left: "50%" }}>NAV feed</span><span>2% above</span></div>
         <p className="grb-caption">The round mark is the basket, the squares are the seven stocks. Units of the basket fixed {shortTime(basket.unitsFixedAt)}.</p>
       </div>)}
+    {live?.indicative && <IndicativeValue indicative={live.indicative} />}
     {live && <div className="grb-data-table-scroll"><table className="grb-table"><thead><tr><th>Token</th><th>NAV feed</th><th>Base pool</th><th>Gap</th><th>Feed updated</th></tr></thead><tbody>{live.rows.map(row => <tr key={row.symbol}><th scope="row">{row.symbol}</th><td>{formatUsdMicros(row.navMicros, 2)}</td><td><a className="grb-inline-tx" href={addressExplorerUrl(row.pool)} target="_blank" rel="noreferrer">{formatUsdMicros(row.poolMicros, 2)}<Icon name="external" size={12} /><span className="grb-sr-only"> {row.symbol} pool on Basescan (opens in a new tab)</span></a></td><td>{formatDifference(row.gapBps)}</td><td>{shortTime(row.feedUpdatedAt)}</td></tr>)}</tbody></table></div>}
     <p className="grb-caption">{live ? `Feeds read at Base block ${live.feeds.blockNumber.toLocaleString("en-US")}, pools at ${live.pools.blockNumber.toLocaleString("en-US")}, ${shortTime(live.pools.blockTime)}. ` : ""}The gap is the pool’s mid price against the feed’s answer, with the pool’s dollar stablecoin counted at $1; the basket is its units valued both ways. The feeds update during US market hours only, while the pools trade around the clock. The publisher refuses a NAV more than 1% from its value at the pools.</p>
   </section>;

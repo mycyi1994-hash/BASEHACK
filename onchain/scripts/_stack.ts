@@ -22,6 +22,7 @@
  * dollars and MAG7 have no value.
  */
 import { execSync } from "node:child_process";
+import { contractsHash } from "./_operator";
 import type { HardhatRuntimeEnvironment } from "hardhat/types";
 import {
   concat, encodeDeployData, encodeFunctionData, getAddress, parseEventLogs,
@@ -79,6 +80,9 @@ export const NAV_MAX_AGE_SECONDS = 1_800n;
  * Gas limits, at least 1.3× what `npm run rehearse` measured for each transaction (the rehearsal
  * fails if one comes closer). Deploys through a lagging node cannot rely on eth_estimateGas.
  */
+/** GrabitSessionGuard.SessionMode: which hours a guard counts as open, fixed at its deployment. */
+export const SESSION_MODE = { Extended: 0, FeedHours: 1 } as const;
+
 export const GAS = {
   registry: 1_400_000n, dollar: 1_400_000n, fund: 2_400_000n, minter: 80_000n, feed: 1_100_000n, guard: 2_400_000n,
   lending: 2_600_000n, callDesk: 3_400_000n, putDesk: 3_400_000n, poolManager: 7_000_000n, pool: 2_000_000n, arbitrage: 1_500_000n,
@@ -140,14 +144,19 @@ export function newRecord(options: { chainId: number; network: string; explorer:
   };
 }
 
-/** The commit the contracts are built from, and whether the tree has changes. */
-export function gitSource(): { commit: string; dirty: boolean } {
+/**
+ * The commit the contracts are built from, whether the tree has changes, and the SHA-256 of the
+ * contract sources as they are now (contractsHash), so a resumed deployment can tell whether it is
+ * still building from the sources it started with.
+ */
+export function gitSource(): { commit: string; dirty: boolean; contracts: string } {
+  const contracts = contractsHash();
   try {
     const commit = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
     const dirty = execSync("git status --porcelain -- ../contracts .", { encoding: "utf8", cwd: __dirname }).trim() !== "";
-    return { commit, dirty };
+    return { commit, dirty, contracts };
   } catch {
-    return { commit: "unknown", dirty: true };
+    return { commit: "unknown", dirty: true, contracts };
   }
 }
 
@@ -374,7 +383,7 @@ export async function plannedTransactions(hre: HardhatRuntimeEnvironment, measur
     ["fund", "deploy GrabitBasketFund", GAS.fund, await size("GrabitBasketFund")],
     ["dollar.minter", "setMinter(fund)", GAS.minter, 36],
     ["feed", "deploy GrabitNavFeed", GAS.feed, await size("GrabitNavFeed", 160)],
-    ["sessionGuard", "deploy GrabitSessionGuard", GAS.guard, await size("GrabitSessionGuard", 32)],
+    ["sessionGuard", "deploy GrabitSessionGuard", GAS.guard, await size("GrabitSessionGuard", 64)],
     ["lending", "deploy GrabitLendingMarket", GAS.lending, await size("GrabitLendingMarket", 96)],
     ["callDesk", "deploy GrabitCallDesk", GAS.callDesk, await size("GrabitCallDesk", 128)],
     ["putDesk", "deploy GrabitPutDesk", GAS.putDesk, await size("GrabitPutDesk", 128)],
@@ -468,8 +477,9 @@ export async function runSepoliaStack(o: StackOptions): Promise<{ record: Deploy
     return address;
   })();
   const guard = (await recorded(c.GrabitSessionGuard?.address)) ?? await (async () => {
-    const { address, step } = await r.deploy("sessionGuard", "GrabitSessionGuard", [feed], GAS.guard);
-    c.GrabitSessionGuard = { address, deployedAt: at(), deploymentTransaction: step.hash!, constructorArgs: [feed] };
+    // Extended (0): US trading hours, the session the pools' closed-market rule and the publisher use.
+    const { address, step } = await r.deploy("sessionGuard", "GrabitSessionGuard", [feed, SESSION_MODE.Extended], GAS.guard);
+    c.GrabitSessionGuard = { address, deployedAt: at(), deploymentTransaction: step.hash!, constructorArgs: [feed, SESSION_MODE.Extended] };
     r.save();
     return address;
   })();

@@ -83,7 +83,7 @@ export const OPENAPI = {
       get: {
         operationId: "getMag7DexGauge",
         summary: "Each constituent's Base pool price against its NAV feed, and the basket at pool prices",
-        description: "Read from Base mainnet (8453) at readAt: for each c-token, its deepest Aerodrome Slipstream USDC pool's mid price beside its Coinbase Chainlink NAV feed answer and the gap; for the basket, the units of the current fixing valued at the pools (dexMicros) against the same units at the feeds (navMicros). Outside the US session the feeds hold their last answer while the pools keep trading: state is frozen and frozenSince is the latest feed update. Needs no Base Sepolia deployment.",
+        description: "Read from Base mainnet (8453) at readAt: for each c-token, its deepest Aerodrome Slipstream USDC pool's mid price beside its Coinbase Chainlink NAV feed answer and the gap; for the basket, the units of the current fixing valued at the pools (dexMicros) against the same units at the feeds (navMicros). Outside the US session the feeds hold their last answer while the pools keep trading: state is frozen and frozenSince is the latest feed update, and indicative gives the weekend indicative value, the basket's units at the pools' 30-minute average price: a DEX TWAP labelled indicative, never a NAV. Needs no Base Sepolia deployment.",
         responses: {
           200: { description: "The gauge", content: { "application/json": { schema: { type: "object", required: ["state", "constituents", "basket"], properties: {
             state: { enum: ["live", "frozen"] }, label: { type: ["string", "null"] }, frozenSince: { type: ["string", "null"], format: "date-time" },
@@ -98,6 +98,16 @@ export const OPENAPI = {
               state: { enum: ["live", "frozen", "unavailable"] }, reason: { type: "string" }, unitsFixedAt: iso, navMicros: micros, dexMicros: micros, gapBps: { type: "number" },
             } },
             rpc: { type: "object", description: "The RPC endpoint(s) this server read Base mainnet through for this answer.", properties: { chainId: { type: "integer" }, hosts: { type: "array", items: { type: "string", description: "A host name, or private:<provider's domain> for the operator's own endpoint; never a URL." } } } },
+            indicative: { type: ["object", "null"], required: ["state"], description: "Indicative only, not a NAV; nothing settles on it. Null while the US session is open or no basket is fixed. While it is closed: the basket's units at each pool's time-weighted average price (a DEX TWAP, USDC counted as $1) beside the frozen NAV, or state unavailable with the reason and no number.", properties: {
+              state: { enum: ["indicative", "unavailable"] }, reason: { type: "string" }, label: { type: "string" }, notANav: { type: "boolean" },
+              value8: { type: "string", description: "Σ floor(units × TWAP price / 1e18), 8 decimals." }, valueMicros: micros, valueUsd: { type: "string" },
+              frozenNav8: { type: "string", description: "The same units at the feeds' last answers, 8 decimals." }, frozenNavMicros: micros, frozenNavUsd: { type: "string" },
+              gapBps: { type: "number", description: "(indicative − frozen NAV) / frozen NAV in basis points, two decimals." },
+              windowSeconds: { type: "integer" }, maxTickDeviation: { type: "integer" }, maxNavDeviationBps: { type: "integer" }, blockNumber: { type: "integer" }, blockTime: iso,
+              rows: { type: "array", items: { type: "object", properties: { symbol: { type: "string" }, pool: address, twapTick: { type: "integer" }, spotTick: { type: "integer" }, twapPrice8: { type: "string" } } } },
+              contract: { type: ["object", "null"], description: "GrabitIndicativeNav's own answer at the same block once it is deployed on Base; null until then.", properties: { state: { enum: ["matches", "differs", "unreadable"] }, address, value8: { type: "string" }, status: { type: "string" }, reason: { type: "string" } } },
+            } },
+            indicativeRule: { type: "string" },
             rule: { type: "string" },
             readAt: { ...iso, description: "When Base mainnet was read for this answer." },
             stale: { type: "boolean", description: "True when Base could not be read and an earlier read (at most 10 minutes old) is served." },

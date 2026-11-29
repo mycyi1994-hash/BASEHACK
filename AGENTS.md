@@ -36,8 +36,9 @@ Two chains are involved:
 A NAV record is taken only when all of these hold; otherwise the cycle records why and publishes
 nothing:
 
-- The US equity session is open: Mon–Fri 04:00–20:00 New York time, except NYSE full-day holidays
-  (`lib/stocks/market-session.ts`, calendar for 2026–2027 only; a date outside it is closed).
+- The US equity session is open: Mon–Fri 04:00–20:00 New York time, except NYSE full-day holidays,
+  and only to 17:00 on NYSE's early-close days (`lib/stocks/market-session.ts`, calendar for
+  2026–2028 only; a date outside it is closed).
 - Every feed has updated within 24 h 15 min (`FEED_MAX_AGE_MS`), and the Base block the feeds were
   read at is younger than `STOCKS_MAX_QUOTE_AGE_MINUTES` (default 10). The record's time is that
   block's time, not the feeds' `updatedAt`.
@@ -160,7 +161,8 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   hypothetical case is marked "Example"; each rule links to its source and its test on GitHub. Nothing
   was recorded at Monday's open and the page says so. "If this were now" is the live reading with what
   each primitive's rule gives at that moment. Add a figure there only from a fixture or a live read.
-- **Primitives** (`/primitives`): all six primitives with their state, source and tests.
+- **Primitives** (`/primitives`): all eight primitives with their state, source and tests (the six
+  of `lib/primitives.ts` before, plus "Session guard adapters" and "Weekend indicative value").
 
 - **Try it in 3 minutes** (`/start`, `app/product-ui/Start.tsx`): the judge's quick start, linked from
   the home page and the sidebar. Six steps in order (what MAG7 is with the seven feeds read live from Base;
@@ -197,7 +199,10 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   own comparison; no second pool reader). Outside the US session it still shows the gaps, labelled
   "NAV feed frozen since <time> (US market closed)"; an unreadable feed or pool makes it
   UNAVAILABLE with the reason; with no basket fixing yet only the basket line is unavailable. The
-  fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged.
+  fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged. While the session is
+  closed it adds the **weekend indicative value** ("Weekend indicative value", or "Closed-market
+  indicative value" at other closed hours, with the badge "Indicative, not a NAV"): the basket's units
+  at each pool's 30-minute average price beside the frozen NAV (see "Weekend indicative value" below).
 - **Who can do what** (`/permissions`, `app/product-ui/Permissions.tsx`, `lib/stocks/permissions.ts`; linked from Risks, Integrations, the footer and the sidebar's Verify group, as "Permissions"): every contract, deployed or not, with the keys that exist for it, what each can do, and what nobody can do with the test or source line behind it. Holders and pause flags are read from Base Sepolia in the browser for deployed contracts; the rest say "Not deployed on Base Sepolia yet". `GET /api/v1/permissions` serves the same (200 with `status: "not_deployed"` per contract while nothing is pinned), reading through `fundRpc`, so through the server's RPC failover.
 - **Status** (`/status`, `app/product-ui/Status.tsx`, `lib/status.ts`; also `GET /api/v1/status`):
   whether the system is alive now. The last NAV record and its age (from the once-a-minute registry
@@ -388,7 +393,7 @@ security control; the country is a network location a VPN changes.
 
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
   (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
-  units of the stored basket fixing; needs no Base Sepolia deployment), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
+  units of the stored basket fixing; needs no Base Sepolia deployment; while the US session is closed its `indicative` field is the weekend indicative value, marked `notANav`, or `unavailable` with a reason and no number; `null` in session), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
   `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
@@ -451,7 +456,7 @@ buy on Base mainnet (the visitor's own USDC from the visitor's own wallet to tha
 holds nothing and issues nothing), enabled by the owner's decision of 29 Nov 2026 with its caps and
 gates (below). Its caps and gates are not to be raised or loosened without the owner's explicit
 approval. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
-session guard, the index factory and the index feeds it creates, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
+session guard, the index factory and the index feeds it creates, and optionally the indicative value, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
 Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) is not deployed and
 runs only in simulation (below).
@@ -629,19 +634,128 @@ OracleRegistry on Base, or a registry that cannot be read (`legsRegistryGate` in
 `GrabitSessionGuard` wraps any Chainlink feed (a Coinbase NAV feed or a `GrabitFeedNav`) and computes
 on chain whether the US equity session is open, with the same calendar as
 `lib/stocks/market-session.ts`: Mon–Fri 04:00–20:00 New York, US daylight saving computed from the
-timestamp, the NYSE full-day holidays of 2026–2027 as constants. `latestRoundData()` reverts
+timestamp, the NYSE full-day holidays of 2026–2028 and NYSE's five early closes of those years
+(27 Nov and 24 Dec 2026, 26 Nov 2027, 3 Jul and 24 Nov 2028) as constants. On an early-close day
+the session ends at 17:00 New York (`EARLY_CLOSE_MINUTE`, state `EarlyClose` = 6, appended so 0–5
+keep their meaning; `isEarlyCloseDay(day)`); the app's `NYSE_EARLY_CLOSES` and `sessionCloseMinute`
+say the same, so the publisher records nothing after 17:00 on those days. `latestRoundData()` reverts
 `MarketClosed(state, nextOpen)` while closed; `latestRoundDataUnchecked()`, `isSessionOpen()`,
-`sessionStatus()` and `sessionStatusAt(t)` report without reverting. From 2028-01-01 00:00 New York
-it reports `CalendarExpired` and stays closed; extending the calendar is a new deployment. Its tests
-compare it with the app's function at every hour of 2026–2027 and at every open and close edge
+`sessionStatus()` and `sessionStatusAt(t)` report without reverting. From 2029-01-01 00:00 New York
+it reports `CalendarExpired` and stays closed; extending the calendar is a new deployment (`version`
+is 2). Its tests compare it with the app's function at every hour of 2026–2028, one second either
+side of 04:00, 17:00 and 20:00 on every day, and around every clock change, holiday and early close
 (`onchain/test/GrabitSessionGuard.test.ts`). `contracts/examples/SessionAwareConsumer.sol` shows a
 consumer that settles only through the strict read; the lending market is unchanged (its NAV from
 the fund is refused after an hour, which already stops loans and liquidations after each close).
-`isSessionOpen()` computes the state alone (about 8,600 gas with the call), for the v4 hooks below.
-The app pins it for Base mainnet in `lib/deployment.ts` (`BASE_MAINNET_DEPLOYMENT.sessionGuard`,
-`null` now); once pinned, the "US market closed" notice adds what the contract says
+`isSessionOpen()` computes the state alone (8,711 gas with the call before 17:00 New York, 8,893
+after, when it also asks whether the day is an early close; 8,613 with the first two-year calendar),
+for the v4 hooks below.
+
+**Session modes** (`SessionMode`, an immutable constructor argument; `mode()`): `Extended` (0) is the
+session above, US trading hours, and stays what the app's publisher gate, the fund, the Sepolia stack
+and both v4 hooks use; **nothing about them changed**. `FeedHours` (1) is the hours the feeds are
+live: each trading day's session starts at 20:00 New York the evening before, so Sunday 20:00 to
+Friday 20:00 without a break in an ordinary week; a full-day holiday is closed from 20:00 the evening
+before to 20:00 on the holiday; an early-close day ends at 17:00. It is for an integrator such as a
+lending market, for whom "closed" should mean the feed is frozen, not that New York is asleep
+(Extended closes eight hours every night while the feeds update). `sessionStatusFor(mode, t)` (pure)
+answers for either mode from any guard; `sessionStatus()`/`sessionStatusAt(t)` use the guard's own. In
+FeedHours `nextOpen` is the 20:00 that starts the next (or the current) trading day's session and
+`closesAt` the end of the unbroken stretch (Friday 20:00 in an ordinary week). The app mirrors it:
+`marketSession(t, "feed_hours")` (default `"extended"`), and the Solidity/TS equivalence tests run
+both modes over the whole calendar. Sources: Chainlink's published schedule for its 24/5 US equities
+data (docs.chain.link/data-streams/market-hours: weekly open "20:00 Sun", weekly close "20:00 Fri", no
+daily breaks, NYSE holiday calendar) and the feeds' own rounds: **all 1,941 recorded rounds fall
+inside FeedHours with no exception and no tolerance** (the nearest to an edge is 20 s after a 20:00
+open and 36 min before a close; 254 of them fall outside Extended, all between 20:00 and 04:00),
+checked in `tests/market-session.test.mjs` and on chain in `onchain/test/GrabitSessionGuard.test.ts`.
+FeedHours costs the same to ask (8,714 gas by day, 8,783 from 20:00).
+The app pins two guards around `GrabitFeedNav` for Base mainnet in `lib/deployment.ts`
+(`BASE_MAINNET_DEPLOYMENT.sessionGuard`, Extended, and `sessionGuardFeedHours`, FeedHours; both
+`null` now); the session tile, `/primitives` and the `/developers#base` card add a "Feed hours" line
+from the app's calendar (`feedHoursLine` in `lib/story/market-now.ts`). Once pinned, the "US market closed" notice adds what the contract says
 (`lib/stocks/session-guard.ts`), or that it could not be read. While `null`, nothing extra is shown.
 It is **not deployed**; deploying it to Base mainnet costs real gas and needs the user's approval.
+
+**What the calendar rests on** (`fixtures/base-tokenized-stocks/nyse-holidays.json`,
+`feed-rounds-history.json`; `scripts/feed-rounds-record.mjs` re-records the second): NYSE's own page
+for the holidays and early closes, and every round of the seven MAG7 feeds from 16 to 27 Nov 2026
+read on Base. On the early close of Fri 27 Nov the feeds updated after 13:00 (last at 14:27 New York)
+and never later, against 11 and 10 updates between 17:00 and 20:00 on the ordinary Fri 20 and Wed 25
+Nov; one quiet afternoon cannot prove the minute they stopped, so both calendars take 17:00, the
+latest time an NYSE venue trades that day. **The same rounds show the feeds also update overnight**:
+from Sunday 20:00 New York through Friday 20:00, and from 20:00 on the evening of a holiday (all seven
+updated within a minute of 20:00 on Sun 22 Nov and on Thanksgiving, Thu 26 Nov), so the session here
+(04:00–20:00) is a subset of when the feeds are live. It never reports open while the feeds are
+frozen; it does report closed overnight while they update. That is what the `FeedHours` mode above is
+for; the app's own session (the publisher gate, orders, the pools) stays `Extended`.
+
+### Session guard adapters (`contracts/adapters/`)
+
+Per-integration contracts that put a `GrabitSessionGuard` under existing lending protocols; **not
+deployed and not in the mainnet deploy set** (an integrator deploys one per market).
+
+- `GrabitMorphoOracle`: Morpho Blue's `IOracle.price()` (1e36-scaled; interface and scale factor
+  from morpho-org/morpho-blue `f8631a2` and morpho-blue-oracles `198d2b1`, cited in the NatSpec)
+  from a guarded base feed and an optional quote feed. Strict mode reverts `MarketClosed` while the
+  session is closed, so a Morpho market's `borrow`, `withdrawCollateral` (with debt) and `liquidate`
+  revert off-hours; `serveLastPriceWhileClosed` (immutable) serves the last answer instead.
+- `GrabitGuardedAggregator`: the guard has no `latestAnswer()`, which Aave v3's `AaveOracle` reads
+  (aave-dao/aave-v3-origin `8305565`); this adds Chainlink's `AggregatorInterface` reads, reverts
+  `MarketClosed` off-hours and `InvalidPrice` rather than answer zero (Aave would fall back to another
+  oracle), and adds a staleness limit.
+- The adapters take any guard and have no mode of their own: a lending market that should run
+  whenever the feed is live takes a `FeedHours` guard (liquidations stop only from Friday 20:00 to
+  Sunday 20:00 New York, on holidays and after an early close); one that should follow US trading
+  hours takes an `Extended` guard.
+- Both read through `GrabitGuardedRead` (positive answer, `maxAge` while open). The app's mirror of
+  the Morpho arithmetic is `lib/stocks/morpho-oracle.ts`.
+- Tests: `onchain/test/GuardAdapters.test.ts`; `npm run fork:guard-adapters` in `onchain/` around the
+  real Coinbase NVDA feed at three pinned blocks (in session 63015124: `price()` =
+  1.4722615619e36; early-close evening 63141124 and weekend 63438124: `MarketClosed`), fixture
+  `guard-adapters-fork-run.json`.
+- `docs/INTEGRATING_SESSION_GUARD.md` is the integrator guide (linked from the README and from the
+  "Session guard adapters" card of `/developers#base`, which names no address). Slither scans
+  `contracts/adapters/` too (`onchain/scripts/slither.sh`).
+
+### Weekend indicative value (`contracts/GrabitIndicativeNav.sol`, `lib/stocks/indicative.ts`)
+
+While the US session is closed the NAV feeds hold their last answer and the Aerodrome pools keep
+trading. `GrabitIndicativeNav` (owner-less, for Base mainnet, **not deployed**) values the basket of a
+`GrabitFeedNav` (its feeds and units, read at construction) at each constituent's pinned Aerodrome
+Slipstream pool as a TWAP: `observe([window, 0])` tick cumulatives over a constructor-set window
+(30 minutes for MAG7), the average tick rounded toward −∞, `1.0001^tick` turned into dollars with 8
+decimals per whole token (USDC 6 decimals counted as exactly $1, c-tokens 8; token0/token1 order
+checked per pool against the factory's `getPool`), value = Σ floor(units × price / 1e18). **It is
+indicative, not a NAV: nothing in the fund, the lending market, the desks or the pools reads it, and
+nothing may settle on it.** `description()` is the NAV's followed by " indicative (DEX TWAP)".
+
+- Only pools, the factory and feeds are called; **no token contract is called** (decimals are
+  constructor arguments), so it runs on a Hardhat fork, where B20 tokens cannot.
+- `indicativeStatus()` → `(value, frozenNav, deviationBps, status, index)` never reverts. Status:
+  `PoolCallFailed`, `WindowNotCovered` (the pool's observations do not reach back over the window),
+  `TwapSpotDeviation` (average tick more than `maxTickDeviation`, 100 ticks ≈ 1%, from the spot tick),
+  `FeedCallFailed`, `NonPositiveAnswer`, `OutsideNavBand` (more than `maxNavDeviationBps`, 15%, from
+  the frozen NAV: the same units at the feeds' last answers whatever their age). `latestRoundData()`
+  (AggregatorV3 shape) and `sessionAwareValue()` revert on any of them; `poolStatus(i)` shows one pool.
+- `sessionAwareValue()` → `(value, source, updatedAt)`: the official `GrabitFeedNav` NAV while the
+  guard says open (and a revert `OfficialNavUnavailable` if it is not Ok, never the indicative value
+  in its place), the indicative value while closed. `sessionAwareStatus()` is the non-reverting form.
+- The app computes the same number itself (`lib/stocks/indicative.ts`: `sqrtPriceAtTick`, a bit-for-bit
+  port of Uniswap's TickMath, `averageTick`, `tickPrice8`, `indicativeValue`, `readPoolTwaps`) and shows
+  it on the DEX-vs-NAV gauge only while the session is closed (`wantsIndicative`), refusing it with the
+  reason in the same three cases. Once `BASE_MAINNET_DEPLOYMENT.indicativeNav` is pinned (`null` now)
+  it also reads the contract at the same block and says whether it matches.
+- Tests: `onchain/test/GrabitIndicativeNav.test.ts` (18: tick maths against the app over 240 ticks and
+  seven decimal pairs, token order, window rounding, every status, the session-aware view, deployment
+  refusals, the pre-flight's plan), `tests/indicative.test.mjs` (9), `npm run fork:indicative` in
+  `onchain/` on Base mainnet forks: at block 63438124 (Sat 28 Nov 2026 15:00 UTC) the contract
+  answered 9959826560 ($99.59826560) against a frozen NAV of 10000000005, −0.40%, identical to the
+  app's figure (the spot gauge gave $99.629019, −0.37%); at 63015124 (in session)
+  `sessionAwareValue()` answered the official NAV. Fixture `indicative-fork-run.json`. A read costs
+  about 765,000 gas on the real pools (a view), the deployment about 3.0M.
+- Deployment is optional and separate (`-- --with-indicative`, "Deploying" below). `/developers#base`
+  has a "Weekend indicative value" card (not deployed; how a contract reads it).
 
 ### Covered call desk (`contracts/GrabitCallDesk.sol`)
 
@@ -732,7 +846,7 @@ security changes are never dropped.
 
 Run `npm run typecheck`, `npm run lint` (0 errors) and `npm test` (typecheck, clean build and the
 full suite). After relayer changes, also run `npm run typecheck` and `npm test` in `relayer/`;
-after contract or script changes, run `npx hardhat test` in `onchain/`. After a schema change in
+after contract or script changes, run `npm test` in `onchain/` (every test file in its own process; `npx hardhat test` runs them in one and needs about 7.4 GB). After a schema change in
 `db/schema.ts`, run `npm run db:generate` and commit the migration.
 
 ## Deploying (with the user's approval)
@@ -755,13 +869,28 @@ after contract or script changes, run `npx hardhat test` in `onchain/`. After a 
    stops there (exit 2) until the relayer publishes one, or `-- --publish-first-record` publishes it
    from the relayer key in the US session. It writes the pins (`lib/deployment-generated.ts`), the
    keeper's addresses (`relayer/wrangler.keeper.jsonc`) and the Basescan files, verifies with
-   `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 32M gas, 0.00028 test ETH at
+   `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 32.7M gas (34 transactions, rehearsed 29 Nov 2026), 0.00028 test ETH at
    the fees of 28 Nov 2026 (with the L1 data fee's upper bound).
+   **The first stage sent on 29 Nov 2026 is superseded**: its record
+   (`onchain/deployments/base-sepolia.json`, 11 contracts up to the MAG7/dUSD pool, among them a
+   session guard with the 2026–2027 calendar and no modes) is from older contract sources. The plan is
+   a fresh full deploy from final `main`: `npm run deploy:sepolia -- --fresh` moves that record to
+   `onchain/deployments/archive/base-sepolia-<timestamp>.json` (kept, never deleted; its contracts stay
+   on chain unused) and deploys everything again. Without `--fresh` the script now refuses to resume
+   an incomplete record whose contract sources differ from today's (the record's own hash of
+   `contracts/`, or git for a record from before that hash), since that would finish a stack from two
+   versions; `--resume-mixed` overrides. The pins stay `null` until the new record is complete.
 3. `npm run deploy:mainnet-readonly` in `onchain/` (`DEPLOYER_PRIVATE_KEY`, a key of its own):
    `GrabitFeedNav` with a fresh MAG7 fixing from the app's `evaluateBasket` at the deploy block,
-   `GrabitSessionGuard` around it and `GrabitIndexFactory` with the 13-feed allowlist, after checking
-   every feed, Coinbase's OracleRegistry (no MAG7 token paused), ETH/USD and the cost in ETH and USD, and a typed confirmation. About 7.0M gas, $0.08 at
-   the fees of 28 Nov 2026. Weekdays only: the feeds must be under 24 h 15 min old.
+   two `GrabitSessionGuard`s around it (Extended, pinned as `sessionGuard`, and FeedHours, pinned as
+   `sessionGuardFeedHours`) and `GrabitIndexFactory` with the 13-feed allowlist, after checking
+   every feed, Coinbase's OracleRegistry (no MAG7 token paused), ETH/USD and the cost in ETH and USD, and a typed confirmation. Four transactions, about 8.5M gas, $0.10 at
+   the fees of 29 Nov 2026. Weekdays only: the feeds must be under 24 h 15 min old.
+   `-- --with-indicative` adds the optional fifth contract, `GrabitIndicativeNav` (about 3.0M gas),
+   on that run or later to a finished set: it first reads each pinned pool's observation ring and, if
+   one cannot cover the 30-minute window, prints the `increaseObservationCardinalityNext` call it
+   would need with its cost and stops without sending anything; then its own cost and a second typed
+   confirmation (`deploy indicative`). It pins `BASE_MAINNET_DEPLOYMENT.indicativeNav`.
 4. `npm run deploy:check` at the root (`-- --remote` to list the deployed Workers' secrets): every
    var and secret name of the app, relayer and keeper Workers, and every pin against the records.
    Names only; it never prints a value.
@@ -855,17 +984,19 @@ one-page threat model. Rules that came out of it and must stay:
   runs); `Permissions.test.ts` pins every function that changes each contract's state. A new
   privileged function, or any new state-changing function on a contract said to have no key, fails it
   until `lib/stocks/permissions.ts` (the Who can do what page) says what it does.
-- Slither: 8 High findings, all triaged false positives (`docs/STATIC_ANALYSIS.md`); prefer
+- Slither: 9 High findings, all triaged false positives (`docs/STATIC_ANALYSIS.md`); prefer
   restructuring code over adding a triage entry.
 - `GrabitRwaLiquidityHook` is 22,665 bytes of the 24,576 allowed; measure it after any change
   (the artifact's `deployedBytecode`), and keep the swap path free of new external calls.
-- Memory of the Hardhat suite. Hardhat keeps a trace of every call, so a test that puts hundreds of
-  computations in one `eth_call` takes gigabytes: the desks' 1,620-price grids ask 20 prices a call
-  (180 a call took 4.6 GB for the put desk alone). Measured per file on 29 Nov 2026: everything
-  but the session guard's file peaks at 4.0 GB in one process (the v4 hook's long random run is the
-  largest, 3.3 GB); `GrabitSessionGuard.test.ts` alone takes 7.4 GB for its hour-by-hour comparison,
-  400 moments a call, until those batches are made smaller too. Keep new tests' calls small, and
-  every test file able to run alone (`import "./_deployment"` where the app's modules read pins).
+- Memory of the Hardhat suite. Hardhat keeps what a process executed (every call's trace) until it
+  ends, so memory adds up across test files, and a test that puts hundreds of computations in one
+  `eth_call` takes gigabytes by itself (the desks' 1,620-price grids ask 20 prices a call; 180 a
+  call took 4.6 GB for the put desk alone). `npm test` in `onchain/` therefore runs one test file
+  a process (`scripts/test-each.mjs`; CI runs it): measured on 29 Nov 2026 it peaks at 3.8 GB,
+  against 7.4 GB for `npx hardhat test` (`npm run test:one-process`), which still works on a
+  machine with the memory. The largest files are the session guard's (3.7 GB) and the v4 hook's
+  (3.3 GB). Keep new tests' calls small, and every test file able to run alone
+  (`import "./_deployment"` where the app's modules read pins).
 
 ## Security rules that must stay
 

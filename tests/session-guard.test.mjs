@@ -21,7 +21,10 @@ test("sessionStatus() is decoded into a state and New York times, and nothing el
   assert.deepEqual(closed, { state: "after_close", nextOpenAt: "2026-12-01T09:00:00.000Z", closesAt: null });
   assert.equal(guardText({ ...closed, address: GUARD, readAt: "" }), "The session guard on Base says the session is closed (after 20:00 New York), reopening 2026-12-01T09:00:00.000Z.");
   assert.deepEqual(decodeSessionStatus(`0x${word(5)}${word(0)}${word(0)}`), { state: "calendar_expired", nextOpenAt: null, closesAt: null });
-  assert.throws(() => decodeSessionStatus(`0x${word(6)}${word(0)}${word(0)}`), /unknown state/);
+  const early = decodeSessionStatus(`0x${word(6)}${word(1796029200)}${word(0)}`);
+  assert.deepEqual(early, { state: "early_close", nextOpenAt: "2026-11-30T09:00:00.000Z", closesAt: null });
+  assert.equal(guardText({ ...early, address: GUARD, readAt: "" }), "The session guard on Base says the session is closed (NYSE early close, from 17:00 New York), reopening 2026-11-30T09:00:00.000Z.");
+  assert.throws(() => decodeSessionStatus(`0x${word(7)}${word(0)}${word(0)}`), /unknown state/);
   assert.throws(() => decodeSessionStatus("0x"), /unexpected answer/);
 });
 
@@ -38,5 +41,16 @@ test("a pinned guard is read from Base mainnet with one batch, and a wrong chain
     assert.equal(status.closesAt, "2026-12-01T01:00:00.000Z");
     assert.equal(status.address, GUARD);
     await assert.rejects(readSessionGuard(answer("0x1")), /not Base mainnet/);
+    // The second guard (feed hours) is its own pin: nothing is read for it until it is deployed.
+    assert.equal(await readSessionGuard(() => { throw new Error("no request may be sent"); }, "feed_hours"), null);
+    const FEED_HOURS = "0x" + "8".repeat(40);
+    setTestMainnetDeployment({ sessionGuard: GUARD, sessionGuardFeedHours: FEED_HOURS });
+    const feedHours = await readSessionGuard(async (_url, init) => {
+      const calls = JSON.parse(init.body);
+      assert.deepEqual(calls[1].params[0], { to: FEED_HOURS, data: SESSION_STATUS_SELECTOR });
+      // Open since Sunday 29 Nov 20:00 New York, until Friday 4 Dec 20:00.
+      return Response.json(calls.map(({ id, method }) => ({ jsonrpc: "2.0", id, result: method === "eth_chainId" ? "0x2105" : `0x${word(0)}${word(1796000400)}${word(1796432400)}` })));
+    }, "feed_hours");
+    assert.deepEqual([feedHours.state, feedHours.nextOpenAt, feedHours.closesAt, feedHours.address], ["open", "2026-11-30T01:00:00.000Z", "2026-12-05T01:00:00.000Z", FEED_HOURS]);
   } finally { setTestMainnetDeployment(null); }
 });

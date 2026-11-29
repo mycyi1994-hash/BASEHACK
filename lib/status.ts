@@ -151,7 +151,8 @@ const SEPOLIA_PINS: readonly { name: string; contract: string; address: () => st
   { name: "rangePool", contract: "GrabitRangeLiquidityHook (Uniswap v4)", address: () => deployment().rangePool?.hook ?? null },
 ];
 const MAINNET_PINS: readonly { name: string; contract: string; address: () => string | null }[] = [
-  { name: "sessionGuard", contract: "GrabitSessionGuard", address: () => mainnetDeployment().sessionGuard },
+  { name: "sessionGuard", contract: "GrabitSessionGuard (US trading hours)", address: () => mainnetDeployment().sessionGuard },
+  { name: "sessionGuardFeedHours", contract: "GrabitSessionGuard (feed hours)", address: () => mainnetDeployment().sessionGuardFeedHours },
   { name: "indexFactory", contract: "GrabitIndexFactory", address: () => mainnetDeployment().indexFactory },
 ];
 

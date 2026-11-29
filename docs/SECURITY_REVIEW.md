@@ -31,7 +31,7 @@ registry for good, with nothing between a wrong request and the chain but the re
 
 ## Scope
 
-All 18 contracts in `contracts/` (about 5,650 lines), read line by line with their tests in `onchain/test/`,
+The 18 contracts that were in `contracts/` at that commit (about 5,650 lines), read line by line with their tests in `onchain/test/`,
 in this order: `GrabitFeedNav`, `GrabitIndexFactory`, `GrabitSessionGuard` (its logic, not its
 calendar data), `GrabitCallDesk`, `GrabitPutDesk`, `GrabitBlackScholes`, the closed-market rule of
 `GrabitRwaLiquidityHook` and `GrabitRangeLiquidityHook`, then `GrabitBasketFund`,
@@ -154,7 +154,8 @@ the fee-on-transfer check itself, and a token that calls back mid-transfer can n
 the code was restructured so that they are no longer reported: a `nonReentrant` `arbitrage()` that
 records its own caller, a `_draw` that takes no address, and payouts counted from what was paid in
 rather than read from balances. Slither's High count went from 10 to 8 (five `weak-prng` on the
-session guard's calendar arithmetic and the vault's three remain, all triaged).
+session guard's calendar arithmetic and the vault's three remained, all triaged); the guard's later
+update added one more `weak-prng` of the same kind, so it is 9 on the default branch.
 
 ### SR-07 and SR-08 What the keys reach
 
@@ -176,6 +177,29 @@ paths that do move liquidity cost a little more for the shared functions, measur
 same state: the first swap after a new record (which re-pegs) 577,879 → 578,792 (+0.16%),
 `repeg()` 518,871 → 519,784 (+0.18%), a later deposit 400,647 → 401,463 (+0.2%) and a withdrawal
 230,660 → 232,799 (+0.9%).
+
+## Contracts added after the review
+
+`GrabitSessionGuard`'s session modes and 2026–2028 calendar, the lending adapters
+(`contracts/adapters/`: `GrabitGuardedRead`, `GrabitMorphoOracle`, `GrabitGuardedAggregator`) and
+`GrabitIndicativeNav` were merged from another branch after this review. They are read-only, hold
+nothing and have no key (`onchain/test/Permissions.test.ts` pins that; `/permissions` lists them).
+They had a shorter pass than the contracts above: read once, no attack written as a test. Nothing
+exploitable was found. What an integrator should know:
+
+- The adapters check the answer's sign and age and the session, not Chainlink's `answeredInRound`,
+  and neither reads Base's sequencer-uptime feed; a lending market that needs those checks must
+  make them itself.
+- In their last-price mode the adapters serve the feed's last answer while the session is closed,
+  however old. That is settling against a frozen feed, which the adapters' own comments warn of.
+- Past rounds (`getRoundData`, `getAnswer`, `getTimestamp`) are not gated by the session.
+- `GrabitMorphoOracle` takes the tokens' decimals from its deployer and never reads the tokens; a
+  wrong argument is a wrong price for good.
+- `GrabitIndicativeNav` serves its value in the Chainlink shape with `updatedAt` set to the block's
+  time, so a consumer's staleness check always passes. It is a DEX average that whoever trades in
+  the pools can move within its bounds (up to its band around the frozen NAV), and it does not read
+  the feeds' pause flag. Its description and comments say it is not a NAV; a protocol that settled
+  on it would be relying on those words.
 
 ## What was tried and held
 
@@ -222,9 +246,12 @@ same state: the first swap after a new record (which re-pegs) 577,879 → 578,79
 - `GrabitFeedNav`: `updatedAt` is the oldest constituent's, often many hours old on a normal day,
   and feeds are accepted up to 24 h 15 min, so on a Saturday it still answers Friday's NAV until the
   evening in New York. Only the latest round can be read.
-- `GrabitSessionGuard`: NYSE's early closes keep the full 04:00–20:00 window, the calendar ends
-  with 2027, and `getRoundData` and `latestRoundDataUnchecked` are not gated. (The calendar data was
-  out of this review's scope and was not changed.)
+- `GrabitSessionGuard`: as reviewed, NYSE's early closes kept the full 04:00–20:00 window and the
+  calendar ended with 2027. Both are addressed on the default branch by the guard update merged
+  after the review (an early-close day is closed from 17:00, the calendar runs through 2028, and a
+  second mode follows the feeds' own hours). Still open: a closure the calendar does not list (an
+  unscheduled closing) reads as an open session, and `getRoundData` and
+  `latestRoundDataUnchecked` are not gated, by design.
 - An index can carry any name, including one that reads like another feed's; `isIndex` on the
   factory and the address say what it is. A constituent priced under a cent loses precision: in
   the sequence test a $0.0002 constituent started an index 0.16% above 100.
@@ -267,7 +294,8 @@ The seeds are fixed; `INVARIANT_SCALE` multiplies the steps. Together they add a
   part of this review.
 - Uniswap v4-core, Coinbase's NAV feeds and OracleRegistry, Aerodrome's pools and router: taken as
   given.
-- The data of the session calendar (holidays, daylight saving), which has its own tests.
+- The data of the session calendar (holidays, early closes, daylight saving), which has its own tests.
+- An attack-by-test review of the contracts added afterwards (see "Contracts added after the review").
 - Behaviour against the real tokenized stocks on Base mainnet. A Hardhat fork cannot execute them;
   the vault's simulation against them on a Base node was read, not re-run.
 - The server's RPC failover (`lib/rpc/`), merged after the review; the threat model describes it.

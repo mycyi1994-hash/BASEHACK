@@ -1,6 +1,6 @@
 /**
  * Grabit's primitives: the contracts and rules built for the hours the Coinbase NAV feeds are frozen.
- * One list for the home page (the first four), the Primitives page (all six) and the story page, so
+ * One list for the home page (the first four), the Primitives page (all eight) and the story page, so
  * each is named, described and linked the same way everywhere. MAG7, Borrow, the options desks and
  * the index builder are the demonstrations built with them.
  *
@@ -16,7 +16,7 @@ export const REPOSITORY = "https://github.com/mycyi1994-hash/BASEHACK";
 /** A repository file on GitHub. */
 export const sourceUrl = (path: string) => `${REPOSITORY}/blob/main/${path}`;
 
-export type PrimitiveId = "session-guard" | "feed-nav" | "weekend-pools" | "session-options" | "publisher-gates" | "index-factory";
+export type PrimitiveId = "session-guard" | "feed-nav" | "weekend-pools" | "session-options" | "publisher-gates" | "index-factory" | "guard-adapters" | "indicative-nav";
 
 export type Primitive = {
   id: PrimitiveId;
@@ -40,7 +40,7 @@ export const PRIMITIVES: readonly Primitive[] = [
     name: "Session Guard",
     contract: "GrabitSessionGuard",
     chain: "Base mainnet",
-    summary: "The US stock session computed on chain, NYSE holidays and daylight saving included, so a contract can refuse a price while the market is closed.",
+    summary: "The US stock session computed on chain, NYSE holidays, early closes and daylight saving included through 2028, so a contract can refuse a price while the market is closed. Each guard is deployed in one of two modes: US trading hours (04:00 to 20:00 New York) or the hours the feeds are live (Sunday 20:00 to Friday 20:00).",
     without: "A contract that reads the feed directly cannot tell Friday’s last value from a live price.",
     source: ["contracts/GrabitSessionGuard.sol", "contracts/examples/SessionAwareConsumer.sol"],
     tests: ["onchain/test/GrabitSessionGuard.test.ts", "tests/market-session.test.mjs"],
@@ -101,6 +101,28 @@ export const PRIMITIVES: readonly Primitive[] = [
     tests: ["onchain/test/GrabitIndexFactory.test.ts", "tests/index-builder.test.mjs"],
     tryIt: { href: "/indexes", label: "Build an index" },
   },
+  {
+    id: "guard-adapters",
+    name: "Session guard adapters",
+    contract: "GrabitMorphoOracle, GrabitGuardedAggregator",
+    chain: "Base mainnet · per integration",
+    summary: "The Session Guard in the shapes lending protocols already read: an oracle in Morpho Blue’s interface and a price source with Chainlink’s latestAnswer(), whose price read reverts while the guard says closed.",
+    without: "A lending market keeps borrowing and liquidating at Friday’s price all weekend, or has to be rewritten to ask what day it is.",
+    source: ["contracts/adapters/GrabitMorphoOracle.sol", "contracts/adapters/GrabitGuardedAggregator.sol", "docs/INTEGRATING_SESSION_GUARD.md"],
+    tests: ["onchain/test/GuardAdapters.test.ts", "fixtures/base-tokenized-stocks/guard-adapters-fork-run.json"],
+    tryIt: { href: "/developers#base", label: "See how a market reads it" },
+  },
+  {
+    id: "indicative-nav",
+    name: "Weekend indicative value",
+    contract: "GrabitIndicativeNav",
+    chain: "Base mainnet · optional",
+    summary: "While the feeds are frozen, the basket’s units at each Aerodrome pool’s 30-minute average price, beside the frozen NAV. It is indicative, not a NAV, and it gives a reason instead of a number when a pool’s history is too short or the pools are far from the last NAV.",
+    without: "Over a weekend the only number on chain is Friday’s, and nothing says how far the pools have moved from it.",
+    source: ["contracts/GrabitIndicativeNav.sol", "lib/stocks/indicative.ts"],
+    tests: ["onchain/test/GrabitIndicativeNav.test.ts", "tests/indicative.test.mjs", "fixtures/base-tokenized-stocks/indicative-fork-run.json"],
+    tryIt: { href: "/products/mag7#dex-gauge", label: "See the gauge now" },
+  },
 ];
 
 /** The four the home page leads with. */
@@ -127,8 +149,14 @@ export function primitiveStatus(id: PrimitiveId): PrimitiveStatus {
   switch (id) {
     case "session-guard":
       return mainnet.sessionGuard
-        ? { state: "live", text: "Deployed on Base.", links: [{ label: `GrabitSessionGuard ${short(mainnet.sessionGuard)}`, href: mainnetLink(mainnet.sessionGuard) }] }
-        : none(`${NOT_DEPLOYED_MAINNET}. The app computes the same calendar, and the contract’s tests compare the two at every hour of 2026 and 2027.`);
+        ? {
+          state: "live", text: "Deployed on Base.",
+          links: [
+            { label: `GrabitSessionGuard ${short(mainnet.sessionGuard)}`, href: mainnetLink(mainnet.sessionGuard) },
+            ...(mainnet.sessionGuardFeedHours ? [{ label: `GrabitSessionGuard, feed hours ${short(mainnet.sessionGuardFeedHours)}`, href: mainnetLink(mainnet.sessionGuardFeedHours) }] : []),
+          ],
+        }
+        : none(`${NOT_DEPLOYED_MAINNET}. The app computes the same calendar, and the contract’s tests compare the two at every hour of 2026 to 2028 in both modes.`);
     case "feed-nav":
       return mainnet.indexFactory
         ? { state: "live", text: "Deployed on Base: every index the factory creates is one.", links: [{ label: `GrabitIndexFactory ${short(mainnet.indexFactory)}`, href: mainnetLink(mainnet.indexFactory) }] }
@@ -149,6 +177,13 @@ export function primitiveStatus(id: PrimitiveId): PrimitiveStatus {
       return mainnet.indexFactory
         ? { state: "live", text: "Deployed on Base.", links: [{ label: `GrabitIndexFactory ${short(mainnet.indexFactory)}`, href: mainnetLink(mainnet.indexFactory) }] }
         : none(`${NOT_DEPLOYED_MAINNET}. The builder still previews any index live from the feeds.`);
+    case "guard-adapters":
+      // One per lending market, deployed by whoever runs that market: there is nothing of Grabit's to pin.
+      return none(`${NOT_DEPLOYED_MAINNET}. Each lending market would deploy its own; both were run around the Coinbase NVDA feed on a Base mainnet fork, and the run is recorded.`);
+    case "indicative-nav":
+      return mainnet.indicativeNav
+        ? { state: "live", text: "Deployed on Base. Indicative only, never a NAV.", links: [{ label: `GrabitIndicativeNav ${short(mainnet.indicativeNav)}`, href: mainnetLink(mainnet.indicativeNav) }] }
+        : none(`${NOT_DEPLOYED_MAINNET}. The gauge computes the same figure in your browser while the US market is closed; the contract was run over the seven real pools on a Base mainnet fork.`);
   }
 }
 

@@ -9,6 +9,8 @@
  *   - the app's createIndexCall, sent from another test account, creates an index the app's
  *     readIndexList and readIndex then read back and recompute;
  *   - the app's Base mainnet pins from the record (pinsFromMainnet);
+ *   - the optional fourth contract (`--with-indicative`): the pools' pre-flight, GrabitIndicativeNav
+ *     added to the finished set, and its indicative value equal to the app's own from the same reads;
  *   - the cost: the gas the fork measured, priced at Base's fees and ETH/USD now (read-only calls
  *     to the live RPC) and at the fork block.
  *
@@ -25,7 +27,9 @@ import { setTestMainnetDeployment } from "../../lib/deployment";
 import { createIndexCall, readIndex, readIndexList } from "../../lib/stocks/index-builder";
 import { BASE_MAINNET } from "./_deployment";
 import { pinsFromMainnet, type MainnetRecord } from "./_pins";
-import { newMainnetRecord, providerFetch, runMainnetReadonly, type PreflightSummary } from "./_mainnet";
+import { newMainnetRecord, providerFetch, runMainnetReadonly, type IndicativeSummary, type PreflightSummary } from "./_mainnet";
+import { readChainlinkPrices } from "../../lib/stocks/chainlink-prices";
+import { indicativeValue, readPoolTwaps } from "../../lib/stocks/indicative";
 import { StopAfterError } from "./_stack";
 import { estimateCost, eth, readEthUsd, usdOf } from "./_gas";
 import { REHEARSAL_DIR, writePart, type Check } from "./_rehearsal";
@@ -68,7 +72,7 @@ async function main() {
     }
     const s = captured.preflight;
     if (!s) throw new Error("no pre-flight summary");
-    return `${s.feeds.length} feeds; fixing at block ${s.fixing.block}, NAV $${(Number(s.fixing.navPerShareMicros) / 1e6).toFixed(6)}; ETH/USD $${(Number(s.ethUsd.answer) / 1e8).toFixed(2)} (${s.ethUsd.checks[0]}); eth_estimateGas ${s.estimate.gas} for the three deployments`;
+    return `${s.feeds.length} feeds; fixing at block ${s.fixing.block}, NAV $${(Number(s.fixing.navPerShareMicros) / 1e6).toFixed(6)}; ETH/USD $${(Number(s.ethUsd.answer) / 1e8).toFixed(2)} (${s.ethUsd.checks[0]}); eth_estimateGas ${s.estimate.gas} for the four deployments`;
   });
   await check("an interrupted run (stopped after GrabitFeedNav) resumes without deploying it again", async () => {
     // The run stopped right after the transaction landed: the step holds the address; the contract entry is written on resume.
@@ -79,8 +83,8 @@ async function main() {
     return `${runner.sent.map(tx => tx.id).join(", ")} sent; GrabitFeedNav ${feedNav} kept`;
   });
   const readBack = lines.filter(line => line.startsWith("  ok    Grabit"));
-  await check("GrabitFeedNav answers the app's arithmetic, the guard wraps it, the factory allows the 13 feeds", async () => {
-    if (readBack.length < 4) throw new Error(`read-back lines: ${readBack.join(" | ")}`);
+  await check("GrabitFeedNav answers the app's arithmetic, both guards wrap it, the factory allows the 13 feeds", async () => {
+    if (readBack.length < 5) throw new Error(`read-back lines: ${readBack.join(" | ")}`);
     return readBack.map(line => line.slice(8)).join("; ");
   });
   const feedNav = getAddress(record.contracts.GrabitFeedNav!.address);
@@ -95,7 +99,12 @@ async function main() {
     const unchecked = await guardContract.read.latestRoundDataUnchecked();
     const direct = await (await hre.viem.getContractAt("GrabitFeedNav", feedNav)).read.latestRoundData();
     if (unchecked[1] !== direct[1]) throw new Error("the unchecked read differs from GrabitFeedNav");
-    return `Weekend, next open ${new Date(Number(nextOpen) * 1000).toISOString()}; latestRoundData() ${reverted}; latestRoundDataUnchecked() = GrabitFeedNav's ${direct[1]}`;
+    // The FeedHours guard: also closed on a Saturday, but it reopens on Sunday at 20:00 New York, eight hours earlier.
+    const feedHours = await hre.viem.getContractAt("GrabitSessionGuard", getAddress(record.contracts.GrabitSessionGuardFeedHours!.address));
+    const [feedState, feedNextOpen] = await feedHours.read.sessionStatus();
+    if ((await feedHours.read.mode()) !== 1 || (await guardContract.read.mode()) !== 0) throw new Error("the two guards do not carry the two session modes");
+    if (feedState !== 1 || nextOpen - feedNextOpen !== 8n * 3600n) throw new Error(`the FeedHours guard says state ${feedState}, next open ${feedNextOpen}`);
+    return `Weekend, next open ${new Date(Number(nextOpen) * 1000).toISOString()}; latestRoundData() ${reverted}; latestRoundDataUnchecked() = GrabitFeedNav's ${direct[1]}; the FeedHours guard: Weekend, next open ${new Date(Number(feedNextOpen) * 1000).toISOString()}`;
   });
   const pins = pinsFromMainnet(record);
   await check("the app creates an index through the pinned factory and reads it back", async () => {
@@ -116,9 +125,30 @@ async function main() {
     }
   });
 
+  let indicativeSummary: IndicativeSummary | null = null;
+  await check("--with-indicative adds GrabitIndicativeNav to the finished set after its pools' pre-flight, and it gives the app's indicative value", async () => {
+    const { runner } = await runMainnetReadonly({ ...options, withIndicative: true, confirmIndicative: async summary => { indicativeSummary = summary; } });
+    if (runner.sent.map(tx => tx.id).join() !== "indicativeNav") throw new Error(`sent ${runner.sent.map(tx => tx.id).join(", ")}`);
+    const address = getAddress(record.contracts.GrabitIndicativeNav!.address);
+    const contract = await hre.viem.getContractAt("GrabitIndicativeNav", address);
+    const block = (await publicClient.getBlock()).number;
+    const [value, frozenNav, deviationBps, status] = await contract.read.indicativeStatus({ blockNumber: block });
+    // The app's arithmetic over the pools' TWAPs and the feeds' answers at the same block.
+    const twaps = await readPoolTwaps(fetcher);
+    const feeds = await readChainlinkPrices(fetcher);
+    const app = indicativeValue(record.fixing!.holdings.map(holding => {
+      const twap = twaps.twaps.find(entry => entry.symbol === holding.symbol)!;
+      return { unitsWad: BigInt(holding.unitsWad), twapTick: twap.twapTick, spotTick: twap.spotTick, stableIsToken0: twap.stableIsToken0, answer: BigInt(feeds.prices.find(price => price.symbol === holding.symbol)!.answer) };
+    }));
+    if (status !== 0 || app.status !== "ok" || app.value8 !== value || app.frozenNav8 !== frozenNav) throw new Error(`contract ${value} (status ${status}); app ${app.value8} (${app.status})`);
+    const [, source] = await contract.read.sessionAwareValue();
+    if (source !== 1) throw new Error("sessionAwareValue() did not take the indicative value on the fork's Saturday");
+    return `${indicativeSummary?.pools.length} pools cover ${(indicativeSummary?.windowSeconds ?? 0) / 60} minutes (${indicativeSummary?.pools[0].observationCardinality} slots each); GrabitIndicativeNav ${address}: indicative ${value} against the frozen NAV ${frozenNav} (${deviationBps} bps), identical to the app's; sessionAwareValue() source IndicativeTwap; deployment ${record.steps.indicativeNav.gasUsed} gas`;
+  });
+
   // What the deploy costs: the fork's measured gas at Base's fees now (read-only) and at the fork block.
   const steps = record.steps;
-  const plan = ["feedNav", "sessionGuard", "indexFactory"].map(id => ({ id, label: steps[id].label, gasLimit: BigInt(steps[id].gasUsed!), gasUsed: BigInt(steps[id].gasUsed!), inputBytes: steps[id].inputBytes! }));
+  const plan = ["feedNav", "sessionGuard", "sessionGuardFeedHours", "indexFactory"].map(id => ({ id, label: steps[id].label, gasLimit: BigInt(steps[id].gasUsed!), gasUsed: BigInt(steps[id].gasUsed!), inputBytes: steps[id].inputBytes! }));
   const gas = plan.reduce((sum, tx) => sum + tx.gasUsed, 0n);
   // The fork prices gas at Hardhat's own local base fee, not Base's: the cost is priced at Base's fees read live.
   const forkEthUsd = await readEthUsd(publicClient);
@@ -139,7 +169,8 @@ async function main() {
     startedAt, finishedAt: new Date().toISOString(),
     fork: { rpc: FORK_RPC, block: FORK_BLOCK, blockTime: new Date(Number(forked.timestamp) * 1000).toISOString(), chainId: 8453 },
     checks,
-    contracts: { GrabitFeedNav: feedNav, GrabitSessionGuard: guard, GrabitIndexFactory: pins.indexFactory },
+    contracts: { GrabitFeedNav: feedNav, GrabitSessionGuard: guard, GrabitSessionGuardFeedHours: pins.sessionGuardFeedHours, GrabitIndexFactory: pins.indexFactory },
+    optional: { GrabitIndicativeNav: record.contracts.GrabitIndicativeNav?.address ?? null, gas: record.steps.indicativeNav?.gasUsed ?? null, note: "Deployed only with --with-indicative; not part of the default set or its gas and cost below." },
     fixing: record.fixing,
     gas: { deploy: gas.toString(), byStep: Object.fromEntries(plan.map(tx => [tx.id, tx.gasUsed.toString()])) },
     cost: {
@@ -150,6 +181,7 @@ async function main() {
     },
     preflightGasEstimate: captured.preflight?.estimate.byStep ?? null,
     pins,
+    pinsWithIndicative: pinsFromMainnet(record),
     record: "onchain/rehearsal/base-mainnet.fork.json",
   });
   console.log(`\nrehearsal (Base mainnet read-only set) ${checks.every(c => c.ok) ? "passed" : "FAILED"}: ${checks.filter(c => c.ok).length}/${checks.length} checks; ${gas} gas`);

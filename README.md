@@ -69,7 +69,9 @@ apart from usage, and any demo activity by the team is labelled as such (Rules �
 | Primitive | What it does | Code |
 | --- | --- | --- |
 | `GrabitFeedNav` | Basket NAV computed on chain from the Coinbase NAV feeds, served as a Chainlink `AggregatorV3Interface`; optionally refuses a constituent Coinbase's OracleRegistry marks paused (`ConstituentPaused`). No owner, no setters. | [`contracts/GrabitFeedNav.sol`](contracts/GrabitFeedNav.sol) |
-| `GrabitSessionGuard` | Wraps any Chainlink feed and computes the US equity session on chain (NYSE holidays 2026–2027). Strict read reverts `MarketClosed`. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol) |
+| `GrabitSessionGuard` | Wraps any Chainlink feed and computes the US equity session on chain (NYSE holidays and early closes 2026–2028), in one of two modes fixed at deployment: US trading hours (Mon–Fri 04:00–20:00 New York) or the hours the feeds are live (Sun 20:00 to Fri 20:00). Strict read reverts `MarketClosed`. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol) |
+| Session guard adapters | The guard under existing lending protocols: a Morpho Blue `IOracle` and an Aave-style `latestAnswer()` source that revert `MarketClosed` while the US session is closed. One per integration; with an integrator guide. | [`contracts/adapters/`](contracts/adapters/), [`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) |
+| `GrabitIndicativeNav` (weekend indicative value) | While the session is closed and the NAV feeds are frozen, the basket's units at each Aerodrome pool's 30-minute TWAP, on chain and in the app. Labelled indicative, never a NAV; refused when a pool's history is too short, its average is far from its last trade, or the value is over 15% from the last NAV. `sessionAwareValue()` answers the official NAV in session and the indicative value outside it. | [`contracts/GrabitIndicativeNav.sol`](contracts/GrabitIndicativeNav.sol), [`lib/stocks/indicative.ts`](lib/stocks/indicative.ts) |
 | `GrabitIndexFactory` | Anyone creates an index of 1 to 10 of 13 Coinbase tokenized stocks; each index is its own `GrabitFeedNav`. | [`contracts/GrabitIndexFactory.sol`](contracts/GrabitIndexFactory.sol), [`app/product-ui/Indexes.tsx`](app/product-ui/Indexes.tsx) |
 | Weekend-aware v4 hooks | While the session guard says closed, swaps away from the last NAV pay 1% rising to 5%; swaps toward it pay 0.30%. | [`contracts/GrabitRwaLiquidityHook.sol`](contracts/GrabitRwaLiquidityHook.sol), [`contracts/GrabitRangeLiquidityHook.sol`](contracts/GrabitRangeLiquidityHook.sol), [`lib/stocks/closed-market.ts`](lib/stocks/closed-market.ts) |
 | `GrabitCallDesk` | Weekly covered calls on MAG7, priced by Black–Scholes on chain, settled on the first NAV record at or after expiry. No administrator. | [`contracts/GrabitCallDesk.sol`](contracts/GrabitCallDesk.sol), [`contracts/GrabitBlackScholes.sol`](contracts/GrabitBlackScholes.sol), [`lib/calls/`](lib/calls/) |
@@ -139,7 +141,8 @@ Open **`/start`**, the judge quick start, on the live app:
 
 1. See MAG7's NAV and where each price comes from (the demo market on the home page, `/`).
 2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
-   says "NAV feed frozen since <time> (US market closed)".
+   says "NAV feed frozen since <time> (US market closed)" and adds the "Weekend indicative value":
+   the basket at the pools' 30-minute average, labelled indicative and not a NAV.
 3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.
 4. Build an index (`/indexes`): pick stocks and weights, and see units per share and the value from
    live Base mainnet feeds.
@@ -223,12 +226,15 @@ contract BasketReader {
 ```
 
 `GrabitSessionGuard` wraps any feed (a Coinbase NAV feed or a `GrabitFeedNav`). Its
-`latestRoundData()` reverts `MarketClosed(state, nextOpen)` outside Mon–Fri 04:00–20:00 New York
-and on NYSE holidays, so a settlement never uses a frozen price.
+`latestRoundData()` reverts `MarketClosed(state, nextOpen)` outside Mon–Fri 04:00–20:00 New York,
+on NYSE holidays and from 17:00 on NYSE's early-close days, so a settlement never uses a frozen price.
+That is its `Extended` mode. A guard deployed in `FeedHours` mode is open whenever the feeds are live,
+Sunday 20:00 to Friday 20:00 New York including the nights, which is what a lending market wants;
+[`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) says which to choose.
 
 ```solidity
 interface IGrabitSessionGuard {
-    // state: 0 Open, 1 Weekend, 2 Holiday, 3 BeforeOpen, 4 AfterClose, 5 CalendarExpired
+    // state: 0 Open, 1 Weekend, 2 Holiday, 3 BeforeOpen, 4 AfterClose, 5 CalendarExpired, 6 EarlyClose
     error MarketClosed(uint8 state, uint256 nextOpen);
     function isSessionOpen() external view returns (bool);
     function sessionStatus() external view returns (uint8 state, uint256 nextOpen, uint256 closesAt);
@@ -250,14 +256,32 @@ contract Settler {
     }
 
     function canSettleNow() external view returns (bool) {
-        return guard.isSessionOpen(); // about 8,600 gas with the call
+        return guard.isSessionOpen(); // about 8,700 gas with the call
     }
 }
 ```
 
 A full example with a staleness check is in
 [`contracts/examples/SessionAwareConsumer.sol`](contracts/examples/SessionAwareConsumer.sol).
-From 2028-01-01 00:00 New York the guard reports `CalendarExpired` and stays closed; a later calendar
+
+**A weekend reference.** [`GrabitIndicativeNav`](contracts/GrabitIndicativeNav.sol) values a
+`GrabitFeedNav`'s basket at the Aerodrome Slipstream pools' TWAP while the feeds are frozen. It is
+shaped like a Chainlink feed (`description()` ends " indicative (DEX TWAP)") so it can be read, and
+it is not a NAV: use it for display and quoting bands, never to settle, lend or liquidate.
+`indicativeStatus()` gives the value, the frozen NAV, the gap and a reason code without reverting;
+`sessionAwareValue()` returns `(value, source, updatedAt)` with `source` 0 for the official NAV (US
+session open) and 1 for the indicative TWAP (closed). `GET /api/v1/mag7/dex-gauge` carries the same
+figure in `indicative` while the session is closed.
+
+**Lending protocols.** [`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) is the
+integrator guide: the session and its limits, gas, and two adapters deployed per integration.
+[`GrabitMorphoOracle`](contracts/adapters/GrabitMorphoOracle.sol) is a Morpho Blue `IOracle` (1e36-scaled
+`price()`, Morpho's own scale factor) over a guarded feed: while the US session is closed it reverts
+`MarketClosed`, so the market's borrows and liquidations wait for the next session.
+[`GrabitGuardedAggregator`](contracts/adapters/GrabitGuardedAggregator.sol) adds `latestAnswer()` for
+Aave-style oracles, with the same revert and never a zero answer. `npm run fork:guard-adapters` in
+`onchain/` runs both around the real Coinbase NVDA feed on a Base mainnet fork.
+From 2029-01-01 00:00 New York the guard reports `CalendarExpired` and stays closed; a later calendar
 is a new deployment.
 
 Off chain: the read-only REST API is described at `/api/v1/openapi.json` (`GET /api/v1/mag7`,
@@ -336,14 +360,14 @@ and needs the owner's approval.
 
 | Suite | Command | Result (29 Nov 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 465 passing, 0 failing |
-| Contracts (Hardhat) | `cd onchain && npx hardhat test` | 255 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 480 passing, 0 failing |
+| Contracts (Hardhat) | `cd onchain && npm test` | 302 passing, 0 failing |
 | Relayer | `cd relayer && npm test` | 45 passing, 0 failing |
 
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the three suites above and Slither
   on every push and pull request. The tests need no network: Base reads come from recorded fixtures.
 - Static analysis: Slither 0.11.6 over every contract (`npm run analyze` in `onchain/`). No High
-  finding is open: the eight High results are triaged false positives (`weak-prng` on the session
+  finding is open: the nine High results are triaged false positives (`weak-prng` on the session
   guard's calendar arithmetic and `reentrancy-balance` on the undeployed vault's fee-on-transfer
   check), each named by detector, file and function in
   [`onchain/slither-triage.json`](onchain/slither-triage.json); CI fails on any other High. Each
@@ -404,7 +428,7 @@ npm run dev                          # the app, with nothing deployed: views say
 npm run stocks:check                 # live reads of the Base mainnet tokens, feeds and pools
 npm test                             # typecheck, clean build, full suite
 
-cd onchain && npm ci && npx hardhat test
+cd onchain && npm ci && npm test
 npm run fork:feed-nav                # Base mainnet fork runs; no key needed
 npm run fork:index-factory
 

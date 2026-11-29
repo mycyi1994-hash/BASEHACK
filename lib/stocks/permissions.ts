@@ -133,7 +133,7 @@ export function permissionCatalogue(): PermissionEntry[] {
     {
       id: "sessionGuard", name: "US session guard (Base Sepolia)", contract: "GrabitSessionGuard", chain: "Base Sepolia", address: pins.sessionGuard, roles: [], pausable: false, keys: NO_KEY,
       can: ["Computes from the block's time whether the US stock session is open, for the two Uniswap v4 pools."],
-      cannot: [noKey("GrabitSessionGuard"), { statement: "Nobody can change its calendar: it ends on 31 Dec 2027 and reports the market closed after that.", evidence: { file: "contracts/GrabitSessionGuard.sol", contains: "uint256 public constant CALENDAR_END" } }],
+      cannot: [noKey("GrabitSessionGuard"), { statement: "Nobody can change its calendar or its session mode: the calendar ends on 31 Dec 2028 and it reports the market closed after that.", evidence: { file: "contracts/GrabitSessionGuard.sol", contains: "uint256 public constant CALENDAR_END" } }],
     },
     {
       id: "pool", name: "MAG7/dUSD pool", contract: "GrabitMag7Pool", chain: "Base Sepolia", address: pins.pool, roles: [], pausable: false, keys: NO_KEY,
@@ -227,6 +227,30 @@ export function permissionCatalogue(): PermissionEntry[] {
       can: ["Serves a price feed only while the US stock session is open, and says when it next opens, to anyone."],
       cannot: [noKey("GrabitSessionGuard")],
       dependsOn: "The feed it wraps. It holds no funds.",
+    },
+    {
+      id: "mainnetSessionGuardFeedHours", name: "US session guard, feed hours (Base)", contract: "GrabitSessionGuard", chain: "Base", address: mainnet.sessionGuardFeedHours, roles: [], pausable: false, keys: NO_KEY,
+      can: ["The same guard in its other mode: open while the NAV feeds update (Sunday 20:00 to Friday 20:00 New York, less holidays), for anyone to read."],
+      cannot: [noKey("GrabitSessionGuard")],
+      dependsOn: "The feed it wraps. It holds no funds.",
+    },
+    {
+      id: "indicativeNav", name: "Weekend indicative value", contract: "GrabitIndicativeNav", chain: "Base", address: mainnet.indicativeNav, roles: [], pausable: false, keys: NO_KEY,
+      can: ["Values MAG7's units at the Aerodrome pools' average prices while the US market is closed, for anyone to read. It is an indicative figure, not a NAV, and nothing here settles on it."],
+      cannot: [noKey("GrabitIndicativeNav"), { statement: "Nobody can change its pools, its averaging window or its bounds.", evidence: test("GrabitIndicativeNav has no key") }],
+      dependsOn: "The pools' prices, which whoever trades in them moves (within the contract's bounds), and the NAV feeds. It holds no funds.",
+    },
+    {
+      id: "morphoOracle", name: "Session-aware Morpho oracle (adapter)", contract: "GrabitMorphoOracle", chain: "Base", address: null, roles: [], pausable: false, keys: NO_KEY,
+      can: ["Gives a lending market on Morpho the price behind a session guard, and refuses while the US session is closed (or, if built that way, serves the last price). One is deployed per market by whoever opens that market; Grabit has deployed none."],
+      cannot: [noKey("GrabitMorphoOracle")],
+      dependsOn: "The session guard and feed it was built with, and its builder's choice of mode and age limits. It holds no funds.",
+    },
+    {
+      id: "guardedAggregator", name: "Session-aware price aggregator (adapter)", contract: "GrabitGuardedAggregator", chain: "Base", address: null, roles: [], pausable: false, keys: NO_KEY,
+      can: ["Serves a session guard's price in the older Chainlink shape that Aave-style oracles read, and refuses while the US session is closed (or, if built that way, serves the last price). Deployed by whoever uses it; Grabit has deployed none."],
+      cannot: [noKey("GrabitGuardedAggregator")],
+      dependsOn: "The session guard and feed it was built with. It holds no funds.",
     },
     {
       id: "indexFactory", name: "Index factory", contract: "GrabitIndexFactory", chain: "Base", address: mainnet.indexFactory, roles: [], pausable: false, keys: NO_KEY,

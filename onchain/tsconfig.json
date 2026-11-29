@@ -60,6 +60,12 @@
       // The put desk's client, compared with GrabitPutDesk in test/GrabitPutDesk.test.ts.
       "../lib/puts/desk.ts": "cjs",
       "../lib/stocks/onchain.ts": "cjs",
+      // The Morpho oracle adapter's arithmetic, compared with GrabitMorphoOracle in test/GuardAdapters.test.ts.
+      "../lib/stocks/morpho-oracle.ts": "cjs",
+      // The weekend indicative value's arithmetic and readers, compared with GrabitIndicativeNav in
+      // test/GrabitIndicativeNav.test.ts and scripts/fork-indicative.ts, and the gauge that shows it.
+      "../lib/stocks/indicative.ts": "cjs",
+      "../lib/stocks/dex-nav-gauge.ts": "cjs",
       // The slot the app's chain readers take their fetch from (plain fetch here: nothing installs a transport).
       "../lib/rpc/transport.ts": "cjs"
     }

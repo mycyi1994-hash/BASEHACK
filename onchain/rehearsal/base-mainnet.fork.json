@@ -3,10 +3,11 @@
   "network": "base",
   "explorer": "https://basescan.org",
   "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-  "deployedAt": "2026-11-29T18:23:43.954Z",
+  "deployedAt": "2026-11-29T18:48:39.246Z",
   "source": {
-    "commit": "3a37d3afdab515aad44ac1f86f07f3ffd648cb58",
-    "dirty": false
+    "commit": "6d35431ed44d00fd242818c9679733fe3eac0c98",
+    "dirty": true,
+    "contracts": "0xaad7a8e3e1911fdba8e172537e3c8b2260ac87753383e3877afacba7592a1763"
   },
   "steps": {
     "feedNav": {
@@ -19,7 +20,7 @@
       "gasLimit": "2114347",
       "effectiveGasPrice": "1003876131",
       "inputBytes": 9496,
-      "at": "2026-11-29T18:23:44.167Z",
+      "at": "2026-11-29T18:48:39.832Z",
       "data": {
         "address": "0x261cfCF1831Fa5873a6910C769d4976D845508E3"
       }
@@ -27,31 +28,61 @@
     "sessionGuard": {
       "status": "done",
       "label": "deploy GrabitSessionGuard",
-      "hash": "0x4c5ae5483f78d0aa089d20db2f1d60d0d498e962a9edcae43251b9e69ed0ea26",
+      "hash": "0xcdd7a3873198cf37a1c427d54c0040b5f5f74097346b67203d66b9ef0559c705",
       "block": 63287577,
       "blockTime": "2026-11-28T06:38:14.000Z",
-      "gasUsed": "994249",
-      "gasLimit": "1365000",
+      "gasUsed": "1248767",
+      "gasLimit": "1820000",
       "effectiveGasPrice": "1003417883",
-      "inputBytes": 4710,
-      "at": "2026-11-29T18:23:44.246Z",
+      "inputBytes": 6056,
+      "at": "2026-11-29T18:48:40.033Z",
       "data": {
         "address": "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8"
+      }
+    },
+    "sessionGuardFeedHours": {
+      "status": "done",
+      "label": "deploy GrabitSessionGuard",
+      "hash": "0xf2e8770e0df47c27707aa1b188eedfae26df83b3a447efc4e2681cd01f290765",
+      "block": 63287578,
+      "blockTime": "2026-11-28T06:38:15.000Z",
+      "gasUsed": "1248779",
+      "gasLimit": "1820000",
+      "effectiveGasPrice": "1003008432",
+      "inputBytes": 6056,
+      "at": "2026-11-29T18:48:40.037Z",
+      "data": {
+        "address": "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae"
       }
     },
     "indexFactory": {
       "status": "done",
       "label": "deploy GrabitIndexFactory",
-      "hash": "0x82dc3ba7aa5d1a0c397421b7ab2e76095d2661c76a868b5596a2698827bc8d97",
-      "block": 63287578,
-      "blockTime": "2026-11-28T06:38:15.000Z",
+      "hash": "0x4f7ce5f52e17a6bb970c29f5df261b99c4c1bd16634bed88915babd1e685f5fc",
+      "block": 63287579,
+      "blockTime": "2026-11-28T06:38:16.000Z",
       "gasUsed": "4402837",
       "gasLimit": "5723688",
-      "effectiveGasPrice": "1003004807",
+      "effectiveGasPrice": "1002648032",
       "inputBytes": 19775,
-      "at": "2026-11-29T18:23:44.267Z",
+      "at": "2026-11-29T18:48:40.177Z",
       "data": {
-        "address": "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae"
+        "address": "0x37bB0699E9810C66366358795d36D55480abAEcF"
+      }
+    },
+    "indicativeNav": {
+      "status": "done",
+      "label": "deploy GrabitIndicativeNav",
+      "hash": "0x15a66ba468061ddae56988bf01934610d2f6a2493384c80a91ae617708c99b9e",
+      "block": 63287581,
+      "blockTime": "2026-11-28T06:38:28.000Z",
+      "gasUsed": "3039083",
+      "gasLimit": "3970657",
+      "effectiveGasPrice": "1002083816",
+      "inputBytes": 16761,
+      "at": "2026-11-29T18:48:52.788Z",
+      "data": {
+        "address": "0x800703a540e944E17305FA8dB1473eE5459f4d18"
       }
     }
   },
@@ -105,15 +136,25 @@
     "GrabitSessionGuard": {
       "address": "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8",
       "block": 63287577,
-      "deploymentTransaction": "0x4c5ae5483f78d0aa089d20db2f1d60d0d498e962a9edcae43251b9e69ed0ea26",
+      "deploymentTransaction": "0xcdd7a3873198cf37a1c427d54c0040b5f5f74097346b67203d66b9ef0559c705",
       "constructorArgs": [
-        "0x261cfCF1831Fa5873a6910C769d4976D845508E3"
+        "0x261cfCF1831Fa5873a6910C769d4976D845508E3",
+        0
+      ]
+    },
+    "GrabitSessionGuardFeedHours": {
+      "address": "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae",
+      "block": 63287578,
+      "deploymentTransaction": "0xf2e8770e0df47c27707aa1b188eedfae26df83b3a447efc4e2681cd01f290765",
+      "constructorArgs": [
+        "0x261cfCF1831Fa5873a6910C769d4976D845508E3",
+        1
       ]
     },
     "GrabitIndexFactory": {
-      "address": "0x2376979c82fE4F724eCbC7468Cd49c1227Bf4fae",
-      "block": 63287578,
-      "deploymentTransaction": "0x82dc3ba7aa5d1a0c397421b7ab2e76095d2661c76a868b5596a2698827bc8d97",
+      "address": "0x37bB0699E9810C66366358795d36D55480abAEcF",
+      "block": 63287579,
+      "deploymentTransaction": "0x4f7ce5f52e17a6bb970c29f5df261b99c4c1bd16634bed88915babd1e685f5fc",
       "constructorArgs": [
         [
           "0x787f13dEa48Db0897CbCDD985de77809D837F988",
@@ -145,6 +186,40 @@
           "Coinbase SNDK",
           "Coinbase SPCX"
         ]
+      ]
+    },
+    "GrabitIndicativeNav": {
+      "address": "0x800703a540e944E17305FA8dB1473eE5459f4d18",
+      "block": 63287581,
+      "deploymentTransaction": "0x15a66ba468061ddae56988bf01934610d2f6a2493384c80a91ae617708c99b9e",
+      "constructorArgs": [
+        "0x261cfCF1831Fa5873a6910C769d4976D845508E3",
+        "0x04d3C0190b9192caec1B956ca75cbfdd78cDafd8",
+        "0x9CB220581b91b0C83223012FE69688b92aD07a76",
+        [
+          "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+          "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7",
+          "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC",
+          "0x532e0F46d1e528507FC9454d5847C231f23bDDf6",
+          "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96",
+          "0x7A33000372f3F028f074182CCb9d16cBEEfBF920",
+          "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3"
+        ],
+        [
+          "0xb200000000000000000000C2e324d24d7eEcd1fb",
+          "0xB200000000000000000000Ab99cFa739E253872B",
+          "0xb20000000000000000000078ee7ce2fE4908108C",
+          "0xb200000000000000000000d9192b6B456483C2E8",
+          "0xb2000000000000000000008bC8786B856E61707C",
+          "0xb2000000000000000000001e800a7f5189430cD0",
+          "0xb2000000000000000000002D0BA3164cc74f58B7"
+        ],
+        "8",
+        "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "6",
+        "1800",
+        "100",
+        "1500"
       ]
     }
   },
@@ -220,5 +295,5 @@
       }
     ]
   },
-  "completedAt": "2026-11-29T18:23:44.293Z"
+  "completedAt": "2026-11-29T18:48:40.247Z"
 }
