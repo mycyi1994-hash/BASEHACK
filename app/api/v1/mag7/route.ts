@@ -76,7 +76,7 @@ export async function GET(request: Request) {
         },
         listingCheck: {
           source: "Coinbase Tokenized Stocks API", url: COINBASE_API_URL,
-          rule: "Every cycle, each constituent must be listed with empty paused_features, its pinned multiplier and 8 decimals, and /nav-feeds must map it to its pinned feed. Otherwise, or if the API cannot be read, nothing is recorded.",
+          rule: "Each constituent must be listed with empty paused_features, its pinned multiplier and 8 decimals, and /nav-feeds must map it to its pinned feed. Otherwise, or if the API cannot be read, nothing is recorded. The mapping is read every cycle and the token list at most every 30 minutes; in between, every cycle reads each token's pause flag and multiplier from Coinbase's oracle registry on Base at the feeds' block, and a pause, a multiplier other than the pinned one or an unreadable registry stops the record.",
         },
         // The second source every record is compared with, so a partner can repeat the comparison from the chain.
         crossCheck: {

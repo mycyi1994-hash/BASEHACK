@@ -1,0 +1,148 @@
+{
+ "recordedAt": "2026-11-29T17:04:09.640Z",
+ "note": "Public, keyless requests. Sizes are the decoded JSON bodies; the list travels gzipped (contentEncoding) when the client accepts it.",
+ "list": {
+  "url": "https://api.coinbase.com/v1/tokenized-stocks?page_size=500",
+  "status": 200,
+  "bytes": 1036343,
+  "etag": null,
+  "lastModified": null,
+  "cacheControl": null,
+  "contentEncoding": "gzip",
+  "tokens": 435,
+  "nextPageToken": null,
+  "fields": [
+   "contract_address",
+   "symbol",
+   "name",
+   "decimals",
+   "icon_url",
+   "total_supply",
+   "isin",
+   "multiplier",
+   "nav_price",
+   "nav_price_updated_at",
+   "description",
+   "first_mint_date",
+   "adgm_isin"
+  ],
+  "tokensWithPausedFeatures": 0
+ },
+ "navFeeds": {
+  "url": "https://api.coinbase.com/v1/tokenized-stocks/nav-feeds",
+  "status": 200,
+  "bytes": 1862,
+  "etag": null,
+  "lastModified": null,
+  "cacheControl": null,
+  "contentEncoding": "gzip",
+  "mappings": 14
+ },
+ "metadata": {
+  "url": "https://api.coinbase.com/v1/tokenized-stocks/metadata/AAPLc",
+  "status": 200,
+  "bytes": 2278,
+  "etag": null,
+  "lastModified": null,
+  "cacheControl": "public, max-age=300",
+  "contentEncoding": "gzip",
+  "fields": [
+   "contract_address",
+   "name",
+   "symbol",
+   "image",
+   "prospectus_url",
+   "description",
+   "adgm_isin"
+  ]
+ },
+ "metadataByUnderlying": {
+  "url": "https://api.coinbase.com/v1/tokenized-stocks/metadata/AAPL",
+  "status": 404,
+  "bytes": 78,
+  "etag": null,
+  "lastModified": null,
+  "cacheControl": null,
+  "contentEncoding": "gzip",
+  "body": "{\"code\":5, \"message\":\"ticker \\\"AAPL\\\" is not a listed tokenized equity token\"}"
+ },
+ "metadataByAddress": {
+  "url": "https://api.coinbase.com/v1/tokenized-stocks/metadata/0xb200000000000000000000C2e324d24d7eEcd1fb",
+  "status": 404,
+  "bytes": 116,
+  "etag": null,
+  "lastModified": null,
+  "cacheControl": null,
+  "contentEncoding": "gzip",
+  "body": "{\"code\":5, \"message\":\"ticker \\\"0xb200000000000000000000C2e324d24d7eEcd1fb\\\" is not a listed tokenized equity token\"}"
+ },
+ "totalSupply": {
+  "url": "https://api.coinbase.com/v1/tokenized-stocks/total-supply/0xb200000000000000000000C2e324d24d7eEcd1fb",
+  "status": 200,
+  "bytes": 13,
+  "etag": null,
+  "lastModified": null,
+  "cacheControl": null,
+  "contentEncoding": null,
+  "body": "5829.25812133"
+ },
+ "head": {
+  "url": "https://api.coinbase.com/v1/tokenized-stocks?page_size=500",
+  "status": 404,
+  "bytes": 0,
+  "etag": null,
+  "lastModified": null,
+  "cacheControl": null,
+  "contentEncoding": null
+ },
+ "conditional": [
+  {
+   "header": "If-None-Match",
+   "status": 200,
+   "bytes": 1036343
+  },
+  {
+   "header": "If-Modified-Since",
+   "status": 200,
+   "bytes": 1036371
+  }
+ ],
+ "filters": [
+  {
+   "query": "symbol=AAPLc",
+   "status": 200,
+   "bytes": 243515,
+   "tokens": 100
+  },
+  {
+   "query": "ticker=AAPLc",
+   "status": 200,
+   "bytes": 243515,
+   "tokens": 100
+  },
+  {
+   "query": "tickers=AAPLc,MSFTc",
+   "status": 200,
+   "bytes": 243515,
+   "tokens": 100
+  },
+  {
+   "query": "contract_address=0xb200000000000000000000C2e324d24d7eEcd1fb",
+   "status": 200,
+   "bytes": 243515,
+   "tokens": 100
+  },
+  {
+   "query": "fields=contract_address,symbol,multiplier,decimals",
+   "status": 200,
+   "bytes": 243515,
+   "tokens": 100
+  },
+  {
+   "query": "has_nav_feed=true",
+   "status": 200,
+   "bytes": 243515,
+   "tokens": 100
+  }
+ ]
+}

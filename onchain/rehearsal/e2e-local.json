@@ -1,0 +1,242 @@
+{
+  "about": "npm run e2e:local at the repository root: the end-to-end harness (scripts/e2e-sepolia.mjs) proved on a local chain that reports Base Sepolia's id, with the stack deployed by the live deploy's orchestration and Hardhat's public test keys. Nothing left this machine. It does not prove the pages' transacting flows: those need a deployed app.",
+  "ranAt": "2026-11-29T17:41:28.731Z",
+  "status": "passed",
+  "chainTime": "2026-12-07T14:00:37.000Z",
+  "apiOnly": {
+    "exitCode": 0,
+    "mode": "api-only",
+    "summary": {
+      "passed": 10,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "steps": [
+      {
+        "id": "chain",
+        "title": "the RPC is Base Sepolia and the test wallet has test ETH",
+        "status": "passed",
+        "detail": "chain 84532; 0x15d34aaf54267db7d7c367839aaf71a00a2c6a65 holds 10000.000000 test ETH",
+        "transactions": 0
+      },
+      {
+        "id": "deployed",
+        "title": "the contracts the app pins are deployed",
+        "status": "passed",
+        "detail": "6 pinned contracts have code",
+        "transactions": 0
+      },
+      {
+        "id": "claim",
+        "title": "claim demo dollars",
+        "status": "passed",
+        "detail": "the wallet holds $10000.00 in demo dollars",
+        "transactions": 1
+      },
+      {
+        "id": "invest",
+        "title": "invest at the fund",
+        "status": "passed",
+        "detail": "$200.00 bought 2.000000 MAG7",
+        "transactions": 2
+      },
+      {
+        "id": "portfolio",
+        "title": "the app's reader shows the same balances as the chain",
+        "status": "passed",
+        "detail": "2.000000 MAG7 by the app's reader and by balanceOf at block 41",
+        "transactions": 0
+      },
+      {
+        "id": "redeem",
+        "title": "redeem part at the fund",
+        "status": "passed",
+        "detail": "0.500000 MAG7 redeemed for $50.00",
+        "transactions": 1
+      },
+      {
+        "id": "borrow",
+        "title": "supply MAG7 as collateral and borrow demo dollars",
+        "status": "passed",
+        "detail": "0.750000 MAG7 posted, $18.75 owed",
+        "transactions": 3
+      },
+      {
+        "id": "liquidity",
+        "title": "add liquidity to the MAG7/dUSD pool",
+        "status": "passed",
+        "detail": "2000000 MAG7-LP minted",
+        "transactions": 3
+      },
+      {
+        "id": "put-write",
+        "title": "write puts: deposit demo dollars as collateral for the next epoch",
+        "status": "passed",
+        "detail": "$200.00 of collateral deposited for put epoch 1",
+        "transactions": 2
+      },
+      {
+        "id": "put-buy",
+        "title": "buy a put from the epoch on sale",
+        "status": "passed",
+        "detail": "the wallet holds puts on 0.500000 MAG7",
+        "transactions": 3
+      }
+    ],
+    "walletMethods": [
+      "eth_sendTransaction"
+    ]
+  },
+  "browserWallet": {
+    "passed": true,
+    "checks": {
+      "announced with EIP-6963 as the same provider as window.ethereum": true,
+      "gives the test wallet's account": true,
+      "reports Base Sepolia": true,
+      "accepts a switch to Base Sepolia": true,
+      "refuses a switch to Base mainnet": true,
+      "refuses to sign a message": true,
+      "refuses a transaction naming another chain": true,
+      "a transaction asked for in the page was signed in Node and mined": true
+    },
+    "transaction": "0x24e37cc0076141d15ef2f379c82308d43ec7c35b952aa9b0319d8e25cf4b0fa6",
+    "refusals": {
+      "switchToBase": {
+        "code": 4902,
+        "message": "The test wallet stays on Base Sepolia (84532); it will not use chain 8453."
+      },
+      "signMessage": {
+        "code": 4200,
+        "message": "The test wallet does not support personal_sign."
+      },
+      "wrongChainTransaction": {
+        "code": 4901,
+        "message": "The transaction names chain 8453; the test wallet signs for Base Sepolia (84532) only."
+      }
+    }
+  },
+  "browserAgainstUndeployedApp": {
+    "exitCode": 2,
+    "mode": "browser",
+    "summary": {
+      "passed": 4,
+      "failed": 0,
+      "blocked": 2,
+      "skipped": 9,
+      "exitCode": 2
+    },
+    "steps": [
+      {
+        "id": "open",
+        "title": "the app opens",
+        "status": "passed",
+        "detail": "http://localhost:3611/products/mag7 answered 200",
+        "transactions": 0
+      },
+      {
+        "id": "connect",
+        "title": "the app finds the test wallet (EIP-6963) and connects it",
+        "status": "passed",
+        "detail": "the picker listed \"Grabit E2E test wallet\"; the app asked it for its account (eth_requestAccounts, eth_accounts) and shows 0x15d3…",
+        "transactions": 0
+      },
+      {
+        "id": "region",
+        "title": "the app lets this machine transact",
+        "status": "blocked",
+        "detail": "blocked by region (expected from a US host): Cloudflare places this machine in US, where the app offers no transactions. Run the browser mode from a machine outside the United States, or use E2E_API_ONLY=1.",
+        "transactions": 0
+      },
+      {
+        "id": "chain",
+        "title": "the RPC is Base Sepolia and the test wallet has test ETH",
+        "status": "passed",
+        "detail": "chain 84532; 0x15d34aaf54267db7d7c367839aaf71a00a2c6a65 holds 9999.997228 test ETH",
+        "transactions": 0
+      },
+      {
+        "id": "deployed",
+        "title": "the contracts the app pins are deployed",
+        "status": "blocked",
+        "detail": "Not deployed on Base Sepolia yet: the app this harness is checked out with pins no contracts, so there is nothing to transact with",
+        "transactions": 0
+      },
+      {
+        "id": "attest",
+        "title": "the attestation before the wallet's first transaction",
+        "status": "skipped",
+        "detail": "needs \"region\", which did not pass",
+        "transactions": 0
+      },
+      {
+        "id": "claim",
+        "title": "claim demo dollars on the MAG7 page",
+        "status": "skipped",
+        "detail": "needs \"attest\", which did not pass",
+        "transactions": 0
+      },
+      {
+        "id": "invest",
+        "title": "invest at the fund from the order panel",
+        "status": "skipped",
+        "detail": "needs \"claim\", which did not pass",
+        "transactions": 0
+      },
+      {
+        "id": "portfolio",
+        "title": "Portfolio shows the wallet's MAG7",
+        "status": "skipped",
+        "detail": "needs \"invest\", which did not pass",
+        "transactions": 0
+      },
+      {
+        "id": "transparency",
+        "title": "Transparency checks the latest record in the browser",
+        "status": "passed",
+        "detail": "the page rendered its checks and reports no mismatch",
+        "transactions": 0
+      },
+      {
+        "id": "redeem",
+        "title": "redeem part at the fund",
+        "status": "skipped",
+        "detail": "needs \"invest\", which did not pass",
+        "transactions": 0
+      },
+      {
+        "id": "borrow",
+        "title": "supply MAG7 as collateral and borrow on the Borrow page",
+        "status": "skipped",
+        "detail": "needs \"invest\", which did not pass",
+        "transactions": 0
+      },
+      {
+        "id": "liquidity",
+        "title": "add liquidity on the Pools page",
+        "status": "skipped",
+        "detail": "needs \"invest\", which did not pass",
+        "transactions": 0
+      },
+      {
+        "id": "put-write",
+        "title": "write puts on the Options page: deposit collateral",
+        "status": "skipped",
+        "detail": "needs \"claim\", which did not pass",
+        "transactions": 0
+      },
+      {
+        "id": "put-buy",
+        "title": "buy a put on the Options page",
+        "status": "skipped",
+        "detail": "needs \"claim\", which did not pass",
+        "transactions": 0
+      }
+    ],
+    "walletMethods": [
+      "eth_accounts",
+      "eth_requestAccounts"
+    ]
+  }
+}

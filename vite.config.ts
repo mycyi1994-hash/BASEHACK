@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import vinext from "vinext";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
@@ -17,6 +18,14 @@ const workerName = process.env.CLOUDFLARE_WORKER_NAME;
 const d1DatabaseName = process.env.CLOUDFLARE_D1_DATABASE_NAME;
 const d1DatabaseId = process.env.CLOUDFLARE_D1_DATABASE_ID;
 
+// The build's version, shown on /status: the commit being built (APP_COMMIT or GITHUB_SHA when the
+// build has no git checkout), and whether the tree had uncommitted changes.
+function git(args: string[]): string | null {
+  try { return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; }
+}
+const appCommit = process.env.APP_COMMIT || process.env.GITHUB_SHA || git(["rev-parse", "HEAD"]) || "";
+const appCommitDirty = process.env.APP_COMMIT ? "false" : String((git(["status", "--porcelain"]) ?? "") !== "");
+
 const localBindingConfig = {
   ...(workerName ? { name: workerName } : {}),
   main: "./worker/index.ts",
@@ -31,7 +40,11 @@ const localBindingConfig = {
   // gates (lib/oneclick/route.ts); set it to "false" here and redeploy to switch it off.
   // MINIAPP_* fill the Farcaster mini app manifest (lib/miniapp.ts); the account association is absent
   // until the owner signs it for the domain.
+  // APP_COMMIT, APP_COMMIT_DIRTY and APP_BUILT_AT are the build's version, for /status (lib/status.ts).
   vars: {
+    APP_COMMIT: appCommit,
+    APP_COMMIT_DIRTY: appCommitDirty,
+    APP_BUILT_AT: new Date().toISOString(),
     BASE_BUILDER_CODE: process.env.BASE_BUILDER_CODE ?? "",
     ONE_CLICK_BUY_ENABLED: "true",
     ONE_CLICK_MAX_USD: process.env.ONE_CLICK_MAX_USD ?? "25",
