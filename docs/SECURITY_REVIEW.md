@@ -5,6 +5,31 @@ commit `9633122` (the default branch that day). It is **not an audit**: one revi
 outside firm. The contracts stay unaudited, and the Base Sepolia stack runs on demo funds with no
 value. What follows is what was looked for, what was found, what was changed and what was left.
 
+## What is deployed
+
+The review was done on commit `9633122`, when nothing was deployed. While it ran, the first stage of
+the Base Sepolia stack was deployed (`onchain/deployments/base-sepolia.json` on the default branch,
+29 Nov 2026 16:36 UTC, whose `contracts/` are the reviewed commit's): the registry, the demo dollar,
+the fund, the NAV feed, the session guard, the lending market, both options desks, the
+constant-product pool and its arbitrage.
+**Those contracts are the reviewed code, without the fixes below.** A contract cannot be changed in
+place, so each fix reaches Base Sepolia only through a new deployment, which needs the owner's
+approval:
+
+- SR-02 and SR-01 are in the registry, and the fund pins its registry for good, so they need a new
+  registry and everything that reads it: the fund, the feed and its guard, the pool and arbitrage,
+  the lending market and both desks (the desks now refuse a registry without the link). The demo
+  dollar can stay; its administrator would name the new fund as minter.
+- SR-03 needs only a new lending market.
+
+Read from Base Sepolia on 29 Nov 2026: the deployed registry has no `previousEffectiveAt` (the call
+reverts), the lending market is still paused with nothing supplied, and neither desk has started
+an epoch. So, until they are deployed again: the lending market should stay paused (SR-03 needs a
+market with no other lenders, which is what it is the moment it is unpaused); an epoch of either
+desk can be settled on a later record unless the first one is submitted first, as the app does; and
+a record dated in the future would freeze MAG7 on that registry for good, with nothing between a
+wrong request and the chain but the relayer signing it.
+
 ## Scope
 
 All 18 contracts in `contracts/` (about 5,650 lines), read line by line with their tests in `onchain/test/`,
@@ -206,6 +231,20 @@ same state: the first swap after a new record (which re-pegs) 577,879 → 578,79
   the sequence test a $0.0002 constituent started an index 0.16% above 100.
 - During a token's callback `GrabitBasketVault.holdingsPerShare()` is read with the transfers half
   done. Nothing prices from it, and the tokens it is meant for have no callbacks.
+- `GrabitBasketVault` against the real tokens (from a simulation on a Base node recorded on another
+  branch, `fixtures/base-tokenized-stocks/vault-simulation.json`; not re-run here). Its comments
+  said tokenized stocks keep balances as shares times a multiplier and that a transfer can arrive a
+  base unit short. Neither holds for Coinbase's B20 tokens: balances, transfers and allowances are
+  raw units, transfers are exact and the multiplier is a display scale only. The comments are
+  corrected; the code is unchanged, so `ROUNDING_ALLOWANCE` now only leaves 4 base units of each
+  token (a few thousandths of a cent) in the vault. This review had repeated the old comment's
+  claim without checking it against a real token.
+- The same tokens carry their issuer's blocklist, on the sender, the receiver and the caller. A
+  blocklisted vault could take in and pay out nothing: `redeem` pays every constituent or none, so
+  it would revert for every holder until the issuer lifted the block. All seven tokens use one
+  policy, so a redemption that skipped a blocked token would not have helped in that case; it
+  would add a way to give up a claim, and was not added. The vault's own shares would keep moving,
+  outside the issuer's policy, which is a reason of its own not to deploy it as it is.
 
 ## Invariant tests
 
@@ -229,7 +268,8 @@ The seeds are fixed; `INVARIANT_SCALE` multiplies the steps. Together they add a
 - Uniswap v4-core, Coinbase's NAV feeds and OracleRegistry, Aerodrome's pools and router: taken as
   given.
 - The data of the session calendar (holidays, daylight saving), which has its own tests.
-- Behaviour against the real tokenized stocks on Base mainnet (the vault runs only on a fork).
+- Behaviour against the real tokenized stocks on Base mainnet. A Hardhat fork cannot execute them;
+  the vault's simulation against them on a Base node is another branch's work, read but not re-run.
 - Formal verification, a long fuzzing campaign with a coverage-guided fuzzer, and an economic
   analysis of the options desks' fixed volatility.
 
@@ -243,5 +283,10 @@ The seeds are fixed; `INVARIANT_SCALE` multiplies the steps. Together they add a
 - **The relayer.** Its key records the NAV that every contract prices from, with no cap on the
   move and no second publisher. A stolen key or a wrong record is used until the administrator
   pauses the registry; the record stays visible and cannot be rewritten.
+- **The deployed contracts are the unfixed ones** until they are deployed again (see "What is
+  deployed").
+- **The vault and the issuer's blocklist.** `GrabitBasketVault` is not deployed. If it were, the
+  tokens' issuer could freeze it for every holder by blocklisting it, and nobody could act for the
+  vault to have that lifted.
 - **Demo funds.** dUSD is free from the faucet and MAG7 is issued at the NAV without limit, so
   every "cost to the attacker" on testnet is zero. Nothing here has been tested with value at stake.

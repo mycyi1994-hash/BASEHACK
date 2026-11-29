@@ -19,7 +19,7 @@ const KEYLESS = ["GrabitFeedNav", "GrabitSessionGuard", "GrabitIndexFactory", "G
 test("the catalogue lists every contract in contracts/, and says which have no key", () => {
   const catalogue = permissionCatalogue();
   const contracts = new Set(catalogue.map((entry) => entry.contract));
-  // Every deployable contract of the repository is on the page; the fork-only vault and the library are not deployed.
+  // Every deployable contract of the repository is on the page; the vault (never deployed) and the library are not.
   const sources = readFileSync(new URL("contracts/README.md", root), "utf8").match(/`Grabit\w+\.sol`/g).map((name) => name.slice(1, -5));
   for (const name of new Set(sources)) {
     if (name === "GrabitBasketVault" || name === "GrabitBlackScholes") continue;

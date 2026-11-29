@@ -29,8 +29,8 @@ The five High findings that had been accepted on one reading were examined again
 Slither reports that a balance read before an external call is used after it: `owed` (from
 `amountsFor`, which reads the vault's balances), `before` (read just before each `transferFrom`) and
 the comparison of one token's delivery followed by the next token's transfer. That pattern is the
-check itself: the vault holds rebasing, possibly fee-charging tokens, so the only way to know what
-arrived is the balance after less the balance before, and no arrangement of the code removes it
+check itself: the vault is written for tokens that may rebase or deliver less than was sent, so the
+only way to know what arrived is the balance after less the balance before, and no arrangement of the code removes it
 without removing the check. What an attacker would need is a way to make a stale balance work for
 them, and there is none:
 
@@ -49,8 +49,8 @@ them, and there is none:
   paying the full quote and every share backed by at least what it was.
 
 What remains is read-only: during a token's callback `holdingsPerShare()` is read with the transfers
-half done. Nothing in this repository prices anything from it, the vault runs only on a fork, and
-Coinbase's tokenized stocks have no transfer hooks.
+half done. Nothing in this repository prices anything from it, the vault is not deployed, and
+Coinbase's tokenized stocks are B20 precompiles with no transfer hooks.
 
 **`reentrancy-balance` in `GrabitRangeArbitrage.arbitrage` and `arbitrary-send-erc20` in
 `GrabitRangeArbitrage._draw`: false positives, removed.** Neither was exploitable: the balance read

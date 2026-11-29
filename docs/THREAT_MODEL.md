@@ -32,6 +32,10 @@ The contracts are unaudited and the Base Sepolia stack holds demo funds only.
   wrong answer in a feed is a wrong NAV: the comparison with Aerodrome's pools (1% of the basket)
   stops a record only when the pools disagree. The API is public and keyless; unreachable, it stops
   the record.
+- **The tokens' issuer.** Coinbase's tokenized stocks carry a transfer policy, a blocklist on the
+  sender, the receiver and the caller, which their issuer controls. Nothing deployed here holds
+  them. `GrabitBasketVault` would: blocklisted, it could pay nothing out, for any holder (it is
+  not deployed, and this is one reason).
 - **Public RPCs.** One endpoint per chain (`mainnet.base.org`, `sepolia.base.org`); this branch has
   no failover. The publisher reads the feeds through it, and the browser's checks read through the
   same one, so an RPC that lies to both would not be caught. An RPC that is down stops records.

@@ -13,17 +13,35 @@ interface IVaultToken {
 ///         delivers each constituent in proportion to the holdings, and redeeming pays each out in
 ///         proportion. The vault prices nothing and has no owner, so no one can mint shares without
 ///         the tokens or move the tokens without burning shares.
-/// @dev Shares have 6 decimals. Tokenized stocks keep balances as shares times a multiplier: a transfer can
-///      arrive a base unit short (on a mainnet fork, sending 10^18 of a tokenized stock delivered
-///      10^18 − 1), and a dividend, split or fee paid through the multiplier changes every balance.
-///      Proportional creation and redemption pass such changes to the shares instead of stranding
-///      them or leaving the vault short. Creation takes the proportional amount rounded up plus
-///      ROUNDING_ALLOWANCE and refuses a call in which any token arrives short of the proportional
-///      amount, so a fee-on-transfer token cannot dilute holders; redemption pays the proportional
-///      amount rounded down less ROUNDING_ALLOWANCE. The first creation must be at least one whole
-///      share, and every creation names the most of each token it will deliver, so no one can make
-///      shares expensive by creating a dust share and donating to the vault. Not deployed: it runs
-///      against real tokenized stocks on a mainnet fork (npm run fork:vault).
+/// @dev Shares have 6 decimals. The accounting is proportional so that it holds for tokens whose
+///      balances change under their holders (a rebase, a fee taken from every balance) and for
+///      tokens that deliver less than was sent: such a change passes to every share instead of
+///      stranding tokens or leaving the vault short. Creation takes the proportional amount rounded
+///      up plus ROUNDING_ALLOWANCE and refuses a call in which any token arrives short of the
+///      proportional amount, so a fee-on-transfer token cannot dilute holders; redemption pays the
+///      proportional amount rounded down less ROUNDING_ALLOWANCE. The first creation must be at
+///      least one whole share, and every creation names the most of each token it will deliver, so
+///      no one can make shares expensive by creating a dust share and donating to the vault. The
+///      tests exercise all of this with stand-in tokens (contracts/testing).
+///
+///      Coinbase's tokenized stocks on Base (B20 tokens) are not such tokens. Simulated against the
+///      real ones on a Base node (eth_simulateV1, nothing sent; npm run simulate:vault,
+///      fixtures/base-tokenized-stocks/vault-simulation.json): `balanceOf`, `transfer` and
+///      allowances are raw units and a transfer delivers exactly what was sent; the multiplier is
+///      a display scale only (`balanceOfUI`, ERC-8056), so a dividend or a split through it changes
+///      no balance, and what a share holds stays the same raw units. With those tokens
+///      ROUNDING_ALLOWANCE protects nothing: it leaves 4 base units of each token in the vault once
+///      every share is redeemed.
+///
+///      Transfer policy. Those tokens carry their issuer's transfer policy, a blocklist checked on
+///      the sender, the receiver and the caller. If the issuer put the vault on it, no token could
+///      enter or leave: `create` and `redeem` would revert TransferFailed for every holder, since a
+///      redemption pays every constituent or none, until the issuer took the vault off again. The
+///      vault has no owner who could ask, and no way to redeem only some of the tokens. Its own
+///      shares are an ordinary ERC-20 and keep moving, outside the issuer's policy.
+///
+///      Not deployed. A Hardhat fork cannot execute B20 tokens (npm run fork:vault says so and
+///      stops); against the real tokens the vault has only been simulated, never run.
 contract GrabitBasketVault {
     uint8 public constant decimals = 6;
     uint256 public constant SHARE = 1e6;

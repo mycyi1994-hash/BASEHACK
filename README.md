@@ -272,7 +272,7 @@ and needs the owner's approval.
   on every push and pull request. The tests need no network: Base reads come from recorded fixtures.
 - Static analysis: Slither 0.11.6 over every contract (`npm run analyze` in `onchain/`). No High
   finding is open: the eight High results are triaged false positives (`weak-prng` on the session
-  guard's calendar arithmetic and `reentrancy-balance` on the fork-only vault's fee-on-transfer
+  guard's calendar arithmetic and `reentrancy-balance` on the undeployed vault's fee-on-transfer
   check), each named by detector, file and function in
   [`onchain/slither-triage.json`](onchain/slither-triage.json); CI fails on any other High. Each
   finding is triaged in [`docs/STATIC_ANALYSIS.md`](docs/STATIC_ANALYSIS.md).
