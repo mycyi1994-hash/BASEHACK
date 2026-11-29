@@ -28,8 +28,18 @@ export const ONE_CLICK_OFF: OneClickConfig = { enabled: false, maxOrderUsd: 25, 
  * GET /api/eligibility answers. Outside the layout (a test, a story) it is off.
  */
 const ServerOneClick = createContext<OneClickConfig>(ONE_CLICK_OFF);
-export function ServerConfigProvider({ oneClick, children }: { oneClick: OneClickConfig; children: ReactNode }) {
-  return <ServerOneClick.Provider value={oneClick}>{children}</ServerOneClick.Provider>;
+
+/**
+ * Pages that exist only in some builds (/status and /permissions): the layout says which route files
+ * this build has, and the navigation links to those only. Outside the layout, none.
+ */
+export type OptionalRoutes = { status: boolean; permissions: boolean };
+const NO_OPTIONAL_ROUTES: OptionalRoutes = { status: false, permissions: false };
+const ServerRoutes = createContext<OptionalRoutes>(NO_OPTIONAL_ROUTES);
+export const useOptionalRoutes = () => useContext(ServerRoutes);
+
+export function ServerConfigProvider({ oneClick, routes = NO_OPTIONAL_ROUTES, children }: { oneClick: OneClickConfig; routes?: OptionalRoutes; children: ReactNode }) {
+  return <ServerOneClick.Provider value={oneClick}><ServerRoutes.Provider value={routes}>{children}</ServerRoutes.Provider></ServerOneClick.Provider>;
 }
 
 const Context = createContext<ClientConfig>({ eligibility: null, builderDataSuffix: null, paymaster: false, oneClick: ONE_CLICK_OFF, attested: new Set(), attest: () => {} });
