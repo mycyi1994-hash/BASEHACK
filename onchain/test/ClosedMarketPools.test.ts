@@ -8,7 +8,7 @@ import {
 } from "../../lib/stocks/closed-market";
 import { readV4Pool, readV4Quote, v4ErrorMessage, type V4Deployment } from "../../lib/stocks/v4-liquidity";
 import { rangeErrorMessage, readRangePool, type RangeDeployment } from "../../lib/stocks/range-liquidity";
-import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRangeLiquidity, deployRwaLiquidity, navSqrtPriceX96, poolIdOf, poolStateSlot, readSlot0, type PoolKey } from "../scripts/_v4";
+import { CREATE2_PROXY, CREATE2_PROXY_CODE, DYNAMIC_FEE_FLAG, deployRangeLiquidity, deployRwaLiquidity, navSqrtPriceX96, poolIdOf, poolStateSlot, readLiquidity, readSlot0, type PoolKey } from "../scripts/_v4";
 import { nextTradingWeeks, nextWeekdayHoliday, nyIso } from "../scripts/_calendar";
 
 // The closed-market rule of both Uniswap v4 hooks with a GrabitSessionGuard: while the guard says the
@@ -421,6 +421,216 @@ describe("Closed-market pools (GrabitSessionGuard in both v4 hooks)", () => {
     expect(range.session).to.deep.include({ open: false, state: "weekend" });
     expect(range.sideFees).to.deep.equal({ buy: closedMarketFeePips(now - Number(record)), sell: closedMarketFeePips(now - Number(record)) });
     expect(range.navMicros).to.equal(NAV);
+  });
+
+  it("keeps both pools' books and the fee rule across a random week: round trips never cost providers, away is never cheaper closed than open, and the pool manager holds what is owed", async () => {
+    // docs/SECURITY_REVIEW.md, "Invariant tests". A seeded sequence of swaps, round trips, deposits,
+    // withdrawals, positions and NAV records over about a week of New York time, nights and a weekend
+    // included. INVARIANT_SCALE multiplies the number of steps.
+    const context = await deploy(AT.mondayMorning);
+    const { hook, rangeHook, guard, feed, fund, dollar, router, lp, trader, other, key, rangeKey, publish, swap, slot0Of, pair, deadline, publicClient, assetIsCurrency0, v4Deployment } = context;
+    const manager = getAddress(v4Deployment.poolManager);
+    const CLAIMS = parseAbi(["function balanceOf(address owner, uint256 id) view returns (uint256)"]);
+    /** The ERC-6909 claims the pool manager holds for `owner` in a currency. */
+    const claims = (owner: Address, currency: Address) => publicClient.readContract({ address: manager, abi: CLAIMS, functionName: "balanceOf", args: [owner, BigInt(currency)] });
+    const steps = 90 * Math.max(1, Number(process.env.INVARIANT_SCALE ?? "1"));
+    let state = 0x5eed_c105 >>> 0;
+    const random = () => (state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0) / 2 ** 32;
+    const between = (low: bigint, high: bigint) => (high <= low ? low : low + BigInt(Math.floor(random() * Number(high - low + 1n))));
+    const byToken = (amount0: bigint, amount1: bigint) => (assetIsCurrency0 ? { asset: amount0, dollars: amount1 } : { asset: amount1, dollars: amount0 });
+    // The refusals a random step can run into; anything else fails the run.
+    const refusals = ["NavTooOld(uint256)", "NavInFuture(uint256)", "CrossedNav()", "OutsideBand(uint160)", "OutsideBand(int24,int24)", "PartialFill()", "PriceAwayFromNav(int24,int24)",
+      "NothingToCancel()", "InvalidAmount()", "NoLiquidity()", "InsufficientBalance()"].map(signature => ({ name: signature.replace(/\(.*$/, ""), hex: selector(signature) }));
+    const refused: Record<string, number> = {};
+    async function attempt(action: () => Promise<unknown>): Promise<boolean> {
+      try {
+        await action();
+        return true;
+      } catch (caught) {
+        const text = revertText(caught);
+        const reason = refusals.find(entry => new RegExp(`\\b${entry.name}\\b`).test(text) || text.toLowerCase().includes(entry.hex));
+        if (!reason) throw caught;
+        refused[reason.name] = (refused[reason.name] ?? 0) + 1;
+        return false;
+      }
+    }
+    const positions: { id: bigint; owner: typeof lp }[] = [{ id: 1n, owner: lp }];
+    const counts = { records: 0, closedSteps: 0, roundTrips: 0, halfTrips: 0, swaps: 0, deposits: 0, cancels: 0, withdrawals: 0, opened: 0, closed: 0, awayClosed: 0, towardClosed: 0 };
+    let nav = NAV;
+
+    /** What the pool's providers hold together, fees included: the v4 hook's shares, or every open position. */
+    async function holdings(pool: "v4" | "range") {
+      if (pool === "v4") return byToken(...(await hook.read.totalAmounts()));
+      let asset = 0n, dollars = 0n;
+      for (const position of positions) {
+        const [amount0, amount1] = await rangeHook.read.positionAmounts([position.id]);
+        const held = byToken(amount0, amount1);
+        asset += held.asset;
+        dollars += held.dollars;
+      }
+      return { asset, dollars };
+    }
+    const wallet = async (account: Address) => ({ asset: await fund.read.balanceOf([account]), dollars: await dollar.read.balanceOf([account]) });
+
+    for (let step = 0; step < steps; step++) {
+      // Time passes: minutes mostly, sometimes hours, sometimes most of a day.
+      const pace = random();
+      await time.increase(Number(pace < 0.7 ? between(60n, 1_200n) : pace < 0.9 ? between(3_600n, 10_800n) : between(21_600n, 72_000n)));
+      await hre.network.provider.send("evm_mine");
+      // The relayer records the NAV only while the session is open.
+      const open = await guard.read.isSessionOpen();
+      if (open && random() < 0.8) {
+        nav += (nav * BigInt(Math.round((random() * 2 - 1) * 60))) / 10_000n;
+        await publish(nav);
+        counts.records += 1;
+      }
+      if (!open) counts.closedSteps += 1;
+
+      const roll = random();
+      const pool = random() < 0.5 ? "v4" as const : "range" as const;
+      const poolKey = pool === "v4" ? key : rangeKey;
+      if (roll < 0.45) {
+        // A round trip: buy MAG7, then sell exactly what was bought. The v4 pool is first moved to the
+        // latest record, so the pair itself converts no waiting deposit.
+        if (pool === "v4") await attempt(() => hook.write.repeg({ account: other.account }));
+        const before = await holdings(pool);
+        const start = await wallet(trader.account.address);
+        if (await attempt(() => swap(poolKey, "buy", between(USD, 150n * USD)))) {
+          const bought = (await fund.read.balanceOf([trader.account.address])) - start.asset;
+          if (await attempt(() => swap(poolKey, "sell", bought))) {
+            const end = await wallet(trader.account.address);
+            const after = await holdings(pool);
+            const loss = start.dollars - end.dollars;
+            // The trader is back to the same MAG7 and out of pocket; the providers hold the same MAG7
+            // and exactly those dollars more, so a share is worth no less at any NAV.
+            expect(end.asset).to.equal(start.asset);
+            expect(loss > 0n, `step ${step}: a round trip paid the trader ${-loss}`).to.equal(true);
+            const slack = 6n + (pool === "range" ? 2n * BigInt(positions.length) * 40n : 0n);
+            const assetChange = after.asset - before.asset;
+            expect(assetChange >= -slack && assetChange <= slack, `step ${step}: providers' MAG7 moved by ${assetChange}`).to.equal(true);
+            const gained = after.dollars - before.dollars;
+            expect(gained >= loss - slack && gained <= loss + slack, `step ${step}: the trader lost ${loss}, the providers gained ${gained}`).to.equal(true);
+            counts.roundTrips += 1;
+          } else {
+            counts.halfTrips += 1;
+          }
+        }
+      } else if (roll < 0.7) {
+        const side = random() < 0.5 ? "buy" as const : "sell" as const;
+        const amount = side === "buy" ? between(USD, 200n * USD) : between(SHARE / 100n, 2n * SHARE);
+        if (await attempt(() => swap(poolKey, side, amount, undefined, random() < 0.5 ? trader : other))) counts.swaps += 1;
+      } else if (roll < 0.85) {
+        // The v4 pool's providers: deposit, cancel a waiting deposit, withdraw part.
+        const who = random() < 0.5 ? lp : other;
+        const kind = random();
+        if (kind < 0.5) {
+          if (await attempt(async () => hook.write.deposit([...pair(between(SHARE / 10n, 3n * SHARE), between(10n * USD, 300n * USD)), await deadline()], { account: who.account }))) counts.deposits += 1;
+        } else if (kind < 0.7) {
+          if (await attempt(() => hook.write.cancelDeposit({ account: who.account }))) counts.cancels += 1;
+        } else {
+          const shares = ((await hook.read.balanceOf([who.account.address])) * between(1n, 40n)) / 100n;
+          if (await attempt(async () => hook.write.withdraw([shares, 0n, 0n, await deadline()], { account: who.account }))) counts.withdrawals += 1;
+        }
+      } else {
+        // The range pool's providers: open a position, or close one.
+        if (random() < 0.6 || positions.length <= 1) {
+          const who = random() < 0.5 ? lp : other;
+          const below = Number(between(1n, 6n)), above = Number(between(1n, 6n));
+          const opened = await attempt(async () => rangeHook.write.open(
+            [Number(between(0n, 2n)), Number(between(1n, 10n)) * 10, below, above, ...pair(between(SHARE / 10n, 2n * SHARE), between(10n * USD, 200n * USD)), ...ANY_TICK, await deadline()],
+            { account: who.account },
+          ));
+          if (opened) { positions.push({ id: (await rangeHook.read.nextPositionId()) - 1n, owner: who }); counts.opened += 1; }
+        } else {
+          const index = 1 + Math.floor(random() * (positions.length - 1));
+          const [position] = positions.splice(index, 1);
+          await rangeHook.write.close([position.id, 0n, 0n, await deadline()], { account: position.owner.account });
+          counts.closed += 1;
+        }
+      }
+
+      // After every step. The fee rule, as each hook states it for both directions.
+      const now = Number((await publicClient.getBlock()).timestamp);
+      const marketOpen = await guard.read.isSessionOpen();
+      const [, , , updatedAt] = await feed.read.latestRoundData();
+      const age = now - Number(updatedAt);
+      for (const [name, pool, poolKey] of [["v4", hook, key], ["range", rangeHook, rangeKey]] as const) {
+        let fees: [number, number];
+        let navSqrt: bigint;
+        try {
+          fees = [await pool.read.swapFee([true]), await pool.read.swapFee([false])];
+          navSqrt = (await pool.read.nav())[2];
+        } catch (caught) {
+          // No usable NAV: past an hour in session, or past four days closed. Swaps are refused then.
+          expect(revertText(caught)).to.match(/NavTooOld/);
+          expect(marketOpen ? age > 3_590 : age > CLOSED_MAX_NAV_AGE_SECONDS - 10, `step ${step}: ${name} refused a NAV ${age}s old`).to.equal(true);
+          continue;
+        }
+        if (marketOpen) {
+          // In session both directions pay the same: 0.30% rising to 1% with the record's age.
+          expect(fees[0]).to.equal(fees[1]);
+          expect(fees[0] >= openMarketFeePips(age) && fees[0] <= openMarketFeePips(Math.min(3_600, age + 60)), `step ${step}: ${name} open fee ${fees[0]} at age ${age}`).to.equal(true);
+          continue;
+        }
+        // Closed. A swap toward the NAV pays 0.30%; any other pays the closed-market fee, which is
+        // never below what the same swap would pay in session, at any age.
+        const price = (await slot0Of(poolKey)).sqrtPriceX96;
+        const pegged = name === "range" || (await hook.read.peggedAt()) === updatedAt;
+        const toward = [pegged && price > navSqrt, pegged && price < navSqrt]; // zeroForOne lowers the price
+        for (const direction of [0, 1]) {
+          if (toward[direction]) {
+            expect(fees[direction], `step ${step}: ${name} toward`).to.equal(OPEN_MIN_FEE_PIPS);
+            counts.towardClosed += 1;
+          } else {
+            expect(fees[direction] >= closedMarketFeePips(age) && fees[direction] <= closedMarketFeePips(age + 60), `step ${step}: ${name} away fee ${fees[direction]} at age ${age}`).to.equal(true);
+            expect(fees[direction] >= openMarketFeePips(Math.min(age, 3_600)) && fees[direction] >= Number(CLOSED_MIN_FEE_PIPS), `step ${step}: ${name} away fee ${fees[direction]} under the open fee`).to.equal(true);
+            counts.awayClosed += 1;
+          }
+        }
+      }
+
+      // The books against the pool manager. The v4 hook's idle claims are the ERC-6909 claims it holds.
+      const [idle0, idle1] = [await hook.read.idle0(), await hook.read.idle1()];
+      expect(await claims(hook.address, key.currency0)).to.equal(idle0);
+      expect(await claims(hook.address, key.currency1)).to.equal(idle1);
+      // The liquidity in range at the pool's tick is what the hooks' own records say is there.
+      const tick = (await slot0Of(key)).tick;
+      const ranges = [await hook.read.baseRange(), await hook.read.limitRange()];
+      expect(await readLiquidity(publicClient, manager, poolIdOf(key))).to.equal(ranges.reduce((sum, [lower, upper, liquidity]) => sum + (lower <= tick && tick < upper ? liquidity : 0n), 0n));
+      const rangeTick = (await slot0Of(rangeKey)).tick;
+      let inRange = 0n;
+      for (const position of positions) {
+        const [lowers, uppers, liquidity] = await rangeHook.read.binsOf([position.id]);
+        lowers.forEach((lower, bin) => { if (lower <= rangeTick && rangeTick < uppers[bin]) inRange += liquidity[bin]; });
+      }
+      expect(await readLiquidity(publicClient, manager, poolIdOf(rangeKey))).to.equal(inRange);
+      // The pool manager holds at least what both pools' providers are owed (holdings, fees, waiting
+      // deposits), and no more than rounding dust beyond it. The hooks and the router hold nothing.
+      const v4 = await holdings("v4");
+      const waiting = byToken(await hook.read.pending0(), await hook.read.pending1());
+      const range = await holdings("range");
+      const held = await wallet(manager);
+      const owed = { asset: v4.asset + waiting.asset + range.asset, dollars: v4.dollars + waiting.dollars + range.dollars };
+      const dust = 40n * BigInt(step + 10);
+      expect(held.asset >= owed.asset && held.asset - owed.asset <= dust, `step ${step}: the pool manager holds ${held.asset} MAG7, providers are owed ${owed.asset}`).to.equal(true);
+      expect(held.dollars >= owed.dollars && held.dollars - owed.dollars <= dust, `step ${step}: the pool manager holds ${held.dollars} dUSD, providers are owed ${owed.dollars}`).to.equal(true);
+      for (const holder of [hook.address, rangeHook.address, router.address]) expect(await wallet(holder)).to.deep.equal({ asset: 0n, dollars: 0n });
+    }
+
+    // Everyone leaves with any NAV: every position closes, every waiting deposit is cancelled or
+    // claimed, every share is withdrawn. Only the locked minimum's part and dust stay behind.
+    for (const position of positions) await rangeHook.write.close([position.id, 0n, 0n, await deadline()], { account: position.owner.account });
+    for (const who of [lp, other]) {
+      await attempt(() => hook.write.cancelDeposit({ account: who.account }));
+      await hook.write.claimShares([who.account.address]);
+      const shares = await hook.read.balanceOf([who.account.address]);
+      if (shares > 0n) await hook.write.withdraw([shares, 0n, 0n, await deadline()], { account: who.account });
+    }
+    expect((await hook.read.totalSupply()) - (await hook.read.balanceOf([hook.address]))).to.equal(await hook.read.MINIMUM_SHARES());
+    const left = await wallet(manager);
+    expect(left.asset < SHARE / 100n && left.dollars < USD, `left in the pool manager: ${left.asset} MAG7, ${left.dollars} dUSD`).to.equal(true);
+    console.log(`      hooks: ${steps} steps ${JSON.stringify(counts)}, refused ${JSON.stringify(refused)}; left in the pool manager ${left.asset} MAG7 / ${left.dollars} dUSD`);
+    expect(counts.roundTrips > 10 && counts.closedSteps > 10 && counts.awayClosed > 10 && counts.towardClosed > 0 && counts.records > 10).to.equal(true);
   });
 
   it("measures the gas a guard adds to a swap", async () => {
