@@ -1,0 +1,69 @@
+# Threat model
+
+One page: who acts on the system, what is worth attacking, whom it trusts, and what happens when a
+price feed stops moving. Written with the security review of 29 Nov 2026 (`docs/SECURITY_REVIEW.md`).
+The contracts are unaudited and the Base Sepolia stack holds demo funds only.
+
+## Actors
+
+| Actor | Holds | Can |
+| --- | --- | --- |
+| Anyone with a wallet | Their own MAG7, dUSD and positions | Call every public function; read every record |
+| Administrator (cold key) | No funds | Pause the fund, the lending market and the registry; name the publisher and the dUSD minter |
+| Publisher (the relayer Worker's key) | No funds | Add NAV records, which every Base Sepolia contract prices from |
+| Keeper, faucet (Worker keys) | Test ETH, demo dollars | Nothing a user cannot do |
+| The app Worker | No chain key | Ask the relayer to publish; serve pages and the API |
+| Third parties | — | Coinbase and Chainlink run the NAV feeds, the OracleRegistry and the Tokenized Stocks API; Uniswap runs the PoolManager; Cloudflare runs the Workers and their secrets; the public Base RPCs answer every read |
+
+`/permissions` lists every contract's keys with what backs each statement.
+
+## Assets
+
+- Users' demo balances: MAG7, dUSD, pool shares and positions, collateral, deposits at the desks.
+- The integrity of the NAV: the registry's records on Base Sepolia, and the answers of
+  `GrabitFeedNav` and of every index on Base, which another protocol may read.
+- The keys above, and the Workers' secrets.
+- One real asset: a visitor's own USDC in the one-click basket buy on Base mainnet. It never
+  passes through Grabit; that path is outside this document and the review.
+
+## Trust boundaries
+
+- **Coinbase's feeds, registry and API.** Prices are the feeds' answers, used as they stand. A
+  wrong answer in a feed is a wrong NAV: the comparison with Aerodrome's pools (1% of the basket)
+  stops a record only when the pools disagree. The API is public and keyless; unreachable, it stops
+  the record.
+- **Public RPCs.** One endpoint per chain (`mainnet.base.org`, `sepolia.base.org`); this branch has
+  no failover. The publisher reads the feeds through it, and the browser's checks read through the
+  same one, so an RPC that lies to both would not be caught. An RPC that is down stops records.
+- **The relayer key.** A stolen key, or a wrong request the relayer signs, records a wrong NAV.
+  The fund issues and redeems at it, the lending market values collateral at it, the desks settle on
+  it. The registry refuses a record dated ahead of the chain or before the last one, and nothing
+  else: there is no cap on a record's move and no second publisher. Recovery is the administrator
+  pausing the registry and naming a new publisher; wrong records stay visible.
+- **The administrator key.** It cannot move or issue tokens. It can freeze every MAG7 transfer by
+  pausing the fund, which also holds up the call desk's claims and the lending market's collateral
+  and liquidations; it can stop records; and by naming a publisher or a minter it can do what they can.
+- **Cloudflare.** It holds the relayer's, keeper's and faucet's keys as Worker secrets and serves
+  the code users run. The geoblock trusts its country header.
+- **No key at all:** `GrabitFeedNav`, `GrabitSessionGuard`, `GrabitIndexFactory` and its indexes,
+  both options desks, the pools, the hooks, the routers and the arbitrage contracts.
+
+## When the feeds freeze
+
+The NAV feeds update in the US session (04:00–20:00 New York, weekdays) and hold their last value
+outside it.
+
+| Scenario | What happens | Fails closed? |
+| --- | --- | --- |
+| **Weekend, night** | No record is published outside the session (the app's calendar). An hour after the last record the fund, the lending market (loans, collateral withdrawals with a loan, liquidations) and the desks' sales and epoch starts refuse the NAV. The v4 pools follow the on-chain session guard: swaps away from the last NAV pay 1% rising to 5%, swaps toward it may not pass it, and after four days they stop. A desk whose epoch expires then settles on the first record of the next session, and on no other. On Base, the session guard's strict read reverts `MarketClosed`, and `GrabitFeedNav` answers until the oldest feed is 24 h 15 min old, then reverts. | Yes, except the constant-product pool, which has no NAV guard and trades at its own price throughout. |
+| **Reopening gap** | Monday's first record can be far from Friday's. The v4 pool re-centres without trading; the range pool refuses swaps that end outside 5% of the new NAV until arbitrage brings it back; a loan at the 50% limit becomes liquidatable after a fall of about 23%, and a fall of about a half leaves debt that its collateral does not cover. | Prices are right again; losses from the gap fall on providers, writers and lenders. |
+| **NYSE holiday** | As a weekend, by the 2026–2027 calendar in the app and in the guard. | Yes for listed holidays. **No for a closure the calendar does not list** (an unscheduled closing; the hours after one of NYSE's early closes): the frozen feed answer would be recorded as fresh every five minutes, and the guard would report the session open. From 2028 both the app and the guard report closed. |
+| **Feed pause** (a corporate action in flight) | The feed keeps answering its last value. The publisher reads the OracleRegistry's pause flag and the API and records nothing; `GrabitFeedNav` reports `ConstituentPaused`; the one-click buy is refused. | Yes for MAG7. **No for indexes** made by the factory, which do not read the pause flag and keep answering. |
+| **Multiplier change** (a split, a dividend) | The feed's answer already includes the multiplier, so the NAV is continuous across the change. The app pins each token's multiplier and stops recording when the API reports another, until the pin is updated. | Yes: records stop until a person confirms the new multiplier. |
+| **Publisher or RPC down** | No record. The contracts stop an hour later as on a weekend; in session the v4 pools stop too. | Yes. |
+
+## Out of scope
+
+The one-click basket buy on Base mainnet; the web app's own security (script policy, the assistant,
+the paymaster proxy); key storage and rotation; Uniswap's, Aerodrome's and Coinbase's contracts;
+and whether any of this may be offered where a visitor lives.

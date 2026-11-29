@@ -96,6 +96,7 @@ real value.") and "Connect wallet". The sidebar groups pages as Start (Try it in
   "NAV feed frozen since <time> (US market closed)"; an unreadable feed or pool makes it
   UNAVAILABLE with the reason; with no basket fixing yet only the basket line is unavailable. The
   fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged.
+- **Who can do what** (`/permissions`, `app/product-ui/Permissions.tsx`, `lib/stocks/permissions.ts`; linked from Risks, Integrations and the footer): every contract, deployed or not, with the keys that exist for it, what each can do, and what nobody can do with the test or source line behind it. Holders and pause flags are read from Base Sepolia in the browser for deployed contracts; the rest say "Not deployed on Base Sepolia yet". `GET /api/v1/permissions` serves the same (200 with `status: "not_deployed"` per contract while nothing is deployed).
 - **Methodology** (`/methodology`), **Risks** (`/limitations`), **Integrations** (`/developers`:
   the technical checks, the tamper experiment on a local copy and the evidence download, re-checked
   by `npm run verify:evidence`, opened by "What's new on Base", `app/product-ui/BasePrimitives.tsx`: each Base primitive with its state now and how another protocol reads it), **For issuers** (`/issuers`), and the frameable badge `/embed/mag7`.
@@ -275,7 +276,8 @@ security control; the country is a network location a VPN changes.
   `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
-  `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet).
+  `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet),
+  `GET /api/v1/permissions` (every contract's keys, what each can and cannot do, and the holders read from Base Sepolia once deployed).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
   minute per address. Ten tools, none signs or sends (`get_index` reads user-created indexes, `get_mag7_calls` the covered call desk, `get_mag7_puts` the put desk): `get_mag7_nav`, `verify_mag7_nav`,
@@ -479,9 +481,10 @@ before expiry, paying dUSD at the Black–Scholes price of that moment, computed
 `contracts/GrabitBlackScholes.sol` (Abramowitz–Stegun normal CDF, 18-decimal ln/exp/sqrt, about 25k
 gas) at the fixed volatility (30%) and rate (4%) of the constructor; the app recomputes it with
 `lib/calls/black-scholes.ts` and flags a gap above 2 micros (`PREMIUM_TOLERANCE_MICROS`). After
-expiry anyone submits a NAV record at or after expiry, proved by the registry's `publishedPayload`
-hash; for two hours an earlier such record replaces it, so the first record at or after expiry wins
-(the app finds it from `NavPublished` events, `firstRecordAtOrAfter`), then anyone calls `settle()`.
+expiry anyone submits the first NAV record at or after expiry: the registry's `publishedPayload`
+proves it was published and `previousEffectiveAt` that the record before it is from before expiry, so
+no later record can be submitted (`RecordNotFirst`; the app finds the record from `NavPublished` events,
+`firstRecordAtOrAfter`). Two hours later anyone calls `settle()`.
 Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata with every premium
 (`claim` or `claimAndDeposit`), all rounded down. With no record 14 days after expiry anyone can
 `voidEpoch`: premiums back, MAG7 back. No owner, administrator, pause or setter. The app pins it as
@@ -498,7 +501,7 @@ Anyone `buyPuts(size, maxPremium)` up to that capacity until a day before expiry
 `GrabitBlackScholes.putPrice` (the direct formula, P = K·e^(−rT)·N(−d2) − S·N(−d1)), which the app
 recomputes with `putPrice` in `lib/calls/black-scholes.ts` and flags above 2 micros
 (`PUT_PREMIUM_TOLERANCE_MICROS`; measured at most 0.9984 over 1,620 inputs). It settles on the first
-record at or after expiry exactly as the call desk does (`checkSettlement` and
+record at or after expiry, and on no other, exactly as the call desk does (`checkSettlement` and
 `firstRecordAtOrAfter` serve both). Each put pays dUSD `size × max(K − NAV, 0)`, the buyers' reserve
 capped at the collateral; writers get the collateral left and every premium pro rata (`claim`, or
 `claimAndDeposit` to roll the collateral), all rounded down. With no record 14 days after expiry
@@ -606,6 +609,28 @@ can register without running until `npx wrangler triggers deploy -c dist/server/
 
 After deploying, verify Markets, Pools, MAG7, Borrow, Transparency, Portfolio and the legacy
 redirects on the public URL, and check the NAV cron's outcome.
+
+## Security review
+
+`docs/SECURITY_REVIEW.md` is the internal review of 29 Nov 2026 (not an audit): scope, method, the
+findings with their tests, what was not covered and the residual risks. `docs/THREAT_MODEL.md` is the
+one-page threat model. Rules that came out of it and must stay:
+
+- `GrabitNavRegistry` refuses a record dated more than 60 seconds ahead of its block (`FutureRecord`)
+  and records each NAV record's predecessor (`previousEffectiveAt`); the desks settle only on the
+  first record at or after expiry (`RecordNotFirst`). Do not weaken either.
+- `GrabitLendingMarket` pays lenders interest on `min(borrowed, supplied)`, so the index cannot be
+  inflated through a dust supply.
+- `onchain/test/SecurityReview.test.ts` has one group per finding; `Invariants.test.ts` and the hooks'
+  sequence in `ClosedMarketPools.test.ts` are seeded property tests (`INVARIANT_SCALE` for longer
+  runs); `Permissions.test.ts` pins every function that changes each contract's state. A new
+  privileged function, or any new state-changing function on a contract said to have no key, fails it
+  until `lib/stocks/permissions.ts` (the Who can do what page) says what it does.
+- Slither: 8 High findings, all triaged false positives (`docs/STATIC_ANALYSIS.md`); prefer
+  restructuring code over adding a triage entry.
+- `GrabitRwaLiquidityHook` is 22,665 bytes of the 24,576 allowed; measure it after any change
+  (the artifact's `deployedBytecode`), and keep the swap path free of new external calls.
+- The full Hardhat suite needs about 8 GB of memory.
 
 ## Security rules that must stay
 
