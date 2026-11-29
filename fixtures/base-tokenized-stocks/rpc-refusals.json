@@ -1,6 +1,6 @@
 {
-  "readAt": "2026-11-29T15:53:11.514Z",
-  "note": "One JSON-RPC batch sent to each public endpoint from the build host (not from Cloudflare): eth_chainId, eth_blockNumber and, on Base mainnet, eth_call of USDC decimals(). The first entries of each list are the endpoints pinned in lib/rpc/server.ts (chain 8453 = 0x2105, chain 84532 = 0x14a34). The others show how public endpoints refuse: an HTTP status, one error object in place of the batch, or an error in every entry. lib/rpc/failover.ts treats each of them as a reason to try the next endpoint; tests/rpc-failover.test.mjs replays them.",
+  "readAt": "2026-11-29T16:16:05.271Z",
+  "note": "One JSON-RPC batch sent to each public endpoint from the build host (not from Cloudflare): eth_chainId, eth_blockNumber and, on Base mainnet, eth_call of USDC decimals(). The first four Base mainnet entries and the first three Base Sepolia entries are the endpoints pinned in lib/rpc/server.ts (chain 8453 = 0x2105, chain 84532 = 0x14a34). base-rpc.publicnode.com, base.gateway.tenderly.co and base.meowrpc.com answer here too, but not a Worker (rpc-cloudflare-egress.json), so they are not pinned. The others show how public endpoints refuse: an HTTP status, one error object in place of the batch, or an error in every entry. lib/rpc/failover.ts treats each of them as a reason to try the next endpoint; tests/rpc-failover.test.mjs replays them.",
   "request": {
     "baseMainnet": [
       {
@@ -56,7 +56,70 @@
         {
           "jsonrpc": "2.0",
           "id": 1,
-          "result": "0x3ced302"
+          "result": "0x3ceedd5"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": "0x0000000000000000000000000000000000000000000000000000000000000006"
+        }
+      ]
+    },
+    {
+      "url": "https://base.rpc.blxrbdn.com",
+      "status": 200,
+      "body": [
+        {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "result": "0x2105"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0x3ceedd7"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": "0x0000000000000000000000000000000000000000000000000000000000000006"
+        }
+      ]
+    },
+    {
+      "url": "https://base-pokt.nodies.app",
+      "status": 200,
+      "body": [
+        {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "result": "0x2105"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0x3ceedd7"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": "0x0000000000000000000000000000000000000000000000000000000000000006"
+        }
+      ]
+    },
+    {
+      "url": "https://base.api.pocket.network",
+      "status": 200,
+      "body": [
+        {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "result": "0x2105"
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0x3ceeddb"
         },
         {
           "jsonrpc": "2.0",
@@ -77,7 +140,7 @@
         {
           "jsonrpc": "2.0",
           "id": 1,
-          "result": "0x3ced303"
+          "result": "0x3ceeddc"
         },
         {
           "jsonrpc": "2.0",
@@ -98,7 +161,7 @@
         {
           "id": 1,
           "jsonrpc": "2.0",
-          "result": "0x3ced304"
+          "result": "0x3ceeddd"
         },
         {
           "id": 2,
@@ -119,7 +182,7 @@
         {
           "jsonrpc": "2.0",
           "id": 1,
-          "result": "0x3ced305"
+          "result": "0x3ceedde"
         },
         {
           "jsonrpc": "2.0",
@@ -219,7 +282,7 @@
           "code": -32012,
           "message": "Method \"eth_call\" is not available for unregistered accounts. Please visit https://zan.top/ and register to unlock more.",
           "data": {
-            "traceId": "1a22802b1f440e49"
+            "traceId": "1a22817ab2b7abad"
           }
         },
         "id": 0,
@@ -248,7 +311,7 @@
         {
           "jsonrpc": "2.0",
           "id": 1,
-          "result": "0x3e34f5a"
+          "result": "0x3e36a33"
         }
       ]
     },
@@ -264,7 +327,7 @@
         {
           "jsonrpc": "2.0",
           "id": 1,
-          "result": "0x3e34f5b"
+          "result": "0x3e36a34"
         }
       ]
     },
@@ -280,7 +343,7 @@
         {
           "id": 1,
           "jsonrpc": "2.0",
-          "result": "0x3e34f5c"
+          "result": "0x3e36a34"
         }
       ]
     },

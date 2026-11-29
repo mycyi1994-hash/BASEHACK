@@ -23,6 +23,11 @@ export type RpcTransport = {
   fetch: typeof fetch;
   /** The same for one chain without the endpoints labelled `hosts`; null when none is left. */
   without(chainId: number, hosts: readonly string[]): typeof fetch | null;
+  /**
+   * The same for one chain through the operator's own endpoint and the chain's own public RPC only,
+   * never a third-party fallback: for a read a visitor's real funds follow (the one-click server quote).
+   */
+  own(chainId: number): typeof fetch;
   /** The chain's endpoints in order, as publishable labels. */
   endpoints(chainId: number): RpcServed[];
 };

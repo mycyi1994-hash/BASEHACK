@@ -16,9 +16,14 @@ import { faucetSender } from "../lib/faucet.ts";
 import { clearReadCache } from "../lib/read-cache.ts";
 import { GET as gaugeGET } from "../app/api/v1/mag7/dex-gauge/route.ts";
 import { GET as healthGET } from "../app/api/health/route.ts";
-import { baseMarket } from "./fixtures/base-market.mjs";
+import { oneClickQuote } from "../lib/oneclick/server.ts";
+import { oneClickConfig } from "../lib/oneclick/route.ts";
+import { AERO_QUOTER, AERO_SWAP_ROUTER } from "../lib/oneclick/aero.ts";
+import { POOL_FACTORY, STOCK_POOLS } from "../lib/stocks/pool-prices.ts";
+import { baseMarket, word } from "./fixtures/base-market.mjs";
 
 const REFUSALS = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/rpc-refusals.json", import.meta.url), "utf8"));
+const EGRESS = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/rpc-cloudflare-egress.json", import.meta.url), "utf8"));
 const BASE = "https://mainnet.base.org";
 const SEPOLIA = "https://sepolia.base.org";
 const A = { url: "https://a.rpc.test", label: "a.rpc.test" };
@@ -115,12 +120,33 @@ test("every refusal recorded from the public endpoints moves the request on to t
   for (const [list, request, chainId] of [[REFUSALS.baseMainnet, REFUSALS.request.baseMainnet, "0x2105"], [REFUSALS.baseSepolia, REFUSALS.request.baseSepolia, "0x14a34"]]) {
     const pinned = list.filter((entry) => entry.status === 200 && Array.isArray(entry.body) && entry.body.every((item) => "result" in item));
     const chains = serverRpcChains({}).chains.find((entry) => BigInt(entry.chainId) === BigInt(chainId));
-    assert.deepEqual(pinned.map((entry) => entry.url), chains.endpoints.map((endpoint) => endpoint.url), "every pinned endpoint was recorded answering");
+    for (const endpoint of chains.endpoints) assert.ok(pinned.some((entry) => entry.url === endpoint.url), `${endpoint.url} was recorded answering`);
     for (const entry of pinned) {
       assert.equal(judgeAnswer(entry.status, JSON.stringify(entry.body), request), null, entry.url);
       assert.equal(entry.body.find((item) => item.id === 0).result, chainId, `${entry.url} chain id`);
     }
   }
+});
+
+test("the pinned Base fallbacks are the ones recorded answering every batch from a Worker; the refusals recorded there move on", async () => {
+  const pinned = PUBLIC_RPC_FALLBACKS[8453];
+  assert.equal(EGRESS.load.length, 2);
+  for (const pass of EGRESS.load) {
+    for (const url of pinned) assert.equal(pass.rows.find((row) => row.url === url).batchesAnswered, 8, `${url} at ${pass.at}`);
+    // Base's own public RPC, and the candidates that only answer from elsewhere, refuse a Worker.
+    for (const url of [BASE, "https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co", "https://base.meowrpc.com"]) assert.ok(pass.rows.find((row) => row.url === url).batchesAnswered <= 2, `${url} at ${pass.at}`);
+  }
+  // What a Worker was answered instead (Base's RPC: HTTP 429 with a bare error object), replayed as the first endpoint.
+  const refused = EGRESS.once.baseMainnet.filter((row) => row.batch.status !== 200 || !row.batch.body.startsWith("["));
+  assert.ok(refused.some((row) => row.url === BASE && row.batch.status === 429 && /-32007/.test(row.batch.body)));
+  for (const row of refused) {
+    const net = network({ "a.rpc.test": afterCheck(async () => new Response(row.batch.body, { status: row.batch.status })), "b.rpc.test": node() });
+    const rpc = createRpcFailover([chain([A, B])], { fetch: net.fetch, ...quiet() });
+    assert.equal((await rpc.fetch(BASE, post(CALLS))).headers.get(RPC_HOST_HEADER), "b.rpc.test", row.url);
+  }
+  // Base Sepolia's three endpoints all answered a Worker with chain 84532.
+  assert.deepEqual(EGRESS.once.baseSepolia.map((row) => row.url), serverRpcChains({}).chains[1].endpoints.map((endpoint) => endpoint.url));
+  for (const row of EGRESS.once.baseSepolia) assert.match(row.batch.body, /"result":"0x14a34"/, row.url);
 });
 
 test("chain-id check: an endpoint on another network is never sent a request, and the check is kept for the isolate", async () => {
@@ -257,12 +283,12 @@ test("secret precedence: the private endpoint is first, then the chain's public 
   const none = serverRpcChains({});
   assert.deepEqual(none.problems, []);
   assert.deepEqual(none.chains.map((entry) => [entry.chainId, entry.publicUrl]), [[8453, BASE], [84532, SEPOLIA]]);
-  assert.deepEqual(none.chains[0].endpoints.map((endpoint) => endpoint.label), ["mainnet.base.org", "base-rpc.publicnode.com", "base.gateway.tenderly.co", "base.meowrpc.com"]);
+  assert.deepEqual(none.chains[0].endpoints.map((endpoint) => endpoint.label), ["mainnet.base.org", "base.rpc.blxrbdn.com", "base-pokt.nodies.app", "base.api.pocket.network"]);
   assert.deepEqual(none.chains[1].endpoints.map((endpoint) => endpoint.label), ["sepolia.base.org", "base-sepolia-rpc.publicnode.com", "base-sepolia.gateway.tenderly.co"]);
   assert.deepEqual(none.chains[0].endpoints.slice(1).map((endpoint) => endpoint.url), [...PUBLIC_RPC_FALLBACKS[8453]]);
 
   const both = serverRpcChains({ BASE_MAINNET_RPC_URL: " https://base-mainnet.g.alchemy.com/v2/KEY-ONE ", BASE_SEPOLIA_RPC_URL: "https://api.developer.coinbase.com/rpc/v1/base-sepolia/KEY-TWO", SETTLEMENT_RPC_URL: "https://old.provider.test/KEY-THREE" });
-  assert.deepEqual(both.chains[0].endpoints.map((endpoint) => endpoint.label), ["private:alchemy.com", "mainnet.base.org", "base-rpc.publicnode.com", "base.gateway.tenderly.co", "base.meowrpc.com"]);
+  assert.deepEqual(both.chains[0].endpoints.map((endpoint) => endpoint.label), ["private:alchemy.com", "mainnet.base.org", "base.rpc.blxrbdn.com", "base-pokt.nodies.app", "base.api.pocket.network"]);
   assert.equal(both.chains[0].endpoints[0].url, "https://base-mainnet.g.alchemy.com/v2/KEY-ONE");
   assert.deepEqual(both.chains[1].endpoints.map((endpoint) => endpoint.label), ["private:coinbase.com", "sepolia.base.org", "base-sepolia-rpc.publicnode.com", "base-sepolia.gateway.tenderly.co"]);
   // The older name still works when the new one is unset.
@@ -315,7 +341,7 @@ test("when nothing answers, the error names labels and reasons only: no URL, no 
   const net = network({
     "base-mainnet.provider.test": (url) => { throw new TypeError(`request to ${url} failed`); },
     "mainnet.base.org": replay(ankr),
-    "base-rpc.publicnode.com": async () => new Response(`upstream ${secret} unavailable`, { status: 503 }),
+    "base.rpc.blxrbdn.com": async () => new Response(`upstream ${secret} unavailable`, { status: 503 }),
   });
   const { lines, log } = quiet();
   const rpc = createServerRpc({ BASE_MAINNET_RPC_URL: secret }, { fetch: net.fetch, log });
@@ -323,7 +349,7 @@ test("when nothing answers, the error names labels and reasons only: no URL, no 
   assert.equal(response.status, 503);
   assert.equal(response.headers.get(RPC_HOST_HEADER), null);
   const body = await response.text();
-  assert.equal(JSON.parse(body).error.message, "No Base RPC endpoint answered: private:provider.test could not be reached; mainnet.base.org refused the request; base-rpc.publicnode.com answered HTTP 503; base.gateway.tenderly.co could not be reached; base.meowrpc.com could not be reached");
+  assert.equal(JSON.parse(body).error.message, "No Base RPC endpoint answered: private:provider.test could not be reached; mainnet.base.org refused the request; base.rpc.blxrbdn.com answered HTTP 503; base-pokt.nodies.app could not be reached; base.api.pocket.network could not be reached");
   assert.doesNotMatch([body, ...lines].join("\n"), /SECRET-KEY-123|\/v2\/|base-mainnet\.provider\.test|https?:|ankr|Unauthorized/);
   // A reader on top of it reports its own short message.
   await assert.rejects(headBlock(rpc.fetch), /^Error: Base RPC 503$/);
@@ -390,7 +416,7 @@ test("feeds served by the first endpoint are not read twice, and the record name
 
 test("feeds served by a fallback are read again from a second endpoint, and the record is taken when they agree", async (t) => {
   const base = market();
-  const net = network({ "mainnet.base.org": limited, "base-rpc.publicnode.com": marketNode(base), "base.gateway.tenderly.co": marketNode(market()), "api.coinbase.com": base.fetcher });
+  const net = network({ "mainnet.base.org": limited, "base.rpc.blxrbdn.com": marketNode(base), "base-pokt.nodies.app": marketNode(market()), "api.coinbase.com": base.fetcher });
   t.mock.method(globalThis, "fetch", net.fetch);
   const repo = memoryRepo();
   try {
@@ -399,13 +425,13 @@ test("feeds served by a fallback are read again from a second endpoint, and the 
     const result = await runStocksCycle({}, repo, confirmed(), START);
     assert.equal(result.navsPublished, 1);
     const latest = JSON.parse(repo.rows.get(STATE_LATEST));
-    assert.deepEqual(latest.feedSource, { hosts: ["base-rpc.publicnode.com"], fallback: true, crossCheck: { host: "base.gateway.tenderly.co", blockNumber: 0x3c5a692, agrees: true } });
+    assert.deepEqual(latest.feedSource, { hosts: ["base.rpc.blxrbdn.com"], fallback: true, crossCheck: { host: "base-pokt.nodies.app", blockNumber: 0x3c5a692, agrees: true } });
     assert.deepEqual(latest.blockers, []);
     assert.deepEqual(JSON.parse(repo.rows.get(STATE_HISTORY))[0].feedSource, latest.feedSource);
     // Cheap: one batch of seven latestRoundData calls to the second endpoint.
-    assert.equal(roundReads(net, "base.gateway.tenderly.co"), 1);
-    const second = net.seen.filter((line) => line.startsWith("base.gateway.tenderly.co"));
-    assert.deepEqual(second, ["base.gateway.tenderly.co eth_chainId", `base.gateway.tenderly.co ${Array(7).fill("eth_call").join("+")}`]);
+    assert.equal(roundReads(net, "base-pokt.nodies.app"), 1);
+    const second = net.seen.filter((line) => line.startsWith("base-pokt.nodies.app"));
+    assert.deepEqual(second, ["base-pokt.nodies.app eth_chainId", `base-pokt.nodies.app ${Array(7).fill("eth_call").join("+")}`]);
   } finally { uninstallServerRpc(); }
 });
 
@@ -413,7 +439,7 @@ test("a fallback whose feed rounds a second endpoint does not confirm stops the 
   // The fallback reports AAPLc 0.5% higher: inside the pools' 1% tolerance, so only the second read catches it.
   const honest = market();
   const lying = market({ answers: { AAPLc: 36_012_000_000n } });
-  const net = network({ "mainnet.base.org": limited, "base-rpc.publicnode.com": marketNode(lying), "base.gateway.tenderly.co": marketNode(honest), "api.coinbase.com": honest.fetcher });
+  const net = network({ "mainnet.base.org": limited, "base.rpc.blxrbdn.com": marketNode(lying), "base-pokt.nodies.app": marketNode(honest), "api.coinbase.com": honest.fetcher });
   t.mock.method(globalThis, "fetch", net.fetch);
   const repo = memoryRepo();
   const settlement = confirmed();
@@ -422,13 +448,13 @@ test("a fallback whose feed rounds a second endpoint does not confirm stops the 
   assert.equal(settlement.requests.length, 0, "nothing was sent to the relayer");
   assert.equal(repo.rows.has(STATE_HISTORY), false);
   const latest = JSON.parse(repo.rows.get(STATE_LATEST));
-  assert.deepEqual(latest.blockers, ["The NAV feeds read from base-rpc.publicnode.com, a fallback RPC, differ from base.gateway.tenderly.co at Base block 63284882 (AAPLc); a record is taken only when two endpoints agree"]);
-  assert.deepEqual(latest.feedSource, { hosts: ["base-rpc.publicnode.com"], fallback: true, crossCheck: { host: "base.gateway.tenderly.co", blockNumber: 63284882, agrees: false } });
+  assert.deepEqual(latest.blockers, ["The NAV feeds read from base.rpc.blxrbdn.com, a fallback RPC, differ from base-pokt.nodies.app at Base block 63284882 (AAPLc); a record is taken only when two endpoints agree"]);
+  assert.deepEqual(latest.feedSource, { hosts: ["base.rpc.blxrbdn.com"], fallback: true, crossCheck: { host: "base-pokt.nodies.app", blockNumber: 63284882, agrees: false } });
   assert.equal(latest.publication, null);
 });
 
 test("the second read: a different round or update time is a difference; no second endpoint leaves a warning", async () => {
-  const served = [{ chainId: 8453, host: "base-rpc.publicnode.com", rank: 1 }];
+  const served = [{ chainId: 8453, host: "base.rpc.blxrbdn.com", rank: 1 }];
   const first = market();
   const feeds = await readChainlinkPrices(first.fetcher);
   const check = (routes, options = {}) => {
@@ -437,35 +463,35 @@ test("the second read: a different round or update time is a difference; no seco
   };
   // The same answers with a later update time: not the same round data.
   const times = Object.fromEntries(feeds.prices.map((price) => [price.symbol, ["MSFTc", "TSLAc"].includes(price.symbol) ? "2026-11-30T14:45:00.000Z" : FEED_TIME]));
-  const later = await check({ "base.gateway.tenderly.co": marketNode(market({ updatedAt: times })) });
-  assert.match(later.blockers[0], /differ from base\.gateway\.tenderly\.co at Base block 63284882 \(MSFTc, TSLAc\)/);
+  const later = await check({ "base-pokt.nodies.app": marketNode(market({ updatedAt: times })) });
+  assert.match(later.blockers[0], /differ from base-pokt\.nodies\.app at Base block 63284882 \(MSFTc, TSLAc\)/);
   // An answer that is not a round at all counts as a difference, not as agreement.
-  const empty = await check({ "base.gateway.tenderly.co": afterCheck((_url, init) => first.fetcher(BASE, init).then(async (response) => Response.json((await response.json()).map((entry) => ({ ...entry, result: "0x" })))))});
+  const empty = await check({ "base-pokt.nodies.app": afterCheck((_url, init) => first.fetcher(BASE, init).then(async (response) => Response.json((await response.json()).map((entry) => ({ ...entry, result: "0x" })))))});
   assert.equal(empty.blockers.length, 1);
   assert.equal(empty.source.crossCheck.agrees, false);
   // The second endpoint is a block behind at first: read again after a pause, then agreed.
   let asked = 0;
   const waits = [];
-  const behind = await check({ "base.gateway.tenderly.co": afterCheck((_url, init) => (asked++ === 0 ? Response.json(JSON.parse(init.body).map((call) => ({ jsonrpc: "2.0", id: call.id, error: { code: -32000, message: "header not found" } }))) : first.fetcher(BASE, init))) }, { wait: async (ms) => { waits.push(ms); } });
+  const behind = await check({ "base-pokt.nodies.app": afterCheck((_url, init) => (asked++ === 0 ? Response.json(JSON.parse(init.body).map((call) => ({ jsonrpc: "2.0", id: call.id, error: { code: -32000, message: "header not found" } }))) : first.fetcher(BASE, init))) }, { wait: async (ms) => { waits.push(ms); } });
   assert.deepEqual(behind.blockers, []);
-  assert.deepEqual(behind.source.crossCheck, { host: "base.gateway.tenderly.co", blockNumber: 63284882, agrees: true });
+  assert.deepEqual(behind.source.crossCheck, { host: "base-pokt.nodies.app", blockNumber: 63284882, agrees: true });
   assert.deepEqual(waits, [1_500]);
   // Every call of the second read is latestRoundData at the feeds' own block.
   const tagged = [];
-  await check({ "base.gateway.tenderly.co": afterCheck((_url, init) => { tagged.push(...JSON.parse(init.body)); return first.fetcher(BASE, init); }) });
+  await check({ "base-pokt.nodies.app": afterCheck((_url, init) => { tagged.push(...JSON.parse(init.body)); return first.fetcher(BASE, init); }) });
   assert.equal(tagged.length, 7);
   assert.ok(tagged.every((call) => call.params[0].data === LATEST_ROUND_DATA && call.params[1] === "0x3c5a692"));
   // No other endpoint answers: the record may go ahead, and the warning names the one endpoint it rests on.
   const alone = await check({});
   assert.deepEqual(alone.blockers, []);
   assert.equal(alone.source.crossCheck, null);
-  assert.match(alone.warnings[0], /^The NAV feeds were read from base-rpc\.publicnode\.com, a fallback RPC, and could not be read again from a second endpoint: Base RPC (503|rate limit reached; try again shortly\.)$/);
+  assert.match(alone.warnings[0], /^The NAV feeds were read from base\.rpc\.blxrbdn\.com, a fallback RPC, and could not be read again from a second endpoint: Base RPC (503|rate limit reached; try again shortly\.)$/);
   // The fallback itself is never asked to confirm itself.
-  assert.ok(alone.net.hosts().every((host) => host !== "base-rpc.publicnode.com"));
+  assert.ok(alone.net.hosts().every((host) => host !== "base.rpc.blxrbdn.com"));
   // A list with nothing but the endpoint that served: said plainly.
-  const single = createRpcFailover([chain([{ url: "https://base-rpc.publicnode.com", label: "base-rpc.publicnode.com" }])], { fetch: network({}).fetch, ...quiet() });
-  const lone = await checkFeedSource(feeds, [{ chainId: 8453, host: "base-rpc.publicnode.com", rank: 1 }], single);
-  assert.deepEqual(lone.warnings, ["The NAV feeds were read from base-rpc.publicnode.com, a fallback RPC, and there is no second endpoint to read them from again."]);
+  const single = createRpcFailover([chain([{ url: "https://base.rpc.blxrbdn.com", label: "base.rpc.blxrbdn.com" }])], { fetch: network({}).fetch, ...quiet() });
+  const lone = await checkFeedSource(feeds, [{ chainId: 8453, host: "base.rpc.blxrbdn.com", rank: 1 }], single);
+  assert.deepEqual(lone.warnings, ["The NAV feeds were read from base.rpc.blxrbdn.com, a fallback RPC, and there is no second endpoint to read them from again."]);
   // Under a plain fetch nothing is known about the source, and nothing is claimed.
   assert.deepEqual(await checkFeedSource(feeds, [], null), { source: null, blockers: [], warnings: [] });
 });
@@ -504,7 +530,7 @@ test("GET /api/v1/mag7/dex-gauge is served through a fallback when Base's public
   clearReadCache();
   env.DB = database().db;
   const base = market();
-  const net = network({ "mainnet.base.org": limited, "base-rpc.publicnode.com": marketNode(base) });
+  const net = network({ "mainnet.base.org": limited, "base.rpc.blxrbdn.com": marketNode(base) });
   t.mock.method(globalThis, "fetch", net.fetch);
   const warned = [];
   t.mock.method(console, "warn", (...args) => warned.push(args.join(" ")));
@@ -514,7 +540,7 @@ test("GET /api/v1/mag7/dex-gauge is served through a fallback when Base's public
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.constituents.length, 7);
-    assert.deepEqual(body.rpc, { chainId: 8453, hosts: ["base-rpc.publicnode.com"] });
+    assert.deepEqual(body.rpc, { chainId: 8453, hosts: ["base.rpc.blxrbdn.com"] });
     assert.deepEqual(warned, ["Base RPC: mainnet.base.org rate limited; trying the next endpoint and leaving this one for 60 s"]);
   } finally { uninstallServerRpc(); delete env.DB; clearReadCache(); }
 });
@@ -596,6 +622,60 @@ test("the faucet's sender goes through the transport, so a private Base Sepolia 
     assert.equal(sent.length, 1);
     assert.deepEqual(net.seen.filter((line) => line.endsWith("eth_sendRawTransaction")), ["base-sepolia.provider.test eth_sendRawTransaction"]);
   } finally { uninstallServerRpc(); }
+});
+
+// ── the one-click server quote: own endpoints only ─────────────────────────────
+
+function memoryDb() {
+  const rows = new Map();
+  return { rows, prepare(query) { return { bind: (...values) => ({
+    run: async () => { if (/^INSERT/.test(query)) { const by = values.length === 3 ? BigInt(values[1]) : 1n; rows.set(values[0], (BigInt(rows.get(values[0]) ?? "0") + by).toString()); } return {}; },
+    first: async () => (rows.has(values[0]) ? { value: rows.get(values[0]) } : null),
+  }) }; } };
+}
+/** The recorded market plus the router's factory, each pool's fee and a quote of one c-token unit per call. */
+const quotingMarket = () => market({ rpc: (call) => {
+  if (call.method !== "eth_call") return undefined;
+  const { to, data } = call.params[0];
+  if (to === AERO_SWAP_ROUTER) return `0x${word(POOL_FACTORY)}`;
+  if (to === AERO_QUOTER) return `0x${word(1_000_000n)}${word(1n << 96n)}${word(0)}`;
+  if (STOCK_POOLS.some((pool) => pool.pool === to) && data === "0xddca3f43") return `0x${word(216)}`;
+  return undefined;
+} });
+
+test("the one-click server quote reads Base through the operator's own endpoint or Base's RPC, never a third-party fallback", async (t) => {
+  const preview = { target: { kind: "mag7" }, usd: 10, intent: "preview" };
+  const deps = () => ({ db: memoryDb(), config: oneClickConfig({}), visitor: "198.51.100.9", now: new Date(START), listing: async () => ({ blockers: [] }) });
+  const third = ["base.rpc.blxrbdn.com", "base-pokt.nodies.app", "base.api.pocket.network"];
+  // Base's RPC refuses the Worker and every fallback would answer: still nothing is prepared.
+  const refusing = network({ "mainnet.base.org": limited, ...Object.fromEntries(third.map((host) => [host, marketNode(quotingMarket())])) });
+  t.mock.method(globalThis, "fetch", refusing.fetch);
+  try {
+    const transport = installServerRpc({}, quiet());
+    const response = await oneClickQuote(preview, deps());
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Base could not be read: Base RPC rate limit reached; try again shortly..", code: "unavailable" });
+    assert.ok(refusing.hosts().every((host) => host === "mainnet.base.org"), "no third-party endpoint was asked");
+    // The same transport serves other readers through the fallbacks.
+    assert.equal((await transport.fetch(BASE, post([{ jsonrpc: "2.0", id: 0, method: "eth_blockNumber", params: [] }]))).headers.get(RPC_HOST_HEADER), "base.rpc.blxrbdn.com");
+    assert.equal((await transport.own(8453)(BASE, post([{ jsonrpc: "2.0", id: 0, method: "eth_blockNumber", params: [] }]))).status, 429);
+  } finally { uninstallServerRpc(); }
+
+  // With the private endpoint set, it serves the quote; with Base's own RPC answering, that does.
+  for (const [settings, host, label] of [[{ BASE_MAINNET_RPC_URL: SECRET }, "base-mainnet.provider.test", "private:provider.test"], [{}, "mainnet.base.org", "mainnet.base.org"]]) {
+    const net = network({ [host]: marketNode(quotingMarket()), ...Object.fromEntries(third.map((name) => [name, marketNode(quotingMarket())])) });
+    t.mock.method(globalThis, "fetch", net.fetch);
+    try {
+      const transport = installServerRpc(settings, quiet());
+      const response = await oneClickQuote(preview, deps());
+      const text = await response.text();
+      assert.equal(response.status, 200, text);
+      assert.equal(JSON.parse(text).quote.legs.length, 7);
+      assert.doesNotMatch(text, LEAK);
+      assert.ok(net.hosts().every((name) => name === host), `only ${label} was asked`);
+      assert.deepEqual(transport.endpoints(8453).filter((entry) => third.includes(entry.host)).length, 3);
+    } finally { uninstallServerRpc(); }
+  }
 });
 
 // ── the split between the server and the browser ───────────────────────────────

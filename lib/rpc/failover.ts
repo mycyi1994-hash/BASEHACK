@@ -28,7 +28,8 @@
  */
 import type { RpcServed, RpcTransport } from "./transport";
 
-export type RpcEndpoint = { url: string; label: string };
+/** `thirdParty`: a public fallback run by someone other than the chain or the operator. */
+export type RpcEndpoint = { url: string; label: string; thirdParty?: boolean };
 export type RpcChain = { chainId: number; name: string; publicUrl: string; endpoints: readonly RpcEndpoint[] };
 
 /** Response headers naming the endpoint that served a JSON-RPC answer. */
@@ -231,6 +232,11 @@ export function createRpcFailover(chains: readonly RpcChain[], options: Failover
       const excluded = new Set(hosts);
       if (!chain || !chain.endpoints.some(endpoint => !excluded.has(endpoint.label))) return null;
       return (input, init) => (chainOf(input) === chain ? request(chain, init, excluded) : send(input, init));
+    },
+    own(chainId) {
+      const chain = chains.find(entry => entry.chainId === chainId);
+      const excluded = new Set((chain?.endpoints ?? []).filter(endpoint => endpoint.thirdParty).map(endpoint => endpoint.label));
+      return (input, init) => (chain && chainOf(input) === chain ? request(chain, init, excluded) : send(input, init));
     },
     endpoints: chainId => (chains.find(entry => entry.chainId === chainId)?.endpoints ?? []).map((endpoint, rank) => ({ chainId, host: endpoint.label, rank })),
   };

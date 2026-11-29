@@ -11,11 +11,15 @@
  *   2. The pinned public endpoints below, the chain's own public RPC first. That first one is also
  *      the URL every reader names and the only one the browser uses.
  *
- * The pinned public endpoints were read from this repository's build host on 29 Nov 2026 with one
- * batch of `eth_chainId` + `eth_call` (+ `eth_blockNumber`), answering chain 8453 / 84532; the
- * refusals seen from others that day are in fixtures/base-tokenized-stocks/rpc-refusals.json.
- * A public endpoint can answer anything, so a record priced through a fallback is read again from a
- * second endpoint before it is published (lib/stocks/feed-source.ts).
+ * The pinned public endpoints were read on 29 Nov 2026 from the build host and from a Worker with
+ * one batch of `eth_chainId` + `eth_blockNumber` (+ `eth_call`), answering chain 8453 / 84532, and at
+ * one block gave the same block hash, feed round and pool price as Base's own RPC; the refusals seen
+ * from others are in fixtures/base-tokenized-stocks/rpc-refusals.json.
+ *
+ * A third-party endpoint can answer anything. So a record priced through one is read again from a
+ * second endpoint before it is published (lib/stocks/feed-source.ts), and the one-click server quote,
+ * whose minimums a visitor's real funds follow, never uses one (`own`, lib/oneclick/server.ts): with
+ * no private endpoint and Base's own RPC refusing, no order is prepared.
  */
 import { SETTLEMENT_CHAINS } from "../chains";
 import { BASE_MAINNET } from "../stocks/constituents";
@@ -24,15 +28,22 @@ import { installRpcTransport, installedRpcTransport, type RpcTransport } from ".
 
 const BASE_SEPOLIA = SETTLEMENT_CHAINS["base-sepolia"];
 
-/** Public, keyless endpoints, in the order they are tried after the chain's own public RPC. */
+/**
+ * Public, keyless endpoints run by third parties, in the order they are tried after the chain's own
+ * public RPC. Chosen by what answers a Worker (fixtures/base-tokenized-stocks/rpc-cloudflare-egress.json,
+ * 29 Nov 2026): from Cloudflare's shared addresses, mainnet.base.org, base-rpc.publicnode.com,
+ * base.gateway.tenderly.co and base.meowrpc.com refuse most or all of a read's batches, while these
+ * three answered every batch of every pass: bloXroute's, and two gateways of the Pocket network
+ * (Nodies', then the network's own). Base Sepolia's public RPC answers a Worker, so its list is short.
+ */
 export const PUBLIC_RPC_FALLBACKS = {
-  [BASE_MAINNET.chainId]: ["https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co", "https://base.meowrpc.com"],
+  [BASE_MAINNET.chainId]: ["https://base.rpc.blxrbdn.com", "https://base-pokt.nodies.app", "https://base.api.pocket.network"],
   [BASE_SEPOLIA.chainId]: ["https://base-sepolia-rpc.publicnode.com", "https://base-sepolia.gateway.tenderly.co"],
 } as const;
 
 export type RpcEnv = { BASE_MAINNET_RPC_URL?: string; BASE_SEPOLIA_RPC_URL?: string; SETTLEMENT_RPC_URL?: string };
 
-const publicEndpoint = (url: string): RpcEndpoint => ({ url, label: new URL(url).host });
+const publicEndpoint = (url: string, thirdParty: boolean): RpcEndpoint => ({ url, label: new URL(url).host, ...(thirdParty ? { thirdParty } : {}) });
 
 /**
  * A secret's URL as an endpoint, or null when it is empty or not an https URL without credentials.
@@ -54,7 +65,7 @@ const same = (a: string, b: string) => a.replace(/\/+$/, "") === b.replace(/\/+$
 export function serverRpcChains(env: RpcEnv): { chains: RpcChain[]; problems: string[] } {
   const problems: string[] = [];
   const chain = (target: { chainId: number; name: string; rpcUrl: string }, secrets: readonly (keyof RpcEnv)[]): RpcChain => {
-    const publics = [target.rpcUrl, ...PUBLIC_RPC_FALLBACKS[target.chainId as keyof typeof PUBLIC_RPC_FALLBACKS]].map(publicEndpoint);
+    const publics = [publicEndpoint(target.rpcUrl, false), ...PUBLIC_RPC_FALLBACKS[target.chainId as keyof typeof PUBLIC_RPC_FALLBACKS].map(url => publicEndpoint(url, true))];
     const name = secrets.find(key => env[key]?.trim());
     const secret = name ? privateEndpoint(env[name]) : null;
     if (name && !secret) problems.push(`${name} is set but is not an https URL; it is ignored and the public ${target.name} endpoints are used`);
