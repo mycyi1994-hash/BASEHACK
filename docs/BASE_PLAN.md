@@ -27,6 +27,8 @@ Also verified on 28 Nov 2026 (phase 2, fixtures in the same folder):
 | --- | --- |
 | The deepest c-token/USDC pool of each of the seven is an Aerodrome Slipstream (`aero`) pool with USDC as token0, tick spacing 10, all from factory `0x9cb2…7a76`, whose `getPool(token0, token1, 10)` returns each pool. USDC has 6 decimals, every c-token 8. | DexScreener for all seven; `pools-onchain-read.json` |
 | B20 tokens answer `eth_getCode` with `0xef` and standard ERC-20 `balanceOf`/`decimals`/`symbol` calls. Hardhat's EVM cannot execute them on a fork. | `b20-balance-and-feed-batch.json`; a Hardhat fork of Base mainnet |
+| (29 Nov 2026) B20 `balanceOf`, `transfer` and allowances are raw units; `multiplier()` is an ERC-8056 display scale (`balanceOfUI = balanceOf × multiplier / 1e18`), stored at offset 1 of the ERC-7201 namespace `base.b20.asset`. Each MAG7 token's three transfer policy scopes hold policy 5, a blocklist in the Policy Registry precompile `0x8453…0002`, and no feature is paused. | base/base-std `IB20.sol`, `IB20Asset.sol`, `IERC8056.sol`, `docs/b20/concepts/multipliers.md`, `test/lib/mocks/MockB20Storage.sol` (commit `b97145b`); read and simulated live, `vault-simulation.json` |
+| (29 Nov 2026) `eth_simulateV1` on `https://mainnet.base.org` accepts `stateOverrides` with `stateDiff` on USDC, on a B20 token and on the Policy Registry precompile, contract creation calls, several `blockStateCalls` and about 100 calls in one request. | `vault-simulation.json` (the requests and the node's answers) |
 | The Coinbase API paginates with `page_size` (≤ 500) and `page_token`; responses carry `next_page_token` until the last page. No token carries a `paused_features` field today. | `list-page-size-2*.json` |
 | `https://mainnet.base.org` limits calls to 25 a second, counted per call inside a batch, answering error -32007. | seen live; `fixtures/base-tokenized-stocks/README.md` |
 | NYSE full-day holidays 2026–27 (Thanksgiving 26 Nov, Christmas 25 Dec 2026, …) and early closes. | nyse.com, `nyse-holidays.json` |
@@ -79,7 +81,7 @@ On **Base mainnet** a small, owner-less contract computes the basket NAV on-chai
 
 On **Base Sepolia** the existing product runs with demo dollars, relayed from that mainnet NAV: invest and redeem at NAV, lending against MAG7, and the Uniswap v4 pool held at the NAV.
 
-A mainnet-fork test shows the in-kind vault creating and redeeming real AAPLc/NVDAc/… bought on Aerodrome.
+A simulation on the live Base node (`eth_simulateV1`, nothing sent) shows the in-kind vault creating and redeeming the real AAPLc/NVDAc/… bought on Aerodrome; the vault is not deployed (§3 item 6).
 
 The browser still verifies every number. It now reads the NAV and the feeds straight from Base.
 
@@ -95,7 +97,8 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
    Builder Codes: built (`lib/builder-code.ts`). `BASE_BUILDER_CODE` (empty by default) adds the ERC-8021 suffix to every wallet transaction and to `prepare_mag7_order`'s transactions; Base Account gets it through the SDK's `attribution.dataSuffix`. `GrabitBasketFund.invest` with the suffix fills identically on Hardhat (`onchain/test/BuilderCodeSuffix.test.ts`).
    US geoblock: built (`lib/geoblock.ts`): 451 on every transacting path from the US and its territories, a notice in place of transacting controls, and a one-time attestation before a wallet's first transaction.
    Wallets: built. EIP-6963 discovery of injected wallets plus Base Account (`@base-org/account` 2.6.0, lazy-loaded), behind one provider abstraction (`lib/wallet/providers.ts`).
-6. **Mainnet-fork in-kind vault run** with real c-tokens on Base (`fork:vault` re-targeted at Base). Blocked on Hardhat: B20 tokens are native precompiles its EVM cannot execute, so the script stops at its first check with exit code 2 and says why. It needs a fork whose EVM runs B20 tokens.
+6. **In-kind vault run with the real c-tokens on Base**, by simulation on the live node. A Hardhat fork cannot do it: B20 tokens are native precompiles its EVM cannot execute. The public Base node's `eth_simulateV1` can, so `npm run simulate:vault` (root; `scripts/vault-simulate.mjs`, `lib/vault/simulate.ts`) runs the whole path at one pinned block, sending nothing: a simulated account given USDC by a balance-slot override deploys `GrabitBasketVault` by its constructor (units from the app's $100 fixing), buys the seven c-tokens on their pinned Aerodrome pools through the real router with the one-click buy's calls, creates shares in kind, and two accounts redeem them.
+   Status: done and recorded 29 Nov 2026 (`fixtures/base-tokenized-stocks/vault-simulation.json`; the block, amounts and gas are in the README's "Real tokens" section, written by the script). Every token came back except the vault's 4-base-unit rounding allowance. Two further simulations: a multiplier change between creation and redemption moves nothing the vault counts (B20 balances are raw units; the multiplier is an ERC-8056 display scale), and with the vault on the tokens' transfer blocklist (policy 5 in Base's Policy Registry) `redeem` reverts, so the issuer's policy can freeze such a vault. The vault is **not deployed** and no deployment is proposed. `npm run fork:vault` in `onchain/` now prints the recorded run.
 7. **Covered call desk on MAG7** (`GrabitCallDesk`, new contract, Base Sepolia; track idea "Covered call and put desks"). Weekly epochs: holders deposit MAG7, the desk sells one-week calls struck 2% above the starting NAV for dUSD at a Black–Scholes price computed on chain (`GrabitBlackScholes`, fixed 30% volatility and 4% rate, no administrator), and settles them in MAG7 against the first NAV record at or after expiry, so a weekend or holiday expiry settles on the next session's first record, never on the frozen feed.
    Status: built and tested (`onchain/test/GrabitCallDesk.test.ts`: the on-chain premium is within 1 micro of the app's function over 1,620 inputs; lifecycle, weekend expiry, stale NAV, void and rounding invariants). The Calls tab of Options (`/options`; `/calls` redirects), `GET /api/v1/mag7/calls` and the MCP tool `get_mag7_calls` say "Not deployed on Base Sepolia yet" until `npm run deploy:sepolia` runs with the user's approval.
    **Cash-secured put desk** (`GrabitPutDesk`, new contract, Base Sepolia; the "and put" half of the track idea). The same weekly epochs and settlement, the other way round: writers deposit dUSD as collateral, the desk sells one-week puts struck 2% below the starting NAV on at most collateral / strike MAG7 shares, so it is never under-collateralised, priced on chain by `GrabitBlackScholes.putPrice` (the direct formula, not put–call parity), and each put pays dUSD worth max(strike − NAV, 0) on the first record at or after expiry. Status: built and tested (`onchain/test/GrabitPutDesk.test.ts`, 25 tests: the on-chain put premium is within 0.9984 micros of the app's function over 1,620 inputs and satisfies put–call parity with the on-chain call within 0.9964; lifecycle, out of / at / in the money, deep in the money capped by the collateral, weekend expiry on Monday's record, stale NAV, void, rolling and 24 random epochs of invariants). It is in the one-command `deploy:sepolia` stack (pins `putDesk`, `blocks.putDesk`), and `npm run rehearse` runs a put epoch through a fall in MAG7 settled on the first in-session record. The Puts tab (`/options/puts`), `GET /api/v1/mag7/puts` and `get_mag7_puts` say "Not deployed on Base Sepolia yet" until then.
@@ -135,7 +138,7 @@ The browser still verifies every number. It now reads the NAV and the feeds stra
 - Browser verification of the NAV against Base.
 - The mainnet NAV contract.
 - Wallet invest/redeem on Base Sepolia.
-- The in-kind fork run.
+- The in-kind run against the real tokens (a live-node simulation, `npm run simulate:vault`).
 - The US geoblock.
 - The demo video and the X post tagging @buildonbase.
 
@@ -163,7 +166,8 @@ Build in public: a dated post on X every day from 29 Nov to 10 Dec (`docs/submis
 ## 8. Risks
 
 - **Frozen feeds over weekends and holidays.** Cash orders close then; the UI must say so plainly. In-kind redemption stays open.
-- **No testnet c-tokens.** The Sepolia basket is demo-only and relays a mainnet NAV. The in-kind path with real tokens runs only on a mainnet fork.
+- **No testnet c-tokens.** The Sepolia basket is demo-only and relays a mainnet NAV. The in-kind path with real tokens runs only as a simulation on the live Base node (`npm run simulate:vault`); no transaction with real c-tokens has been sent.
+- **The issuer's controls reach any holder contract.** The c-tokens carry a transfer blocklist, a pause and a seizure role (base/base-std `IB20`). A vault holding them can be frozen by the issuer, and `redeem` pays every constituent or none (simulated: `fixtures/base-tokenized-stocks/vault-simulation.json`).
 - **Legal and compliance (Rules §6).** No US users, no claim of shareholder rights, demo dollars only, no fund shares on mainnet.
 - **Feed coverage.** If Coinbase pauses a feed or changes a multiplier, the NAV must stop rather than guess. This needs tests.
 

@@ -193,8 +193,11 @@ These fork a chain into Hardhat's in-process network, need no key and broadcast 
   as Base does, pauses NVDAc in the registry's storage and sees `ConstituentPaused` on chain and the
   app's gate block (`../fixtures/base-tokenized-stocks/oracle-registry-fork-run.json`).
   `npm run rehearse:mainnet` uses the same stand-ins.
-- `npm run fork:vault`: `GrabitBasketVault` against real tokenized stocks (stops: Hardhat cannot run
-  B20 tokens).
+- `npm run fork:vault`: no longer a fork. Hardhat cannot run B20 tokens, so `GrabitBasketVault` is run
+  against the real tokenized stocks by `npm run simulate:vault` at the repository root
+  (`eth_simulateV1` on the public Base node, nothing sent). This command prints that recorded run
+  (`../fixtures/base-tokenized-stocks/vault-simulation.json`) and whether it is of the vault as
+  Hardhat builds it now (exit 2 if the bytecode has changed since).
 - `npm run fork:lending`, `fork:v4`, `fork:range`, `fork:range-arbitrage`: against the contracts
   recorded in `deployments/base-sepolia.json`, so they need a deployment first.
 

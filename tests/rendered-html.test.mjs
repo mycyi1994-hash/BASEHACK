@@ -332,6 +332,17 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* not deployed on base sepolia yet \*\/\)/);
   // The one address named is Coinbase's own AAPLc NAV feed on Base mainnet, in the Base panel's sample.
   assert.doesNotMatch(developers.replace(/0x787f13dea48db0897cbcdd985de77809d837f988/gi, ""), /0x[0-9a-f]{40}(?![0-9a-f])/i, "no contract address is named before it is deployed");
+  // "Real tokens": the in-kind vault's recorded simulation, as a dated record of a vault that is not deployed.
+  const realTokens = developers.slice(developers.indexOf('id="real-tokens"'), developers.indexOf("</article>", developers.indexOf('id="real-tokens"')));
+  assert.match(realTokens, /Real tokens/);
+  assert.match(realTokens, /GrabitBasketVault, the in-kind vault: not deployed on base yet, and no deployment is planned/);
+  assert.match(realTokens, /one recorded simulation at Base block [\d,]+ \(\d{1,2} \w{3} 2026, \d\d:\d\d UTC\), not a live reading/);
+  assert.match(realTokens, /eth_simulateV1/);
+  assert.match(realTokens, /simulated USDC/);
+  assert.match(realTokens, />UNAVAILABLE</);
+  for (const symbol of ["AAPLc", "MSFTc", "NVDAc", "AMZNc", "METAc", "TSLAc", "GOOGLc"]) assert.match(realTokens, new RegExp(`<td>${symbol}</td>`));
+  assert.match(realTokens, /redeem<\/code> reverted <code>TransferFailed<\/code>/);
+  assert.match(realTokens, /npm run simulate:vault/);
   assert.match(developers, /Read the NAV from a contract/);
   assert.match(developers, /Trade MAG7 on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);

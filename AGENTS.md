@@ -322,8 +322,51 @@ gates (below). Its caps and gates are not to be raised or loosened without the o
 approval. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
 session guard, the index factory and the index feeds it creates, which hold nothing), and only with the user's approval (`docs/BASE_PLAN.md`). Never create or name
 an address that would receive real funds, and keep the demo, testnet and simulation labels.
-Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) runs only on a fork
-(`npm run fork:vault` in `onchain/`).
+Testnet demo orders are not real subscriptions. `GrabitBasketVault` (in-kind creation and redemption) is not deployed and
+runs only in simulation (below).
+
+### The in-kind vault against the real tokens (`lib/vault/simulate.ts`, `npm run simulate:vault`)
+
+A Hardhat fork cannot execute B20 tokens (native precompiles, code `0xef`), so `GrabitBasketVault` is
+proved against the real c-tokens by `eth_simulateV1` on the public Base node, at one pinned block,
+sending nothing (`scripts/vault-simulate.mjs`; needs `npm ci` in `onchain/` for the compiler: solc-js
+0.8.28, optimizer 200 runs, `paris`, the same bytes as Hardhat's artifact). Three requests, recorded
+in `fixtures/base-tokenized-stocks/vault-simulation.json`:
+
+1. **Main, one call:** USDC's balance slot of a simulated account is overridden (slot 9, the only
+   state changed), the vault is deployed by its constructor with units from the app's `fixBasket` at
+   $100 a share, the seven c-tokens are bought with the one-click buy's own calls (`buyCalls`) through
+   the real router, the vault is approved for the exact amounts, shares are created, 40% are moved to a
+   second account that redeems them, and the rest are redeemed. Each stage's balances are read.
+2. **Multiplier:** after the creation, one token's multiplier is doubled and another's halved in the
+   tokens' storage (ERC-7201 `base.b20.asset`, offset 1), then everything is redeemed.
+3. **Blocklist:** after the creation, the vault is put on the tokens' transfer policy in the Policy
+   Registry precompile's storage (`members[policyId][account]`), then a transfer in and a redemption
+   are tried.
+
+What it found (29 Nov 2026; base/base-std commit `b97145b` for the interfaces and storage layout):
+
+- B20 `balanceOf`, `transfer` and allowances are **raw units**; the multiplier is a display scale
+  (ERC-8056: `balanceOfUI = balanceOf × multiplier / 1e18`). A multiplier change moves no balance the
+  vault counts, so `holdingsPerShare()` and every redemption are unchanged by a split. Transfers are
+  exact to the base unit. The vault's logic is right for B20; its NatSpec, which says balances are
+  shares times a multiplier and a transfer can arrive a unit short, describes other tokens, and its
+  4-unit `ROUNDING_ALLOWANCE` is not needed here (4 base units of each token stay in the vault after
+  the last redemption). **Reported, not changed:** contract changes are the security review's.
+- All seven tokens use transfer policy 5, a blocklist, for the sender, receiver and caller scopes; it
+  authorizes any address not on it, the vault's included. If the issuer put a vault on it, every
+  `create` and `redeem` would revert (`redeem` is all tokens or nothing), while the vault's own shares
+  would still transfer. A pause of a token's transfers would do the same (not simulated).
+- The constructor accepts the B20 tokens (code length 1).
+
+`lib/vault/recorded.ts` and the README's block between the `vault-simulation` markers are written by
+the script from the same run; `tests/vault-simulation.test.mjs` rebuilds every call from the recorded
+inputs, reads the recorded answers again and fails if the vault's code (comments aside,
+`solidityLogicHash`) differs from the one simulated: **after any change to the vault's logic, run
+`npm run simulate:vault` again and commit the fixture, `lib/vault/recorded.ts` and `README.md`.**
+`npm run fork:vault` in `onchain/` no longer forks: it prints the recorded run and whether it is of the
+current build. The Integrations page shows the run under "Real tokens"
+(`app/product-ui/RealTokens.tsx`), as a dated record, not a live reading.
 
 ### On-chain basket NAV (`contracts/GrabitFeedNav.sol`)
 

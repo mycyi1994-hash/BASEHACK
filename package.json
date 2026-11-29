@@ -14,6 +14,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "stocks:check": "node --env-file-if-exists=.env --experimental-loader ./tests/cloudflare-loader.mjs scripts/stocks-check.mjs",
+    "simulate:vault": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/vault-simulate.mjs",
     "deploy:check": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/deploy-check.mjs",
     "verify:evidence": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/verify-evidence.mjs"
   },
