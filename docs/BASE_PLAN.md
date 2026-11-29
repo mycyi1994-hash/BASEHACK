@@ -191,6 +191,8 @@ mainnet deployer), test ETH and about $1 of ETH on Base, a Cloudflare account wi
 Etherscan v2 key (Basescan verification) and an OpenAI key. `npm run deploy:check` at the root lists
 every Worker setting still missing, by name.
 
+After both deploys: `/status` on the app (the last record, each gate, the jobs' heartbeats, the relayer, the pins), and `npm run e2e:sepolia` with a throwaway test key (`AGENTS.md`, "End-to-end test with a real wallet"): the browser mode from a machine outside the United States, or `E2E_API_ONLY=1` from anywhere. The harness is proved on a local chain (`npm run e2e:local`, `onchain/rehearsal/e2e-local.json`); the pages' transacting flows are first exercised on deploy day.
+
 Deploy on a weekday in the US session: the pools are seeded at a NAV record under 30 minutes old
 (the relayer's, or `--publish-first-record` from the relayer key), and the feeds are refused after
 24 h 15 min, which on Monday lasts until their first update after the open.

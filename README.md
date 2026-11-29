@@ -148,6 +148,12 @@ are needed only to invest with demo dollars.
   age, the last record attempt and what stopped it, each pricing gate, the scheduled jobs' heartbeats,
   the connection to Base Sepolia, which contracts are deployed and the commit the app was built from.
   Every part is LIVE, STALE with its time or UNAVAILABLE with the reason.
+- **End to end with a real test wallet, after deployment.** `E2E_PRIVATE_KEY=0x… E2E_SITE=https://<the
+  app> npm run e2e:sepolia` drives the deployed app in Chromium with an injected test wallet pinned to
+  Base Sepolia and asserts every step on chain; `E2E_API_ONLY=1` sends the app's own calldata without
+  the pages and works from anywhere (the app refuses transacting from the United States, so the
+  browser mode is run from elsewhere). Not run against a deployment yet: nothing is deployed.
+  `npm run e2e:local` proves the harness on a local chain ([`onchain/rehearsal/e2e-local.json`](onchain/rehearsal/e2e-local.json)).
 - **Live Base mainnet reads.** `npm run stocks:check` reads the pinned tokens, feeds and pools.
 - **The in-kind vault against the real tokens.** `npm run simulate:vault` simulates it on the public
   Base node (see "Real tokens" above); nothing is sent.
