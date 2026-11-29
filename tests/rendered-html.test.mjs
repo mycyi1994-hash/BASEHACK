@@ -177,12 +177,15 @@ const groupsOf = nav => [...nav.matchAll(/<div class="grb-sidebar-group"><span c
 test("the sidebar groups every page around the story, the phone menu matches it, and every link leads to a page", async () => {
   const html = visible(await (await render("/")).text());
   const groups = groupsOf(sidebarOf(html));
+  // Status and Permissions join Verify only in a build that has their routes (app/layout.tsx looks
+  // for app/status/page.tsx and app/permissions/page.tsx), so this holds before and after they land.
+  const optional = [];
+  for (const [label, href] of [["Status", "/status"], ["Permissions", "/permissions"]]) if ((await render(href)).status === 200) optional.push([label, href]);
   assert.deepEqual(groups, [
     ["Start here", [["Overview", "/"], ["Try it in 3 minutes", "/start"], ["When the market closes", "/weekend"]]],
     ["Primitives", [["Session Guard &amp; feeds", "/primitives"], ["Weekend-aware pools", "/pools"], ["Options desk", "/options"], ["Index builder", "/indexes"]]],
     ["Demo market", [["MAG7", "/products/mag7"], ["Borrow", "/borrow"], ["Portfolio", "/portfolio"]]],
-    // Status and Permissions join Verify only in a build that has their routes (app/layout.tsx).
-    ["Verify", [["Transparency", "/products/mag7/transparency"]]],
+    ["Verify", [["Transparency", "/products/mag7/transparency"], ...optional]],
     ["About", [["Methodology", "/methodology"], ["Risks", "/limitations"], ["Integrations", "/developers"], ["For issuers", "/issuers"]]],
   ]);
   const menu = html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
