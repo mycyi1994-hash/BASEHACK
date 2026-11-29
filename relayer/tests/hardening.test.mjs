@@ -91,6 +91,56 @@ test("health reports an RPC on the wrong network as not ready and never echoes t
   assert.doesNotMatch(await down.text(), /SECRET|https?:/);
 });
 
+test("the RPC endpoint: the BASE_SEPOLIA_RPC_URL secret, then the older SETTLEMENT_RPC_URL, then the chain's public RPC", async (t) => {
+  const { settlementRpcSource, settlementRpcUrl } = await import("../src/rpc.ts");
+  const { baseSepolia } = await import("../src/chain.ts");
+  const PUBLIC = "https://sepolia.base.org";
+  assert.equal(settlementRpcUrl({}, baseSepolia), PUBLIC);
+  assert.equal(settlementRpcSource({}), "public");
+  assert.equal(settlementRpcUrl({ BASE_SEPOLIA_RPC_URL: " https://new.provider.test/v2/KEY-ONE ", SETTLEMENT_RPC_URL: "https://old.provider.test/KEY-TWO" }, baseSepolia), "https://new.provider.test/v2/KEY-ONE");
+  assert.equal(settlementRpcSource({ BASE_SEPOLIA_RPC_URL: "https://new.provider.test/v2/KEY-ONE", SETTLEMENT_RPC_URL: "https://old.provider.test/KEY-TWO" }), "BASE_SEPOLIA_RPC_URL");
+  assert.equal(settlementRpcUrl({ SETTLEMENT_RPC_URL: "https://old.provider.test/KEY-TWO" }, baseSepolia), "https://old.provider.test/KEY-TWO");
+  assert.equal(settlementRpcSource({ SETTLEMENT_RPC_URL: "https://old.provider.test/KEY-TWO" }), "SETTLEMENT_RPC_URL");
+  assert.equal(settlementRpcUrl({ BASE_SEPOLIA_RPC_URL: "", SETTLEMENT_RPC_URL: "  " }, baseSepolia), PUBLIC);
+  // A secret that is not an https URL is ignored; the log names the variable, never its value.
+  const logged = [];
+  t.mock.method(console, "error", (...args) => logged.push(args.join(" ")));
+  for (const value of ["http://plain.provider.test/KEY-THREE", "KEY-THREE", "https://user:KEY-THREE@provider.test/", "wss://provider.test/KEY-THREE"]) {
+    assert.equal(settlementRpcUrl({ BASE_SEPOLIA_RPC_URL: value }, baseSepolia), PUBLIC, value);
+    assert.equal(settlementRpcSource({ BASE_SEPOLIA_RPC_URL: value }), "public", value);
+  }
+  assert.equal(logged.length, 4);
+  assert.ok(logged.every((line) => line === "BASE_SEPOLIA_RPC_URL is set but is not an https URL; it is ignored and the public Base Sepolia RPC is used"));
+});
+
+test("health and the keeper read through the private endpoint when the secret is set, and never echo it", async (t) => {
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    asked.push(String(url));
+    const { id, method } = JSON.parse(init.body);
+    return Response.json({ jsonrpc: "2.0", id, result: method === "eth_chainId" ? "0x14a34" : "0x10" });
+  });
+  const env = { SETTLEMENT_CHAIN: "base-sepolia", BASE_SEPOLIA_RPC_URL: "https://new.provider.test/v2/SECRET-KEY", SETTLEMENT_RPC_URL: "https://old.provider.test/OLD-KEY" };
+  const response = await worker.fetch(new Request("https://relayer.test/v1/health"), env);
+  const text = await response.text();
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(text).ready, true);
+  assert.equal(JSON.parse(text).rpc, "BASE_SEPOLIA_RPC_URL");
+  assert.doesNotMatch(text, /SECRET-KEY|OLD-KEY|provider\.test|https?:/);
+  assert.ok(asked.length >= 2 && asked.every((url) => url === "https://new.provider.test/v2/SECRET-KEY"), "every read went to the private endpoint");
+  // Without a secret the same reads go to the chain's public RPC.
+  asked.length = 0;
+  const open = await (await worker.fetch(new Request("https://relayer.test/v1/health"), { SETTLEMENT_CHAIN: "base-sepolia" })).json();
+  assert.equal(open.rpc, "public");
+  assert.ok(asked.length >= 2 && asked.every((url) => new URL(url).href === "https://sepolia.base.org/"));
+  // The keeper signs through the same endpoint.
+  asked.length = 0;
+  const { settlementKeeperChain } = await import("../src/keeper.ts");
+  const keeper = settlementKeeperChain({ KEEPER_PRIVATE_KEY: `0x${"1".repeat(64)}`, ARBITRAGE_ADDRESS: `0x${"a".repeat(40)}`, DOLLAR_ADDRESS: `0x${"b".repeat(40)}`, BASE_SEPOLIA_RPC_URL: "https://new.provider.test/v2/SECRET-KEY" });
+  await keeper.dollarBalance().catch(() => {});
+  assert.ok(asked.length >= 1 && asked.every((url) => url === "https://new.provider.test/v2/SECRET-KEY"));
+});
+
 // A testnet stall: the transactions sent meanwhile never reached the chain,
 // some nodes kept counting them, and every later send waited behind the gap (nonce 9751, nodes at 10701).
 const NETWORK_FEES = { maxFeePerGas: 24_000_001n, maxPriorityFeePerGas: 1n };
