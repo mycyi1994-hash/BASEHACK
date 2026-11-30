@@ -5,11 +5,13 @@ import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { shortTime } from "@/lib/product-market";
 import { primitive, primitiveStatus, sourceUrl, type PrimitiveId } from "@/lib/primitives";
-import { formatDifference } from "@/lib/stocks/pool-prices";
+import { DEFAULT_SETTLEMENT_CHAIN } from "@/lib/chains";
+import { formatDifference, POOL_TOLERANCE } from "@/lib/stocks/pool-prices";
 import { primitivesNow } from "@/lib/story/market-now";
 import { newYorkStamp, utcClock, utcStamp } from "@/lib/story/time";
 import {
-  ALL_FEEDS_STALE_AT, FEEDS_FIRST_UPDATE, FEEDS_LAST_UPDATE, FORK_STALE_CHECK, FRIDAY_CLOSE, FRIDAY_ROUNDS, MONDAY_OPEN, SATURDAY_FEEDS_READ_AT, SATURDAY_INDICATIVE, SATURDAY_POOLS_READ_AT,
+  ALL_FEEDS_STALE_AT, FEEDS_FIRST_UPDATE, FEEDS_LAST_UPDATE, FORK_STALE_CHECK, FRIDAY_CLOSE, FRIDAY_ROUNDS, MONDAY_BASKET, MONDAY_BLOCKS, MONDAY_FEEDS_NEWEST_UPDATE, MONDAY_FEEDS_OLDEST_UPDATE,
+  MONDAY_FIRST_RECORD, MONDAY_OPEN, MONDAY_READ_AT, MONDAY_REGISTRY, MONDAY_SEED_RECORD, SATURDAY_FEEDS_READ_AT, SATURDAY_INDICATIVE, SATURDAY_POOLS_READ_AT,
   SUNDAY_BLOCKS, SUNDAY_READ_AT, SUNDAY_RULE, WEEKEND_FIXTURES, WEEKEND_ROWS, span, widest,
 } from "@/lib/story/weekend-record";
 import { Icon } from "./Icons";
@@ -20,13 +22,14 @@ import { useMarketSession } from "./NavDelay";
 // Every figure is a recording from fixtures/base-tokenized-stocks/ (lib/story/weekend-record.ts) and is
 // labelled with the time it was read; a hypothetical case is marked "Example"; what a primitive does is
 // linked to its source and to the test that proves it. "If this were now" is the same reading, live.
+// Monday's stop was read 37 minutes after the open, on the morning the contracts went to Base Sepolia.
 
 type StopId = "fri" | "sat" | "sun" | "mon";
 const STOPS: readonly { id: StopId; tab: string; at: string }[] = [
   { id: "fri", tab: "Friday close", at: FRIDAY_CLOSE },
   { id: "sat", tab: "Saturday", at: SATURDAY_POOLS_READ_AT },
   { id: "sun", tab: "Sunday", at: SUNDAY_READ_AT },
-  { id: "mon", tab: "Monday open", at: MONDAY_OPEN },
+  { id: "mon", tab: "Monday open", at: MONDAY_READ_AT },
 ];
 
 const usd = (micros: string) => formatUsdMicros(micros, 2);
@@ -39,6 +42,11 @@ const saturdayWidest = widest(WEEKEND_ROWS.map(row => ({ ...row, gapBps: row.sat
 const sundayWidest = widest(WEEKEND_ROWS.map(row => ({ ...row, gapBps: row.sunday.gapBps })));
 const saturdayBelow = WEEKEND_ROWS.filter(row => row.saturday.gapBps < 0).length;
 const sundayAbove = WEEKEND_ROWS.filter(row => row.sunday.gapBps > 0).length;
+const mondayWidest = widest(WEEKEND_ROWS.map(row => ({ ...row, gapBps: row.monday.gapBps })));
+const mondayBelow = WEEKEND_ROWS.filter(row => row.monday.gapBps < 0).length;
+/** Whether every pool was within the publisher's tolerance of its feed in Monday's read (the page says so only then). */
+const mondayInside = WEEKEND_ROWS.every(row => Math.abs(row.monday.gapBps) < POOL_TOLERANCE.navBps);
+const txUrl = (hash: string) => `${DEFAULT_SETTLEMENT_CHAIN.explorerUrl}/tx/${hash}`;
 /** Whether the closed-market fee at Sunday's reading is more than the widest gap recorded then. */
 const feeCoversGap = SUNDAY_RULE.awayFeePips / 100 > Math.abs(sundayWidest.sunday.gapBps);
 
@@ -106,7 +114,7 @@ function Sunday() {
     </tbody></table></div>
     <Sources paths={[WEEKEND_FIXTURES.sunday, WEEKEND_FIXTURES.pools]}>Sunday’s feeds and pools are one answer of Grabit’s public gauge API, served {utcStamp(SUNDAY_READ_AT)}; Saturday’s pools were read {utcStamp(SATURDAY_POOLS_READ_AT)}.</Sources>
     <Versus naive={`A pool that quotes the frozen NAV for a flat 0.30% fee offers ${sundayWidest.symbol} near ${usd(sundayWidest.navMicros)} while the Aerodrome pool pays ${usd(sundayWidest.sunday.poolMicros)}. The gap is wider than the fee, so buying from that pool and selling on Aerodrome pays before costs, and the pool’s liquidity providers are the ones who pay for it.`}>
-      <Does id="weekend-pools" source="contracts/GrabitRwaLiquidityHook.sol" test="onchain/test/ClosedMarketPools.test.ts">A swap that moves the price away from the last NAV pays the closed-market fee. For a NAV record taken at Friday’s close, {span(FRIDAY_CLOSE, SUNDAY_READ_AT)} old at this reading, that fee is {fee(SUNDAY_RULE.awayFeePips)}{feeCoversGap ? `, more than the ${formatDifference(Math.abs(sundayWidest.sunday.gapBps)).replace("+", "")} gap, so the trade in the example does not pay` : ""}. A swap back toward the NAV pays {fee(SUNDAY_RULE.towardFeePips)} and cannot go past it. The pools are not deployed, so this is the hooks’ rule applied to the recorded times, not a fee anyone paid.</Does>
+      <Does id="weekend-pools" source="contracts/GrabitRwaLiquidityHook.sol" test="onchain/test/ClosedMarketPools.test.ts">A swap that moves the price away from the last NAV pays the closed-market fee. For a NAV record taken at Friday’s close, {span(FRIDAY_CLOSE, SUNDAY_READ_AT)} old at this reading, that fee is {fee(SUNDAY_RULE.awayFeePips)}{feeCoversGap ? `, more than the ${formatDifference(Math.abs(sundayWidest.sunday.gapBps)).replace("+", "")} gap, so the trade in the example does not pay` : ""}. A swap back toward the NAV pays {fee(SUNDAY_RULE.towardFeePips)} and cannot go past it. The pools were not deployed that Sunday (they went to Base Sepolia on Monday morning), so this is the hooks’ rule applied to the recorded times, not a fee anyone paid.</Does>
       <Does id="feed-nav" source="contracts/GrabitIndexFactory.sol" test="onchain/test/GrabitIndexFactory.test.ts">Since {utcStamp(ALL_FEEDS_STALE_AT)} every one of the seven feeds has been past 24 h 15 min, so the basket NAV feed refuses to answer and the index factory refuses to create an index until the feeds update again.</Does>
       <Does id="session-options" source="contracts/GrabitCallDesk.sol" test="onchain/test/GrabitCallDesk.test.ts">An option epoch that expires on a Sunday is not settled at Friday’s NAV. It waits for the first NAV record at or after expiry, which is the first record of Monday’s session.</Does>
     </Versus>
@@ -115,10 +123,16 @@ function Sunday() {
 
 function Monday() {
   return <>
-    <p>Nothing was recorded for this stop: the recordings on this page end on Sunday. By the calendar the session opens at {newYorkStamp(MONDAY_OPEN)}, which is {utcStamp(MONDAY_OPEN)}. <a className="grb-inline-link" href="#now">The live reading below shows the feeds and pools now <Icon name="arrow" size={14} /></a></p>
-    <Versus naive="A protocol that treats “the market is open” as “the price is fresh” settles at 04:00 New York on a feed that may not have updated since Friday.">
+    <p>By the calendar the session opened at {newYorkStamp(MONDAY_OPEN)}, which is {utcStamp(MONDAY_OPEN)}. At {utcStamp(MONDAY_READ_AT)} (Base block {MONDAY_BLOCKS.feeds.toLocaleString("en-US")}), {span(MONDAY_OPEN, MONDAY_READ_AT)} later, every feed had updated again: the oldest of the seven latest updates was at {newYorkStamp(MONDAY_FEEDS_OLDEST_UPDATE)}, the evening the feeds’ week begins, and the newest at {utcClock(MONDAY_FEEDS_NEWEST_UPDATE)}. {howMany(mondayBelow)} pools traded below their feed, the widest {mondayWidest.symbol} at {formatDifference(mondayWidest.monday.gapBps)}{mondayInside ? ": every one back inside 1%" : ""}. On Sunday the widest had been {sundayWidest.symbol} at {formatDifference(sundayWidest.sunday.gapBps)}.</p>
+    <div className="grb-data-table-scroll"><table className="grb-table"><caption className="grb-sr-only">Monday: each stock’s NAV feed on Friday and on Monday, and its Aerodrome pool</caption><thead><tr><th>Stock</th><th>NAV feed, Friday</th><th>NAV feed, Monday</th><th>Feed last updated</th><th>Pool, Monday</th><th>Gap, Monday</th></tr></thead><tbody>
+      {WEEKEND_ROWS.map(row => <tr key={row.symbol}><th scope="row">{row.symbol}</th><td>{usd(row.navMicros)}</td><td>{usd(row.monday.navMicros)}</td><td>{utcStamp(row.monday.feedUpdatedAt)}</td><td>{usd(row.monday.poolMicros)}</td><td>{formatDifference(row.monday.gapBps)}</td></tr>)}
+    </tbody></table></div>
+    <Sources paths={[WEEKEND_FIXTURES.monday]}>One answer of Grabit’s public gauge API, served {utcStamp(MONDAY_READ_AT)}. The basket’s units of that morning’s fixing came to {usd(MONDAY_BASKET.dexMicros)} at the pools against {usd(MONDAY_BASKET.navMicros)} at the feeds, {formatDifference(MONDAY_BASKET.gapBps)}.</Sources>
+    <p>Grabit’s contracts went to Base Sepolia that morning (the NAV registry in block {MONDAY_REGISTRY.deployedBlock.toLocaleString("en-US")}), so the first record there came after the open, not at it. The deploy published one record to seed the pools, {formatUsdMicros(MONDAY_SEED_RECORD.navMicros, 6)} a share at {utcClock(MONDAY_SEED_RECORD.effectiveAt)}. The publisher’s own first record is dated {utcStamp(MONDAY_FIRST_RECORD.effectiveAt)}: MAG7 at {formatUsdMicros(MONDAY_FIRST_RECORD.navMicros, 6)} a share, taken with every gate passing, <a className="grb-inline-link" href={txUrl(MONDAY_FIRST_RECORD.transactionHash)} target="_blank" rel="noreferrer">transaction {MONDAY_FIRST_RECORD.transactionHash.slice(0, 10)}…{MONDAY_FIRST_RECORD.transactionHash.slice(-4)}<Icon name="external" size={12} /><span className="grb-sr-only"> on Basescan (opens in a new tab)</span></a> in block {MONDAY_FIRST_RECORD.blockNumber.toLocaleString("en-US")}.</p>
+    <Sources paths={[WEEKEND_FIXTURES.records]}>The registry’s own events, read from Base Sepolia, and what the status API served two minutes later. Demo records on a test network: MAG7 there has no value.</Sources>
+    <Versus naive="A protocol that treats “the market is open” as “the price is fresh” settles at 04:00 New York on whatever the feed last said, whether or not it has updated since Friday.">
       <Does id="session-guard" source="contracts/GrabitSessionGuard.sol" test="onchain/test/GrabitSessionGuard.test.ts">From 04:00 New York the strict read answers again. Open is not the same as fresh, which is why the next two rules also look at the feeds’ own update times.</Does>
-      <Does id="publisher-gates" source="lib/stocks/cycle.ts" test="tests/stocks-publication.test.mjs">The first NAV record is taken only once every feed has updated within 24 h 15 min, no stock is paused and the basket at the pools is within 1% of the feeds. Until then the publisher records why and publishes nothing.</Does>
+      <Does id="publisher-gates" source="lib/stocks/cycle.ts" test="tests/stocks-publication.test.mjs">A NAV record is taken only once every feed has updated within 24 h 15 min, no stock is paused and the basket at the pools is within 1% of the feeds. Otherwise the publisher records why and publishes nothing. The record above passed each of them.</Does>
       <Does id="weekend-pools" source="contracts/GrabitRangeLiquidityHook.sol" test="onchain/test/ClosedMarketPools.test.ts">The first record after the open moves the pools back to the NAV and the normal fee returns: 0.30%, rising to 1.00% over the record’s hour.</Does>
       <Does id="session-options" source="contracts/GrabitPutDesk.sol" test="onchain/test/GrabitPutDesk.test.ts">A weekend expiry settles on that first record of the new session, never on Friday’s frozen NAV.</Does>
     </Versus>
@@ -186,7 +200,7 @@ export function WeekendScreen() {
         const previous = STOPS[position - 1];
         const next = STOPS[position + 1];
         return <article key={stop.id} className="grb-weekend-stop" role="tabpanel" id={`weekend-stop-${stop.id}`} aria-labelledby={`weekend-tab-${stop.id}`} hidden={stop.id !== selected}>
-          <header><h3>{TITLES[stop.id]}</h3><span className={`grb-state is-${stop.id === "mon" ? "unavailable" : "recorded"}`}>{stop.id === "mon" ? "NOT RECORDED" : "RECORDED"}</span></header>
+          <header><h3>{TITLES[stop.id]}</h3><span className="grb-state is-recorded">RECORDED</span></header>
           <Body />
           <div className="grb-weekend-steps">
             {previous ? <button type="button" className="grb-pill" onClick={() => setSelected(previous.id)}><Icon name="back" size={15} />{previous.tab}</button> : <span />}

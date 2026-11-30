@@ -1,0 +1,162 @@
+{
+  "network": "base-sepolia",
+  "chainId": 84532,
+  "server": "https://sourcify.dev/server",
+  "checkedAt": "2026-11-30T09:44:20.061Z",
+  "contracts": [
+    {
+      "contract": "GrabitNavRegistry",
+      "address": "0x6ca0207434E8c97eE3981AbA9f47DE35245A5760",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitNavRegistry.sol:GrabitNavRegistry",
+      "url": "https://repo.sourcify.dev/84532/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:07Z"
+    },
+    {
+      "contract": "GrabitDemoDollar",
+      "address": "0x9E9671D355385f29E2c61c9dD332a761E54FB2c6",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitDemoDollar.sol:GrabitDemoDollar",
+      "url": "https://repo.sourcify.dev/84532/0x9E9671D355385f29E2c61c9dD332a761E54FB2c6",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:12Z"
+    },
+    {
+      "contract": "GrabitBasketFund",
+      "address": "0x710aCBf23636dDbae7eb0c42999deF02a174B9D1",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitBasketFund.sol:GrabitBasketFund",
+      "url": "https://repo.sourcify.dev/84532/0x710aCBf23636dDbae7eb0c42999deF02a174B9D1",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:43:10Z"
+    },
+    {
+      "contract": "GrabitNavFeed",
+      "address": "0x397C73D4c68F765cf9C7bf01Ea5EBf01F3E0144F",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitNavFeed.sol:GrabitNavFeed",
+      "url": "https://repo.sourcify.dev/84532/0x397C73D4c68F765cf9C7bf01Ea5EBf01F3E0144F",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:43:13Z"
+    },
+    {
+      "contract": "GrabitSessionGuard",
+      "address": "0xAef72D973052727a6d45b447643091F56CDBa810",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitSessionGuard.sol:GrabitSessionGuard",
+      "url": "https://repo.sourcify.dev/84532/0xAef72D973052727a6d45b447643091F56CDBa810",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:17Z"
+    },
+    {
+      "contract": "GrabitLendingMarket",
+      "address": "0xAcdc39620c9d0908764B6B4db3f0514832Bdd4f3",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitLendingMarket.sol:GrabitLendingMarket",
+      "url": "https://repo.sourcify.dev/84532/0xAcdc39620c9d0908764B6B4db3f0514832Bdd4f3",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:21Z"
+    },
+    {
+      "contract": "GrabitCallDesk",
+      "address": "0xD8F612ab82811188474665CdE66B4aa0c5d6E7B9",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitCallDesk.sol:GrabitCallDesk",
+      "url": "https://repo.sourcify.dev/84532/0xD8F612ab82811188474665CdE66B4aa0c5d6E7B9",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:25Z"
+    },
+    {
+      "contract": "GrabitPutDesk",
+      "address": "0x99d762F6a6c67B597aE04e1559Afa29B472c59Dd",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitPutDesk.sol:GrabitPutDesk",
+      "url": "https://repo.sourcify.dev/84532/0x99d762F6a6c67B597aE04e1559Afa29B472c59Dd",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:29Z"
+    },
+    {
+      "contract": "GrabitMag7Pool",
+      "address": "0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitMag7Pool.sol:GrabitMag7Pool",
+      "url": "https://repo.sourcify.dev/84532/0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:33Z"
+    },
+    {
+      "contract": "GrabitNavArbitrage",
+      "address": "0xe5077Ca7C33538b27ae194Ced1605217C34dADF6",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitNavArbitrage.sol:GrabitNavArbitrage",
+      "url": "https://repo.sourcify.dev/84532/0xe5077Ca7C33538b27ae194Ced1605217C34dADF6",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:43:18Z"
+    },
+    {
+      "contract": "GrabitRwaLiquidityHook",
+      "address": "0xD8C0454300D1381656890BFC5Bce40E52AF6e8c0",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitRwaLiquidityHook.sol:GrabitRwaLiquidityHook",
+      "url": "https://repo.sourcify.dev/84532/0xD8C0454300D1381656890BFC5Bce40E52AF6e8c0",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:37Z"
+    },
+    {
+      "contract": "GrabitV4Router",
+      "address": "0x900EBd70Aca637D32C08034AF99518Ef0c59eC4b",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitV4Router.sol:GrabitV4Router",
+      "url": "https://repo.sourcify.dev/84532/0x900EBd70Aca637D32C08034AF99518Ef0c59eC4b",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:43:22Z"
+    },
+    {
+      "contract": "GrabitRangeLiquidityHook",
+      "address": "0x0B293ac373690D36167bB9f01A46f88F6d21E8C0",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitRangeLiquidityHook.sol:GrabitRangeLiquidityHook",
+      "url": "https://repo.sourcify.dev/84532/0x0B293ac373690D36167bB9f01A46f88F6d21E8C0",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:41Z"
+    },
+    {
+      "contract": "GrabitRangeArbitrage",
+      "address": "0x5D16fe1814e4a42dBdA27448d69E01B6be58FBaE",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitRangeArbitrage.sol:GrabitRangeArbitrage",
+      "url": "https://repo.sourcify.dev/84532/0x5D16fe1814e4a42dBdA27448d69E01B6be58FBaE",
+      "error": null,
+      "verifiedAt": "2026-11-30T09:42:44Z"
+    }
+  ]
+}

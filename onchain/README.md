@@ -2,11 +2,14 @@
 
 Deploys, verifies and inspects the contracts in `../contracts`: the settlement stack on
 **Base Sepolia** (chain 84532) and the read-only price contracts on **Base mainnet** (8453).
-No complete stack is deployed yet. **A first stage sent to Base Sepolia on 29 Nov 2026 is
-superseded** (see "Starting again" below): it was built from older contract sources, and the plan is
-a fresh full deploy with `npm run deploy:sepolia -- --fresh`. The app reads its pins from `../lib/deployment-generated.ts`, which the
-deploy scripts regenerate from the records in `deployments/`; until then every pin is `null` and the
-app shows "Not deployed on Base Sepolia yet" in its place. Never edit a pin by hand.
+**The Base Sepolia stack is deployed since 30 Nov 2026** (`deployments/base-sepolia.json`: 14
+contracts from commit `d2644a8`, every source an exact match on Sourcify,
+`deployments/verification/base-sepolia/README.md`). The first stage sent on 29 Nov 2026, from older
+contract sources, is archived in `deployments/archive/` and unused. Nothing is deployed on Base
+mainnet. The app reads its pins from `../lib/deployment-generated.ts`, which the
+deploy scripts regenerate from the records in `deployments/`; a contract with no record has a `null`
+pin and the app shows "Not deployed on Base Sepolia yet" (or "on Base yet") in its place. Never edit
+a pin by hand.
 
 Requires Node.js `>=22.13.0`. Build output stays in this directory; the Solidity sources stay in
 `contracts/`.
@@ -177,11 +180,12 @@ Project Settings → Builder Code); optionally an Etherscan v2 API key and an Op
 
 ### Starting again (`--fresh`)
 
-`deployments/base-sepolia.json` holds a first stage sent on 29 Nov 2026: eleven contracts, up to the
-MAG7/dUSD pool, paused before the Uniswap v4 hooks for want of a NAV record. Its session guard has
-the first calendar (2026–2027, no early closes, no session modes) and other contracts have changed
-since, so **that stage is superseded and must not be resumed**. To deploy the whole stack again from
-the commit you are on:
+This is how the live stack was deployed on 30 Nov 2026. A first stage had been sent on 29 Nov 2026:
+eleven contracts, up to the MAG7/dUSD pool, paused before the Uniswap v4 hooks for want of a NAV
+record. Its session guard had the first calendar (2026–2027, no early closes, no session modes) and
+other contracts changed after it, so that stage was superseded, never resumed, and is kept as
+`deployments/archive/base-sepolia-2026-11-30T09-32-49Z.json`. To deploy the whole stack again from
+the commit you are on (every address changes, and the current record is archived the same way):
 
 ```bash
 npm run deploy:sepolia -- --fresh        # add --yes / --publish-first-record as before
@@ -284,5 +288,5 @@ already verified by Uniswap.
 
 ## Status
 
-**Unaudited** and not deployed. Base Sepolia is a settlement test rail; it is not proof of custody,
+**Unaudited.** Deployed on Base Sepolia (30 Nov 2026) with demo funds; not deployed on Base mainnet. Base Sepolia is a settlement test rail; it is not proof of custody,
 licensing or a venue relationship.

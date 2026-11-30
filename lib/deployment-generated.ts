@@ -7,6 +7,50 @@
  */
 import type { Deployment, MainnetDeployment } from "./deployment";
 
-export const GENERATED_BASE_SEPOLIA: Deployment | null = null;
+export const GENERATED_BASE_SEPOLIA: Deployment | null = {
+  "registry": "0x6ca0207434e8c97ee3981aba9f47de35245a5760",
+  "dollar": "0x9e9671d355385f29e2c61c9dd332a761e54fb2c6",
+  "fund": "0x710acbf23636ddbae7eb0c42999def02a174b9d1",
+  "feed": "0x397c73d4c68f765cf9c7bf01ea5ebf01f3e0144f",
+  "pool": "0xd80db0040b8b0acf5c0df8b702b9f1d926585949",
+  "arbitrage": "0xe5077ca7c33538b27ae194ced1605217c34dadf6",
+  "lending": "0xacdc39620c9d0908764b6b4db3f0514832bdd4f3",
+  "callDesk": "0xd8f612ab82811188474665cde66b4aa0c5d6e7b9",
+  "putDesk": "0x99d762f6a6c67b597ae04e1559afa29b472c59dd",
+  "sessionGuard": "0xaef72d973052727a6d45b447643091f56cdba810",
+  "administrator": "0x557029046dfd54db6627a66618330efe6564371b",
+  "relayer": "0x96f8b0cb034d0e2fdbf7d5c9c2589f077ef07e8b",
+  "keeper": "0xd99f9def9b60324afe8306f05efab2265d82f129",
+  "faucet": "0x6b213b91950b0ca1e0785634e266a1a3f1e03233",
+  "blocks": {
+    "fund": 65546532,
+    "pool": 65546582,
+    "v4Hook": 65546587,
+    "callDesk": 65546549,
+    "putDesk": 65546553
+  },
+  "poolLaunchedAt": "2026-11-30T09:33:05.000Z",
+  "v4Pool": {
+    "poolManager": "0x05e73354cfdd6745c338b50bcfdfa3aa6fa03408",
+    "hook": "0xd8c0454300d1381656890bfc5bce40e52af6e8c0",
+    "router": "0x900ebd70aca637d32c08034af99518ef0c59ec4b",
+    "asset": "0x710acbf23636ddbae7eb0c42999def02a174b9d1",
+    "dollar": "0x9e9671d355385f29e2c61c9dd332a761e54fb2c6",
+    "assetIsCurrency0": true,
+    "poolId": "0x594f705e5a90c1ebaa99f33d8c31a0a83fa3d45f02a5b8229d704f8ee3a2d84a",
+    "stateSlot": "0xb43adf743e5a17214693616ba0fedd7c282940f1b319c94c85afc9e37ce45075"
+  },
+  "rangePool": {
+    "poolManager": "0x05e73354cfdd6745c338b50bcfdfa3aa6fa03408",
+    "hook": "0x0b293ac373690d36167bb9f01a46f88f6d21e8c0",
+    "router": "0x900ebd70aca637d32c08034af99518ef0c59ec4b",
+    "asset": "0x710acbf23636ddbae7eb0c42999def02a174b9d1",
+    "dollar": "0x9e9671d355385f29e2c61c9dd332a761e54fb2c6",
+    "assetIsCurrency0": true,
+    "poolId": "0xa38e573799e6b3ffd5c9fee669fe1173ff45b0bbeb33165950f7e98924098bcb",
+    "stateSlot": "0x8a0c22dbe9d3312276040ce5ea41b767935299ff5589bcb09ab7012822432333",
+    "arbitrage": "0x5d16fe1814e4a42dbda27448d69e01b6be58fbae"
+  }
+};
 
 export const GENERATED_BASE_MAINNET: MainnetDeployment | null = null;

@@ -15,6 +15,7 @@ import { serializeLpMarkout } from "../lib/stocks/lp-markout.ts";
 import { RANGE_SELECTORS } from "../lib/stocks/range-liquidity.ts";
 import { OPENAPI } from "../app/api/v1/openapi.json/route.ts";
 import { schemaErrors } from "./openapi-check.mjs";
+import { GENERATED_BASE_SEPOLIA } from "../lib/deployment-generated.ts";
 
 const USD = 1_000_000n;
 const word = (value) => BigInt(value).toString(16).padStart(64, "0");
@@ -193,29 +194,33 @@ test("the API serves the cron's snapshot without reading Base Sepolia while it i
   assert.ok(Date.parse(fresh.readAt) > stored.readAt);
 });
 
-test("the Worker's once-a-minute cron runs the pools and NAV snapshots, and each does nothing before the contracts are deployed", async (t) => {
+test("the Worker's once-a-minute cron runs the pools and NAV snapshots apart, and each fails loudly by itself when Base Sepolia cannot be read", async (t) => {
   const config = JSON.parse(readFileSync(new URL("../dist/server/wrangler.json", import.meta.url), "utf8"));
   assert.ok(config.triggers.crons.includes(POOLS_CRON));
   const { db, sql } = database();
-  t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the contracts are deployed"); });
+  // The build pins the contracts deployed on Base Sepolia (lib/deployment-generated.ts), so both jobs
+  // read the chain. Here no endpoint answers. (With nothing pinned each job is skipped and reads
+  // nothing: tests/deployment.test.mjs.)
+  assert.notEqual(GENERATED_BASE_SEPOLIA, null, "this test is written for a build with the Base Sepolia pins");
+  const fetched = t.mock.method(globalThis, "fetch", async () => { throw new Error("no endpoint answers in this test"); });
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-pools`);
   const { default: worker } = await import(workerUrl.href);
   const pending = [];
-  const logs = t.mock.method(console, "log", () => {});
+  t.mock.method(console, "log", () => {});
+  t.mock.method(console, "warn", () => {});
   const errors = t.mock.method(console, "error", () => {});
   await worker.scheduled({ cron: POOLS_CRON, scheduledTime: Date.now(), noRetry() {} }, { DB: db }, { waitUntil: promise => pending.push(promise), passThroughOnException() {} });
-  // Two jobs: the pools snapshot and the NAV snapshot. The Worker's build pins no contract on Base
-  // Sepolia yet, so each logs that and neither throws or reads the chain; no NAV cycle runs.
+  // Two jobs: the pools snapshot and the NAV snapshot, each apart; no NAV cycle runs.
   assert.equal(pending.length, 2);
   const results = await Promise.allSettled(pending);
-  assert.deepEqual(results.map(result => result.status), ["fulfilled", "fulfilled"]);
-  assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Grabit pools snapshot skipped: Not deployed on Base Sepolia yet", "Grabit NAV snapshot skipped: Not deployed on Base Sepolia yet"]);
-  assert.equal(errors.mock.callCount(), 0);
-  // Nothing is written but each job's heartbeat, which says the same (lib/engine/heartbeat.ts).
+  assert.deepEqual(results.map(result => result.status), ["rejected", "rejected"]);
+  assert.ok(fetched.mock.callCount() > 0, "the chain was asked");
+  assert.deepEqual(errors.mock.calls.map(call => call.arguments[0]).sort(), ["Grabit NAV snapshot failed", "Grabit pools snapshot failed"]);
+  // Nothing is written but each job's heartbeat, which says it failed (lib/engine/heartbeat.ts): no snapshot of a chain nobody read.
   const rows = sql.prepare("SELECT key, value FROM engine_state ORDER BY key").all();
   assert.deepEqual(rows.map(row => row.key), ["heartbeat:nav-snapshot", "heartbeat:pools-snapshot"]);
-  for (const row of rows) assert.deepEqual([JSON.parse(row.value).ok, JSON.parse(row.value).outcome], [true, "skipped: Not deployed on Base Sepolia yet"]);
+  for (const row of rows) assert.equal(JSON.parse(row.value).ok, false, row.key);
 });
 
 test("the range pool is listed with its own price, fee and the NAV its hook guards it with", async (t) => {

@@ -1,0 +1,9 @@
+network               Base Sepolia (chain 84532)
+address               0x0B293ac373690D36167bB9f01A46f88F6d21E8C0
+explorer              https://sepolia.basescan.org/address/0x0B293ac373690D36167bB9f01A46f88F6d21E8C0
+contract name         contracts/GrabitRangeLiquidityHook.sol:GrabitRangeLiquidityHook
+compiler              v0.8.28+commit.7893614a
+optimizer             enabled, 200 runs
+evm version           cancun
+license               MIT
+constructor args      00000000000000000000000005e73354cfdd6745c338b50bcfdfa3aa6fa03408000000000000000000000000710acbf23636ddbae7eb0c42999def02a174b9d10000000000000000000000009e9671d355385f29e2c61c9dd332a761e54fb2c6000000000000000000000000397c73d4c68f765cf9c7bf01ea5ebf01f3e0144f000000000000000000000000aef72d973052727a6d45b447643091f56cdba810

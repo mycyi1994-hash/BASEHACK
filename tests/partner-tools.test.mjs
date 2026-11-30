@@ -7,7 +7,7 @@ import { FaucetError, dripGas } from "../lib/faucet.ts";
 import { FAUCET_TERMS, formatTestEth } from "../lib/faucet-terms.ts";
 import { visitorOf } from "../lib/engine/api-helpers.ts";
 import { EMPTY_USAGE, addUsage, summarizeUsage, updateUsage } from "../lib/stocks/usage.ts";
-import { teamWallets } from "../lib/stocks/team-wallets.ts";
+import { TEAM_TEST_WALLETS, teamWallets } from "../lib/stocks/team-wallets.ts";
 import { PERMISSION_SELECTORS, controlSpecs, knownAddresses, readControls } from "../lib/stocks/permissions.ts";
 import { FUND_DEPLOYMENT } from "../lib/stocks/fund.ts";
 import { setTestDeployment, UNDEPLOYED_DEPLOYMENT } from "../lib/deployment.ts";
@@ -95,11 +95,44 @@ const row = (block, account, kind = "invest", dollars = 100_000_000n) => ({
   dollarsMicros: dollars, sharesMicros: 1_000_000n, navMicros: 100_000_000n, dollarsOutMicros: null, boughtInPool: null,
 });
 
+/** The wallet of `npm run e2e:sepolia`, as the contracts' events carry it (lowercase). */
+const E2E_WALLET = "0x15b94d3370194bfa3238f08f467063712079e8cc";
+
+test("the end-to-end test wallet and the live deployment's operator wallets are the team's, never outside wallets", async () => {
+  assert.deepEqual(TEAM_TEST_WALLETS, { [E2E_WALLET]: "End-to-end test wallet" });
+  for (const address of Object.keys(TEAM_TEST_WALLETS)) assert.match(address, /^0x[0-9a-f]{40}$/, "lowercase, as the activity rows carry accounts");
+  // The journey of the E2E run: an order, a redemption, a loan, liquidity and a put, none of it usage by others.
+  const rows = [row(11, E2E_WALLET), row(12, E2E_WALLET, "redeem"), row(13, E2E_WALLET, "borrow", 5_000_000n), row(14, E2E_WALLET, "putBuy", 1_000_000n), row(15, E2E_WALLET, "callDeposit", null), row(16, wallet(7))];
+  const usage = addUsage(EMPTY_USAGE, rows, 16);
+  assert.deepEqual(Object.keys(usage.wallets), [wallet(7)]);
+  assert.equal(usage.team.actions, 5);
+  assert.equal(usage.putDesk, undefined, "the test wallet's put is not a desk user");
+  assert.equal(usage.callDesk, undefined);
+  const summary = summarizeUsage(usage, Date.parse("2026-10-05T00:00:00Z"));
+  assert.deepEqual(summary.outside, { wallets: 1, activeLast7Days: 1, actions: 1, volumeMicros: "100000000" });
+  const { distinctWallets } = await import("../lib/stocks/usage.ts");
+  assert.equal(distinctWallets(usage, { total: 1, counted: 1, creators: [E2E_WALLET] }), 1);
+  // The live Base Sepolia deployment's operator wallets come from the pins.
+  const { GENERATED_BASE_SEPOLIA } = await import("../lib/deployment-generated.ts");
+  if (GENERATED_BASE_SEPOLIA) {
+    setTestDeployment(GENERATED_BASE_SEPOLIA);
+    try {
+      const team = teamWallets();
+      for (const address of ["0x557029046dFd54Db6627A66618330efe6564371B", "0x96f8b0Cb034D0e2FDBF7D5C9C2589F077EF07e8B", "0xD99f9dEf9b60324AfE8306F05EfAB2265D82F129", "0x6b213B91950B0ca1e0785634E266a1a3f1E03233", E2E_WALLET]) {
+        assert.ok(address.toLowerCase() in team, `${address} is a team wallet`);
+      }
+    } finally {
+      setTestDeployment(TEST_DEPLOYMENT);
+    }
+  }
+});
+
 test("usage counts each new row once, keeps the team's wallets apart and summarizes other wallets", () => {
   const admin = TEST_DEPLOYMENT.administrator;
   const team = teamWallets();
   assert.deepEqual(team, {
     [admin]: "Grabit administrator", [TEST_DEPLOYMENT.relayer]: "Settlement relayer", [TEST_DEPLOYMENT.keeper]: "Arbitrage keeper", [TEST_DEPLOYMENT.faucet]: "Test ETH faucet",
+    [E2E_WALLET]: "End-to-end test wallet",
   });
   const start = { fromBlock: 1, toBlock: 10, wallets: {}, kinds: {}, team: { actions: 0, volumeMicros: "0" } };
   const rows = [row(13, wallet(7), "borrow", 50_000_000n), row(12, admin), row(11, wallet(7)), row(10, wallet(8))];
@@ -114,15 +147,15 @@ test("usage counts each new row once, keeps the team's wallets apart and summari
   assert.equal(addUsage(usage, rows, 13), usage);
   const summary = summarizeUsage(usage, Date.parse("2026-10-05T00:00:00Z"));
   assert.deepEqual(summary.outside, { wallets: 1, activeLast7Days: 1, actions: 2, volumeMicros: "100000000" });
-  assert.equal(summary.team.wallets, 4);
+  assert.equal(summary.team.wallets, 5);
   // The first run counts from nothing: there is no history from before the fund's deployment.
   assert.deepEqual(updateUsage(null, { fromBlock: 0, toBlock: 5, keep: 1_500, rows: [] }), { ...EMPTY_USAGE, toBlock: 5 });
 });
 
-test("before anything is deployed the team has no wallets and every row counts as an outside wallet's", () => {
+test("before anything is deployed the team has only its test wallets and every other row counts as an outside wallet's", () => {
   setTestDeployment(UNDEPLOYED_DEPLOYMENT);
   try {
-    assert.deepEqual(teamWallets(), {});
+    assert.deepEqual(teamWallets(), TEAM_TEST_WALLETS);
     assert.deepEqual(knownAddresses(), {});
     assert.deepEqual(controlSpecs(), [], "no contract to read controls from");
     const usage = addUsage(EMPTY_USAGE, [row(3, wallet(7))], 3);
@@ -182,4 +215,15 @@ test("usage counts the covered call desk's wallets and premiums, and distinct wa
   assert.equal(distinctWallets(null, null), 0);
   // Usage stored before the desk was indexed has no callDesk, and still summarizes.
   assert.deepEqual(summarizeUsage({ ...EMPTY_USAGE }, 0).callDesk, { actions: 0, outsideActions: 0, wallets: 0, callsBought: 0, premiumsMicros: "0" });
+});
+
+test("a whole-dollar figure carries no decimal point (the usage tile's volume), and cents keep theirs", async () => {
+  const { formatUsdMicros, formatUsdRounded } = await import("../lib/nav-display.ts");
+  // Seen on the live deployment on 30 Nov 2026: "Demo-dollar volume $0." with nothing after the point.
+  assert.equal(formatUsdMicros("0", 0), "$0");
+  assert.equal(formatUsdMicros("4400000000", 0), "$4,400");
+  assert.equal(formatUsdMicros("4400999999", 0), "$4,400", "cut, never rounded up");
+  assert.equal(formatUsdMicros("99681235"), "$99.68");
+  assert.equal(formatUsdMicros("99681235", 6), "$99.681235");
+  assert.equal(formatUsdRounded("999995000"), "$1,000.00");
 });

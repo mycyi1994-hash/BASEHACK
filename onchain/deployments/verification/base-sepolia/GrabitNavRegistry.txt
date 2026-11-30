@@ -1,0 +1,9 @@
+network               Base Sepolia (chain 84532)
+address               0x6ca0207434E8c97eE3981AbA9f47DE35245A5760
+explorer              https://sepolia.basescan.org/address/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760
+contract name         contracts/GrabitNavRegistry.sol:GrabitNavRegistry
+compiler              v0.8.28+commit.7893614a
+optimizer             enabled, 200 runs
+evm version           paris
+license               MIT
+constructor args      000000000000000000000000557029046dfd54db6627a66618330efe6564371b00000000000000000000000096f8b0cb034d0e2fdbf7d5c9c2589f077ef07e8b

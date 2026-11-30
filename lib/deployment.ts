@@ -130,11 +130,12 @@ export function requireBlock(name: keyof Deployment["blocks"]): number {
 }
 
 /**
- * Tests only: run against `pins` (merged over the pinned deployment), or back on the pinned
- * deployment with null. The app never calls this; the pinned record above is what it serves.
+ * Tests only: run against `pins` alone (merged over the undeployed state, so a test's deployment
+ * never inherits a contract from the live record), or back on the pinned deployment with null.
+ * The app never calls this; the pinned record above is what it serves.
  */
 export function setTestDeployment(pins: Partial<Deployment> | null): void {
-  active = pins ? { ...BASE_SEPOLIA_DEPLOYMENT, ...pins, blocks: { ...BASE_SEPOLIA_DEPLOYMENT.blocks, ...pins.blocks } } : BASE_SEPOLIA_DEPLOYMENT;
+  active = pins ? { ...UNDEPLOYED_DEPLOYMENT, ...pins, blocks: { ...UNDEPLOYED_DEPLOYMENT.blocks, ...pins.blocks } } : BASE_SEPOLIA_DEPLOYMENT;
 }
 
 /**
@@ -172,9 +173,9 @@ export const mainnetDeployment = (): MainnetDeployment => mainnetActive;
 /** What a view says while a Base mainnet contract it needs is not deployed. */
 export const NOT_DEPLOYED_MAINNET = "Not deployed on Base yet";
 
-/** Tests only: the Base mainnet pins to run against (merged over the pinned ones), or back with null. */
+/** Tests only: the Base mainnet pins to run against (merged over the undeployed state, never the live record), or back with null. */
 export function setTestMainnetDeployment(pins: Partial<MainnetDeployment> | null): void {
-  mainnetActive = pins ? { ...BASE_MAINNET_DEPLOYMENT, ...pins } : BASE_MAINNET_DEPLOYMENT;
+  mainnetActive = pins ? { ...UNDEPLOYED_MAINNET, ...pins } : BASE_MAINNET_DEPLOYMENT;
 }
 
 /** The body a public API serves while what it reads is not deployed. */

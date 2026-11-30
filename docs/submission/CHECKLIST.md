@@ -52,43 +52,63 @@ usage endpoint shows for wallets outside the team's.
       Settings → Builder Code). Set `BASE_BUILDER_CODE` for the deploy. **(approval)**
 - [ ] Decide the mainnet footprint (`docs/BASE_PLAN.md` §7): `GrabitFeedNav`, `GrabitSessionGuard`
       and `GrabitIndexFactory` on Base mainnet, read-only, real gas. **(approval)**
-- [ ] Make the repository public (the X posts link its commits), or wait to post until it is.
+- [x] Make the repository public (the X posts link its commits): https://github.com/mycyi1994-hash/BASEHACK.
 
 ## Sun 29 Nov
 
 - [ ] Post the Sun 29 Nov post (`X_THREADS.md`, ready now).
-- [ ] `npm run rehearse` in `onchain/` (no keys, nothing broadcast).
-- [ ] Create the keys (administrator, relayer, keeper, faucet) and fund them with Base Sepolia ETH.
+- [x] `npm run rehearse` in `onchain/` (no keys, nothing broadcast).
+- [x] Create the keys (administrator, relayer, keeper, faucet) and fund them with Base Sepolia ETH.
       Never print or commit a key. **(approval)**
-- [ ] Create the relayer's D1 database (`relayer/README.md`). **(approval)**
+- [x] Create the relayer's D1 database (`relayer/README.md`). **(approval)**
 
 ## Mon 30 Nov – Wed 2 Dec: deploy (Base Sepolia, then the mainnet read-only set)
 
 - [ ] Post Mon 30 Nov, Tue 1 Dec and Wed 2 Dec (`X_THREADS.md`).
-- [ ] `npm run deploy:sepolia` in `onchain/` on a weekday in the US session; verify on Basescan
-      (`npm run verify:export`). **(approval)**
-- [ ] Build from a clean tree and deploy the app Worker, the relayer and the keeper
+- [x] `npm run deploy:sepolia` in `onchain/` on a weekday in the US session: done Mon 30 Nov 2026,
+      09:32 UTC, fresh from `main` (14 contracts, `onchain/deployments/base-sepolia.json`). **(approval)**
+- [x] Verify the sources: all 14 an exact match on Sourcify and verified on Blockscout, without a key
+      (`npm run verify:sourcify`, `onchain/deployments/verification/base-sepolia/README.md`).
+- [ ] Basescan's own verification (optional): its upload form with the files of `npm run
+      verify:export`, or `ETHERSCAN_API_KEY` and `npm run verify:sepolia`.
+- [x] Build from a clean tree and deploy the app Worker, the relayer and the keeper
       (`AGENTS.md`, "Deploying"). **(approval)**
-- [ ] Check the home page (`/`), `/weekend`, `/primitives`, Pools, MAG7, Borrow, Transparency, Portfolio, `/start` and the legacy redirects
-      on the public URL. Confirm each cron runs in the Worker's logs.
+- [x] Check the home page (`/`), `/weekend`, `/primitives`, Pools, MAG7, Borrow, Transparency, Portfolio, `/start` and the legacy redirects
+      on the public URL. Confirm each cron runs in the Worker's logs. (30 Nov: every cron beating on
+      `/status`, two NAV cycles watched, the keeper re-pegging the v4 pool.)
+- [x] `npm run e2e:sepolia` on the live deployment with the team's test wallet: API-only, nine steps
+      and 12 transactions (`onchain/rehearsal/e2e-sepolia-live.json`).
+- [ ] The same in the **browser mode from a machine outside the United States** (from a US host it
+      stops at the region notice): the pages' transacting flows are not yet exercised.
 - [ ] `npm run deploy:mainnet-readonly` if approved (weekday, feeds fresh, no MAG7 token paused in
-      Coinbase's OracleRegistry: the pre-flight checks it). **(approval)**
-- [ ] Fill the README deployments table and every `FILL AFTER DEPLOY` marker in `docs/submission/`.
-- [ ] Add every team wallet (deployer, administrator, relayer, keeper, faucet, any test wallet) to
-      `lib/stocks/team-wallets.ts` before any traction is reported.
+      Coinbase's OracleRegistry: the pre-flight checks it). It waits for the owner: the deployer
+      `0xc01C41D87EC94AC2Ee4413552a13A171a151A3A4` must hold about 0.001 ETH on Base. **(approval)**
+- [ ] Set the app Worker's secret `BASE_MAINNET_RPC_URL` to a private Base endpoint (`npx wrangler
+      secret put BASE_MAINNET_RPC_URL --name grabit-base`): until then Base's own RPC refuses the
+      Worker most of the time and the one-click server quote answers 503. **(approval)**
+- [ ] The owner's own first one-click order at the $1 minimum, in the US session, from outside the
+      United States (`AGENTS.md`, "Not yet done, the owner's"), after the private RPC is set. **(approval)**
+- [x] Fill the README deployments table and the `FILL AFTER DEPLOY` markers in `docs/submission/`
+      (Base Sepolia; the Base mainnet link in `FORM.md` waits for that deploy).
+- [x] Add every team wallet (administrator, relayer, keeper, faucet from the pins; the end-to-end
+      test wallet by address) to `lib/stocks/team-wallets.ts` before any traction is reported. Add the
+      mainnet deployer and any other wallet the team uses before it acts.
 
 ## Thu 3 – Mon 7 Dec: first activity, outreach, weekend shots
 
 - [ ] Post Thu 3 Dec to Mon 7 Dec (`X_THREADS.md`; the Fri, Sat and Mon posts wait for the deploy).
-- [ ] Confirm the first MAG7 NAV record in the US session and the browser checks on Transparency.
-      Download an evidence file and run `npm run verify:evidence -- <file>`.
-- [ ] Start the first call desk epoch (team activity; label it). **(approval)**
+- [x] Confirm the first MAG7 NAV record in the US session and the browser checks on Transparency
+      (30 Nov, 09:35:05 UTC, `0x54de33f8…0980`; "Record matches" on Transparency).
+- [ ] Download an evidence file and run `npm run verify:evidence -- <file>`.
+- [ ] Start the first call desk epoch, and the first put desk epoch (the test wallet's $200 of put
+      collateral waits for it), as team activity; label it. **(approval)**
 - [ ] Sat 5 Dec: record the weekend shots (the frozen-feed gauge, the closed-market pool fee).
 - [ ] Mon 7 Dec: watch the first record after the weekend re-centre the v4 pool.
 - [ ] Outreach (`X_THREADS.md`, "Community growth"): Base builders working on lending, perps or
       vaults over tokenized stocks; offer the feed and guard addresses and the README snippets. Non-US
       builders only.
-- [ ] Check that `GET /api/v1/mag7/usage` counts the team's wallets apart.
+- [x] Check that `GET /api/v1/mag7/usage` counts the team's wallets apart (30 Nov: the deploy's
+      seeding, the keeper's arbitrage and the end-to-end run are all under `team`; `outside` is 0).
 
 ## Tue 8 – Wed 9 Dec: freeze and draft
 

@@ -1,0 +1,9 @@
+network               Base Sepolia (chain 84532)
+address               0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949
+explorer              https://sepolia.basescan.org/address/0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949
+contract name         contracts/GrabitMag7Pool.sol:GrabitMag7Pool
+compiler              v0.8.28+commit.7893614a
+optimizer             enabled, 200 runs
+evm version           paris
+license               MIT
+constructor args      000000000000000000000000710acbf23636ddbae7eb0c42999def02a174b9d1

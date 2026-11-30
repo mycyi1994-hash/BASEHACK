@@ -1,0 +1,148 @@
+{
+  "network": "base-sepolia",
+  "chainId": 84532,
+  "server": "https://base-sepolia.blockscout.com",
+  "checkedAt": "2026-11-30T10:06:25.602Z",
+  "contracts": [
+    {
+      "contract": "GrabitNavRegistry",
+      "address": "0x6ca0207434E8c97eE3981AbA9f47DE35245A5760",
+      "verified": true,
+      "full": true,
+      "name": "GrabitNavRegistry",
+      "verifiedAt": "2026-11-30T09:42:40.825290Z",
+      "url": "https://base-sepolia.blockscout.com/address/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitDemoDollar",
+      "address": "0x9E9671D355385f29E2c61c9dD332a761E54FB2c6",
+      "verified": true,
+      "full": true,
+      "name": "GrabitDemoDollar",
+      "verifiedAt": "2026-11-30T09:42:27.271641Z",
+      "url": "https://base-sepolia.blockscout.com/address/0x9E9671D355385f29E2c61c9dD332a761E54FB2c6?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitBasketFund",
+      "address": "0x710aCBf23636dDbae7eb0c42999deF02a174B9D1",
+      "verified": true,
+      "full": true,
+      "name": "GrabitBasketFund",
+      "verifiedAt": "2026-11-30T09:59:16.140628Z",
+      "url": "https://base-sepolia.blockscout.com/address/0x710aCBf23636dDbae7eb0c42999deF02a174B9D1?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitNavFeed",
+      "address": "0x397C73D4c68F765cf9C7bf01Ea5EBf01F3E0144F",
+      "verified": true,
+      "full": true,
+      "name": "GrabitNavFeed",
+      "verifiedAt": "2026-11-30T10:01:58.779957Z",
+      "url": "https://base-sepolia.blockscout.com/address/0x397C73D4c68F765cf9C7bf01Ea5EBf01F3E0144F?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitSessionGuard",
+      "address": "0xAef72D973052727a6d45b447643091F56CDBa810",
+      "verified": true,
+      "full": true,
+      "name": "GrabitSessionGuard",
+      "verifiedAt": "2026-11-30T10:02:12.572708Z",
+      "url": "https://base-sepolia.blockscout.com/address/0xAef72D973052727a6d45b447643091F56CDBa810?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitLendingMarket",
+      "address": "0xAcdc39620c9d0908764B6B4db3f0514832Bdd4f3",
+      "verified": true,
+      "full": true,
+      "name": "GrabitLendingMarket",
+      "verifiedAt": "2026-11-30T10:02:30.020985Z",
+      "url": "https://base-sepolia.blockscout.com/address/0xAcdc39620c9d0908764B6B4db3f0514832Bdd4f3?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitCallDesk",
+      "address": "0xD8F612ab82811188474665CdE66B4aa0c5d6E7B9",
+      "verified": true,
+      "full": true,
+      "name": "GrabitCallDesk",
+      "verifiedAt": "2026-11-30T10:02:54.093770Z",
+      "url": "https://base-sepolia.blockscout.com/address/0xD8F612ab82811188474665CdE66B4aa0c5d6E7B9?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitPutDesk",
+      "address": "0x99d762F6a6c67B597aE04e1559Afa29B472c59Dd",
+      "verified": true,
+      "full": true,
+      "name": "GrabitPutDesk",
+      "verifiedAt": "2026-11-30T10:03:31.347262Z",
+      "url": "https://base-sepolia.blockscout.com/address/0x99d762F6a6c67B597aE04e1559Afa29B472c59Dd?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitMag7Pool",
+      "address": "0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949",
+      "verified": true,
+      "full": true,
+      "name": "GrabitMag7Pool",
+      "verifiedAt": "2026-11-30T10:04:21.078440Z",
+      "url": "https://base-sepolia.blockscout.com/address/0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitNavArbitrage",
+      "address": "0xe5077Ca7C33538b27ae194Ced1605217C34dADF6",
+      "verified": true,
+      "full": true,
+      "name": "GrabitNavArbitrage",
+      "verifiedAt": "2026-11-30T10:04:30.477207Z",
+      "url": "https://base-sepolia.blockscout.com/address/0xe5077Ca7C33538b27ae194Ced1605217C34dADF6?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitRwaLiquidityHook",
+      "address": "0xD8C0454300D1381656890BFC5Bce40E52AF6e8c0",
+      "verified": true,
+      "full": true,
+      "name": "GrabitRwaLiquidityHook",
+      "verifiedAt": "2026-11-30T10:04:45.990524Z",
+      "url": "https://base-sepolia.blockscout.com/address/0xD8C0454300D1381656890BFC5Bce40E52AF6e8c0?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitV4Router",
+      "address": "0x900EBd70Aca637D32C08034AF99518Ef0c59eC4b",
+      "verified": true,
+      "full": true,
+      "name": "GrabitV4Router",
+      "verifiedAt": "2026-11-30T10:05:47.967928Z",
+      "url": "https://base-sepolia.blockscout.com/address/0x900EBd70Aca637D32C08034AF99518Ef0c59eC4b?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitRangeLiquidityHook",
+      "address": "0x0B293ac373690D36167bB9f01A46f88F6d21E8C0",
+      "verified": true,
+      "full": true,
+      "name": "GrabitRangeLiquidityHook",
+      "verifiedAt": "2026-11-30T10:06:09.699428Z",
+      "url": "https://base-sepolia.blockscout.com/address/0x0B293ac373690D36167bB9f01A46f88F6d21E8C0?tab=contract",
+      "error": null
+    },
+    {
+      "contract": "GrabitRangeArbitrage",
+      "address": "0x5D16fe1814e4a42dBdA27448d69E01B6be58FBaE",
+      "verified": true,
+      "full": true,
+      "name": "GrabitRangeArbitrage",
+      "verifiedAt": "2026-11-30T10:06:25.064166Z",
+      "url": "https://base-sepolia.blockscout.com/address/0x5D16fe1814e4a42dBdA27448d69E01B6be58FBaE?tab=contract",
+      "error": null
+    }
+  ]
+}

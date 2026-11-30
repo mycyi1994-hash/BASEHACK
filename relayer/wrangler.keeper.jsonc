@@ -15,10 +15,10 @@
     // are empty and each run logs that it has nothing to do. With V4_HOOK_ADDRESS set, the keeper
     // moves the hook's Uniswap v4 pool to each NAV record; unset, it leaves the pool alone. With
     // RANGE_ARBITRAGE_ADDRESS (GrabitRangeArbitrage) set, it brings the range pool to the NAV.
-    "ARBITRAGE_ADDRESS": "",
-    "DOLLAR_ADDRESS": "",
-    "V4_HOOK_ADDRESS": "",
-    "RANGE_ARBITRAGE_ADDRESS": ""
+    "ARBITRAGE_ADDRESS": "0xe5077ca7c33538b27ae194ced1605217c34dadf6",
+    "DOLLAR_ADDRESS": "0x9e9671d355385f29e2c61c9dd332a761e54fb2c6",
+    "V4_HOOK_ADDRESS": "0xd8c0454300d1381656890bfc5bce40e52af6e8c0",
+    "RANGE_ARBITRAGE_ADDRESS": "0x5d16fe1814e4a42dbda27448d69e01b6be58fbae"
     // KEEPER_PRIVATE_KEY is a secret, never a var:
     //   npx wrangler secret put KEEPER_PRIVATE_KEY -c wrangler.keeper.jsonc
     // BASE_SEPOLIA_RPC_URL (optional secret) replaces the chain's public RPC: see src/rpc.ts.

@@ -1,0 +1,327 @@
+{
+  "chainId": 84532,
+  "network": "base-sepolia",
+  "explorer": "https://sepolia.basescan.org",
+  "deployedAt": "2026-11-29T16:36:24.334Z",
+  "admin": "0x557029046dFd54Db6627A66618330efe6564371B",
+  "relayer": "0x96f8b0Cb034D0e2FDBF7D5C9C2589F077EF07e8B",
+  "keeper": "0xD99f9dEf9b60324AfE8306F05EfAB2265D82F129",
+  "faucet": "0x6b213B91950B0ca1e0785634E266a1a3f1E03233",
+  "source": {
+    "commit": "a1e3c60d8364bb5b0bd25e025666c66c67bec498",
+    "dirty": true
+  },
+  "steps": {
+    "registry": {
+      "status": "done",
+      "label": "deploy GrabitNavRegistry",
+      "hash": "0x7dfd53521f1955673e4cc2ae2f5b57001dcc86f058d627446b08044fddfe9a71",
+      "block": 65241599,
+      "blockTime": "2026-11-29T16:36:28.000Z",
+      "gasUsed": "655179",
+      "gasLimit": "1400000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "477183401424",
+      "inputBytes": 2861,
+      "at": "2026-11-29T16:36:28.705Z",
+      "data": {
+        "address": "0x24beb14f57cbA57343B8eF73BDE79ba24cd79AA0"
+      }
+    },
+    "dollar": {
+      "status": "done",
+      "label": "deploy GrabitDemoDollar",
+      "hash": "0xfee16ebb648edfa05c0b91a7c12c22095afd6dd6b1e22e2f56c0e19482c1d5c9",
+      "block": 65241602,
+      "blockTime": "2026-11-29T16:36:29.000Z",
+      "gasUsed": "723860",
+      "gasLimit": "1400000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "533347869003",
+      "inputBytes": 3198,
+      "at": "2026-11-29T16:36:29.363Z",
+      "data": {
+        "address": "0xC66e29b91d32816Fac80D14026a0e0D802861AB8"
+      }
+    },
+    "fund": {
+      "status": "done",
+      "label": "deploy GrabitBasketFund",
+      "hash": "0x3cea968859e2bf61293315feee034376a9311e7874ca4563599e932b167556ba",
+      "block": 65241605,
+      "blockTime": "2026-11-29T16:36:29.000Z",
+      "gasUsed": "1222600",
+      "gasLimit": "2400000",
+      "effectiveGasPrice": "6000001",
+      "l1Fee": "968504500160",
+      "inputBytes": 6361,
+      "at": "2026-11-29T16:36:29.803Z",
+      "data": {
+        "address": "0x984493Aa78Cf857C7B86e7B6ED1BEc4818ad5F49"
+      }
+    },
+    "dollar.minter": {
+      "status": "done",
+      "label": "setMinter(fund)",
+      "hash": "0xea241eea8a44829624a4236af235b0313596013ac9b7608862f1e9626cc950ea",
+      "block": 65241608,
+      "blockTime": "2026-11-29T16:36:30.000Z",
+      "gasUsed": "47864",
+      "gasLimit": "80000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "28211017082",
+      "inputBytes": 36,
+      "at": "2026-11-29T16:36:30.591Z"
+    },
+    "feed": {
+      "status": "done",
+      "label": "deploy GrabitNavFeed",
+      "hash": "0x39668309d9a88d1835788f8d9a2bb763d237228b90fc19a6e374f221702107d2",
+      "block": 65241611,
+      "blockTime": "2026-11-29T16:36:31.000Z",
+      "gasUsed": "398034",
+      "gasLimit": "1100000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "429750384687",
+      "inputBytes": 2394,
+      "at": "2026-11-29T16:36:30.957Z",
+      "data": {
+        "address": "0xE2c2Ee77a02552f8e81eb0898e499c514dF8a1fD"
+      }
+    },
+    "sessionGuard": {
+      "status": "done",
+      "label": "deploy GrabitSessionGuard",
+      "hash": "0xf16d964f53d609e5e8d556e3b7dad281a325556a234ce24a0e3a7021b839942f",
+      "block": 65241613,
+      "blockTime": "2026-11-29T16:36:31.000Z",
+      "gasUsed": "994193",
+      "gasLimit": "2400000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "762489457318",
+      "inputBytes": 4710,
+      "at": "2026-11-29T16:36:31.385Z",
+      "data": {
+        "address": "0x073148BB1b79CE641E2601ef055A09A5A63BC475"
+      }
+    },
+    "lending": {
+      "status": "done",
+      "label": "deploy GrabitLendingMarket",
+      "hash": "0x770e7e6c3d0301dc5fce2d8c92faaf06c64263a943bad11d01c265284693f9be",
+      "block": 65241615,
+      "blockTime": "2026-11-29T16:36:31.000Z",
+      "gasUsed": "1742883",
+      "gasLimit": "2600000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "1175699468791",
+      "inputBytes": 7936,
+      "at": "2026-11-29T16:36:31.733Z",
+      "data": {
+        "address": "0xF1a1d420a53b263e782635b2f2904B7783940B23"
+      }
+    },
+    "callDesk": {
+      "status": "done",
+      "label": "deploy GrabitCallDesk",
+      "hash": "0x73a6d21517cada9ca0e50c113d5ab2eaa24dd224b5835f7539a28c08e5007e75",
+      "block": 65241617,
+      "blockTime": "2026-11-29T16:36:32.000Z",
+      "gasUsed": "2499970",
+      "gasLimit": "3400000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "1677403914475",
+      "inputBytes": 12139,
+      "at": "2026-11-29T16:36:32.233Z",
+      "data": {
+        "address": "0x3b026053F0aaEc5259371b3d2Be68107C89132af"
+      }
+    },
+    "putDesk": {
+      "status": "done",
+      "label": "deploy GrabitPutDesk",
+      "hash": "0x222da874dd6c737f0fb2d22544f45cc1cce345e0af5f466f1584fa8f4dbf41ef",
+      "block": 65241620,
+      "blockTime": "2026-11-29T16:36:32.000Z",
+      "gasUsed": "2485123",
+      "gasLimit": "3400000",
+      "effectiveGasPrice": "6000416",
+      "l1Fee": "1700294474791",
+      "inputBytes": 12062,
+      "at": "2026-11-29T16:36:32.909Z",
+      "data": {
+        "address": "0x65Cbc08195cAe269E6B690649d21A7edf13ffc27"
+      }
+    },
+    "pool": {
+      "status": "done",
+      "label": "deploy GrabitMag7Pool",
+      "hash": "0x19b979ba6570be1f9a1f591ed2a479dcd75043638fc88ac6c1415e16ba4554ab",
+      "block": 65241623,
+      "blockTime": "2026-11-29T16:36:33.000Z",
+      "gasUsed": "1213084",
+      "gasLimit": "2000000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "873874451844",
+      "inputBytes": 5740,
+      "at": "2026-11-29T16:36:33.429Z",
+      "data": {
+        "address": "0xfb9fe3658f4cDBC49F060e8FF21058ebEFCe2463"
+      }
+    },
+    "arbitrage": {
+      "status": "done",
+      "label": "deploy GrabitNavArbitrage",
+      "hash": "0xe8a8d6144027ff5e2cc1db99181360a211e4f5e63d67eef36be4e2d002121e3d",
+      "block": 65241625,
+      "blockTime": "2026-11-29T16:36:33.000Z",
+      "gasUsed": "853832",
+      "gasLimit": "1500000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "504793664898",
+      "inputBytes": 4269,
+      "at": "2026-11-29T16:36:33.736Z",
+      "data": {
+        "address": "0x6f3EA87EB0660d6A50B9396f28CA09969621032f"
+      }
+    },
+    "seed.claim": {
+      "status": "done",
+      "label": "claim 10,000 dUSD",
+      "hash": "0xa8e80d2e39a016515bc9342ac84867ac35560ca6b0751baac4843df2aa8d0296",
+      "block": 65241628,
+      "blockTime": "2026-11-29T16:36:34.000Z",
+      "gasUsed": "91477",
+      "gasLimit": "120000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "28211017082",
+      "inputBytes": 4,
+      "at": "2026-11-29T16:36:34.542Z"
+    },
+    "seed.approveFund": {
+      "status": "done",
+      "label": "approve fund dUSD",
+      "hash": "0xa5b0325a150e0a4d29dd6f492c08ecbb0d113eccf3b208232112e6c3d62688c0",
+      "block": 65241631,
+      "blockTime": "2026-11-29T16:36:35.000Z",
+      "gasUsed": "46218",
+      "gasLimit": "80000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "28211017082",
+      "inputBytes": 68,
+      "at": "2026-11-29T16:36:35.159Z"
+    }
+  },
+  "contracts": {
+    "GrabitNavRegistry": {
+      "address": "0x24beb14f57cbA57343B8eF73BDE79ba24cd79AA0",
+      "constructorArgs": [
+        "0x557029046dFd54Db6627A66618330efe6564371B",
+        "0x96f8b0Cb034D0e2FDBF7D5C9C2589F077EF07e8B"
+      ],
+      "block": 65241599,
+      "deploymentTransaction": "0x7dfd53521f1955673e4cc2ae2f5b57001dcc86f058d627446b08044fddfe9a71"
+    },
+    "GrabitDemoDollar": {
+      "address": "0xC66e29b91d32816Fac80D14026a0e0D802861AB8",
+      "deployedAt": "2026-11-29T16:36:29.403Z",
+      "constructorArgs": [
+        "0x557029046dFd54Db6627A66618330efe6564371B"
+      ]
+    },
+    "GrabitBasketFund": {
+      "address": "0x984493Aa78Cf857C7B86e7B6ED1BEc4818ad5F49",
+      "deployedAt": "2026-11-29T16:36:29.844Z",
+      "productId": "mag7",
+      "name": "Grabit MAG7 Basket",
+      "symbol": "MAG7",
+      "constructorArgs": [
+        "Grabit MAG7 Basket",
+        "MAG7",
+        "0xC66e29b91d32816Fac80D14026a0e0D802861AB8",
+        "0x24beb14f57cbA57343B8eF73BDE79ba24cd79AA0",
+        "0xd22512a47fd6ce9e1c1519b067407f8444449a563d2d516d5fcb6f12c082419b",
+        "0x557029046dFd54Db6627A66618330efe6564371B"
+      ]
+    },
+    "GrabitNavFeed": {
+      "address": "0xE2c2Ee77a02552f8e81eb0898e499c514dF8a1fD",
+      "deployedAt": "2026-11-29T16:36:31.000Z",
+      "deploymentTransaction": "0x39668309d9a88d1835788f8d9a2bb763d237228b90fc19a6e374f221702107d2",
+      "productId": "mag7",
+      "description": "MAG7 / USD",
+      "constructorArgs": [
+        "0x24beb14f57cbA57343B8eF73BDE79ba24cd79AA0",
+        "0xd22512a47fd6ce9e1c1519b067407f8444449a563d2d516d5fcb6f12c082419b",
+        "MAG7 / USD"
+      ]
+    },
+    "GrabitSessionGuard": {
+      "address": "0x073148BB1b79CE641E2601ef055A09A5A63BC475",
+      "deployedAt": "2026-11-29T16:36:31.427Z",
+      "deploymentTransaction": "0xf16d964f53d609e5e8d556e3b7dad281a325556a234ce24a0e3a7021b839942f",
+      "constructorArgs": [
+        "0xE2c2Ee77a02552f8e81eb0898e499c514dF8a1fD"
+      ]
+    },
+    "GrabitLendingMarket": {
+      "address": "0xF1a1d420a53b263e782635b2f2904B7783940B23",
+      "deployedAt": "2026-11-29T16:36:31.781Z",
+      "deploymentTransaction": "0x770e7e6c3d0301dc5fce2d8c92faaf06c64263a943bad11d01c265284693f9be",
+      "constructorArgs": [
+        "0xC66e29b91d32816Fac80D14026a0e0D802861AB8",
+        "0x984493Aa78Cf857C7B86e7B6ED1BEc4818ad5F49",
+        "0x557029046dFd54Db6627A66618330efe6564371B"
+      ]
+    },
+    "GrabitCallDesk": {
+      "address": "0x3b026053F0aaEc5259371b3d2Be68107C89132af",
+      "deployedAt": "2026-11-29T16:36:32.282Z",
+      "deploymentTransaction": "0x73a6d21517cada9ca0e50c113d5ab2eaa24dd224b5835f7539a28c08e5007e75",
+      "block": 65241617,
+      "constructorArgs": [
+        "0x984493Aa78Cf857C7B86e7B6ED1BEc4818ad5F49",
+        "200",
+        "300000000000000000",
+        "40000000000000000"
+      ]
+    },
+    "GrabitPutDesk": {
+      "address": "0x65Cbc08195cAe269E6B690649d21A7edf13ffc27",
+      "deployedAt": "2026-11-29T16:36:32.951Z",
+      "deploymentTransaction": "0x222da874dd6c737f0fb2d22544f45cc1cce345e0af5f466f1584fa8f4dbf41ef",
+      "block": 65241620,
+      "constructorArgs": [
+        "0x984493Aa78Cf857C7B86e7B6ED1BEc4818ad5F49",
+        "200",
+        "300000000000000000",
+        "40000000000000000"
+      ]
+    },
+    "UniswapV4PoolManager": {
+      "address": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+      "deployedAt": "2026-11-29T16:36:32.997Z",
+      "source": "docs.uniswap.org/contracts/v4/deployments (Base Sepolia: 84532, PoolManager)",
+      "constructorArgs": [],
+      "codeMatchesV4Core": true,
+      "checkedAt": "2026-11-29T16:36:32.997Z"
+    },
+    "GrabitMag7Pool": {
+      "address": "0xfb9fe3658f4cDBC49F060e8FF21058ebEFCe2463",
+      "deployedAt": "2026-11-29T16:36:33.477Z",
+      "deploymentTransaction": "0x19b979ba6570be1f9a1f591ed2a479dcd75043638fc88ac6c1415e16ba4554ab",
+      "seedTransaction": "",
+      "constructorArgs": [
+        "0x984493Aa78Cf857C7B86e7B6ED1BEc4818ad5F49"
+      ]
+    },
+    "GrabitNavArbitrage": {
+      "address": "0x6f3EA87EB0660d6A50B9396f28CA09969621032f",
+      "deployedAt": "2026-11-29T16:36:33.779Z",
+      "deploymentTransaction": "0xe8a8d6144027ff5e2cc1db99181360a211e4f5e63d67eef36be4e2d002121e3d",
+      "constructorArgs": [
+        "0xfb9fe3658f4cDBC49F060e8FF21058ebEFCe2463"
+      ]
+    }
+  }
+}
