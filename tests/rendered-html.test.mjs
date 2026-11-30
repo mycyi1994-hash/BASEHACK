@@ -3,6 +3,18 @@ import test from "node:test";
 import { applyBuiltVars, withVar } from "./built-vars.mjs";
 import { SEPOLIA_HEAD } from "./fixtures/sepolia-head.mjs";
 import { POSITIONING } from "../lib/positioning.ts";
+import { GENERATED_BASE_SEPOLIA } from "../lib/deployment-generated.ts";
+
+// The build compiles in the Base Sepolia pins of onchain/deployments/base-sepolia.json (deployed
+// 30 Nov 2026), so the pages render the deployed state: a contract's address is asserted only where
+// it is one of these pins. The undeployed state of each module is covered where the module is tested
+// with setTestDeployment(UNDEPLOYED_DEPLOYMENT) (tests/deployment.test.mjs, primitives.test.mjs, …).
+assert.notEqual(GENERATED_BASE_SEPOLIA, null, "these tests are written for a build with the Base Sepolia pins");
+const PINS = GENERATED_BASE_SEPOLIA;
+/** Every Base Sepolia address the build pins, lowercase. */
+const PINNED = new Set([PINS.registry, PINS.dollar, PINS.fund, PINS.feed, PINS.pool, PINS.arbitrage, PINS.lending, PINS.callDesk, PINS.putDesk, PINS.sessionGuard, PINS.administrator, PINS.relayer, PINS.keeper, PINS.faucet, PINS.v4Pool.hook, PINS.v4Pool.router, PINS.v4Pool.poolManager, PINS.rangePool.hook, PINS.rangePool.arbitrage]);
+/** The Basescan addresses a piece of a page links to, in order. */
+const basescanAddresses = html => [...html.matchAll(/https:\/\/sepolia\.basescan\.org\/address\/(0x[0-9a-fA-F]{40})/g)].map(([, address]) => address.toLowerCase());
 
 // Pages render with the vars the build pins (dist/server/wrangler.json), as the deployed Worker would:
 // the one-click basket buy is on there since the owner's decision of 29 Nov 2026.
@@ -48,10 +60,15 @@ test("the home page leads with the one sentence, the state right now and the pri
   // Four primitives, each with its honest state and somewhere to try it.
   const primitives = html.slice(order[2], order[3]);
   assert.deepEqual([...primitives.matchAll(/<h3 id="primitive-[a-z-]+">([^<]*)<\/h3>/g)].map(([, name]) => name), ["Session Guard", "Basket NAV feed", "Weekend-aware pools", "Session-settled options"]);
-  assert.equal(primitives.match(/<span class="grb-state is-unavailable">UNAVAILABLE<\/span>/g)?.length, 4, "nothing is deployed, and each card says so");
+  // The two meant for Base mainnet are not deployed and say so, with no address; the two on Base Sepolia
+  // are live, each contract linked to Basescan at the address the build pins.
+  assert.deepEqual([...primitives.matchAll(/<h3 id="primitive-([a-z-]+)">[^<]*<\/h3>[\s\S]*?<span class="grb-state is-([a-z]+)">([A-Z]+)<\/span>/g)].map(([, id, state, label]) => [id, state, label]),
+    [["session-guard", "unavailable", "UNAVAILABLE"], ["feed-nav", "unavailable", "UNAVAILABLE"], ["weekend-pools", "live", "LIVE"], ["session-options", "live", "LIVE"]]);
   assert.equal(primitives.match(/Not deployed on Base yet\./g)?.length, 2);
-  assert.equal(primitives.match(/Not deployed on Base Sepolia yet\./g)?.length, 2);
-  assert.doesNotMatch(primitives, /basescan\.org|0x[0-9a-f]{40}|is-live/i, "no address stands in for an undeployed contract");
+  assert.equal(primitives.match(/Deployed on Base Sepolia\./g)?.length, 2);
+  assert.doesNotMatch(primitives, /Not deployed on Base Sepolia yet/);
+  assert.deepEqual(basescanAddresses(primitives), [PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk], "only the deployed contracts carry an address");
+  assert.doesNotMatch(primitives.slice(0, primitives.indexOf('id="primitive-weekend-pools"')), /basescan\.org|0x[0-9a-f]{40}|is-live/i, "no address stands in for an undeployed contract");
   for (const href of ["/weekend#now", "/indexes", "/pools#closed-market", "/options", "/primitives"]) assert.match(primitives, new RegExp(`href="${href}"`), href);
   const built = html.slice(order[3], order[4]);
   assert.deepEqual([...built.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*><b>([^<]*)<\/b>/g)].map(([, href, name]) => [name, href]), [["MAG7 basket", "/products/mag7"], ["Borrow", "/borrow"], ["Options", "/options"], ["Build your own index", "/indexes"]]);
@@ -79,15 +96,22 @@ test("the story page walks one recorded weekend with dated figures, labelled exa
   assert.match(html, /Every figure below was read from Base at the time shown beside it\. Anything hypothetical is marked Example\. Nothing here is a forecast\./);
   // Four stops as tabs, the first shown; every stop is in the page.
   assert.deepEqual([...html.matchAll(/<button type="button" role="tab" id="weekend-tab-([a-z]+)" aria-selected="(true|false)"[^>]*><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map(([, id, selected, tab, at]) => [id, selected, tab, at]),
-    [["fri", "true", "Friday close", "Fri 27 Nov, 22:00 UTC"], ["sat", "false", "Saturday", "Sat 28 Nov, 06:28 UTC"], ["sun", "false", "Sunday", "Sun 29 Nov, 16:41 UTC"], ["mon", "false", "Monday open", "Mon 30 Nov, 09:00 UTC"]]);
+    [["fri", "true", "Friday close", "Fri 27 Nov, 22:00 UTC"], ["sat", "false", "Saturday", "Sat 28 Nov, 06:28 UTC"], ["sun", "false", "Sunday", "Sun 29 Nov, 16:41 UTC"], ["mon", "false", "Monday open", "Mon 30 Nov, 09:37 UTC"]]);
   const stops = Object.fromEntries([...html.matchAll(/<article class="grb-weekend-stop" role="tabpanel" id="weekend-stop-([a-z]+)"([^>]*)>([\s\S]*?)<\/article>/g)].map(([, id, attrs, body]) => [id, { hidden: /\shidden\b/.test(attrs), body }]));
   assert.deepEqual(Object.keys(stops), ["fri", "sat", "sun", "mon"]);
   assert.deepEqual(Object.values(stops).map(stop => stop.hidden), [false, true, true, true]);
-  // The recorded stops are marked RECORDED; Monday's open was not recorded and says so, with no figure.
-  for (const id of ["fri", "sat", "sun"]) assert.match(stops[id].body, /<span class="grb-state is-recorded">RECORDED<\/span>/, id);
-  assert.match(stops.mon.body, /<span class="grb-state is-unavailable">NOT RECORDED<\/span>/);
-  assert.match(stops.mon.body, /Nothing was recorded for this stop: the recordings on this page end on Sunday\./);
-  assert.doesNotMatch(stops.mon.body, /\$\d|[+−]\d+\.\d\d%/, "no figure for a moment nobody read");
+  // All four stops are recordings and marked so; Monday's was read 37 minutes after the open.
+  for (const id of ["fri", "sat", "sun", "mon"]) assert.match(stops[id].body, /<span class="grb-state is-recorded">RECORDED<\/span>/, id);
+  assert.doesNotMatch(html, /NOT RECORDED|Nothing was recorded/);
+  assert.match(stops.mon.body, /the session opened at Mon 30 Nov, 04:00 New York, which is Mon 30 Nov, 09:00 UTC\. At Mon 30 Nov, 09:37 UTC \(Base block 64,205,481\), 37 min later, every feed had updated again: the oldest of the seven latest updates was at Sun 29 Nov, 20:00 New York, the evening the feeds’ week begins, and the newest at 09:27 UTC\./);
+  assert.match(stops.mon.body, /All seven pools traded below their feed, the widest METAc at −0\.33%: every one back inside 1%\. On Sunday the widest had been NVDAc at \+1\.30%\./);
+  assert.match(stops.mon.body, /<th scope="row">NVDAc<\/th><td>\$149\.61<\/td><td>\$149\.52<\/td><td>Mon 30 Nov, 09:27 UTC<\/td><td>\$149\.36<\/td><td>−0\.11%<\/td>/);
+  assert.match(stops.mon.body, /came to \$99\.51 at the pools against \$99\.68 at the feeds, −0\.16%\./);
+  // The publisher's first record on Base Sepolia, said to come after the open, with its transaction on Basescan.
+  assert.match(stops.mon.body, /Grabit’s contracts went to Base Sepolia that morning \(the NAV registry in block 65,546,525\), so the first record there came after the open, not at it\./);
+  assert.match(stops.mon.body, /The deploy published one record to seed the pools, \$99\.999993 a share at 09:33 UTC\. The publisher’s own first record is dated Mon 30 Nov, 09:35 UTC: MAG7 at \$99\.681235 a share, taken with every gate passing/);
+  assert.match(stops.mon.body, /href="https:\/\/sepolia\.basescan\.org\/tx\/0x54de33f8b769ed00dfef4a5282b0697d87c774d5da0ca00f22d210cd79ec0980"[^>]*>transaction 0x54de33f8…0980/);
+  assert.match(stops.mon.body, /Demo records on a test network: MAG7 there has no value\./);
   // The figures are the recordings (tests/weekend-record.test.mjs ties each to its fixture file).
   assert.match(stops.fri.body, /between 15:17 UTC and 19:27 UTC/);
   assert.match(stops.sat.body, /six of the seven traded below their feed, the widest NVDAc at −0\.90%/);
@@ -96,16 +120,16 @@ test("the story page walks one recorded weekend with dated figures, labelled exa
   assert.match(stops.sun.body, /All seven pools now traded above their feed, the widest NVDAc at \+1\.30%\. NVDAc’s pool had moved \+2\.22% since Saturday’s reading; its feed had not moved at all\./);
   assert.match(stops.sun.body, /<th scope="row">NVDAc<\/th><td>\$149\.61<\/td><td>\$148\.27<\/td><td>\$151\.56<\/td><td>\+1\.30%<\/td><td>\+2\.22%<\/td>/);
   assert.match(stops.sun.body, /that fee is 5\.00%, more than the 1\.30% gap/);
-  assert.match(stops.sun.body, /The pools are not deployed, so this is the hooks’ rule applied to the recorded times, not a fee anyone paid\./);
+  assert.match(stops.sun.body, /The pools were not deployed that Sunday \(they went to Base Sepolia on Monday morning\), so this is the hooks’ rule applied to the recorded times, not a fee anyone paid\./);
   // Each stop sets a hypothetical protocol, marked Example, beside what the primitives do, with source and test links.
   for (const [id, stop] of Object.entries(stops)) {
     assert.equal(stop.body.match(/<span class="grb-example-tag">Example<\/span>/g)?.length, 1, `${id}: one example, labelled`);
     const proofs = [...stop.body.matchAll(/<span class="grb-weekend-proof">Source <a href="([^"]*)"[^>]*>[\s\S]*?Proved by <a href="([^"]*)"/g)];
     assert.ok(proofs.length >= 2, `${id}: what the primitives do`);
     for (const [, source, proof] of proofs) for (const link of [source, proof]) assert.match(link, /^https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/(contracts|lib|onchain\/test|tests)\//, link);
-    assert.match(stop.body, /Recorded in |Nothing was recorded/, `${id}: where its figures come from`);
+    assert.match(stop.body, /Recorded in /, `${id}: where its figures come from`);
   }
-  for (const file of ["chainlink-feeds-read.json", "pools-onchain-read.json", "feed-nav-fork-run.json", "dex-gauge-2026-11-29.json"]) assert.match(html, new RegExp(`href="https://github\\.com/mycyi1994-hash/BASEHACK/blob/main/fixtures/base-tokenized-stocks/${file.replaceAll(".", "\\.")}"`), file);
+  for (const file of ["chainlink-feeds-read.json", "pools-onchain-read.json", "feed-nav-fork-run.json", "dex-gauge-2026-11-29.json", "dex-gauge-2026-11-30.json", "nav-first-records-2026-11-30.json"]) assert.match(html, new RegExp(`href="https://github\\.com/mycyi1994-hash/BASEHACK/blob/main/fixtures/base-tokenized-stocks/${file.replaceAll(".", "\\.")}"`), file);
   // "If this were now" claims nothing before the browser reads: the same three tiles, checking.
   const live = html.slice(html.indexOf('id="now"'), html.indexOf('id="check-title"'));
   assert.match(live, /If this were now/);
@@ -123,12 +147,17 @@ test("the primitives page lists all eight with their honest state, their source 
   assert.match(html, /<h1>Primitives<\/h1>/);
   assert.deepEqual([...html.matchAll(/<article class="grb-primitive" id="([a-z-]+)" aria-labelledby="primitive-[a-z-]+"><header><div><h3 id="primitive-[a-z-]+">([^<]*)<\/h3>/g)].map(([, id, name]) => [id, name]),
     [["session-guard", "Session Guard"], ["feed-nav", "Basket NAV feed"], ["weekend-pools", "Weekend-aware pools"], ["session-options", "Session-settled options"], ["publisher-gates", "Publisher gates"], ["index-factory", "Index factory"], ["guard-adapters", "Session guard adapters"], ["indicative-nav", "Weekend indicative value"]]);
-  assert.equal(html.match(/<span class="grb-state is-unavailable">UNAVAILABLE<\/span>/g)?.length, 8, "nothing is deployed");
+  // What is on Base Sepolia is live; what is meant for Base mainnet is not deployed and says so.
+  const states = Object.fromEntries([...html.matchAll(/<article class="grb-primitive" id="([a-z-]+)"[\s\S]*?<span class="grb-state is-([a-z]+)">/g)].map(([, id, state]) => [id, state]));
+  assert.deepEqual(states, { "session-guard": "unavailable", "feed-nav": "unavailable", "weekend-pools": "live", "session-options": "live", "publisher-gates": "live", "index-factory": "unavailable", "guard-adapters": "unavailable", "indicative-nav": "unavailable" });
+  assert.equal(html.match(/<p class="grb-primitive-status">Not deployed on Base yet\./g)?.length, 5);
   assert.equal(html.match(/<b>Without it:<\/b>/g)?.length, 8);
   assert.match(html, /It is indicative, not a NAV, and it gives a reason instead of a number/);
   assert.match(html, /US trading hours \(04:00 to 20:00 New York\) or the hours the feeds are live \(Sunday 20:00 to Friday 20:00\)/);
-  assert.match(html, /The NAV registry: Not deployed on Base Sepolia yet, so no record is taken\./);
-  assert.doesNotMatch(html, /basescan\.org|is-live/);
+  assert.match(html, /<p class="grb-primitive-status">Recording to the NAV registry on Base Sepolia\./);
+  assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
+  // Every address on the page is one the build pins: the two hooks, the two desks and the registry.
+  assert.deepEqual(basescanAddresses(html).sort(), [PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk, PINS.registry].sort());
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/contracts\/GrabitSessionGuard\.sol"/);
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/onchain\/test\/ClosedMarketPools\.test\.ts"/);
   assert.match(html, /Built with them/);
@@ -217,21 +246,31 @@ test("product pages offer investing from a wallet on Base Sepolia next to the ve
     assert.match(html, /href="\/products\/mag7\/transparency"/, path);
     assert.match(html, /Base Sepolia/, path);
   }
-  // Nothing is deployed on Base Sepolia yet: the order panel and the Borrow page say so, with no figures.
+  // The contracts are on Base Sepolia: the order panel asks for a wallet, and the Borrow page shows the
+  // market's fixed terms; no balance, rate or amount is shown before the browser has read the chain.
   const product = visible(await (await render("/products/mag7")).text());
-  assert.match(product, /<h2 id="invest-title">Invest<\/h2>/);
-  assert.match(product, /The MAG7 fund: Not deployed on Base Sepolia yet\./);
+  assert.match(product, /<h2 id="invest-title">Invest in MAG7<\/h2>/);
+  assert.match(product, /Connect wallet to invest on Base Sepolia\. You pay with demo dollars, which have no value, and your MAG7 goes straight to your wallet\./);
+  assert.doesNotMatch(product, /Not deployed on Base Sepolia yet/);
   assert.match(product, /href="\/borrow"/, "the MAG7 page's Borrow tab opens the Borrow page");
   assert.doesNotMatch(product, /MAG7 lending market/, "the lending market has its own page");
   const borrow = visible(await (await render("/borrow")).text());
   assert.match(borrow, /<h1[^>]*>Borrow<\/h1>/);
-  assert.match(borrow, /The MAG7 lending market: Not deployed on Base Sepolia yet\./);
-  assert.doesNotMatch(borrow, /Borrow up to|Your position|id="borrow"/, "no lending panel without the market");
+  assert.doesNotMatch(borrow, /Not deployed on Base Sepolia yet/);
+  assert.match(borrow, /<div id="borrow" class="grb-lending">/);
+  assert.match(borrow, /<h2 id="lending-you">Your position<\/h2>/);
+  assert.match(borrow, /Connect wallet to deposit MAG7, borrow against it, or lend demo dollars\./);
+  assert.match(borrow, /<dt>Borrow up to<\/dt><dd>50% of the MAG7 value<\/dd>/);
+  assert.match(borrow, /<dt>Liquidation<\/dt><dd>When the loan passes 65%<\/dd>/);
+  assert.match(borrow, new RegExp(`href="https://sepolia\\.basescan\\.org/address/${PINS.lending}"`), "the lending market's own address");
+  // The only dollar amount before a read is the contract's fixed smallest loan.
+  assert.deepEqual(borrow.match(/\$\d[\d,.]*/g), ["$10"], "no balance or amount before the chain is read");
   assert.match(product, /href="\/pools"/, "the MAG7 page links to its liquidity pools");
   assert.match(product, /You are on Base Sepolia/);
   assert.match(product, /No real stocks or money/);
   assert.doesNotMatch(product, /Demo balance|demo balance|Use demo balance/, "no balance held for a visitor off chain");
-  assert.match(product, /<dt>Share token<\/dt><dd>Not deployed on Base Sepolia yet<\/dd>/, "the share token in the fund facts");
+  assert.match(product, new RegExp(`<dt>Share token</dt><dd><a class="grb-inline-tx" href="https://sepolia\\.basescan\\.org/token/${PINS.fund}"[^>]*>MAG7 on Base Sepolia`), "the share token in the fund facts, at the pinned address");
+  for (const address of basescanAddresses(product)) assert.ok(PINNED.has(address), `${address} is a pinned contract`);
   assert.match(product, /Price source/);
   assert.match(product, /Coinbase Chainlink NAV feeds on Base/);
   assert.doesNotMatch(product, /Testnet demo · demo dollars|Proof of NAV|model share/, "one testnet notice, customer wording");
@@ -295,15 +334,24 @@ test("with ONE_CLICK_BUY_ENABLED at \"false\" the page is the read-only preview 
   for (const value of ["TRUE", "1", ""]) await withVar("ONE_CLICK_BUY_ENABLED", value, async () => assert.match(oneClickSection(visible(await (await render("/products/mag7")).text())), /One-click buying is not enabled\./, JSON.stringify(value)));
 });
 
-test("Pools says the pools are not deployed on Base Sepolia yet, and shows no figures", async () => {
+test("Pools offers liquidity from a wallet on Base Sepolia, and shows no pool figure before the browser has read the pools", async () => {
   const response = await render("/pools");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<h1>Pools<\/h1>/);
   assert.match(html, /Provide liquidity to MAG7 with demo dollars; providers receive a share of the fee on every trade\./);
-  assert.match(html, /The MAG7\/dUSD pools: Not deployed on Base Sepolia yet\./);
+  assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
+  assert.match(html, /Connect wallet to provide liquidity with MAG7 and demo dollars, which have no value, and receive a share of the pool’s fees\./);
+  assert.match(html, /Demo dollars and MAG7 have no value\. Every figure here is read from the pools on Base Sepolia\./);
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
-  assert.doesNotMatch(html, /\$\d|Example account|\$12,454|Try to break it|npm run|viem|parseAbi|addLiquidity\(|coming soon/i, "no figure or promise without the pools");
+  assert.doesNotMatch(html, /Example account|\$12,454|Try to break it|npm run|viem|parseAbi|addLiquidity\(|coming soon/i, "no pitch, code or promise");
+  // Before the browser reads the pools, the only dollar amounts are the worked example of a $1,000
+  // deposit (labelled as such) in the question and under "If the NAV moves": no pool value, price or volume.
+  const beforeExample = html.slice(0, html.indexOf("If the NAV moves"));
+  assert.deepEqual(beforeExample.match(/\$\d[\d,.]*/g), ["$1,000"], "no pool figure before a read");
+  assert.match(html, /A deposit worth \$1,000 in demo dollars at the NAV, half of it in MAG7/);
+  assert.match(html, /Reading market activity from Base Sepolia…/);
+  for (const address of basescanAddresses(html)) assert.ok(PINNED.has(address), `${address} is a pinned contract`);
   assert.match(html, /<title>Pools · Grabit<\/title>/);
   assert.equal(html.match(/You are on Base Sepolia/g).length, 1, "one testnet notice");
 });
@@ -336,11 +384,14 @@ test("transparency is a customer proof page that starts unverified and states it
   const response = await render("/products/mag7/transparency");
   const html = visible(await response.text());
   assert.equal(response.status, 200);
-  // No registry is pinned yet: the check says there is no record, not that a source failed.
-  assert.match(html, /No NAV record to check yet/);
-  assert.match(html, /The MAG7 NAV registry: Not deployed on Base Sepolia yet\./);
-  assert.match(html, /No record yet/);
+  // The registry is pinned, and nothing has been read yet: every check is waiting, none has passed or failed.
+  assert.doesNotMatch(html, /Not deployed on Base Sepolia yet|No NAV record to check yet/);
+  assert.match(html, /Checking the MAG7 price/);
+  assert.match(html, /Waiting for prices/);
+  assert.match(html, /Waiting for pool prices/);
+  assert.match(html, /Loading records…/);
   assert.doesNotMatch(html, /A price source could not be reached/);
+  assert.match(html, new RegExp(`href="https://sepolia\\.basescan\\.org/address/${PINS.registry}`), "the price history is the pinned registry's");
   assert.match(html, /Coinbase NAV feeds/);
   assert.match(html, /Base pool prices/);
   assert.doesNotMatch(html, /OKX|X Layer|xStock/);
@@ -359,16 +410,24 @@ test("transparency is a customer proof page that starts unverified and states it
   assert.ok(prices.every(([, card]) => !/\$\d/.test(card)), "no fabricated price before data arrives");
 });
 
-test("Who can do what lists every contract's keys, says what is not deployed, and is linked from Risks, Integrations and the footer", async () => {
+test("Who can do what lists every contract's keys at its pinned address, claims no holder before the chain is read, and is linked from Risks, Integrations and the footer", async () => {
   const response = await render("/permissions");
   assert.equal(response.status, 200);
-  const html = visible(await response.text()).replace(/<[^>]+>/g, " ").replace(/&#x27;|’/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+  const raw = visible(await response.text());
+  const html = raw.replace(/<[^>]+>/g, " ").replace(/&#x27;|’/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
   assert.match(html, /Who can do what\./);
-  // Nothing is deployed: every contract says so, and no holder or pause state is shown.
-  assert.match(html, /Not deployed on Base Sepolia yet: there are no holders or pause flags to read\./);
-  assert.ok((html.match(/Not deployed on Base Sepolia yet\./g) ?? []).length >= 15, "each Base Sepolia contract says it is not deployed");
+  // The Base Sepolia contracts are deployed: each is linked at its pinned address, and until the browser
+  // has read the chain no holder and no pause state is claimed. The Base mainnet ones say they are not deployed.
+  assert.match(html, /Roles and pause flags below are read from Base Sepolia by your browser\./);
+  assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
+  assert.ok((html.match(/Not read from Base Sepolia yet\./g) ?? []).length >= 14, "each Base Sepolia contract waits for the browser's read");
+  assert.match(html, /Administrator: not read\./);
+  assert.match(html, /Publisher: not read\./);
   assert.match(html, /Not deployed on Base yet\./);
-  assert.doesNotMatch(html, /Paused now|Not paused|0x[0-9a-f]{4}…[0-9a-f]{4}/);
+  assert.doesNotMatch(html, /Paused now|Not paused/);
+  const linked = new Set(basescanAddresses(raw));
+  for (const address of linked) assert.ok(PINNED.has(address), `${address} is a pinned contract`);
+  for (const [name, address] of Object.entries({ registry: PINS.registry, fund: PINS.fund, dollar: PINS.dollar, lending: PINS.lending, callDesk: PINS.callDesk, putDesk: PINS.putDesk, v4Hook: PINS.v4Pool.hook, rangeHook: PINS.rangePool.hook })) assert.ok(linked.has(address), `${name} is linked at its address`);
   // The keys, in plain words, and the contracts with none.
   assert.match(html, /The administrator can pause the fund/);
   assert.match(html, /The administrator cannot move, burn or seize anyone's MAG7\./);
@@ -487,12 +546,17 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /\/embed\/mag7/);
   assert.match(developers, /verify:evidence/);
   assert.match(developers, /Invest from a wallet or a contract/);
-  // No contract is deployed on Base Sepolia yet: the samples and links say so instead of naming an address.
-  assert.match(developers, /const fund = &quot;&lt;not deployed on base sepolia yet&gt;&quot;;/);
-  assert.match(developers, /MAG7 token on Basescan: Not deployed on Base Sepolia yet/);
-  assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* not deployed on base sepolia yet \*\/\)/);
-  // The one address named is Coinbase's own AAPLc NAV feed on Base mainnet, in the Base panel's sample.
-  assert.doesNotMatch(developers.replace(/0x787f13dea48db0897cbcdd985de77809d837f988/gi, ""), /0x[0-9a-f]{40}(?![0-9a-f])/i, "no contract address is named before it is deployed");
+  // The Base Sepolia contracts are deployed: the samples and links name the addresses the build pins.
+  assert.match(developers, new RegExp(`const fund = &quot;${PINS.fund}&quot;;`));
+  assert.match(developers, new RegExp(`const dollar = &quot;${PINS.dollar}&quot;;`));
+  assert.match(developers, new RegExp(`href="https://sepolia\\.basescan\\.org/token/${PINS.fund}"[^>]*>MAG7 token on Basescan`));
+  assert.match(developers, new RegExp(`AggregatorV3Interface\\(${PINS.feed}\\)`, "i"), "the MAG7 / USD feed's address in the Solidity sample");
+  assert.doesNotMatch(developers, /not deployed on base sepolia yet/i);
+  // What is meant for Base mainnet is not deployed, and its samples say so instead of naming an address.
+  assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* GrabitFeedNav: not deployed on base yet \*\/\)/);
+  assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* GrabitSessionGuard: not deployed on base yet \*\/\)/);
+  // Every address named is one the build pins, or Coinbase's own AAPLc NAV feed on Base mainnet in the Base panel's sample.
+  for (const [address] of developers.matchAll(/0x[0-9a-f]{40}(?![0-9a-f])/gi)) assert.ok(PINNED.has(address.toLowerCase()) || address.toLowerCase() === "0x787f13dea48db0897cbcdd985de77809d837f988", `${address} is pinned`);
   // "Real tokens": the in-kind vault's recorded simulation, as a dated record of a vault that is not deployed.
   const realTokens = developers.slice(developers.indexOf('id="real-tokens"'), developers.indexOf("</article>", developers.indexOf('id="real-tokens"')));
   assert.match(realTokens, /Real tokens/);
@@ -573,33 +637,43 @@ test("every script carries the response's own nonce for the reported script poli
   assert.doesNotMatch(await chosen.text(), /nonce="chosen"/);
 });
 
-test("Options: the Calls tab says the call desk is not deployed and still explains the pricing, with no figures of its own", async () => {
+test("Options: the Calls tab offers the deployed call desk to a wallet and explains the pricing, with no figure before the NAV is read", async () => {
   const response = await render("/options");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<h1[^>]*>Options<\/h1>/);
-  assert.match(html, /The MAG7 covered call desk: Not deployed on Base Sepolia yet\./);
+  assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
+  assert.match(html, /<h3 id="calls-panel-title">Your covered calls<\/h3>/);
+  assert.match(html, /Connect wallet to deposit MAG7 or buy calls\./);
+  assert.match(html, /Settled epochs/);
+  assert.match(html, new RegExp(`href="https://sepolia\\.basescan\\.org/address/${PINS.callDesk}"[^>]*>View the desk on Base Sepolia`), "the desk at its pinned address");
   assert.match(html, /How a week’s call is priced/);
+  assert.match(html, /Reading the MAG7 NAV…/);
   assert.match(html, /How the desk works/);
   assert.match(html, /first MAG7 NAV record at or after expiry/);
-  assert.doesNotMatch(html, /Your covered calls|Settled epochs|Ready to claim/, "no desk panel without the desk");
+  assert.doesNotMatch(html, /Ready to claim|\$\d/, "no position and no price before the wallet and the NAV are read");
   // Both tabs are links, the Calls tab marked as the page shown.
   assert.match(html, /<nav class="grb-options-tabs" aria-label="Options desk"><a[^>]*href="\/options" aria-current="page"[^>]*>Covered calls<\/a><a[^>]*href="\/options\/puts"[^>]*>Cash-secured puts<\/a><\/nav>/);
   // The sidebar lists the options desk under Primitives, after the pools, and marks it as the page shown.
   assert.match(sidebarOf(html), /Primitives<\/span>[\s\S]*?href="\/pools"[^>]*>[\s\S]*?Weekend-aware pools[\s\S]*?href="\/options" aria-current="page"[^>]*>[\s\S]*?Options desk[\s\S]*?Demo market/);
 });
 
-test("Options: the Puts tab says the put desk is not deployed and still explains a put's price and collateral, with no figures of its own", async () => {
+test("Options: the Puts tab offers the deployed put desk to a wallet and explains a put's price and collateral, with no figure before the NAV is read", async () => {
   const response = await render("/options/puts");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<h1[^>]*>Options<\/h1>/);
-  assert.match(html, /The MAG7 cash-secured put desk: Not deployed on Base Sepolia yet\./);
+  assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
+  assert.match(html, /<h3 id="puts-panel-title">Your puts<\/h3>/);
+  assert.match(html, /Connect wallet to write or buy puts\./);
+  assert.match(html, /Settled put epochs/);
+  assert.match(html, new RegExp(`href="https://sepolia\\.basescan\\.org/address/${PINS.putDesk}"[^>]*>View the put desk on Base Sepolia`), "the desk at its pinned address");
+  assert.match(html, /Reading the MAG7 NAV…/);
   assert.match(html, /How a week’s put is priced/);
   assert.match(html, /How the put desk works/);
   assert.match(html, /puts on as many MAG7 shares as the collateral pays for at the strike, never more/);
   assert.match(html, /first MAG7 NAV record at or after expiry/);
-  assert.doesNotMatch(html, /Your puts|Settled put epochs|Ready to claim|coming soon/i, "no desk panel without the desk");
+  assert.doesNotMatch(html, /Ready to claim|coming soon|\$\d/i, "no position and no price before the wallet and the NAV are read");
   assert.match(html, /href="\/options\/puts" aria-current="page"[^>]*>Cash-secured puts/);
   // The sidebar still marks Options as the page shown.
   assert.match(html, /href="\/options" aria-current="page"[^>]*>[\s\S]*?Options/);
@@ -618,7 +692,7 @@ test("Indexes previews in the browser, and says the factory is not deployed on B
 });
 
 
-test("the quick start walks the loop in order and says honestly what is not deployed yet", async () => {
+test("the quick start walks the loop in order, marks no step done before it is checked, and says what is not deployed on Base", async () => {
   const response = await render("/start");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
@@ -628,16 +702,19 @@ test("the quick start walks the loop in order and says honestly what is not depl
   assert.deepEqual(steps.map(([n]) => n), [1, 2, 3, 4, 5, 6]);
   assert.match(steps[1][1], /Connect a wallet on Base Sepolia/);
   assert.match(html, /Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet/);
-  // Nothing is deployed: each step that needs a contract says so instead of a figure or a tick.
-  assert.match(html, /The MAG7 NAV record: Not deployed on Base Sepolia yet\./);
-  assert.match(html, /The MAG7 fund: Not deployed on Base Sepolia yet\./);
-  assert.match(html, /The NAV registry: Not deployed on Base Sepolia yet, so there is no record to verify yet\./);
-  assert.match(html, /The options desk: Not deployed on Base Sepolia yet\. The page still prices a call and a put from a NAV you type\./);
+  // The Base Sepolia contracts are deployed, so no step says otherwise; before the browser has read
+  // the feeds, the wallet and the record, the steps that need a read are still checking and the rest
+  // are to do: none is done, and there is no figure.
+  assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
+  assert.deepEqual([...html.matchAll(/grb-start-step is-([a-z]+)/g)].map(([, state]) => state), ["checking", "todo", "todo", "todo", "checking", "todo"]);
+  assert.match(html, /Reading the seven feeds from Base…/);
+  assert.match(html, /Connect a wallet first\./);
+  assert.match(html, /Deposit MAG7 for a covered call’s premium or demo dollars for a cash-secured put’s, or buy either, priced on chain with Black–Scholes\./);
+  // The index factory is meant for Base mainnet and is not deployed there.
   assert.match(html, /factory: not deployed on Base yet/);
   assert.match(html, /Usage since launch/);
-  assert.match(html, /UNAVAILABLE/);
   assert.doesNotMatch(html, /grb-start-step is-done/, "no step is done before anything is read");
-  assert.doesNotMatch(html, /\$\d|coming soon/i, "no figure without the contracts, and no promise");
+  assert.doesNotMatch(html, /\$\d|coming soon/i, "no figure before a read, and no promise");
   for (const href of ["/products/mag7#investment", "/portfolio", "/products/mag7/transparency", "/indexes", "/options", "/pools"]) assert.match(html, new RegExp(`href="${href}"`), href);
 });
 
@@ -666,8 +743,11 @@ test("Integrations lists the Base primitives with their state and how to read ea
   assert.match(html, /It is indicative, not a NAV: nothing here settles, lends or liquidates on it/);
   assert.match(html, /latestRoundData\(\) returns/);
   assert.match(html, /MarketClosed\(SessionState state, uint256 nextOpen\)/);
-  assert.match(html, /GrabitCallDesk: Not deployed on Base Sepolia yet\./);
-  assert.match(html, /GrabitPutDesk: Not deployed on Base Sepolia yet\./);
+  // The desks and the v4 pools are on Base Sepolia, each card linked at its pinned address; the Base mainnet ones are not deployed.
+  assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
+  const base = html.slice(html.indexOf("What’s new on Base"));
+  for (const address of [PINS.callDesk, PINS.putDesk, PINS.v4Pool.hook]) assert.ok(basescanAddresses(base).includes(address), `${address} is linked in the Base panel`);
+  assert.equal(base.match(/<p class="grb-base-state" role="status">Not deployed on Base yet\./g)?.length, 4, "the feed NAV, the guard, the adapters and the index factory");
   assert.match(html, /address\(0\) \/\* GrabitIndexFactory: not deployed on base yet \*\//, "no address stands in for an undeployed contract");
   assert.doesNotMatch(html, /basescan\.org\/address\/0x0{40}/);
 });
@@ -689,7 +769,7 @@ test("every page carries the Farcaster mini app embed, and the Worker serves the
   assert.equal(manifest.headers.get("X-Frame-Options"), "DENY");
 });
 
-test("Status says what is alive now, and with nothing deployed and no database it says exactly that", async () => {
+test("Status says what is alive now: the pinned contracts, and with no database and no relayer in the test it says exactly that", async () => {
   const response = await render("/status");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
@@ -697,7 +777,7 @@ test("Status says what is alive now, and with nothing deployed and no database i
   assert.match(html, /Whether Grabit is alive right now/);
   assert.match(html, /As of \d{1,2} \w{3} 20\d\d, \d\d:\d\d UTC\. Read again every 30 seconds\./);
   // The last record and the last attempt: unavailable, each with its reason, and no figure.
-  assert.match(html, /Last NAV record[\s\S]*?UNAVAILABLE[\s\S]*?Not deployed on Base Sepolia yet: there is no registry to hold a record\./);
+  assert.match(html, /Last NAV record[\s\S]*?UNAVAILABLE[\s\S]*?The engine database could not be read\./);
   assert.match(html, /Last record attempt[\s\S]*?UNAVAILABLE[\s\S]*?The engine database could not be read\./);
   assert.doesNotMatch(html, /MAG7 \$\d/, "no NAV figure while there is no record");
   // The session by the calendar, the build's commit.
@@ -711,14 +791,17 @@ test("Status says what is alive now, and with nothing deployed and no database i
   assert.match(html, new RegExp(`Block ${SEPOLIA_HEAD.toLocaleString("en-US")}, answered by sepolia\\.base\\.org, checked`));
   assert.match(html, /Chain 84532; public RPCs\./);
   assert.match(html, /No settlement relayer is configured/);
-  // Pins: none filled, each named.
-  assert.match(html, /Base Sepolia: 0 of 12 pinned/);
+  // Pins: every Base Sepolia one filled with its address, each named; none on Base mainnet.
+  assert.match(html, /Base Sepolia: 12 of 12 pinned/);
   assert.match(html, /Base mainnet \(read-only price contracts\): 0 of 3 pinned/);
-  assert.match(html, /<code>registry<\/code><\/td><td>GrabitNavRegistry<\/td><td>Not deployed<\/td>/);
+  for (const [pin, contract, address] of [["registry", "GrabitNavRegistry", PINS.registry], ["fund", "GrabitBasketFund \\(MAG7\\)", PINS.fund], ["putDesk", "GrabitPutDesk", PINS.putDesk], ["rangePool", "GrabitRangeLiquidityHook \\(Uniswap v4\\)", PINS.rangePool.hook]]) {
+    assert.match(html, new RegExp(`<code>${pin}</code></td><td>${contract}</td><td>(?:<[^>]*>)*${address}`), pin);
+  }
+  assert.match(html, /<code>indexFactory<\/code><\/td><td>GrabitIndexFactory<\/td><td>Not deployed<\/td>/);
   assert.match(html, /one-click basket buy enabled/);
   assert.match(html, /href="\/api\/v1\/status"/);
-  // No address is named before anything is deployed, and no URL of an RPC or a relayer anywhere.
-  assert.doesNotMatch(html, /0x[0-9a-f]{40}(?![0-9a-f])/i);
+  // Every address named is a pinned contract, and there is no URL of an RPC or a relayer anywhere.
+  for (const [address] of html.matchAll(/0x[0-9a-f]{40}(?![0-9a-f])/gi)) assert.ok(PINNED.has(address.toLowerCase()), `${address} is pinned`);
   assert.doesNotMatch(html, /https?:\/\/[^"\s<]*(sepolia\.base\.org|mainnet\.base\.org|workers\.dev)/);
   // It is linked from the sidebar and the footer of every page.
   assert.match(visible(await (await render("/")).text()), /href="\/status"/);

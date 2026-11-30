@@ -10,9 +10,12 @@ import { closedMarketFeePips } from "../lib/stocks/closed-market.ts";
 import { marketSession } from "../lib/stocks/market-session.ts";
 import { differenceBps, poolPriceMicros, STOCK_POOLS } from "../lib/stocks/pool-prices.ts";
 import {
-  ALL_FEEDS_STALE_AT, FEEDS_FIRST_UPDATE, FEEDS_LAST_UPDATE, FORK_STALE_CHECK, FRIDAY_ADAPTER_REVERT, FRIDAY_CLOSE, FRIDAY_ROUNDS, MONDAY_OPEN, SATURDAY_FEEDS_READ_AT, SATURDAY_INDICATIVE, SATURDAY_POOLS_READ_AT,
+  ALL_FEEDS_STALE_AT, FEEDS_FIRST_UPDATE, FEEDS_LAST_UPDATE, FORK_STALE_CHECK, FRIDAY_ADAPTER_REVERT, FRIDAY_CLOSE, FRIDAY_ROUNDS, MONDAY_BASKET, MONDAY_BLOCKS, MONDAY_FEEDS_NEWEST_UPDATE, MONDAY_FEEDS_OLDEST_UPDATE,
+  MONDAY_FIRST_RECORD, MONDAY_OPEN, MONDAY_READ_AT, MONDAY_REGISTRY, MONDAY_SEED_RECORD, SATURDAY_FEEDS_READ_AT, SATURDAY_INDICATIVE, SATURDAY_POOLS_READ_AT,
   SUNDAY_BLOCKS, SUNDAY_READ_AT, SUNDAY_RULE, WEEKEND_FIXTURES, WEEKEND_ROWS, span, widest,
 } from "../lib/story/weekend-record.ts";
+import { POOL_TOLERANCE } from "../lib/stocks/pool-prices.ts";
+import { BASE_SEPOLIA_DEPLOYMENT } from "../lib/deployment.ts";
 import { newYorkStamp, utcClock, utcStamp } from "../lib/story/time.ts";
 
 const fixture = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
@@ -21,6 +24,8 @@ const POOLS = fixture(WEEKEND_FIXTURES.pools);
 const FORK = fixture(WEEKEND_FIXTURES.forkRun);
 const SUNDAY = fixture(WEEKEND_FIXTURES.sunday);
 const HOLIDAYS = fixture(WEEKEND_FIXTURES.holidays);
+const MONDAY = fixture(WEEKEND_FIXTURES.monday);
+const RECORDS = fixture(WEEKEND_FIXTURES.records);
 
 test("the story's rows are the seven constituents, in the basket's order", () => {
   assert.deepEqual(WEEKEND_ROWS.map(row => row.symbol), COINBASE_STOCKS.map(stock => stock.symbol));
@@ -152,4 +157,72 @@ test("Saturday's indicative value is the one the contract returned on the fork, 
   assert.equal(run.contract.sessionAwareValue.source, "IndicativeTwap");
   assert.equal(marketSession(SATURDAY_INDICATIVE.at).reason, "weekend");
   assert.match(run.contract.description, /indicative \(DEX TWAP\)$/);
+});
+
+test("Monday: 37 minutes after the open every feed had updated again and every pool was back inside 1%, as the API served it", () => {
+  const served = MONDAY.response;
+  assert.equal(served.readAt, MONDAY_READ_AT);
+  assert.equal(served.state, "live");
+  assert.equal(served.stale, false);
+  assert.equal(served.frozenSince, null);
+  assert.equal(served.indicative, null, "no indicative value while the session is open");
+  assert.deepEqual(served.session, { open: true, reason: null, holiday: null, nextOpenAt: MONDAY_OPEN, closesAt: "2026-12-01T01:00:00.000Z" });
+  assert.deepEqual({ feeds: served.feeds.blockNumber, pools: served.pools.blockNumber }, MONDAY_BLOCKS);
+  // Read in the session, by the app's calendar, 37 minutes after it opened.
+  assert.equal(marketSession(MONDAY_READ_AT).open, true);
+  assert.equal(span(MONDAY_OPEN, MONDAY_READ_AT), "37 min");
+  assert.equal(utcStamp(MONDAY_READ_AT), "Mon 30 Nov, 09:37 UTC");
+  for (const row of WEEKEND_ROWS) {
+    const read = served.constituents.find(entry => entry.symbol === row.symbol);
+    assert.deepEqual(row.monday, { navMicros: read.navMicros, feedUpdatedAt: read.feedUpdatedAt, poolMicros: read.poolMicros, gapBps: read.gapBps }, row.symbol);
+    assert.equal(read.pool, STOCK_POOLS.find(pool => pool.symbol === row.symbol).pool, `${row.symbol} is the pinned pool`);
+    assert.equal(differenceBps(BigInt(read.poolMicros), BigInt(read.navMicros)), row.monday.gapBps, `${row.symbol}: the gap follows from the two prices`);
+    assert.equal(row.navMoveBps, differenceBps(BigInt(read.navMicros), BigInt(row.navMicros)));
+    // Each feed had updated since the weekend, after Sunday's reading and before this one, and its answer had moved.
+    assert.ok(Date.parse(read.feedUpdatedAt) > Date.parse(SUNDAY_READ_AT) && Date.parse(read.feedUpdatedAt) < Date.parse(MONDAY_READ_AT), `${row.symbol} updated again`);
+    assert.notEqual(read.navMicros, row.navMicros, `${row.symbol}: a new answer`);
+    assert.ok(Math.abs(row.monday.gapBps) < POOL_TOLERANCE.navBps, `${row.symbol} inside 1%`);
+  }
+  // The oldest of the seven latest updates is AAPLc's, at the minute the feeds' week begins: Sunday 20:00 New York.
+  assert.equal(MONDAY_FEEDS_OLDEST_UPDATE, WEEKEND_ROWS.find(row => row.symbol === "AAPLc").monday.feedUpdatedAt);
+  assert.equal(newYorkStamp(MONDAY_FEEDS_OLDEST_UPDATE), "Sun 29 Nov, 20:00 New York");
+  assert.equal(marketSession(MONDAY_FEEDS_OLDEST_UPDATE, "feed_hours").open, true);
+  assert.equal(marketSession(MONDAY_FEEDS_OLDEST_UPDATE).open, false, "US trading hours had not begun; the feed hours had");
+  assert.equal(utcClock(MONDAY_FEEDS_NEWEST_UPDATE), "09:27 UTC");
+  const worst = widest(WEEKEND_ROWS.map(row => ({ symbol: row.symbol, gapBps: row.monday.gapBps })));
+  assert.deepEqual(worst, { symbol: "METAc", gapBps: -32.61 });
+  assert.equal(WEEKEND_ROWS.filter(row => row.monday.gapBps < 0).length, 7);
+  assert.deepEqual(MONDAY_BASKET, { unitsFixedAt: served.basket.unitsFixedAt, navMicros: served.basket.navMicros, dexMicros: served.basket.dexMicros, gapBps: served.basket.gapBps });
+  assert.equal(served.basket.state, "live");
+  assert.ok(Math.abs(MONDAY_BASKET.gapBps) < POOL_TOLERANCE.navBps);
+});
+
+test("Monday: the publisher's first NAV record on Base Sepolia is the registry's own event, after the deploy's seed record", () => {
+  assert.equal(RECORDS.chainId, 84532);
+  assert.deepEqual(MONDAY_REGISTRY, { address: RECORDS.registry, chainId: RECORDS.chainId, deployedBlock: RECORDS.fromBlock });
+  // The registry of the story is the one the app pins and the deployment record names.
+  const record = fixture("onchain/deployments/base-sepolia.json");
+  assert.equal(record.contracts.GrabitNavRegistry.address, MONDAY_REGISTRY.address);
+  assert.equal(record.contracts.GrabitNavRegistry.block, MONDAY_REGISTRY.deployedBlock);
+  assert.equal(BASE_SEPOLIA_DEPLOYMENT.registry, MONDAY_REGISTRY.address.toLowerCase());
+  assert.equal(RECORDS.navPublished.length, 2, "two records in the registry's first 33 minutes");
+  const [seed, first] = RECORDS.navPublished;
+  assert.deepEqual(MONDAY_SEED_RECORD, { effectiveAt: seed.effectiveAt, navMicros: seed.navPerShareMicros, blockNumber: seed.blockNumber, transactionHash: seed.transactionHash });
+  assert.deepEqual(MONDAY_FIRST_RECORD, { effectiveAt: first.effectiveAt, minedAt: first.blockTime, navMicros: first.navPerShareMicros, blockNumber: first.blockNumber, transactionHash: first.transactionHash });
+  // Both were sent by the relayer's key, the registry's publisher; the seed record is the deploy's.
+  for (const entry of RECORDS.navPublished) assert.equal(entry.from, record.relayer.toLowerCase());
+  assert.ok(seed.blockNumber > MONDAY_REGISTRY.deployedBlock && first.blockNumber > seed.blockNumber);
+  // The status API served that record two minutes later, confirmed, with every gate passing.
+  assert.equal(RECORDS.status.nav.transactionHash, MONDAY_FIRST_RECORD.transactionHash);
+  assert.equal(RECORDS.status.nav.effectiveAt, MONDAY_FIRST_RECORD.effectiveAt);
+  assert.equal(RECORDS.status.nav.perShareMicros, MONDAY_FIRST_RECORD.navMicros);
+  assert.equal(RECORDS.status.cycle.outcome, "recorded");
+  assert.equal(RECORDS.status.cycle.publication.status, "confirmed");
+  assert.deepEqual(RECORDS.status.cycle.blockers, []);
+  assert.ok(RECORDS.status.gates.length === 6 && RECORDS.status.gates.every(gate => gate.state === "pass"));
+  // In the session, after the open, and the NAV the gauge showed two minutes later for the same units.
+  assert.equal(marketSession(MONDAY_FIRST_RECORD.effectiveAt).open, true);
+  assert.equal(utcStamp(MONDAY_FIRST_RECORD.effectiveAt), "Mon 30 Nov, 09:35 UTC");
+  assert.ok(Date.parse(MONDAY_FIRST_RECORD.effectiveAt) > Date.parse(MONDAY_OPEN));
+  assert.equal(MONDAY_FIRST_RECORD.navMicros, MONDAY_BASKET.navMicros);
 });

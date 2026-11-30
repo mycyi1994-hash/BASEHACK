@@ -13,6 +13,7 @@ import {
 import { ACTIVITY_CRON, STATE_MARKET_ACTIVITY, runActivityIndex } from "../lib/stocks/activity-index.ts";
 import { STATE_USAGE } from "../lib/stocks/usage.ts";
 import { GET, OPTIONS } from "../app/api/v1/mag7/activity/route.ts";
+import { GENERATED_BASE_SEPOLIA } from "../lib/deployment-generated.ts";
 
 const F = ACTIVITY_FIRST_BLOCK;
 const USD = 1_000_000n;
@@ -339,28 +340,34 @@ test("the scheduled run keeps the index, and the public API serves it to any ori
   assert.equal((await OPTIONS()).status, 204);
 });
 
-test("the Worker runs market activity on its own cron, apart from the NAV cycle, and does nothing before the contracts are deployed", async (t) => {
+test("the Worker runs market activity on its own cron, apart from the NAV cycle: two jobs, each failing loudly by itself when Base Sepolia cannot be read", async (t) => {
   const config = JSON.parse(readFileSync(new URL("../dist/server/wrangler.json", import.meta.url), "utf8"));
   assert.deepEqual(config.triggers.crons, ["*/5 * * * *", ACTIVITY_CRON, "* * * * *"]);
   const { db, sql } = database();
-  t.mock.method(globalThis, "fetch", async () => { throw new Error("nothing is read before the contracts are deployed"); });
+  // The build pins the contracts deployed on Base Sepolia (lib/deployment-generated.ts), so both jobs
+  // read the chain. Here no endpoint answers. (With nothing pinned each job is skipped and reads
+  // nothing: tests/deployment.test.mjs.)
+  assert.notEqual(GENERATED_BASE_SEPOLIA, null, "this test is written for a build with the Base Sepolia pins");
+  const fetched = t.mock.method(globalThis, "fetch", async () => { throw new Error("no endpoint answers in this test"); });
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-activity`);
   const { default: worker } = await import(workerUrl.href);
   const pending = [];
-  const logs = t.mock.method(console, "log", () => {});
+  t.mock.method(console, "log", () => {});
+  t.mock.method(console, "warn", () => {});
   const errors = t.mock.method(console, "error", () => {});
   await worker.scheduled({ cron: ACTIVITY_CRON, scheduledTime: Date.now(), noRetry() {} }, { DB: db }, { waitUntil: promise => pending.push(promise), passThroughOnException() {} });
-  // Two jobs, the activity index and the pools' results. The Worker's build pins no contract on Base
-  // Sepolia yet, so each says so in a log line and neither throws or reads the chain.
+  // Two jobs, the activity index and the pools' results, each apart: both tried the chain, both
+  // failed, and each said so by name; no NAV cycle ran.
+  assert.equal(pending.length, 2);
   const results = await Promise.allSettled(pending);
-  assert.deepEqual(results.map(result => result.status), ["fulfilled", "fulfilled"]);
-  assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), ["Grabit market activity skipped: Not deployed on Base Sepolia yet", "Grabit pool results skipped: Not deployed on Base Sepolia yet"]);
-  assert.equal(errors.mock.callCount(), 0);
-  // Nothing is written but each job's heartbeat, which says the same (lib/engine/heartbeat.ts).
+  assert.deepEqual(results.map(result => result.status), ["rejected", "rejected"]);
+  assert.ok(fetched.mock.callCount() > 0, "the chain was asked");
+  assert.deepEqual(errors.mock.calls.map(call => call.arguments[0]).sort(), ["Grabit market activity run failed", "Grabit pool results run failed"]);
+  // Nothing is written but each job's heartbeat, which says it failed (lib/engine/heartbeat.ts): no index, no usage.
   const rows = sql.prepare("SELECT key, value FROM engine_state ORDER BY key").all();
   assert.deepEqual(rows.map(row => row.key), ["heartbeat:market-activity", "heartbeat:pool-results"]);
-  for (const row of rows) assert.deepEqual([JSON.parse(row.value).ok, JSON.parse(row.value).outcome], [true, "skipped: Not deployed on Base Sepolia yet"]);
+  for (const row of rows) assert.equal(JSON.parse(row.value).ok, false, row.key);
 });
 
 test("the NAV chart marks every arbitrage and orders of $1,000 or more, and nothing from a malformed list", () => {

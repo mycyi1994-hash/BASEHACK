@@ -216,3 +216,14 @@ test("usage counts the covered call desk's wallets and premiums, and distinct wa
   // Usage stored before the desk was indexed has no callDesk, and still summarizes.
   assert.deepEqual(summarizeUsage({ ...EMPTY_USAGE }, 0).callDesk, { actions: 0, outsideActions: 0, wallets: 0, callsBought: 0, premiumsMicros: "0" });
 });
+
+test("a whole-dollar figure carries no decimal point (the usage tile's volume), and cents keep theirs", async () => {
+  const { formatUsdMicros, formatUsdRounded } = await import("../lib/nav-display.ts");
+  // Seen on the live deployment on 30 Nov 2026: "Demo-dollar volume $0." with nothing after the point.
+  assert.equal(formatUsdMicros("0", 0), "$0");
+  assert.equal(formatUsdMicros("4400000000", 0), "$4,400");
+  assert.equal(formatUsdMicros("4400999999", 0), "$4,400", "cut, never rounded up");
+  assert.equal(formatUsdMicros("99681235"), "$99.68");
+  assert.equal(formatUsdMicros("99681235", 6), "$99.681235");
+  assert.equal(formatUsdRounded("999995000"), "$1,000.00");
+});
