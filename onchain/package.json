@@ -40,7 +40,9 @@
     "verify:export": "hardhat run scripts/export-verification.ts --network baseSepolia",
     "verify:export:mainnet": "hardhat run scripts/export-verification.ts --network base",
     "verify:sepolia": "hardhat run scripts/verify-deployment.ts --network baseSepolia",
-    "verify:mainnet": "hardhat run scripts/verify-deployment.ts --network base"
+    "verify:mainnet": "hardhat run scripts/verify-deployment.ts --network base",
+    "verify:sourcify": "node scripts/verify-sourcify.mjs",
+    "verify:sourcify:mainnet": "node scripts/verify-sourcify.mjs --mainnet"
   },
   "dependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^3.0.0",
