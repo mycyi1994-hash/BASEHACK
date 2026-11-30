@@ -77,9 +77,10 @@ npm install
 npm run typecheck
 npm test                   # request mapping, revert handling, ids and submission lifecycle; no network
 
-# wrangler.jsonc names the `grabit-base-relayer` database with a placeholder
-# database_id (all zeros). No database exists yet: create a fresh one and put
-# the id it returns in wrangler.jsonc before migrating or deploying:
+# wrangler.jsonc names the `grabit-base-relayer` database and its database_id
+# (created and migrated on 30 Nov 2026; the relayer is deployed). For a fresh
+# database, create one and put the id it returns in wrangler.jsonc before
+# migrating or deploying:
 npm run db:create          # note the returned database_id
 npm run db:migrate
 
@@ -185,9 +186,12 @@ to roughly 0.002 to 0.003 test ETH a day at 0.02 gwei, from the same wallet as
 the arbitrage. Unset, as now, the keeper leaves the pool alone; a value that is
 not an address is logged on each run, and the arbitrage carries on.
 
-Until `ARBITRAGE_ADDRESS` is set (nothing is deployed on Base Sepolia yet), each
-run logs `{"action":"none","reason":"Not deployed on Base Sepolia yet"}` and does
-nothing else.
+Without `ARBITRAGE_ADDRESS` each run logs
+`{"action":"none","reason":"Not deployed on Base Sepolia yet"}` and does nothing
+else. It is set since the deploy of 30 Nov 2026 (`wrangler.keeper.jsonc`, written by
+the deploy script), and the keeper is deployed: a run logs one line a pool, for
+example `{"action":"none","reason":"the pool is within its fee of the NAV"}` or
+`{"pool":"v4","action":"repeg",…,"success":true}`.
 
 ```bash
 npx wrangler deploy -c wrangler.keeper.jsonc

@@ -13,9 +13,9 @@ Show real states only. Never stage a figure the app does not show.
 
 ## Before recording
 
-- Record after the deploy, on the live URL: <!-- FILL AFTER DEPLOY: public app URL -->.
-  Until then, nothing on Base Sepolia exists, and Pools, MAG7 orders and Covered calls say "Not
-  deployed on Base Sepolia yet". Do not record those pages in that state for the final video.
+- Record on the live URL: https://grabit-base.gana003.workers.dev. The Base Sepolia contracts are
+  deployed since 30 Nov 2026, so Pools, MAG7 orders and the options desks show live figures. Record
+  from outside the United States: there the transacting panels are replaced by the region notice.
 - **Pick the time on purpose.** The closed-market states (the frozen-feed gauge, the closed-market
   pool fee) show only outside the US session: weekends, NYSE holidays, weekdays before 04:00 or
   after 20:00 New York. The NAV record and cash orders need the session open.
@@ -66,7 +66,7 @@ suffix only if `BASE_BUILDER_CODE` is set on the deployed Worker.
 - [ ] Index preview with live Base mainnet feed reads (block number visible).
 - [ ] Options desk (`/options`): the call pricing explained from the latest NAV, and "Try another NAV".
 - [ ] Transparency: the browser checks completing.
-- [ ] One deployed contract on Basescan. <!-- FILL AFTER DEPLOY: which address to show -->
+- [ ] One deployed contract on Basescan: the NAV registry, https://sepolia.basescan.org/address/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760, with its `NavPublished` events every five minutes in the US session.
 - [ ] The testnet notice in the header ("You are on Base Sepolia. Balances are demo funds with no real value.").
 
 Do not show: a US-blocked notice as a feature, any wallet seed or private key, the operator API,

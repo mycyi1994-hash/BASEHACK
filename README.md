@@ -45,8 +45,9 @@ on-chain usage), 25% product, 25% build in public; the [web rules](https://www.b
 weight criteria equally unless the quest page says otherwise, and it does not. Team wallets are counted
 apart from usage, and any demo activity by the team is labelled as such (Rules §13).
 
-> Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. Nothing is deployed yet
-> (every pin in [`lib/deployment.ts`](lib/deployment.ts) is `null`). Not available to US persons.
+> Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. The contracts are deployed
+> on Base Sepolia since 30 Nov 2026 ([Deployments](#deployments)); the read-only price contracts meant
+> for Base mainnet are not deployed. Not available to US persons.
 > One part is not a demo: the one-click basket buy, where a visitor buys Coinbase tokenized stocks on
 > Aerodrome with their own USDC from their own wallet on Base mainnet (Grabit holds nothing and issues
 > nothing).
@@ -137,7 +138,7 @@ behave under a pause of a token's transfers (not simulated).
 ## Try it in 3 minutes
 
 Open **`/start`**, the judge quick start, on the live app:
-<!-- FILL AFTER DEPLOY: public app URL + /start -->
+<https://grabit-base.gana003.workers.dev/start>
 
 1. See MAG7's NAV and where each price comes from (the demo market on the home page, `/`).
 2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
@@ -150,7 +151,8 @@ Open **`/start`**, the judge quick start, on the live app:
 6. Open Transparency (`/products/mag7/transparency`) and let the browser re-check the latest record.
 
 No wallet is needed for any of these. A wallet on Base Sepolia, and test ETH from the in-app faucet,
-are needed only to invest with demo dollars.
+are needed only to invest with demo dollars (steps 2 to 4 of `/start`: connect, get test ETH and
+demo dollars, invest in MAG7 on Base Sepolia).
 
 ## Verify it yourself
 
@@ -172,7 +174,13 @@ are needed only to invest with demo dollars.
   app> npm run e2e:sepolia` drives the deployed app in Chromium with an injected test wallet pinned to
   Base Sepolia and asserts every step on chain; `E2E_API_ONLY=1` sends the app's own calldata without
   the pages and works from anywhere (the app refuses transacting from the United States, so the
-  browser mode is run from elsewhere). Not run against a deployment yet: nothing is deployed.
+  browser mode is run from elsewhere). Run against the live deployment on 30 Nov 2026 with the
+  team's test wallet (team activity, counted apart from usage): the API-only mode passed nine steps
+  with 12 transactions (claim, invest, redeem, collateral and a loan, liquidity, put collateral) and
+  reported the put purchase blocked, since no put epoch is live yet; the browser mode, from a US host,
+  connected the wallet and stopped at the region notice, so the pages' own transacting flows are not
+  yet exercised. The report, with every transaction hash, is
+  [`onchain/rehearsal/e2e-sepolia-live.json`](onchain/rehearsal/e2e-sepolia-live.json).
   `npm run e2e:local` proves the harness on a local chain ([`onchain/rehearsal/e2e-local.json`](onchain/rehearsal/e2e-local.json)).
 - **Live Base mainnet reads.** `npm run stocks:check` reads the pinned tokens, feeds and pools.
 - **The in-kind vault against the real tokens.** `npm run simulate:vault` simulates it on the public
@@ -333,34 +341,52 @@ flowchart LR
 
 ## Deployments
 
-Nothing is deployed yet. Addresses are recorded from the deployment, never by hand.
+The Base Sepolia stack was deployed on 30 Nov 2026 from commit `d2644a8`
+(record: [`onchain/deployments/base-sepolia.json`](onchain/deployments/base-sepolia.json); an earlier
+partial stage of 29 Nov is kept in [`onchain/deployments/archive/`](onchain/deployments/archive/), unused).
+Addresses are recorded from the deployment, never by hand; the app's pins
+([`lib/deployment-generated.ts`](lib/deployment-generated.ts)) are generated from the record. Every
+contract's source is verified on Sourcify as an exact match, and on Blockscout
+([`onchain/deployments/verification/base-sepolia/`](onchain/deployments/verification/base-sepolia/README.md));
+Basescan's own verification needs an API key and is not done.
+Nothing is deployed on Base mainnet.
 
-| Contract or service | Network | Address or URL |
-| --- | --- | --- |
-| App | Cloudflare Worker | <!-- FILL AFTER DEPLOY: public app URL --> |
-| `GrabitNavRegistry` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia registry address --> |
-| `GrabitDemoDollar` (dUSD) | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia dUSD address --> |
-| `GrabitBasketFund` (MAG7) | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia fund address --> |
-| `GrabitNavFeed` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia NAV feed address --> |
-| `GrabitMag7Pool` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia pool address --> |
-| `GrabitNavArbitrage` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia arbitrage address --> |
-| `GrabitLendingMarket` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia lending address --> |
-| `GrabitSessionGuard` (around `GrabitNavFeed`) | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia session guard address --> |
-| `GrabitRwaLiquidityHook` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia v4 hook address --> |
-| `GrabitRangeLiquidityHook` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia range hook address --> |
-| `GrabitCallDesk` | Base Sepolia | <!-- FILL AFTER DEPLOY: Base Sepolia call desk address --> |
-| `GrabitFeedNav` (MAG7) | Base mainnet | <!-- FILL AFTER DEPLOY: Base mainnet GrabitFeedNav address, if approved --> |
-| `GrabitSessionGuard` | Base mainnet | <!-- FILL AFTER DEPLOY: Base mainnet session guard address, if approved --> |
-| `GrabitIndexFactory` | Base mainnet | <!-- FILL AFTER DEPLOY: Base mainnet index factory address and block, if approved --> |
+| Contract or service | Network | Address or URL | Verified source |
+| --- | --- | --- | --- |
+| App | Cloudflare Worker | <https://grabit-base.gana003.workers.dev> ([status](https://grabit-base.gana003.workers.dev/status)) | |
+| `GrabitNavRegistry` | Base Sepolia | [`0x6ca0207434E8c97eE3981AbA9f47DE35245A5760`](https://sepolia.basescan.org/address/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760) | [Sourcify](https://repo.sourcify.dev/84532/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760) |
+| `GrabitDemoDollar` (dUSD) | Base Sepolia | [`0x9E9671D355385f29E2c61c9dD332a761E54FB2c6`](https://sepolia.basescan.org/address/0x9E9671D355385f29E2c61c9dD332a761E54FB2c6) | [Sourcify](https://repo.sourcify.dev/84532/0x9E9671D355385f29E2c61c9dD332a761E54FB2c6) |
+| `GrabitBasketFund` (MAG7) | Base Sepolia | [`0x710aCBf23636dDbae7eb0c42999deF02a174B9D1`](https://sepolia.basescan.org/address/0x710aCBf23636dDbae7eb0c42999deF02a174B9D1) | [Sourcify](https://repo.sourcify.dev/84532/0x710aCBf23636dDbae7eb0c42999deF02a174B9D1) |
+| `GrabitNavFeed` | Base Sepolia | [`0x397C73D4c68F765cf9C7bf01Ea5EBf01F3E0144F`](https://sepolia.basescan.org/address/0x397C73D4c68F765cf9C7bf01Ea5EBf01F3E0144F) | [Sourcify](https://repo.sourcify.dev/84532/0x397C73D4c68F765cf9C7bf01Ea5EBf01F3E0144F) |
+| `GrabitSessionGuard` (around `GrabitNavFeed`, US trading hours) | Base Sepolia | [`0xAef72D973052727a6d45b447643091F56CDBa810`](https://sepolia.basescan.org/address/0xAef72D973052727a6d45b447643091F56CDBa810) | [Sourcify](https://repo.sourcify.dev/84532/0xAef72D973052727a6d45b447643091F56CDBa810) |
+| `GrabitMag7Pool` | Base Sepolia | [`0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949`](https://sepolia.basescan.org/address/0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949) | [Sourcify](https://repo.sourcify.dev/84532/0xd80db0040b8b0aCf5c0dF8B702b9F1D926585949) |
+| `GrabitNavArbitrage` | Base Sepolia | [`0xe5077Ca7C33538b27ae194Ced1605217C34dADF6`](https://sepolia.basescan.org/address/0xe5077Ca7C33538b27ae194Ced1605217C34dADF6) | [Sourcify](https://repo.sourcify.dev/84532/0xe5077Ca7C33538b27ae194Ced1605217C34dADF6) |
+| `GrabitLendingMarket` | Base Sepolia | [`0xAcdc39620c9d0908764B6B4db3f0514832Bdd4f3`](https://sepolia.basescan.org/address/0xAcdc39620c9d0908764B6B4db3f0514832Bdd4f3) | [Sourcify](https://repo.sourcify.dev/84532/0xAcdc39620c9d0908764B6B4db3f0514832Bdd4f3) |
+| `GrabitCallDesk` | Base Sepolia | [`0xD8F612ab82811188474665CdE66B4aa0c5d6E7B9`](https://sepolia.basescan.org/address/0xD8F612ab82811188474665CdE66B4aa0c5d6E7B9) | [Sourcify](https://repo.sourcify.dev/84532/0xD8F612ab82811188474665CdE66B4aa0c5d6E7B9) |
+| `GrabitPutDesk` | Base Sepolia | [`0x99d762F6a6c67B597aE04e1559Afa29B472c59Dd`](https://sepolia.basescan.org/address/0x99d762F6a6c67B597aE04e1559Afa29B472c59Dd) | [Sourcify](https://repo.sourcify.dev/84532/0x99d762F6a6c67B597aE04e1559Afa29B472c59Dd) |
+| `GrabitRwaLiquidityHook` (Uniswap v4) | Base Sepolia | [`0xD8C0454300D1381656890BFC5Bce40E52AF6e8c0`](https://sepolia.basescan.org/address/0xD8C0454300D1381656890BFC5Bce40E52AF6e8c0) | [Sourcify](https://repo.sourcify.dev/84532/0xD8C0454300D1381656890BFC5Bce40E52AF6e8c0) |
+| `GrabitV4Router` | Base Sepolia | [`0x900EBd70Aca637D32C08034AF99518Ef0c59eC4b`](https://sepolia.basescan.org/address/0x900EBd70Aca637D32C08034AF99518Ef0c59eC4b) | [Sourcify](https://repo.sourcify.dev/84532/0x900EBd70Aca637D32C08034AF99518Ef0c59eC4b) |
+| `GrabitRangeLiquidityHook` (Uniswap v4) | Base Sepolia | [`0x0B293ac373690D36167bB9f01A46f88F6d21E8C0`](https://sepolia.basescan.org/address/0x0B293ac373690D36167bB9f01A46f88F6d21E8C0) | [Sourcify](https://repo.sourcify.dev/84532/0x0B293ac373690D36167bB9f01A46f88F6d21E8C0) |
+| `GrabitRangeArbitrage` | Base Sepolia | [`0x5D16fe1814e4a42dBdA27448d69E01B6be58FBaE`](https://sepolia.basescan.org/address/0x5D16fe1814e4a42dBdA27448d69E01B6be58FBaE) | [Sourcify](https://repo.sourcify.dev/84532/0x5D16fe1814e4a42dBdA27448d69E01B6be58FBaE) |
+| Uniswap v4 `PoolManager` (Uniswap's own) | Base Sepolia | [`0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408`](https://sepolia.basescan.org/address/0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408) | |
+| `GrabitFeedNav` (MAG7) | Base mainnet | not deployed | |
+| `GrabitSessionGuard` (US trading hours, and feed hours) | Base mainnet | not deployed | |
+| `GrabitIndexFactory` | Base mainnet | not deployed | |
+
+Operator wallets on Base Sepolia, all counted as team wallets and apart from usage
+([`lib/stocks/team-wallets.ts`](lib/stocks/team-wallets.ts)): administrator
+[`0x557029046dFd54Db6627A66618330efe6564371B`](https://sepolia.basescan.org/address/0x557029046dFd54Db6627A66618330efe6564371B), settlement relayer (the registry's publisher) [`0x96f8b0Cb034D0e2FDBF7D5C9C2589F077EF07e8B`](https://sepolia.basescan.org/address/0x96f8b0Cb034D0e2FDBF7D5C9C2589F077EF07e8B), arbitrage keeper
+[`0xD99f9dEf9b60324AfE8306F05EfAB2265D82F129`](https://sepolia.basescan.org/address/0xD99f9dEf9b60324AfE8306F05EfAB2265D82F129), test ETH faucet [`0x6b213B91950B0ca1e0785634E266a1a3f1E03233`](https://sepolia.basescan.org/address/0x6b213B91950B0ca1e0785634E266a1a3f1E03233), and the end-to-end test wallet
+[`0x15B94d3370194bFA3238F08f467063712079E8Cc`](https://sepolia.basescan.org/address/0x15B94d3370194bFA3238F08f467063712079E8Cc).
 
 Mainnet contracts are read-only: they hold no funds and issue nothing. Deploying them costs real gas
 and needs the owner's approval.
 
 ## Tests and security
 
-| Suite | Command | Result (29 Nov 2026) |
+| Suite | Command | Result (30 Nov 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 480 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 484 passing, 0 failing |
 | Contracts (Hardhat) | `cd onchain && npm test` | 302 passing, 0 failing |
 | Relayer | `cd relayer && npm test` | 45 passing, 0 failing |
 
@@ -424,7 +450,7 @@ Requires Node.js and npm.
 
 ```sh
 npm ci
-npm run dev                          # the app, with nothing deployed: views say "Not deployed on Base Sepolia yet"
+npm run dev                          # the app, reading the contracts pinned on Base Sepolia
 npm run stocks:check                 # live reads of the Base mainnet tokens, feeds and pools
 npm test                             # typecheck, clean build, full suite
 

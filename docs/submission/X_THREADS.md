@@ -7,7 +7,8 @@ dated, at most 280 characters counted as typed (links included at full length; X
 
 - Facts only. No users, volume, integrations or partners that do not exist. Grabit is independent:
   "reads Coinbase's NAV feeds", never "with" or "powered by" Coinbase, Base or Chainlink.
-- Say "not deployed yet" until it is. Posts marked **after deploy** wait for the deployment they
+- The Base Sepolia stack is deployed since Mon 30 Nov 2026 (README, "Deployments"); the Base mainnet
+  read-only contracts are not. Say "not deployed yet" of anything until it is. Posts marked **after deploy** wait for the deployment they
   describe and carry the real address or transaction from the deploy output. If a deploy slips, post
   the slip plainly instead and move the post.
 - Team activity is labelled as team activity (Official Rules §13; see "Traction" in `CHECKLIST.md`).

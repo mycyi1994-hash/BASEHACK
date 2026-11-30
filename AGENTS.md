@@ -21,15 +21,25 @@ Two chains are involved:
   owner's decision of 29 Nov 2026**, behind its caps and gates, and is still untested with a real
   wallet and real USDC until the owner's own first small order.
 - **Base Sepolia (84532), the settlement rail** (`lib/chains.ts`). The NAV registry, demo dollar
-  (dUSD), fund, NAV feed, pools, arbitrage, lending market and Uniswap v4 hooks run here once
-  deployed. **Nothing is deployed yet:** every pin in `lib/deployment.ts` is `null`, and every
-  view, API, cron and MCP tool that needs a contract says "Not deployed on Base Sepolia yet"
-  (`NOT_DEPLOYED`, code `not_deployed`) instead of a figure. Never fill in a pin by hand: the
+  (dUSD), fund, NAV feed, pools, arbitrage, lending market, option desks and Uniswap v4 hooks run
+  here. **The whole stack is deployed since Mon 30 Nov 2026** (14 contracts, from commit `d2644a8`;
+  record `onchain/deployments/base-sepolia.json`, addresses in the README's deployments table, every
+  source an exact match on Sourcify, "Source verification" below): all 12 Base Sepolia pins of
+  `lib/deployment.ts` are filled, the NAV cron records through the relayer every five minutes in the
+  US session (the publisher's first record: 09:35:05 UTC that day, MAG7 $99.681235, transaction
+  `0x54de33f8…0980`) and the keeper runs. **Nothing is deployed on Base mainnet**: its pins are
+  `null`. A view, API, cron or MCP tool whose contract is not pinned says "Not deployed on Base
+  Sepolia yet" (`NOT_DEPLOYED`, code `not_deployed`), or "Not deployed on Base yet", instead of a
+  figure. Never fill in a pin by hand: the
   deploy scripts write the records in `onchain/deployments/` and regenerate
   `lib/deployment-generated.ts` from them, which `lib/deployment.ts` reads (`npm run pins` in
   `onchain/` regenerates it; `onchain/test/DeployTooling.test.ts` fails if it differs from the
   records). Tests that need the undeployed state pass `UNDEPLOYED_DEPLOYMENT` /
-  `UNDEPLOYED_MAINNET` to `setTestDeployment` / `setTestMainnetDeployment`.
+  `UNDEPLOYED_MAINNET` to `setTestDeployment` / `setTestMainnetDeployment`. A test's deployment is
+  merged over the undeployed state, never over the live pins, so it holds only the contracts the
+  test names. The tests that run the built Worker (`tests/rendered-html.test.mjs`, the two cron
+  tests) see the live pins the build compiles in and assert the deployed pages: an address only
+  where it is one of the pins, and no figure before the browser has read the chain.
 
 ### Pricing gates (`lib/stocks/cycle.ts`)
 
@@ -158,8 +168,13 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   weekend, Friday 27 to Monday 30 Nov 2026, in four stops. Every figure is a recording in
   `fixtures/base-tokenized-stocks/` copied into `lib/story/weekend-record.ts`
   (`tests/weekend-record.test.mjs` compares each with its file), shown with the time it was read; a
-  hypothetical case is marked "Example"; each rule links to its source and its test on GitHub. Nothing
-  was recorded at Monday's open and the page says so. "If this were now" is the live reading with what
+  hypothetical case is marked "Example"; each rule links to its source and its test on GitHub. Monday's
+  stop is one answer of the gauge API served at 09:37 UTC, 37 minutes after the open
+  (`dex-gauge-2026-11-30.json`: every feed updated again, the oldest of the seven latest updates at
+  Sunday 20:00 New York, all seven pools back within 1%), and the registry's first two records on Base
+  Sepolia read from its events (`nav-first-records-2026-11-30.json`: the deploy's seed record, then the
+  publisher's first at 09:35:05 UTC with its Basescan link); the page says the first record came after
+  the open, not at it, because the contracts were deployed that morning. "If this were now" is the live reading with what
   each primitive's rule gives at that moment. Add a figure there only from a fixture or a live read.
 - **Primitives** (`/primitives`): all eight primitives with their state, source and tests (the six
   of `lib/primitives.ts` before, plus "Session guard adapters" and "Weekend indicative value").
@@ -177,10 +192,10 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   the fund is not deployed it says so and shows no figures.
 - **Pools** (`/pools`): the MAG7/dUSD constant-product pool, the Uniswap v4 pool held at the NAV
   (`lib/stocks/v4-liquidity.ts`) and the range pool of providers' own bins
-  (`lib/stocks/range-liquidity.ts`), with strategies in `lib/stocks/lp-strategy.ts`. Not deployed
-  yet, so the page says so, and shows the two v4 pools' closed-market rule with the session by the
+  (`lib/stocks/range-liquidity.ts`), with strategies in `lib/stocks/lp-strategy.ts`. It shows
+  the two v4 pools' closed-market rule with the session by the
   app's calendar (`app/product-ui/PoolSession.tsx`; see "Weekend-aware v4 pools" below).
-- **Borrow** (`/borrow`, `lib/stocks/lending.ts`): dUSD loans against MAG7. Not deployed yet.
+- **Borrow** (`/borrow`, `lib/stocks/lending.ts`): dUSD loans against MAG7.
 - **Options** (`/options` and `/options/puts`, `app/product-ui/Options.tsx`): one page, two tabs that are
   links. Calls (`app/product-ui/CoveredCalls.tsx`, `lib/calls/`): MAG7 deposits for a weekly epoch and
   calls on them bought with dUSD (see "Covered call desk" below). Puts (`app/product-ui/CashSecuredPuts.tsx`,
@@ -394,7 +409,7 @@ security control; the country is a network location a VPN changes.
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
   (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
   units of the stored basket fixing; needs no Base Sepolia deployment; while the US session is closed its `indicative` field is the weekend indicative value, marked `notANav`, or `unavailable` with a reason and no number; `null` in session), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
-  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
+  `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart: the operator wallets the pins name and `TEAM_TEST_WALLETS`, the end-to-end test wallet, which must be listed there and deployed before it is used so the usage count, which is kept as it grows, never takes its activity for an outside wallet's; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet),
@@ -445,8 +460,10 @@ checkout). `npm run deploy:check` refuses a build made from a tree with uncommit
 `grabit-base-relayer` (`relayer/wrangler.jsonc`) is the only component holding a settlement key:
 it signs the NAV and rebalance records for Base Sepolia only.
 `grabit-base-keeper` (`relayer/wrangler.keeper.jsonc`) closes the pools' gaps to the NAV every
-five minutes once its addresses are set. Neither is deployed; the relayer's D1 `database_id` is a
-placeholder until a fresh database is created (`relayer/README.md`).
+five minutes (cron `3-59/5`). Both are deployed since 30 Nov 2026 (the relayer with its own D1
+database, `relayer/README.md`); run wrangler in `relayer/` with `-c wrangler.jsonc` or
+`-c wrangler.keeper.jsonc`. Seen that day in the keeper's log: the classic and the range pool "within
+its fee of the NAV" (nothing sent), and one `repeg` of the v4 pool after a new NAV record.
 
 ### Out of scope
 
@@ -774,8 +791,8 @@ no later record can be submitted (`RecordNotFirst`; the app finds the record fro
 Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata with every premium
 (`claim` or `claimAndDeposit`), all rounded down. With no record 14 days after expiry anyone can
 `voidEpoch`: premiums back, MAG7 back. No owner, administrator, pause or setter. The app pins it as
-`callDesk` (and `blocks.callDesk`) in `lib/deployment.ts`, `null` now;
-`npm run deploy:sepolia` in `onchain/` deploys it with the rest of the stack (with the user's approval).
+`callDesk` (and `blocks.callDesk`) in `lib/deployment.ts`; it is deployed with the rest of the stack
+(`npm run deploy:sepolia` in `onchain/`).
 
 ### Cash-secured put desk (`contracts/GrabitPutDesk.sol`)
 
@@ -792,7 +809,7 @@ record at or after expiry, and on no other, exactly as the call desk does (`chec
 capped at the collateral; writers get the collateral left and every premium pro rata (`claim`, or
 `claimAndDeposit` to roll the collateral), all rounded down. With no record 14 days after expiry
 anyone can `voidEpoch`. No owner, administrator, pause or setter. The app pins it as `putDesk` (and
-`blocks.putDesk`), `null` now; `npm run deploy:sepolia` deploys it after the call desk, and the
+`blocks.putDesk`); `npm run deploy:sepolia` deploys it after the call desk, and the
 rehearsal runs a put epoch from a writer's deposit to a fall in MAG7 settled on the first in-session
 record and both claims, checking the app's arithmetic against the contract's. Its events are market
 activity (`putDeposit`, `putWithdraw`, `putBuy`, `putClaim`) and usage (`putDesk`).
@@ -819,7 +836,7 @@ charged; the guard adds about 11,500 gas to a swap in session. The hooks keep th
 `beforeSwap` to `afterSwap` in transient storage, so `onchain/hardhat.config.ts` compiles those two
 files for Cancun. `npm run deploy:sepolia` deploys one guard around `GrabitNavFeed` on Base Sepolia
 (recorded as `GrabitSessionGuard`) and passes it to both hooks; the app's pin is
-`BASE_SEPOLIA_DEPLOYMENT.sessionGuard` (`null`). Nothing is deployed.
+`BASE_SEPOLIA_DEPLOYMENT.sessionGuard`. Deployed since 30 Nov 2026.
 
 ## What needs the user's approval
 
@@ -871,15 +888,17 @@ after contract or script changes, run `npm test` in `onchain/` (every test file 
    keeper's addresses (`relayer/wrangler.keeper.jsonc`) and the Basescan files, verifies with
    `ETHERSCAN_API_KEY`, and prints the Worker settings to make. About 32.7M gas (34 transactions, rehearsed 29 Nov 2026), 0.00028 test ETH at
    the fees of 28 Nov 2026 (with the L1 data fee's upper bound).
-   **The first stage sent on 29 Nov 2026 is superseded**: its record
-   (`onchain/deployments/base-sepolia.json`, 11 contracts up to the MAG7/dUSD pool, among them a
-   session guard with the 2026–2027 calendar and no modes) is from older contract sources. The plan is
-   a fresh full deploy from final `main`: `npm run deploy:sepolia -- --fresh` moves that record to
-   `onchain/deployments/archive/base-sepolia-<timestamp>.json` (kept, never deleted; its contracts stay
-   on chain unused) and deploys everything again. Without `--fresh` the script now refuses to resume
-   an incomplete record whose contract sources differ from today's (the record's own hash of
-   `contracts/`, or git for a record from before that hash), since that would finish a stack from two
-   versions; `--resume-mixed` overrides. The pins stay `null` until the new record is complete.
+   **Done on 30 Nov 2026**, fresh from `main` (`d2644a8`): the record is complete (14 contracts and
+   Uniswap's PoolManager, registry in block 65546525) and the pins are generated from it. The first
+   stage sent on 29 Nov 2026 (11 contracts from older sources, among them a session guard with the
+   2026–2027 calendar and no modes) is archived in `onchain/deployments/archive/` (kept, never
+   deleted; its contracts stay on chain unused). A later redeploy is `npm run deploy:sepolia -- --fresh`,
+   which archives the current record the same way and deploys everything again. Without `--fresh` the
+   script refuses to resume an incomplete record whose contract sources differ from today's (the
+   record's own hash of `contracts/`, or git for a record from before that hash), since that would
+   finish a stack from two versions; `--resume-mixed` overrides. A redeploy changes every address: the
+   pins, the keeper's config, the README table and the `/weekend` Monday stop's registry
+   (`lib/story/weekend-record.ts`, tied to the record by its test) change with it.
 3. `npm run deploy:mainnet-readonly` in `onchain/` (`DEPLOYER_PRIVATE_KEY`, a key of its own):
    `GrabitFeedNav` with a fresh MAG7 fixing from the app's `evaluateBasket` at the deploy block,
    two `GrabitSessionGuard`s around it (Extended, pinned as `sessionGuard`, and FeedHours, pinned as
@@ -927,7 +946,18 @@ commit (the pins are compiled in). A throwaway key holding test ETH only; it is 
   2 none failed but something blocked. `E2E_START_EPOCH=1` lets it start a put epoch when one can be
   started (that locks writers' pending deposits for a week, so it is off by default);
   `E2E_REPORT=<file>`, `E2E_SHOTS=<dir>`, `E2E_RPC`, `E2E_TIMEOUT_MS`, `E2E_HEADED=1`.
-- **Proved so far** (`npm run e2e:local`, `onchain/rehearsal/e2e-local.json`, 29 Nov 2026): on a local
+- **On the live deployment** (30 Nov 2026, `onchain/rehearsal/e2e-sepolia-live.json`, the team's test
+  wallet `0x15B9…E8Cc`, a team wallet in `lib/stocks/team-wallets.ts`; the build that counts it as one
+  was deployed before the run): the **API-only mode passed nine steps with 12 transactions** (claim
+  10,000 dUSD, invest $200 for 2.009447 MAG7, the app's reader against `balanceOf`, redeem 0.502361
+  MAG7 for $50, 0.753543 MAG7 as collateral and $18.75 borrowed, liquidity in the MAG7/dUSD pool, $200
+  of put collateral for epoch 1); `put-buy` was **blocked: no put epoch is live** (`E2E_START_EPOCH=1`
+  was not set; starting the desk's first epoch is left to the owner). The **browser mode**, from a US
+  host: the app opened, the picker listed the wallet and connected it, Transparency's checks completed,
+  then `blocked by region (expected from a US host)`: nine steps skipped, nothing sent. So the pages'
+  transacting flows are **still not proved**; that needs the browser mode from outside the United
+  States. Playwright here: `PLAYWRIGHT_MODULE=/opt/node-tools/node_modules/playwright/index.mjs`.
+- **Proved before the deploy** (`npm run e2e:local`, `onchain/rehearsal/e2e-local.json`, 29 Nov 2026): on a local
   chain reporting 84532 with the stack deployed by the live deploy's orchestration
   (`onchain/scripts/e2e-local-stack.ts`), the API-only mode passed all ten steps (15 transactions);
   in a real Chromium the injected wallet was announced, gave its account and chain, refused Base
@@ -936,8 +966,8 @@ commit (the pins are compiled in). A throwaway key holding test ETH only; it is 
   browser mode opened the app, was listed by the app's picker and connected, then reported the region
   block and "Not deployed on Base Sepolia yet". **Not proved: the pages' transacting flows** (the
   order panel, the Borrow dialogs, Pools, Options). Their steps are written from the components'
-  labels and ids and have never run against a deployment; expect to adjust selectors on deploy day,
-  and use the API-only mode as the proven path. Pointing the built app at a local chain was not done:
+  labels and ids and have never run past the region check; expect to adjust selectors on the first
+  run from outside the United States, and use the API-only mode as the proven path. Pointing the built app at a local chain was not done:
   the pins are compiled in, and the pages also need the server's records in D1.
   `tests/e2e-harness.test.mjs` covers the wallet, the runner, the region check and the script's
   refusals with no network.
@@ -945,6 +975,18 @@ commit (the pins are compiled in). A throwaway key holding test ETH only; it is 
 Commit the records, `lib/deployment-generated.ts`, the keeper config and
 `onchain/deployments/verification/` after each deploy, then rebuild and deploy the app: the pins are
 compiled in.
+
+### Source verification (`onchain/deployments/verification/`)
+
+`npm run verify:sourcify` in `onchain/` (`scripts/verify-sourcify.mjs`; plain Node, no explorer key,
+no `.env`, nothing sent to a chain) submits each contract's exported Standard JSON input to Sourcify's
+API v2 and writes `sourcify.json` beside the inputs; `-- --check` only asks what Sourcify holds, and
+`-- --mainnet` does the same for `base-mainnet.json`. On 30 Nov 2026 all 14 Base Sepolia contracts are
+`exact_match` there, and all 14 are verified on Blockscout too (`-- --blockscout`, its keyless
+standard-input API; `blockscout.json`). `onchain/deployments/verification/base-sepolia/README.md` has
+both tables and what was seen on the day: Sourcify had guessed four of them from an older
+project's similar contracts before anything was submitted. Basescan's own verification needs
+`ETHERSCAN_API_KEY` (`npm run verify:sepolia`) or its upload form with the exported files; not done.
 
 ### The app Worker
 

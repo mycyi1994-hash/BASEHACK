@@ -1,0 +1,281 @@
+{
+  "about": "npm run e2e:sepolia against the live Base Sepolia deployment (app Worker grabit-base, version 436ba655, built from commit 9e0d546; contracts of onchain/deployments/base-sepolia.json), run on 30 Nov 2026 in the US session from a host Cloudflare places in the United States, with the team's end-to-end test wallet. That wallet is listed in lib/stocks/team-wallets.ts and the build that counts it as a team wallet was deployed before the run, so none of this is counted as usage by an outside wallet. Each object below is the harness's own report (E2E_REPORT), unedited.",
+  "notes": [
+    "apiOnly: the app's own call builders, dry-run then sent from the test wallet, each result asserted on chain. 9 steps passed with 12 transactions; 'put-buy' is blocked because no put epoch is live (anyone can start one; the harness does it only with E2E_START_EPOCH=1, which was not set: starting the desk's first epoch locks writers' deposits for a week and is left to the owner).",
+    "browser: Chromium with the injected test wallet. The app opened, the picker listed the wallet and connected it, Transparency's checks completed with no mismatch; the transacting steps are 'blocked by region (expected from a US host)' and skipped, and no transaction was sent. The pages' transacting flows are therefore still not exercised: that needs a run from outside the United States.",
+    "Builder Code: none is set on the deployment (builderCodeSuffix false), so no suffix was appended."
+  ],
+  "apiOnly": {
+    "ranAt": "2026-11-30T10:07:46.086Z",
+    "mode": "api-only",
+    "chainId": 84532,
+    "local": false,
+    "site": "https://grabit-base.gana003.workers.dev",
+    "wallet": "0x15b94d3370194bfa3238f08f467063712079e8cc",
+    "region": {
+      "canTransact": false,
+      "country": "US"
+    },
+    "builderCodeSuffix": false,
+    "summary": {
+      "passed": 9,
+      "failed": 0,
+      "blocked": 1,
+      "skipped": 0,
+      "exitCode": 2
+    },
+    "steps": [
+      {
+        "id": "chain",
+        "title": "the RPC is Base Sepolia and the test wallet has test ETH",
+        "status": "passed",
+        "detail": "chain 84532; 0x15b94d3370194bfa3238f08f467063712079e8cc holds 0.003000 test ETH",
+        "hashes": [],
+        "ms": 143
+      },
+      {
+        "id": "deployed",
+        "title": "the contracts the app pins are deployed",
+        "status": "passed",
+        "detail": "6 pinned contracts have code",
+        "hashes": [],
+        "ms": 282
+      },
+      {
+        "id": "claim",
+        "title": "claim demo dollars",
+        "status": "passed",
+        "detail": "the wallet holds $10000.00 in demo dollars",
+        "hashes": [
+          "0x3db17a62e020cae5451ff7429ce35fe552be26a3f173516c8cf1b8db683ac5d0"
+        ],
+        "ms": 2435
+      },
+      {
+        "id": "invest",
+        "title": "invest at the fund",
+        "status": "passed",
+        "detail": "$200.00 bought 2.009447 MAG7",
+        "hashes": [
+          "0x37b719438d7e0a239a02c8a866099b759564f4f85b2ef1d586aa64a6bd6214ef",
+          "0x34a3787ab8bd1222963d08c6e27ead45dc8f6373b928fa311b134758057f7813"
+        ],
+        "ms": 4647
+      },
+      {
+        "id": "portfolio",
+        "title": "the app's reader shows the same balances as the chain",
+        "status": "passed",
+        "detail": "2.009447 MAG7 by the app's reader and by balanceOf at block 65556883",
+        "hashes": [],
+        "ms": 191
+      },
+      {
+        "id": "redeem",
+        "title": "redeem part at the fund",
+        "status": "passed",
+        "detail": "0.502361 MAG7 redeemed for $50.00",
+        "hashes": [
+          "0x6c9e1ebea63d668f8d773d0209c0d92beeb4f30cd2cd9803f22f0f923df14f96"
+        ],
+        "ms": 2634
+      },
+      {
+        "id": "borrow",
+        "title": "supply MAG7 as collateral and borrow demo dollars",
+        "status": "passed",
+        "detail": "0.753543 MAG7 posted, $18.75 owed",
+        "hashes": [
+          "0xb3bcecebe716a3d3c7211f7f1ff10a77d26efd89685de3989e6c570b3c9b57b8",
+          "0xc6a9a73b7b566b5d7ff609451b12c0f97630ac65d3cef2a953ce0a9addcf4b83",
+          "0x400994063ed18a6b2dc0eb91509a1e22fe7c5444cc40d80bbe459afe1f2523fc"
+        ],
+        "ms": 6610
+      },
+      {
+        "id": "liquidity",
+        "title": "add liquidity to the MAG7/dUSD pool",
+        "status": "passed",
+        "detail": "1999999 MAG7-LP minted",
+        "hashes": [
+          "0xfcfb613747511a8fa6240989abb9c95801a6acfa7fc206cd06022b056137b462",
+          "0xcadb4c36d1950cba081ccffb6f7a394d11e9fa9e7602dae560c7c211e1a0e5a8",
+          "0x263d0e71b148a1671db7977df5a19b48f8ae0a367c06b7b6b437d53949d1bd22"
+        ],
+        "ms": 6523
+      },
+      {
+        "id": "put-write",
+        "title": "write puts: deposit demo dollars as collateral for the next epoch",
+        "status": "passed",
+        "detail": "$200.00 of collateral deposited for put epoch 1",
+        "hashes": [
+          "0x0792389b02856c6ad94ef38ad21fe8a5edb74872498d3bddbf1c2d744ee98d8d",
+          "0x9f79554392e4335733cba60d68d6f6ef4a47e8152906ecf1c197d8b01ae4e41f"
+        ],
+        "ms": 4587
+      },
+      {
+        "id": "put-buy",
+        "title": "buy a put from the epoch on sale",
+        "status": "blocked",
+        "detail": "no put is on sale now: no epoch is live (anyone can start one in the US session; E2E_START_EPOCH=1 lets this harness do it)",
+        "hashes": [],
+        "ms": 268
+      }
+    ],
+    "walletMethods": [
+      "eth_sendTransaction"
+    ],
+    "pageProblems": []
+  },
+  "browser": {
+    "ranAt": "2026-11-30T10:08:29.258Z",
+    "mode": "browser",
+    "chainId": 84532,
+    "local": false,
+    "site": "https://grabit-base.gana003.workers.dev",
+    "wallet": "0x15b94d3370194bfa3238f08f467063712079e8cc",
+    "region": {
+      "canTransact": false,
+      "country": "US"
+    },
+    "builderCodeSuffix": false,
+    "summary": {
+      "passed": 5,
+      "failed": 0,
+      "blocked": 1,
+      "skipped": 9,
+      "exitCode": 2
+    },
+    "steps": [
+      {
+        "id": "open",
+        "title": "the app opens",
+        "status": "passed",
+        "detail": "https://grabit-base.gana003.workers.dev/products/mag7 answered 200",
+        "hashes": [],
+        "ms": 1019
+      },
+      {
+        "id": "connect",
+        "title": "the app finds the test wallet (EIP-6963) and connects it",
+        "status": "passed",
+        "detail": "the picker listed \"Grabit E2E test wallet\"; the app asked it for its account (eth_requestAccounts, eth_accounts) and shows 0x15b9\u2026",
+        "hashes": [],
+        "ms": 3320
+      },
+      {
+        "id": "region",
+        "title": "the app lets this machine transact",
+        "status": "blocked",
+        "detail": "blocked by region (expected from a US host): Cloudflare places this machine in US, where the app offers no transactions. Run the browser mode from a machine outside the United States, or use E2E_API_ONLY=1.",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "chain",
+        "title": "the RPC is Base Sepolia and the test wallet has test ETH",
+        "status": "passed",
+        "detail": "chain 84532; 0x15b94d3370194bfa3238f08f467063712079e8cc holds 0.002989 test ETH",
+        "hashes": [],
+        "ms": 210
+      },
+      {
+        "id": "deployed",
+        "title": "the contracts the app pins are deployed",
+        "status": "passed",
+        "detail": "6 pinned contracts have code",
+        "hashes": [],
+        "ms": 351
+      },
+      {
+        "id": "attest",
+        "title": "the attestation before the wallet's first transaction",
+        "status": "skipped",
+        "detail": "needs \"region\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "claim",
+        "title": "claim demo dollars on the MAG7 page",
+        "status": "skipped",
+        "detail": "needs \"attest\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "invest",
+        "title": "invest at the fund from the order panel",
+        "status": "skipped",
+        "detail": "needs \"claim\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "portfolio",
+        "title": "Portfolio shows the wallet's MAG7",
+        "status": "skipped",
+        "detail": "needs \"invest\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "transparency",
+        "title": "Transparency checks the latest record in the browser",
+        "status": "passed",
+        "detail": "the page rendered its checks and reports no mismatch",
+        "hashes": [],
+        "ms": 15316
+      },
+      {
+        "id": "redeem",
+        "title": "redeem part at the fund",
+        "status": "skipped",
+        "detail": "needs \"invest\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "borrow",
+        "title": "supply MAG7 as collateral and borrow on the Borrow page",
+        "status": "skipped",
+        "detail": "needs \"invest\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "liquidity",
+        "title": "add liquidity on the Pools page",
+        "status": "skipped",
+        "detail": "needs \"invest\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "put-write",
+        "title": "write puts on the Options page: deposit collateral",
+        "status": "skipped",
+        "detail": "needs \"claim\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "put-buy",
+        "title": "buy a put on the Options page",
+        "status": "skipped",
+        "detail": "needs \"claim\", which did not pass",
+        "hashes": [],
+        "ms": 0
+      }
+    ],
+    "walletMethods": [
+      "eth_accounts",
+      "eth_requestAccounts"
+    ],
+    "pageProblems": [
+      "console: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  }
+}

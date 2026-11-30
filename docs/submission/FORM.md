@@ -30,9 +30,8 @@ built for that gap. `GrabitSessionGuard` computes the US session on chain and re
 `GrabitFeedNav` computes a basket's NAV from the feeds as a standard Chainlink feed, with no owner.
 Two Uniswap v4 hooks keep pools trading on weekends and charge more to swaps away from the last NAV.
 Option desks settle on the first in-session record after expiry. MAG7, lending, options and the
-index builder demonstrate those primitives, built for Base Sepolia with demo funds that have no
+index builder demonstrate those primitives, deployed on Base Sepolia with demo funds that have no
 value. No US users. One capped exception: buying the stocks from your own wallet.
-<!-- FILL AFTER DEPLOY: say "deployed on Base Sepolia" here, or "not yet deployed" if it is not. -->
 
 ## Description (≤ 300 words)
 
@@ -57,8 +56,8 @@ gap:
   within 1%. `GrabitIndexFactory` lets anyone create an index with its own on-chain price.
 
 MAG7 (a demo basket), lending, the options desks and the index builder are
-demonstrations of those primitives, built for Base Sepolia with demo funds that have no value (not
-deployed yet). The browser re-checks every record against Base mainnet. Ten read-only MCP tools serve
+demonstrations of those primitives, deployed on Base Sepolia since 30 November 2026 with demo funds
+that have no value. The browser re-checks every record against Base mainnet. Ten read-only MCP tools serve
 agents.
 
 Closed to US users. Demo funds, except buying the stocks from your own wallet (capped). Not audited.
@@ -144,17 +143,20 @@ geoblock existed in it.
 - Base Account (`@base-org/account` 2.6.0) and EIP-6963 injected wallets.
 - Base Builder Codes (ERC-8021 suffix; Base Account through `attribution.dataSuffix`).
 - Uniswap v4 hooks on Base Sepolia.
-- Basescan verification files (`npm run verify:export` in `onchain/`).
+- Source verification without an explorer key: Sourcify (`npm run verify:sourcify` in `onchain/`,
+  every contract an exact match) and the Basescan files (`npm run verify:export`).
 
 ## Links
 
-- Live app: <!-- FILL AFTER DEPLOY: public app URL -->
-- Judge quick start: <!-- FILL AFTER DEPLOY: public app URL + /start -->
-- Repository: <!-- FILL: public GitHub repository URL -->
+- Live app: https://grabit-base.gana003.workers.dev
+- Judge quick start: https://grabit-base.gana003.workers.dev/start
+- Is it alive now: https://grabit-base.gana003.workers.dev/status
+- Repository: https://github.com/mycyi1994-hash/BASEHACK
 - Demo video: <!-- FILL AFTER RECORDING: Loom URL -->
 - X post tagging @buildonbase: <!-- FILL AFTER POSTING: X post URL -->
-- Base Sepolia contracts: <!-- FILL AFTER DEPLOY: Basescan links for the fund, registry, hooks and call desk -->
-- Base mainnet contracts: <!-- FILL AFTER DEPLOY: Basescan links for GrabitFeedNav, GrabitSessionGuard and GrabitIndexFactory, if approved -->
+- Base Sepolia contracts (deployed 30 Nov 2026; all 14 in the README's deployments table, each with
+  its verified source on Sourcify): [MAG7 fund](https://sepolia.basescan.org/address/0x710aCBf23636dDbae7eb0c42999deF02a174B9D1), [NAV registry](https://sepolia.basescan.org/address/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760), [MAG7 / USD feed](https://sepolia.basescan.org/address/0x397C73D4c68F765cf9C7bf01Ea5EBf01F3E0144F), [session guard](https://sepolia.basescan.org/address/0xAef72D973052727a6d45b447643091F56CDBa810), [v4 hook](https://sepolia.basescan.org/address/0xD8C0454300D1381656890BFC5Bce40E52AF6e8c0), [range hook](https://sepolia.basescan.org/address/0x0B293ac373690D36167bB9f01A46f88F6d21E8C0), [call desk](https://sepolia.basescan.org/address/0xD8F612ab82811188474665CdE66B4aa0c5d6E7B9), [put desk](https://sepolia.basescan.org/address/0x99d762F6a6c67B597aE04e1559Afa29B472c59Dd), [lending market](https://sepolia.basescan.org/address/0xAcdc39620c9d0908764B6B4db3f0514832Bdd4f3).
+- Base mainnet contracts: not deployed. <!-- FILL AFTER DEPLOY: Basescan links for GrabitFeedNav, GrabitSessionGuard and GrabitIndexFactory, if approved and deployed -->
 - Builder Code: <!-- FILL AFTER REGISTERING: Base Dashboard Builder Code -->
 
 ## Team
