@@ -24,7 +24,7 @@
       // PLACEHOLDER: no database exists for the Base deployment yet. Create one with
       // `npm run db:create` and put the database_id it returns here before deploying.
       "database_name": "grabit-base-relayer",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "74af29dd-387f-4b90-b952-3b4a1ab2263f"
     }
   ],
 
