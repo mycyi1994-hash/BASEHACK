@@ -14,21 +14,29 @@ Show real states only. Never stage a figure the app does not show.
 ## Before recording
 
 - Record on the live URL: https://grabit-base.gana003.workers.dev. The Base Sepolia contracts are
-  deployed since 30 Nov 2026, so Pools, MAG7 orders and the options desks show live figures. Record
-  from outside the United States: there the transacting panels are replaced by the region notice.
-- **Pick the time on purpose.** The closed-market states (the frozen-feed gauge, the closed-market
-  pool fee) show only outside the US session: weekends, NYSE holidays, weekdays before 04:00 or
-  after 20:00 New York. The NAV record and cash orders need the session open.
-  - Best: record shots 1–5 on Sat 5 Dec, and shot 6 (a fresh NAV record verified) on a weekday in
-    session (Mon 7 – Wed 9 Dec). Splice them, and say on screen which day each shot is. Edit by
-    Wed 9 Dec for the Thu 10 Dec post.
-  - On a Sunday or early Monday, feeds can be older than 24 h 15 min. The index builder then says
-    "… older than 24 h 15 min (US market closed); the factory refuses until the next update". That
-    is a real state and worth one sentence, but do not plan the `createIndex` shot for then.
+  deployed since 30 Nov 2026 and both option desks have had a live epoch since 1 Dec, so Pools, MAG7
+  orders and the options desks show live figures. Record from outside the United States: inside it
+  the transacting panels are replaced by the region notice.
+- **The app has three states of the clock, and each shows different things:**
+  - **In session** (Mon–Fri 09:00–01:00 UTC in December, 04:00–20:00 New York): the session tile
+    says "Open", the feed tile "Last update … ago", the gauge "Live", a NAV record lands every five
+    minutes, and orders at the fund and new loans work. **The main shot list below is for this.**
+  - **Weeknight** (Mon–Thu 01:00–09:00 UTC): the session tile says "Closed · after 20:00 New York",
+    the feed tile "US session closed; feeds live (24/5)", the gauge "US session closed; feeds live
+    (24/5), last update …" with the "Closed-market indicative value", and the v4 pools charge the
+    closed-market fee. No record is taken, and after an hour the fund refuses orders.
+  - **Weekend** (Sat 01:00 UTC to Mon 09:00 UTC, and NYSE holidays): "Closed · weekend", "Frozen
+    for …", "NAV feed frozen since …" and the "Weekend indicative value".
+- Best plan: record the main list on a weekday in session (Mon 7 – Wed 9 Dec), and the two weekend
+  replacement shots on Sat 5 Dec. Splice them and say on screen which day each shot is. Edit by
+  Wed 9 Dec.
+- On a Sunday or early Monday the feeds can be older than 24 h 15 min. The index builder then says
+  "… older than 24 h 15 min (US market closed); the factory refuses until the next update". That is
+  a real state and worth one sentence.
 - Browser: a clean profile with one wallet (Base Account or an injected wallet) on Base Sepolia,
   holding test ETH. Zoom 110–125%. Close other tabs. Hide bookmarks.
-- Have Basescan open in a second tab for the deployed contracts (links in the README's deployments
-  table, once filled).
+- Have Basescan open in a second tab at the NAV registry:
+  https://sepolia.basescan.org/address/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760
 
 ## The opening ten seconds
 
@@ -38,49 +46,67 @@ stop, the pools do not); everything after it is a demonstration of a primitive. 
 options desks and the index builder are shown as what was built with the primitives, not as separate
 products.
 
-## Shot list (about 2:50)
+## Shot list, on a weekday in session (about 2:50)
 
 | Time | Screen and route | What to click | What to say |
 | --- | --- | --- | --- |
-| 0:00–0:10 | Home, `/`: the line and "Right now" | Nothing. Let the three tiles load: the session, how long the feeds have been frozen, the widest gap. | "Coinbase prices its tokenized stocks on Base with NAV feeds that stop when the US market closes. The pools keep trading. Grabit is programmable stock markets on Base, built to stay correct when the oracle sleeps." |
-| 0:10–0:35 | The story page, `/weekend` | Click "Saturday", then "Sunday". Point at NVDAc's row, then at the "Example" box and the primitives beside it. | "Here is one recorded weekend. Friday, the feeds update for the last time. Saturday, NVDAc's pool is 0.90% below its feed. Sunday, 1.30% above. The feed never moved. A protocol that reads it as it is acts on Friday's price all weekend. Each of our primitives is a rule for exactly that." |
-| 0:35–1:00 | MAG7, `/products/mag7`, DEX-vs-NAV gauge | Scroll to the gauge. Hover one row. | "Here is each stock's Aerodrome price against its NAV feed. It is Saturday, so the label says the NAV feed is frozen since Friday, US market closed. The pools keep trading. That gap is the risk we design for." |
-| 1:00–1:25 | Pools, `/pools` | Point at "US market now", then "Closed-market fee" and "Toward the NAV". | "Our Uniswap v4 pools read the US session from an on-chain guard. While the market is closed, a swap that moves the price away from the last NAV pays 1%, rising to 5% over a day. A swap back toward it pays 0.30%. So providers are not picked off on Monday's news." |
-| 1:25–1:55 | Indexes, `/indexes` | Pick four stocks, set weights (for example NVDAc 50, MSFTc 20, GOOGLc 15, METAc 15), show units per share and the value. If the factory is deployed and feeds are fresh, click "Create on Base" and confirm in the wallet. | "Anyone can build an index. The preview reads every feed live from Base mainnet and computes units per share with the same arithmetic the factory runs on chain. Create it, and it becomes its own Chainlink-compatible price feed on Base." |
-| 1:55–2:20 | Options desk, `/options` (covered calls; `/calls` redirects there) | Point at "How a week's call is priced". Use "Try another NAV" once. | "This is a weekly covered call desk on MAG7. The premium is a Black–Scholes price computed on chain. The app recomputes it in your browser and flags any gap. A weekend expiry settles on the first NAV record after the open, never on a frozen feed." |
-| 2:20–2:45 | Transparency, `/products/mag7/transparency` | Let the browser checks run to the end. Then open Integrations, `/developers`, and show the evidence download. | "Nothing here asks you to trust us. Your browser recomputes the latest record and checks it against the Base feeds and pools. You can download the evidence and re-check it from the command line." |
-| 2:45–2:55 | README on GitHub, "For integrators" | Scroll the two Solidity snippets. | "If you build on Base, read our basket feed or the session guard like any Chainlink feed. Outside the session the guard reverts MarketClosed, with the next open." |
-| 2:55–3:00 | `/start` | — | "Grabit, on Base. Testnet demo dollars with no value, not for US users, not affiliated with Coinbase or Base. Links below." |
+| 0:00–0:10 | Home, `/`: the line and "Right now" | Nothing. Let the three tiles load: "Open", with the line "The session guard on Base Sepolia says the session is open … The app's calendar says the same"; the feeds' last update; the widest gap. | "Coinbase prices its tokenized stocks on Base with NAV feeds that stop when the US market closes. The pools keep trading. Grabit is programmable stock markets on Base, built to stay correct when the oracle sleeps. This tile is a contract answering: the US session, computed on chain." |
+| 0:10–0:38 | The story page, `/weekend` | Click "Saturday", then "Sunday". Point at NVDAc's row, then at the "Example" box and the primitives beside it. | "Here is one recorded weekend. Friday, the feeds update for the last time. Saturday, NVDAc's pool is 0.90% below its feed. Sunday, 1.30% above. The feed never moved. A protocol that reads it as it is acts on Friday's price all weekend. Each of our primitives is a rule for exactly that." |
+| 0:38–0:58 | Status, `/status` | Scroll from the last NAV record to the gates and the scheduled jobs. | "This is live on Base Sepolia. A basket NAV is recorded on chain every five minutes, only when every gate passes: the session open, the feeds fresh, no stock paused, the pools within one percent. Each part says live, stale or unavailable, with the reason." |
+| 0:58–1:22 | Pools, `/pools#closed-market` (the link opens "Pool details and more options"; "When the US market is closed") | Point at "US market now", then at "Closed-market fee" and "Toward the NAV". | "Our Uniswap v4 pools read that session guard before every swap. While the market is closed, a swap that moves the price away from the last NAV pays 1%, rising to 5% over a day. A swap back toward it pays 0.30%. So providers are not picked off on Monday's news." |
+| 1:22–1:48 | Options desk, `/options` | Point at the live epoch (strike, expiry) and "One call now". Use "Try another NAV" once. Open the Puts tab. | "Weekly calls and puts on the basket, priced by Black–Scholes on chain; the app recomputes it in your browser. The epoch settles on the first NAV record at or after expiry, and the contract refuses any other record. A weekend expiry waits for Monday." |
+| 1:48–2:12 | MAG7, `/products/mag7` | From the team's test wallet: Buy, $10, "Review order", "Confirm in wallet". Open the transaction on Basescan. | "The demo market built on those pieces. This is our own test wallet, with demo dollars that have no value: ten dollars into the basket at the recorded NAV, one transaction on Base Sepolia." |
+| 2:12–2:35 | Transparency, `/products/mag7/transparency` | Let the browser checks run to the end. Then Integrations, `/developers`: the evidence download. | "Nothing here asks you to trust us. Your browser recomputes the latest record and checks it against the Base feeds and pools. You can download the evidence and re-check it from the command line." |
+| 2:35–2:50 | Permissions, `/permissions`, then the README on GitHub, "For integrators" | Scroll one contract's keys; then the two Solidity snippets. | "Every contract's keys are listed, with what nobody can do. If you build on Base, read the session guard like any Chainlink feed: outside the session it reverts MarketClosed, with the next open." |
+| 2:50–3:00 | `/start` | — | "Grabit, on Base. Testnet demo funds with no value, not for US persons, not affiliated with Coinbase or Base. Links below." |
 
-Optional, if time allows (replace the options shot): invest 10 dUSD in MAG7 on
-`/products/mag7` during the session from the team's test wallet (say it is ours), then open the
-transaction on Basescan. The put desk's tab, `/options/puts`, can replace the call desk shot. Mention the Builder Code
-suffix only if `BASE_BUILDER_CODE` is set on the deployed Worker.
+If the Base mainnet read-only contracts are deployed by then, replace the Status shot with Indexes,
+`/indexes`: pick four stocks, set weights, show units per share, "Create on Base" from a team wallet
+(say it is ours), and say "it becomes its own Chainlink-compatible price feed on Base". While they
+are not, the page says "Index factory not deployed on Base yet" and the preview still works: do not
+click a button that is not there, and do not say the factory is live.
+
+## If you record on a weekend (or splice weekend shots in)
+
+Replace these shots; the others stay as they are.
+
+| Replaces | Screen | What it shows then | What to say |
+| --- | --- | --- | --- |
+| The opening (to 0:10) | Home, `/` | "Closed · weekend", "Opens in …", "Frozen for … h", the widest gap. | "It is Saturday. The feeds have been frozen since Friday's close; the pools have not stopped." |
+| Status (0:38–0:58) | MAG7, `/products/mag7#dex-gauge` | "NAV feed frozen since <Friday> (US market closed)" and the "Weekend indicative value", badged "Indicative, not a NAV". | "Each stock's Aerodrome price against its frozen feed. Beside it, an indicative value from the pools' 30-minute average: labelled indicative, never a NAV, and nothing settles on it." |
+| Pools (0:58–1:22) | Pools, `/pools#closed-market` | "US market now": closed, and the fee each direction pays at this hour. | The same words, with the live figure: "right now a swap away from the last NAV pays <fee>%." |
+| The order (1:48–2:12) | MAG7 order panel | The notice that orders at the fund wait for the next record. Do not try to invest: the fund refuses a NAV over an hour old. | "The fund will not sell at Friday's price either: orders wait for the first record after the open." |
+
+`/status` on a weekend shows the last attempt's outcome as "market closed" and the session gate
+closed: that is the system working, and worth showing if there is time.
 
 ## States to show (checklist)
 
-- [ ] Home: the line, and the three "Right now" tiles marked LIVE (weekend: "Closed · weekend", "Frozen for …").
+- [ ] Home: the line, and the three "Right now" tiles marked LIVE, with the session guard's sentence.
 - [ ] `/weekend`: the Saturday and Sunday stops with their recorded tables, each labelled with its time.
-- [ ] DEX-vs-NAV gauge with "NAV feed frozen since <time> (US market closed)" (weekend).
-- [ ] Pools: the session closed and the closed-market fee by direction (weekend).
-- [ ] Index preview with live Base mainnet feed reads (block number visible).
-- [ ] Options desk (`/options`): the call pricing explained from the latest NAV, and "Try another NAV".
+- [ ] `/status`: a NAV record minutes old, every gate passing, every scheduled job beating (weekday).
+- [ ] Pools: the session and the closed-market rule; the fee by direction when recorded off-hours.
+- [ ] Options desk (`/options`): the live epoch with its strike and expiry, the price of one call now,
+      "Try another NAV"; after 8 Dec, the settled first epoch and its "settled on the first record" check.
+- [ ] MAG7: one $10 order from the team's test wallet, said to be ours (weekday), or the gauge with the
+      frozen label and the indicative value (weekend).
 - [ ] Transparency: the browser checks completing.
-- [ ] One deployed contract on Basescan: the NAV registry, https://sepolia.basescan.org/address/0x6ca0207434E8c97eE3981AbA9f47DE35245A5760, with its `NavPublished` events every five minutes in the US session.
+- [ ] One deployed contract on Basescan: the NAV registry with its `NavPublished` events every five
+      minutes in the US session.
 - [ ] The testnet notice in the header ("You are on Base Sepolia. Balances are demo funds with no real value.").
 
 Do not show: a US-blocked notice as a feature, any wallet seed or private key, the operator API,
-figures from a local development server.
+figures from a local development server, the "Usage since launch" panel as if its team activity were users.
 
 ## 60-second cut for X
 
 | Time | Screen | What to say |
 | --- | --- | --- |
 | 0:00–0:08 | Home, `/` | "Coinbase's stock price feeds on Base freeze when the US market closes. Grabit is programmable stock markets built to stay correct when the oracle sleeps." |
-| 0:08–0:20 | MAG7 DEX-vs-NAV gauge (weekend) | "Here is Saturday: feeds frozen since Friday, Aerodrome still trading." |
-| 0:20–0:32 | Pools, closed-market fee | "Our v4 pools read the session on chain and charge 1% to 5% to swaps away from the last NAV, 0.30% back toward it." |
-| 0:32–0:46 | Indexes preview | "Anyone can build an index of Coinbase stocks and get its own Chainlink-compatible price on Base." |
-| 0:46–0:55 | Transparency checks completing | "Every number is re-checked in your browser against Base." |
-| 0:55–1:00 | `/start` with the URL visible | "Grabit. Testnet demo, no real value, not for US users. @buildonbase" |
+| 0:08–0:20 | `/weekend`, the Saturday and Sunday stops | "One recorded weekend: a pool 0.90% below its feed on Saturday, 1.30% above on Sunday. The feed never moved." |
+| 0:20–0:32 | Pools, `/pools#closed-market` | "Our v4 pools read the session from a contract and charge 1% to 5% to swaps away from the last NAV, 0.30% back toward it." |
+| 0:32–0:44 | Options, the live epoch | "Options settle on the first price after the market reopens, never on a frozen feed." |
+| 0:44–0:55 | Transparency checks completing | "Every number is re-checked in your browser against Base." |
+| 0:55–1:00 | `/start` with the URL visible | "Grabit. Testnet demo, no real value, not for US persons. @buildonbase" |
 
 Captions on screen: burn in short captions; many people watch muted on X.

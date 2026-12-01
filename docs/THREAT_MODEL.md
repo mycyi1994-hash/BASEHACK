@@ -49,10 +49,25 @@ The contracts are unaudited and the Base Sepolia stack holds demo funds only.
   when a fallback served the feeds the publisher reads them again from a second, different endpoint
   and records nothing if they differ (the two-endpoint rule; with only the two Pocket gateways
   answering, both reads come from one network, which is weaker); the comparison with the pools and
-  the browser's own re-check against Base are the other defences. The one-click server quote, which
-  sets the minimum of a real swap, never reads through a third-party fallback: the operator's own
-  endpoint or Base's RPC only. No endpoint URL is published or logged (a private one carries its
-  key). The relayer and the keeper use one endpoint each. Every endpoint down stops records.
+  the browser's own re-check against Base are the other defences. No endpoint URL is published or
+  logged (a private one carries its key). The relayer and the keeper use one endpoint each. Every
+  endpoint down stops records.
+- **The one-click server quote's read of Base** (decided 1 Dec 2026 by the owner's delegation;
+  `readServerQuote` in `lib/oneclick/server.ts`). The quote sets the minimum of a real swap, so a
+  node that lies about the pools could set a minimum far below the market and let the order be
+  sandwiched down to it. Its read, in order: the operator's private endpoint when set (then Base's
+  own RPC, nothing else); else Base's own RPC alone; and only when that refuses the Worker, two
+  third-party endpoints on **different networks** (bloXroute and one Pocket gateway; the two Pocket
+  gateways are one network and never a pair) that must return the same block hash and byte-identical
+  answers for every read of the quote at one block number (`lib/rpc/agreement.ts`). A lie now needs
+  both networks to tell the same one at the same block; anything else is a 503 and no order.
+  What remains: two networks colluding or both fed by one compromised upstream, and a correct but
+  stale block (bounded: a read older than two minutes is refused). Three checks stand behind the
+  server's read whatever served it: each pool within 1% of its Coinbase feed, the caps ($25 an
+  order, $50 a wallet a day) and 0.5% slippage, and the visitor's own browser, which reads Base's
+  RPC from its own address, rebuilds the calls, refuses any difference and simulates them
+  (`eth_simulateV1`) before the wallet is asked. Setting the private endpoint removes the third
+  parties from this path altogether.
 - **The relayer key.** A stolen key, or a wrong request the relayer signs, records a wrong NAV.
   The fund issues and redeems at it, the lending market values collateral at it, the desks settle on
   it. The registry refuses a record dated ahead of the chain or before the last one, and nothing

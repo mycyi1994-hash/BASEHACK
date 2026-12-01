@@ -85,8 +85,25 @@ apart from usage, and any demo activity by the team is labelled as such (Rules Â
 | MCP tools | Ten read-only tools at `/mcp`, including `get_index`, `get_mag7_calls` and `get_mag7_puts`. None signs or sends. | [`app/mcp/tools.ts`](app/mcp/tools.ts) |
 | One confirmation (EIP-5792) | Where the wallet batches (Base Account does), an exact approval and the action it allows go as one `wallet_sendCalls`, simulated first with `eth_simulateV1`, behind the same geoblock and attestation checks. Untested with a real wallet. | [`lib/wallet/batch.ts`](lib/wallet/batch.ts), [`app/product-ui/WalletBatch.ts`](app/product-ui/WalletBatch.ts) |
 | Gas sponsorship (off) | A policed proxy to a CDP paymaster on Base Sepolia for the app's own contracts. **Off until `CDP_PAYMASTER_URL` is configured**, which it is not. | [`lib/paymaster/`](lib/paymaster/) |
-| One-click basket buy (enabled 29 Nov 2026) | Buying MAG7's seven Coinbase tokenized stocks (or a created index's stocks) on Base mainnet with the wallet's own USDC through the Aerodrome pools, in one batch where the wallet batches. **Enabled by the owner's decision of 29 Nov 2026** (`ONE_CLICK_BUY_ENABLED` is `"true"`), from the visitor's own wallet; Grabit holds nothing and issues nothing. Caps: $25 an order, $50 a wallet a day. US geoblock and attestation. Refused when the US session is closed, a feed is stale, a token is paused (Coinbase API or OracleRegistry) or a pool is more than 1% from its feed. Still untested with a real wallet and real USDC until the owner's own first small order. To switch it off, set the var to `"false"` in `vite.config.ts` and redeploy. | [`lib/oneclick/`](lib/oneclick/), [`app/product-ui/OneClickBuy.tsx`](app/product-ui/OneClickBuy.tsx) |
+| One-click basket buy (enabled 29 Nov 2026) | Buying MAG7's seven Coinbase tokenized stocks (or a created index's stocks) on Base mainnet with the wallet's own USDC through the Aerodrome pools, in one batch where the wallet batches. **Enabled by the owner's decision of 29 Nov 2026** (`ONE_CLICK_BUY_ENABLED` is `"true"`), from the visitor's own wallet; Grabit holds nothing and issues nothing. Caps: $25 an order, $50 a wallet a day. US geoblock and attestation. Refused when the US session is closed, a feed is stale, a token is paused (Coinbase API or OracleRegistry) or a pool is more than 1% from its feed. The server's quote, which sets each swap's minimum, reads Base through the operator's own endpoint or Base's RPC, and otherwise only when two public endpoints on different networks return the same block hash and byte-identical answers (decided 1 Dec 2026). Still untested with a real wallet and real USDC until the owner's own first small order. To switch it off, set the var to `"false"` in `vite.config.ts` and redeploy. | [`lib/oneclick/`](lib/oneclick/), [`lib/rpc/agreement.ts`](lib/rpc/agreement.ts), [`app/product-ui/OneClickBuy.tsx`](app/product-ui/OneClickBuy.tsx) |
 | Farcaster mini app | A mini app manifest at `/.well-known/farcaster.json` and embed tags; the host's wallet is offered first inside a mini app host. | [`lib/miniapp.ts`](lib/miniapp.ts) |
+
+Hardening, operations and proof, also built during the quest period (29 Nov â€“ 1 Dec 2026), by commit:
+
+| What | Where | Commits |
+| --- | --- | --- |
+| Session guard: two modes fixed at deployment (US trading hours, or the hours the feeds are live), the calendar through 2028, early closes at 17:00 New York. Every one of 1,941 recorded feed rounds falls inside the feed-hours mode. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol), [`tests/market-session.test.mjs`](tests/market-session.test.mjs) | [`3b35b74`](https://github.com/mycyi1994-hash/BASEHACK/commit/3b35b74), [`98a13fe`](https://github.com/mycyi1994-hash/BASEHACK/commit/98a13fe) ([#6](https://github.com/mycyi1994-hash/BASEHACK/pull/6)) |
+| Session guard adapters for Morpho Blue and Aave-style oracles, with the integrator guide | [`contracts/adapters/`](contracts/adapters/), [`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) | [`26c34dc`](https://github.com/mycyi1994-hash/BASEHACK/commit/26c34dc) |
+| Weekend indicative value: the basket at the pools' 30-minute TWAP, on chain and in the app, never a NAV | [`contracts/GrabitIndicativeNav.sol`](contracts/GrabitIndicativeNav.sol) | [`3118a38`](https://github.com/mycyi1994-hash/BASEHACK/commit/3118a38) |
+| Security review (internal, not an audit): three Medium findings fixed, each with a test that failed first; seeded property tests | [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md), [`onchain/test/SecurityReview.test.ts`](onchain/test/SecurityReview.test.ts) | [`3703cd3`](https://github.com/mycyi1994-hash/BASEHACK/commit/3703cd3), [`7cd52b9`](https://github.com/mycyi1994-hash/BASEHACK/commit/7cd52b9), [`0a094de`](https://github.com/mycyi1994-hash/BASEHACK/commit/0a094de), [`c71d1fe`](https://github.com/mycyi1994-hash/BASEHACK/commit/c71d1fe), [`c25c741`](https://github.com/mycyi1994-hash/BASEHACK/commit/c25c741), [`43caebd`](https://github.com/mycyi1994-hash/BASEHACK/commit/43caebd) |
+| Status: whether the system is alive now (`/status`, `GET /api/v1/status`), with cron heartbeats | [`lib/status.ts`](lib/status.ts) | [`5247bd3`](https://github.com/mycyi1994-hash/BASEHACK/commit/5247bd3) |
+| Who can do what: every contract's keys and what nobody can do (`/permissions`) | [`lib/stocks/permissions.ts`](lib/stocks/permissions.ts) | [`1924630`](https://github.com/mycyi1994-hash/BASEHACK/commit/1924630) |
+| The in-kind vault against the real c-tokens, by `eth_simulateV1` on the live Base node | [`lib/vault/simulate.ts`](lib/vault/simulate.ts) | [`49ce1bd`](https://github.com/mycyi1994-hash/BASEHACK/commit/49ce1bd), [`1e28725`](https://github.com/mycyi1994-hash/BASEHACK/commit/1e28725) |
+| Server-side RPC failover for Base and Base Sepolia, with the two-endpoint rule for records and, for the one-click quote, two networks that must agree | [`lib/rpc/`](lib/rpc/) | [`0f46520`](https://github.com/mycyi1994-hash/BASEHACK/commit/0f46520), [`c3eeb71`](https://github.com/mycyi1994-hash/BASEHACK/commit/c3eeb71), [`4789620`](https://github.com/mycyi1994-hash/BASEHACK/commit/4789620) |
+| The story of one recorded weekend, and the primitives page (`/weekend`, `/primitives`) | [`lib/story/weekend-record.ts`](lib/story/weekend-record.ts), [`lib/primitives.ts`](lib/primitives.ts) | [`e2a4355`](https://github.com/mycyi1994-hash/BASEHACK/commit/e2a4355), [`e7e6406`](https://github.com/mycyi1994-hash/BASEHACK/commit/e7e6406), [`74ac884`](https://github.com/mycyi1994-hash/BASEHACK/commit/74ac884) |
+| One-command, resumable, rehearsed deploys; the Base Sepolia deployment; keyless source verification (Sourcify and Blockscout) | [`onchain/README.md`](onchain/README.md), [`onchain/deployments/`](onchain/deployments/) | [`8dce346`](https://github.com/mycyi1994-hash/BASEHACK/commit/8dce346), [`f2478f7`](https://github.com/mycyi1994-hash/BASEHACK/commit/f2478f7), [`9e0d546`](https://github.com/mycyi1994-hash/BASEHACK/commit/9e0d546) |
+| End-to-end harness with a real test wallet: API-only on the live deployment, and the pages in a browser | [`scripts/e2e-sepolia.mjs`](scripts/e2e-sepolia.mjs), [`onchain/rehearsal/`](onchain/rehearsal/) | [`c2d5aca`](https://github.com/mycyi1994-hash/BASEHACK/commit/c2d5aca), [`34a6a3c`](https://github.com/mycyi1994-hash/BASEHACK/commit/34a6a3c), [`394c101`](https://github.com/mycyi1994-hash/BASEHACK/commit/394c101) |
+| The desks' first epochs, and the script that starts and settles them (`npm run desk:status`) | [`scripts/desk-epochs.mjs`](scripts/desk-epochs.mjs), [`onchain/rehearsal/first-epochs.json`](onchain/rehearsal/first-epochs.json) | [`a80cce4`](https://github.com/mycyi1994-hash/BASEHACK/commit/a80cce4), [`b9a21c0`](https://github.com/mycyi1994-hash/BASEHACK/commit/b9a21c0) |
 
 The Base port itself is also quest-period work: Base Sepolia as the settlement rail, the Coinbase
 NAV feeds as the price source, the seven c-token constituents, and the removal of the previous price
@@ -143,11 +160,13 @@ Open **`/start`**, the judge quick start, on the live app:
 1. See MAG7's NAV and where each price comes from (the demo market on the home page, `/`).
 2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
    says "NAV feed frozen since <time> (US market closed)" and adds the "Weekend indicative value":
-   the basket at the pools' 30-minute average, labelled indicative and not a NAV.
+   the basket at the pools' 30-minute average, labelled indicative and not a NAV. On a weeknight the
+   US session is closed too, but the feeds still update, and the label says that instead.
 3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.
 4. Build an index (`/indexes`): pick stocks and weights, and see units per share and the value from
    live Base mainnet feeds.
-5. Open Options (`/options`) to see how a week's call, and on the Puts tab a week's put, is priced from the latest NAV.
+5. Open Options (`/options`) to see the live weekly epoch (the first ones started on 1 Dec 2026 and expire
+   on 8 Dec) and how a call, and on the Puts tab a put, is priced from the latest NAV.
 6. Open Transparency (`/products/mag7/transparency`) and let the browser re-check the latest record.
 
 No wallet is needed for any of these. A wallet on Base Sepolia, and test ETH from the in-app faucet,
@@ -174,13 +193,18 @@ demo dollars, invest in MAG7 on Base Sepolia).
   app> npm run e2e:sepolia` drives the deployed app in Chromium with an injected test wallet pinned to
   Base Sepolia and asserts every step on chain; `E2E_API_ONLY=1` sends the app's own calldata without
   the pages and works from anywhere (the app refuses transacting from the United States, so the
-  browser mode is run from elsewhere). Run against the live deployment on 30 Nov 2026 with the
-  team's test wallet (team activity, counted apart from usage): the API-only mode passed nine steps
-  with 12 transactions (claim, invest, redeem, collateral and a loan, liquidity, put collateral) and
-  reported the put purchase blocked, since no put epoch is live yet; the browser mode, from a US host,
-  connected the wallet and stopped at the region notice, so the pages' own transacting flows are not
-  yet exercised. The report, with every transaction hash, is
-  [`onchain/rehearsal/e2e-sepolia-live.json`](onchain/rehearsal/e2e-sepolia-live.json).
+  browser mode is run from elsewhere). Two runs, both with the team's test wallet (team activity,
+  counted apart from usage):
+  - **The pages, 1 Dec 2026:** Chromium drove the app's own pages through connect (EIP-6963), the
+    attestation, invest, Portfolio, Transparency, redeem, collateral and a loan, liquidity, a put
+    deposit and a put, a call deposit and a call: **17 steps passed, 19 transactions confirmed on
+    Base Sepolia**, each receipt read back
+    ([`onchain/rehearsal/e2e-sepolia-browser.json`](onchain/rehearsal/e2e-sepolia-browser.json)).
+    The pages were served by this repository's dev server against the deployed contracts, because
+    the deployed app shows this US host the region notice; the same clicks on the deployed app from
+    a browser outside the United States are the owner's remaining check.
+  - **The deployed contracts, 30 Nov 2026:** the API-only mode passed nine steps with 12 transactions
+    ([`onchain/rehearsal/e2e-sepolia-live.json`](onchain/rehearsal/e2e-sepolia-live.json)).
   `npm run e2e:local` proves the harness on a local chain ([`onchain/rehearsal/e2e-local.json`](onchain/rehearsal/e2e-local.json)).
 - **Live Base mainnet reads.** `npm run stocks:check` reads the pinned tokens, feeds and pools.
 - **The in-kind vault against the real tokens.** `npm run simulate:vault` simulates it on the public
@@ -384,11 +408,11 @@ and needs the owner's approval.
 
 ## Tests and security
 
-| Suite | Command | Result (30 Nov 2026) |
+| Suite | Command | Result (1 Dec 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | 484 passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | ROOT_COUNT passing, 0 failing |
 | Contracts (Hardhat) | `cd onchain && npm test` | 302 passing, 0 failing |
-| Relayer | `cd relayer && npm test` | 45 passing, 0 failing |
+| Relayer | `cd relayer && npm test` | 46 passing, 0 failing |
 
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the three suites above and Slither
   on every push and pull request. The tests need no network: Base reads come from recorded fixtures.
@@ -465,4 +489,5 @@ Configuration is documented in `.env.example`. Never commit a `.env` file or a k
 
 ## License
 
-The repository has no LICENSE file. The Solidity contracts carry `SPDX-License-Identifier: MIT`.
+[MIT](LICENSE), copyright 2026 Grabit contributors. The Solidity contracts carry
+`SPDX-License-Identifier: MIT`.
