@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { shortTime } from "@/lib/product-market";
 import { closedSessionText, marketSession, type MarketSession } from "@/lib/stocks/market-session";
-import { guardText, readSessionGuard, type GuardStatus } from "@/lib/stocks/session-guard";
+import { guardAgrees, guardText, readSessionGuard, readSettlementGuard, type GuardStatus } from "@/lib/stocks/session-guard";
+import { deployment } from "@/lib/deployment";
+import { DEFAULT_SETTLEMENT_CHAIN } from "@/lib/chains";
 import { mainnetDeployment } from "@/lib/deployment";
 import { fetchWhenDeployed, navApiDeployed } from "./deployedFetch";
 
@@ -88,6 +90,29 @@ export function useGuardSession(active: boolean): GuardStatus | "unavailable" | 
     return () => { alive = false; window.clearInterval(timer); };
   }, [pinned, active]);
   return pinned && active ? status : null;
+}
+
+/** The guard deployed on Base Sepolia, read by this browser every two minutes: its answer, "unavailable", or null before the first read or while none is pinned. */
+export function useSettlementGuard(): GuardStatus | "unavailable" | null {
+  const pinned = deployment().sessionGuard !== null;
+  const [status, setStatus] = useState<GuardStatus | "unavailable" | null>(null);
+  useEffect(() => {
+    if (!pinned) return;
+    let alive = true;
+    const load = () => void readSettlementGuard().then(value => { if (alive) setStatus(value); }).catch(() => { if (alive) setStatus("unavailable"); });
+    load();
+    const timer = window.setInterval(() => { if (!document.hidden) load(); }, 120_000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [pinned]);
+  return pinned ? status : null;
+}
+
+/** What the Base Sepolia guard says, and whether the app's calendar says the same at that moment. */
+export function settlementGuardNotice(status: GuardStatus | "unavailable" | null): string {
+  const chain = DEFAULT_SETTLEMENT_CHAIN.name;
+  if (status === null) return `Reading the session guard on ${chain}…`;
+  if (status === "unavailable") return `The session guard on ${chain} could not be read just now.`;
+  return `${guardText(status, shortTime, chain)} ${guardAgrees(status) ? "The app’s calendar says the same." : "The app’s calendar says otherwise at this moment; the contract is what the pools follow."} (read ${shortTime(status.readAt)})`;
 }
 
 /** The sentence the closed-session notice adds for the on-chain guard; null with no guard pinned or before its first read. */

@@ -39,7 +39,7 @@ export const PRIMITIVES: readonly Primitive[] = [
     id: "session-guard",
     name: "Session Guard",
     contract: "GrabitSessionGuard",
-    chain: "Base mainnet",
+    chain: "Base Sepolia · Base mainnet",
     summary: "The US stock session computed on chain, NYSE holidays, early closes and daylight saving included through 2028, so a contract can refuse a price while the market is closed. Each guard is deployed in one of two modes: US trading hours (04:00 to 20:00 New York) or the hours the feeds are live (Sunday 20:00 to Friday 20:00).",
     without: "A contract that reads the feed directly cannot tell Friday’s last value from a live price.",
     source: ["contracts/GrabitSessionGuard.sol", "contracts/examples/SessionAwareConsumer.sol"],
@@ -156,7 +156,13 @@ export function primitiveStatus(id: PrimitiveId): PrimitiveStatus {
             ...(mainnet.sessionGuardFeedHours ? [{ label: `GrabitSessionGuard, feed hours ${short(mainnet.sessionGuardFeedHours)}`, href: mainnetLink(mainnet.sessionGuardFeedHours) }] : []),
           ],
         }
-        : none(`${NOT_DEPLOYED_MAINNET}. The app computes the same calendar, and the contract’s tests compare the two at every hour of 2026 to 2028 in both modes.`);
+        : sepolia.sessionGuard
+          // The guard that exists today: on Base Sepolia around the MAG7 NAV feed, read by both v4 hooks.
+          ? {
+            state: "live", text: `Deployed on ${DEFAULT_SETTLEMENT_CHAIN.name}, where both Uniswap v4 hooks read it before every swap. The two guards for Base mainnet (around the basket NAV feed) are not deployed yet.`,
+            links: [{ label: `GrabitSessionGuard ${short(sepolia.sessionGuard)}`, href: sepoliaLink(sepolia.sessionGuard) }],
+          }
+          : none(`${NOT_DEPLOYED_MAINNET}. The app computes the same calendar, and the contract’s tests compare the two at every hour of 2026 to 2028 in both modes.`);
     case "feed-nav":
       return mainnet.indexFactory
         ? { state: "live", text: "Deployed on Base: every index the factory creates is one.", links: [{ label: `GrabitIndexFactory ${short(mainnet.indexFactory)}`, href: mainnetLink(mainnet.indexFactory) }] }

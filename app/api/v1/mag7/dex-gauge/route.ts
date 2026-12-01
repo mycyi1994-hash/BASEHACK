@@ -60,8 +60,9 @@ export async function GET() {
       : { ...gauge.indicative, valueUsd: usd(gauge.indicative.valueMicros), frozenNavUsd: usd(gauge.indicative.frozenNavMicros), notANav: true };
     return json({
       state: gauge.state,
-      label: gauge.frozenSince ? frozenLabel(gauge.frozenSince) : null,
+      label: gauge.frozenSince ? frozenLabel(gauge.frozenSince, undefined, gauge.feedsLive) : null,
       frozenSince: gauge.frozenSince,
+      feedsLive: gauge.feedsLive,
       session: gauge.session,
       feeds: { source: "Coinbase Chainlink NAV feeds on Base mainnet", ...gauge.feeds },
       pools: { source: "Aerodrome Slipstream c-token/USDC pools on Base mainnet", factory: POOL_FACTORY, tickSpacing: POOL_TICK_SPACING, ...gauge.pools },

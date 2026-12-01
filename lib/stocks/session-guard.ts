@@ -4,7 +4,9 @@
  * and nothing is shown. The guard computes the same calendar as lib/stocks/market-session.ts on chain
  * (onchain/test/GrabitSessionGuard.test.ts checks every hour of 2026, 2027 and 2028 against it).
  */
-import { mainnetDeployment } from "../deployment";
+import { deployment, mainnetDeployment } from "../deployment";
+import { marketSession, type MarketSession } from "./market-session";
+import { fundRpc, type Rpc } from "./fund";
 import { batch, chainCheck, hex, type Call } from "./mainnet";
 import type { SessionMode } from "./market-session";
 import { rpcFetch } from "../rpc/transport";
@@ -43,14 +45,36 @@ export async function readSessionGuard(fetcher: typeof fetch = rpcFetch, mode: S
   return { ...decodeSessionStatus(results[1]), address, readAt: new Date().toISOString() };
 }
 
+/**
+ * The guard deployed on Base Sepolia (`BASE_SEPOLIA_DEPLOYMENT.sessionGuard`, US trading hours, the
+ * one both Uniswap v4 hooks read): its answer now, or null while it is not pinned. Throws when the
+ * read fails. The same contract and calendar as the Base mainnet guards, around another feed.
+ */
+export async function readSettlementGuard(rpc: Rpc = fundRpc()): Promise<GuardStatus | null> {
+  const address = deployment().sessionGuard;
+  if (!address) return null;
+  return { ...decodeSessionStatus(await rpc("eth_call", [{ to: address, data: SESSION_STATUS_SELECTOR }, "latest"])), address, readAt: new Date().toISOString() };
+}
+
+/**
+ * Whether the contract and the app's calendar say the same at the moment of the read: the same
+ * state, and the same next open or close to the second. Base Sepolia's clock can run a few seconds
+ * from this machine's, so within a minute of a session edge the two may differ for a moment.
+ */
+export function guardAgrees(status: GuardStatus, session: MarketSession = marketSession(status.readAt)): boolean {
+  const state = session.open ? "open" : session.reason === "calendar" ? "calendar_expired" : session.reason;
+  const at = (iso: string | null) => (iso ? Math.floor(Date.parse(iso) / 1000) : null);
+  return status.state === state && (session.open ? at(status.closesAt) === at(session.closesAt) : at(status.nextOpenAt) === at(session.nextOpenAt));
+}
+
 const STATE_TEXT: Record<GuardState, string> = {
   open: "open", weekend: "closed (weekend)", holiday: "closed (NYSE holiday)", before_open: "closed (before 04:00 New York)",
   after_close: "closed (after 20:00 New York)", calendar_expired: "closed (its calendar ends with 2028)",
   early_close: "closed (NYSE early close, from 17:00 New York)",
 };
 
-/** One plain sentence on what the contract on Base says. */
-export function guardText(status: GuardStatus, formatTime: (iso: string) => string = iso => iso): string {
-  const reopens = status.state !== "open" && status.nextOpenAt ? `, reopening ${formatTime(status.nextOpenAt)}` : "";
-  return `The session guard on Base says the session is ${STATE_TEXT[status.state]}${reopens}.`;
+/** One plain sentence on what the contract on Base (or, with `chain`, on Base Sepolia) says. */
+export function guardText(status: GuardStatus, formatTime: (iso: string) => string = iso => iso, chain = "Base"): string {
+  const reopens = status.state !== "open" && status.nextOpenAt ? `, reopening ${formatTime(status.nextOpenAt)}` : status.state === "open" && status.closesAt ? `, until ${formatTime(status.closesAt)}` : "";
+  return `The session guard on ${chain} says the session is ${STATE_TEXT[status.state]}${reopens}.`;
 }

@@ -92,18 +92,29 @@ export type DexNavGauge = {
   session: MarketSession;
   /** While frozen, the latest of the feeds' last updates; null while live. */
   frozenSince: string | null;
+  /**
+   * Whether the feeds' own hours are open (Sunday 20:00 to Friday 20:00 New York, holidays and early
+   * closes apart; `marketSession(at, "feed_hours")`). On a weeknight the US session is closed, so
+   * `state` is "frozen" and no NAV is recorded, yet the feeds still update: this says so.
+   */
+  feedsLive: boolean;
   feeds: { blockNumber: number; blockTime: string };
   pools: { blockNumber: number; blockTime: string };
   rows: GaugeRow[];
   basket: GaugeBasket;
-  /** Only while frozen and with a basket fixing, when the pools' TWAPs were read; null otherwise. */
+  /** Null while the US session is open. While it is closed: the indicative value, or `unavailable` with the reason (no basket fixing, the pools' averages not read, a pool refused). */
   indicative: GaugeIndicative | null;
 };
 
 export type GaugeRead = DexNavGauge | { state: "unavailable"; reason: string };
 
-/** "NAV feed frozen since <time> (US market closed)", with the time formatted by the caller. */
-export const frozenLabel = (since: string, format: (iso: string) => string = iso => iso) => `NAV feed frozen since ${format(since)} (US market closed)`;
+/**
+ * "NAV feed frozen since <time> (US market closed)", with the time formatted by the caller. On a
+ * weeknight the feeds are not frozen (`feedsLive`): "US session closed; feeds live (24/5), last update <time>".
+ */
+export const frozenLabel = (since: string, format: (iso: string) => string = iso => iso, feedsLive = false) => feedsLive
+  ? `US session closed; feeds live (24/5), last update ${format(since)}`
+  : `NAV feed frozen since ${format(since)} (US market closed)`;
 
 /**
  * The gauge from one read of the feeds and one of the pools. `units` null leaves the basket
@@ -120,9 +131,16 @@ export function dexNavGauge(feeds: Pick<ChainlinkPrices, "blockNumber" | "blockT
   });
   const frozenSince = state === "frozen" ? rows.map(row => row.feedUpdatedAt).reduce((a, b) => (Date.parse(a) >= Date.parse(b) ? a : b)) : null;
   const basket = basketGauge(rows, pools, units, state);
+  // While the session is closed the indicative value is always an answer: the figure, or why there is none.
+  const closedIndicative = (): GaugeIndicative => {
+    if (basket.state === "unavailable" || !units) return { state: "unavailable", reason: basket.state === "unavailable" ? basket.reason : "No MAG7 basket has been fixed yet, so there are no units per share to value." };
+    if (!indicative) return { state: "unavailable", reason: "The pools’ average prices were not read for this answer." };
+    return indicativeGauge(feeds, units, session, indicative);
+  };
   return {
-    state, session, frozenSince, feeds: { blockNumber: feeds.blockNumber, blockTime: feeds.blockTime }, pools: { blockNumber: pools.blockNumber, blockTime: pools.blockTime }, rows, basket,
-    indicative: state === "frozen" && basket.state !== "unavailable" && units && indicative ? indicativeGauge(feeds, units, session, indicative) : null,
+    state, session, frozenSince, feedsLive: marketSession(at, "feed_hours").open,
+    feeds: { blockNumber: feeds.blockNumber, blockTime: feeds.blockTime }, pools: { blockNumber: pools.blockNumber, blockTime: pools.blockTime }, rows, basket,
+    indicative: state === "frozen" ? closedIndicative() : null,
   };
 }
 

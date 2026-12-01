@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { shortTime } from "@/lib/product-market";
-import { NOT_DEPLOYED_MAINNET, mainnetDeployment } from "@/lib/deployment";
+import { NOT_DEPLOYED_MAINNET, deployment, mainnetDeployment } from "@/lib/deployment";
 import { readDexNavGauge } from "@/lib/stocks/dex-nav-gauge";
 import { formatDifference } from "@/lib/stocks/pool-prices";
-import { feedHoursLine, feedsHeadline, marketNowFromApi, marketNowFromRead, sessionCountdown, sessionWord, widestGap, type MarketNow } from "@/lib/story/market-now";
+import { feedHoursLine, feedsDetail, feedsHeadline, marketNowFromApi, marketNowFromRead, sessionCountdown, sessionWord, widestGap, type MarketNow } from "@/lib/story/market-now";
 import { Icon } from "./Icons";
-import { guardNotice, useGuardSession, useMarketSession } from "./NavDelay";
+import { guardNotice, settlementGuardNotice, useGuardSession, useMarketSession, useSettlementGuard } from "./NavDelay";
 
 // "Right now" (lib/story/market-now.ts): the US session, how long the NAV feeds have been frozen and
 // the widest pool-to-feed gap, each with its state. Nothing is drawn before it is read: the server
@@ -80,6 +80,9 @@ export function NowTiles({ market, retry }: { market: MarketNow | null; retry: (
   const now = useClock();
   const guardPinned = mainnetDeployment().sessionGuard !== null;
   const guard = guardNotice(useGuardSession(true));
+  // The guard that is deployed today: on Base Sepolia, around the MAG7 NAV feed, read by both v4 pools.
+  const sepoliaGuard = deployment().sessionGuard;
+  const sepoliaStatus = useSettlementGuard();
   const countdown = session && now ? sessionCountdown(session, now) : null;
   const read = market && market.state !== "unavailable" ? market : null;
   const widest = read ? widestGap(read.rows) : null;
@@ -92,11 +95,15 @@ export function NowTiles({ market, retry }: { market: MarketNow | null; retry: (
       {countdown && <p className="grb-now-detail"><b>{countdown.label} {countdown.text}</b> · {shortTime(countdown.at)}</p>}
       {session && !countdown && <p className="grb-now-detail">No reopening time is known: this date is past the calendar Grabit carries.</p>}
       {session && now ? <p className="grb-now-note">{feedHoursLine(now, shortTime)}. The NAV feeds also update overnight, from Sunday 20:00 to Friday 20:00 New York.</p> : null}
-      <p className="grb-now-note">{guardPinned ? guard ?? "Reading the session guard on Base…" : `By the app’s calendar, the one GrabitSessionGuard computes on chain. The contract: ${NOT_DEPLOYED_MAINNET.replace(/^N/, "n")}.`}</p>
+      {guardPinned
+        ? <p className="grb-now-note">{guard ?? "Reading the session guard on Base…"}</p>
+        : sepoliaGuard
+          ? <p className="grb-now-note">By the app’s calendar, the one GrabitSessionGuard computes on chain. {settlementGuardNotice(sepoliaStatus)} On Base mainnet: {NOT_DEPLOYED_MAINNET.replace(/^N/, "n").replace(" on Base", "")}.</p>
+          : <p className="grb-now-note">By the app’s calendar, the one GrabitSessionGuard computes on chain. The contract: {NOT_DEPLOYED_MAINNET.replace(/^N/, "n")}.</p>}
     </Tile>
 
     <Tile label="Coinbase NAV feeds" tone={marketTone} value={read && session && now ? feedsHeadline(session, read.latestFeedUpdate, now) : market?.state === "unavailable" ? "Not read" : "Reading the feeds…"}>
-      {read && <p className="grb-now-detail">Newest update {shortTime(read.latestFeedUpdate)}, oldest {shortTime(read.oldestFeedUpdate)}.{session && !session.open ? " They hold those values until the market reopens." : ""}</p>}
+      {read && <p className="grb-now-detail">Newest update {shortTime(read.latestFeedUpdate)}, oldest {shortTime(read.oldestFeedUpdate)}.{session && now ? feedsDetail(session, read.latestFeedUpdate, now) : ""}</p>}
       {readLine && <p className="grb-now-note">{readLine}</p>}
       {failed}
     </Tile>

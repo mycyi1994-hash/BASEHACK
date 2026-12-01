@@ -98,10 +98,28 @@ export function feedHoursLine(now: number, formatTime: (iso: string) => string =
   return `Feed hours: closed${feeds.nextOpenAt ? `, live again ${formatTime(feeds.nextOpenAt)}` : ""}`;
 }
 
-/** The feeds in one headline: frozen for how long while the session is closed, or how long since the newest update while it is open. */
+/**
+ * The feeds in one headline, from their own hours and their own update times, not from the US session:
+ * while the session is open, how long since the newest update; on a weeknight, when the session is
+ * closed and the feeds still update (FeedHours: Sunday 20:00 to Friday 20:00 New York), that they are
+ * live; only while the feeds' own hours are closed (the weekend, a holiday, after an early close),
+ * frozen for how long.
+ */
 export function feedsHeadline(session: MarketSession, latestFeedUpdate: string, now: number): string {
   const age = durationText(now - Date.parse(latestFeedUpdate));
-  return session.open ? `Last update ${age} ago` : `Frozen for ${age}`;
+  if (session.open) return `Last update ${age} ago`;
+  return feedsLiveNow(now) ? "US session closed; feeds live (24/5)" : `Frozen for ${age}`;
+}
+
+/** Whether the NAV feeds' own hours are open at `now` (the guard's FeedHours mode). */
+export const feedsLiveNow = (now: number): boolean => marketSession(now, "feed_hours").open;
+
+/** The line under the feeds' update times: what the feeds do until the next US session. */
+export function feedsDetail(session: MarketSession, latestFeedUpdate: string, now: number): string {
+  if (session.open) return "";
+  return feedsLiveNow(now)
+    ? ` Last update ${durationText(now - Date.parse(latestFeedUpdate))} ago: the feeds keep updating overnight, and Grabit records a NAV only in the US session.`
+    : " They hold those values until the market reopens.";
 }
 
 /**
@@ -132,7 +150,7 @@ export function primitivesNow(session: MarketSession, now: number, oldestFeedUpd
   const reopens = session.nextOpenAt ? formatTime(session.nextOpenAt) : null;
   const guard = session.open
     ? "A strict read returns the feed’s answer: the session is open."
-    : `A strict read reverts MarketClosed${reopens ? `, with the next open (${reopens})` : ""}, so a contract that settles through it cannot use the frozen price.`;
+    : `A strict read reverts MarketClosed${reopens ? `, with the next open (${reopens})` : ""}, so a contract that settles through it cannot use ${feedsLiveNow(now) ? "a price from outside US trading hours (a guard in feed-hours mode stays open tonight, while the feeds update)" : "the frozen price"}.`;
   const feedAge = oldestFeedUpdate ? now - Date.parse(oldestFeedUpdate) : null;
   const feedNav = feedAge === null
     ? "Needs the feeds’ update times, which could not be read just now."
@@ -148,7 +166,7 @@ export function primitivesNow(session: MarketSession, now: number, oldestFeedUpd
       : "The closed-market rule applies: 1% rising to 5% away from the last NAV, 0.30% back toward it.";
   const options = session.open
     ? "An epoch that expires now settles on the next NAV record; one is taken every five minutes while the session is open."
-    : `An epoch that expires now waits: it settles on the first NAV record after the market reopens${reopens ? ` (${reopens})` : ""}, not on the frozen feed.`;
+    : `An epoch that expires now waits: it settles on the first NAV record after the market reopens${reopens ? ` (${reopens})` : ""}, not on ${feedsLiveNow(now) ? "an off-hours price" : "the frozen feed"}.`;
   return [
     { id: "session-guard", name: "Session Guard", text: guard },
     { id: "feed-nav", name: "Basket NAV feed", text: feedNav },
