@@ -208,8 +208,8 @@ The user provides: fresh keys (administrator, relayer, keeper and faucet on Base
 mainnet deployer), test ETH and about $1 of ETH on Base, a Cloudflare account with two D1 databases,
 `OPERATOR_TOKEN` and `RELAYER_API_TOKEN`, the Builder Code from the Base Dashboard, a private Base
 mainnet RPC URL for the app Worker's secret `BASE_MAINNET_RPC_URL` (a CDP or Alchemy node, for
-example; without it the one-click server quote cannot read Base from Cloudflare and the publisher
-rests on public fallbacks), and optionally a private Base Sepolia RPC URL (`BASE_SEPOLIA_RPC_URL`,
+example; without it the publisher rests on public fallbacks, and the one-click server quote is
+served only when two of them on different networks agree on every read, `AGENTS.md`), and optionally a private Base Sepolia RPC URL (`BASE_SEPOLIA_RPC_URL`,
 for the app, the relayer and the keeper), an Etherscan v2 key (Basescan verification) and an OpenAI
 key. `npm run deploy:check` at the root lists
 every Worker setting still missing, by name.
@@ -219,4 +219,50 @@ After both deploys: `/status` on the app (the last record, each gate, the jobs' 
 Deploy on a weekday in the US session: the pools are seeded at a NAV record under 30 minutes old
 (the relayer's, or `--publish-first-record` from the relayer key), and the feeds are refused after
 24 h 15 min, which on Monday lasts until their first update after the open.
+
+## 10. Open items (1 Dec 2026)
+
+Everything still unverified or waiting, in one place. Nothing here blocks the testnet demo.
+
+Waiting for the owner (order and commands in `docs/submission/CHECKLIST.md`):
+
+- **Base mainnet read-only contracts are not deployed** (`GrabitFeedNav`, the two
+  `GrabitSessionGuard`s, `GrabitIndexFactory`; optionally `GrabitIndicativeNav`). The deployer
+  `0xc01C41D87EC94AC2Ee4413552a13A171a151A3A4` holds no ETH on Base. Until then: an index can be
+  previewed and not created, and the on-chain basket NAV exists only in tests and fork runs.
+- **No Builder Code** is registered or set (`BASE_BUILDER_CODE` is empty): no attribution suffix.
+- **No private Base RPC** (`BASE_MAINNET_RPC_URL`): the Worker's Base reads run on public fallbacks.
+- **The one-click buy has never been used with a real wallet and real USDC.** With the first order,
+  check: the wallet shows the approval for exactly the order's total; a batching wallet sends the
+  eight calls as one `wallet_sendCalls` on 8453 and a non-batching wallet walks approve then seven
+  swaps; the c-tokens arrive and Portfolio shows them.
+- **The deployed app has not been clicked from a browser outside the United States.** The pages'
+  flows passed in a browser against the dev server and the deployed contracts
+  (`onchain/rehearsal/e2e-sepolia-browser.json`); the deployed Worker shows a US host the region notice.
+- **Gas sponsorship is off** (no CDP project, no `CDP_PAYMASTER_URL`), and the Farcaster mini app has
+  no account association (the manifest says `noindex`).
+
+Unverified, and marked ⚠️VERIFY where the code or `AGENTS.md` relies on it:
+
+- **Batching and smart wallets.** No real Base Account has been used: `wallet_sendCalls` batches, the
+  switch to Base mainnet for `createIndex`, the SDK's `dataSuffix`, and that Base Account's
+  `eth_sendTransaction` returns the transaction hash on Base Sepolia are tested against mocked
+  providers only. The end-to-end wallet signs one transaction at a time.
+- **CDP paymaster** (four points in `AGENTS.md`, "Gas sponsorship"): domain allowlisting through a
+  proxy, the EntryPoint version, the shape of a Base Account user operation's `callData`, and where
+  the wallet calls the paymaster from. They need a live CDP project.
+- **Farcaster**: which origins the web clients frame from (`MINIAPP_FRAME_ANCESTORS`), and the
+  current location of the manifest tool.
+- **Aerodrome's metaquoter signature** comes from another integrator, not from Aero's own
+  documentation. It is checked by simulation, not by a document: for each of the seven pools the
+  router paid exactly the quoted amount (`aero-quotes.json`), and on 1 Dec 2026 two networks returned
+  identical quoter answers (`one-click-agreement.json`).
+- **Coinbase Tokenized Stocks API rate limits** are not documented. None was met: the publisher has
+  asked it for about 1.9 KB every five minutes and the 1 MB list twice an hour since 30 Nov 2026.
+- **The feeds' behaviour on a full-day NYSE holiday in the middle of a week** rests on one recorded
+  Thanksgiving (26 Nov 2026); the calendar's holidays are NYSE's published ones.
+
+Known limits, stated on the site (Risks, `/limitations`) and in `docs/SECURITY_REVIEW.md`: the
+contracts are not audited; the relayer key is trusted for the NAV record; the session calendar ends
+with 2028; public RPC endpoints can change their limits without notice.
 

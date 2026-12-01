@@ -64,9 +64,18 @@ Closed to US users. Demo funds, except buying the stocks from your own wallet (c
 
 ## What was built during the quest period
 
-The first commit, `399c530`, is the pre-existing codebase. All 46 commits after it (44 excluding
-merges) are quest-period work, dated 28 Nov 2026 (`git log --format='%h %ad %s' --date=short
-399c530..HEAD`). Together they change 478 files (20,213 lines added, 35,662 removed).
+The first commit, `399c530`, is the pre-existing codebase. Every commit after it is quest-period
+work, dated 28 Nov to 1 Dec 2026: more than 110 commits, merges aside (`git log --no-merges
+--format='%h %ad %s' --date=short 399c530..HEAD` lists them; `git diff --shortstat 399c530 HEAD`
+measures them: about 700 files changed).
+
+**State on 1 Dec 2026.** Live at https://grabit-base.gana003.workers.dev. Deployed on Base Sepolia
+since 30 Nov (14 contracts, every source verified on Sourcify and Blockscout), recording a MAG7 NAV
+every five minutes in the US session; both option desks' first epochs live since 1 Dec, expiring
+8 Dec. **Not deployed:** the read-only contracts for Base mainnet (`GrabitFeedNav`, the two session
+guards, `GrabitIndexFactory`), so an index can be previewed and not yet created. Tests on 1 Dec:
+app 501, contracts 302, relayer 46, all passing; CI runs them and a Slither High gate on every push.
+<!-- FILL AT SUBMISSION: update this paragraph if the mainnet contracts were deployed, and the counts if they changed. -->
 
 - **Base plan and recorded Base data.** Verified Coinbase API, NAV feed, pool and holiday data
   recorded as fixtures: `7a734c3`, `0740cf4`, `c2b54a2`.
@@ -101,9 +110,12 @@ merges) are quest-period work, dated 28 Nov 2026 (`git log --format='%h %ad %s' 
   (Grabit holds nothing and issues nothing). Enabled by the owner's decision of 29 Nov 2026
   (`ONE_CLICK_BUY_ENABLED` is `"true"`), with caps of $25 an order and $50 a wallet a day, the US
   geoblock and attestation, and refusals while the US session is closed, a feed is stale, a token is
-  paused or a pool is more than 1% from its feed. Still untested with a real wallet and real USDC
-  until the owner's own first small order; set the var to `"false"` and redeploy to switch it off:
-  `3604c67`, `8923aa9`. <!-- FILL AT SUBMISSION: the enabling commit, and whether the first real order was made. -->
+  paused or a pool is more than 1% from its feed. The server's quote, which sets each swap's
+  minimum, reads Base through the operator's own endpoint or Base's RPC, and otherwise only when two
+  public endpoints on different networks agree on every read (1 Dec 2026). Still untested with a real
+  wallet and real USDC until the owner's own first small order; set the var to `"false"` and
+  redeploy to switch it off: `3604c67`, `8923aa9`, `a9ccbfa` (enabled), `4789620` (the agreement
+  rule). <!-- FILL AT SUBMISSION: whether the first real order was made. -->
 - **Farcaster mini app.** Manifest, embed tags and the host's wallet: `66c48ac`.
 - **Coinbase's on-chain pause flag.** `GrabitFeedNav` and the publisher read each constituent's
   pause flag from Coinbase's OracleRegistry on Base (verified source, recorded reads, a fork run that
@@ -117,8 +129,41 @@ merges) are quest-period work, dated 28 Nov 2026 (`git log --format='%h %ad %s' 
   Base; the retired paper engine and share ledger removed; tests that the public pages name no
   earlier network: `b560f41`, `2d906f5`, `2c36697`, `ffbea1f`, `dd91a8f`, `c667a53`, `8d97c0e`,
   `ce2fa15`, `073c09b`, `ae58bd3`, `6d2110d`, `12603d2`, `7ec04ac`, `99a251e`, `d9bac11`.
-- **Merges** of the parallel branches: `7e776f0`, `eb57c02`.
-- **Submission docs** (this folder and the README): <!-- FILL AFTER COMMIT: hashes of the docs commits -->
+- **Session guard: two modes, the calendar through 2028, early closes.** A guard is deployed for US
+  trading hours or for the hours the feeds are live (Sunday 20:00 to Friday 20:00 New York); all
+  1,941 recorded rounds of the seven feeds fall inside the second: `3b35b74`, `98a13fe`.
+- **Session guard adapters.** A Morpho Blue `IOracle` and an Aave-style `latestAnswer()` source over
+  a guarded feed, with an integrator guide; run around the real Coinbase NVDA feed on a fork: `26c34dc`.
+- **Weekend indicative value.** `GrabitIndicativeNav` and the app's own computation: the basket at
+  the pools' 30-minute TWAP while the session is closed, labelled indicative, never a NAV: `3118a38`.
+- **Security review** (internal, not an audit). Three Medium findings fixed, each with a test that
+  failed first (a record dated ahead of the chain; option settlement on a later record; lender
+  interest on a dust supply), seeded property tests, a function-by-function permissions test:
+  `3703cd3`, `7cd52b9`, `0a094de`, `c71d1fe`, `c25c741`, `d9f4e6d`, `43caebd`.
+- **Status and permissions.** `/status` and `GET /api/v1/status` (the last record, each gate, cron
+  heartbeats; LIVE, STALE or UNAVAILABLE with the reason); `/permissions` (every contract's keys and
+  what nobody can do): `5247bd3`, `1924630`.
+- **The in-kind vault against the real tokens.** `GrabitBasketVault` created and redeemed against the
+  real c-tokens by `eth_simulateV1` on the live Base node (B20 tokens do not run on a fork); nothing
+  sent, not deployed: `49ce1bd`, `1e28725`.
+- **RPC failover.** Server reads of Base and Base Sepolia fail over along pinned endpoints, a record
+  priced through a fallback is read again from a second endpoint, and no URL is ever published:
+  `0f46520`, `c3eeb71`, `243a2f8`.
+- **The story and the primitives.** One recorded weekend told stop by stop from fixtures
+  (`/weekend`), the primitives page, the home page's "Right now" tiles: `e2a4355`, `e7e6406`, `74ac884`.
+- **Deploy tooling and the deployment.** One-command, resumable, rehearsed deploys; the Base Sepolia
+  stack (30 Nov); pins generated from the records; keyless source verification: `8dce346`,
+  `f85e8d4`, `f2478f7`, `9e0d546`.
+- **End-to-end proof with a real test wallet** (team activity). The deployed contracts through the
+  app's own calldata (nine steps, 12 transactions), and the pages themselves in a browser (17 steps,
+  19 transactions, each receipt read back): `c2d5aca`, `34a6a3c`, `394c101`.
+- **The desks' first epochs** (team activity), the script that starts and settles them, and the two
+  faults that run found, fixed the same day: `a80cce4`, `b9a21c0`.
+- **Final QA pass, 1 Dec.** The session guard on Base Sepolia read live on the home page; truthful
+  weeknight wording (feeds live, session closed); the keeper's reasons; a suite that no longer
+  touches the network; the MIT license: `2c3ccb1`, `d60fe85`, `748a799`, `61a0a47`.
+- **Merges** of the parallel branches and of the pull requests.
+- **Submission docs** (this folder and the README), last revised 1 Dec 2026.
 
 ## What existed before
 
@@ -142,7 +187,9 @@ geoblock existed in it.
   contracts.
 - Base Account (`@base-org/account` 2.6.0) and EIP-6963 injected wallets.
 - Base Builder Codes (ERC-8021 suffix; Base Account through `attribution.dataSuffix`).
-- Uniswap v4 hooks on Base Sepolia.
+- Uniswap v4 hooks on Base Sepolia (Uniswap's own PoolManager, `0x05E7…3408`).
+- `eth_simulateV1` on the public Base node, for the vault against the real B20 tokens and before
+  every batch a wallet is asked to send.
 - Source verification without an explorer key: Sourcify (`npm run verify:sourcify` in `onchain/`,
   every contract an exact match) and the Basescan files (`npm run verify:export`).
 
@@ -167,8 +214,9 @@ geoblock existed in it.
 
 Usage figures (`GET /api/v1/mag7/usage`, "Usage since launch" on `/start` and the home page) count the
 team's wallets (`lib/stocks/team-wallets.ts`) apart. Everything the team did on chain for the demo
-(deploy seeding, the first index, the first call desk epoch, the video's orders) is team activity
-and is not reported as usage. <!-- FILL AT SUBMISSION: the usage figures outside the team's wallets, with the time read. -->
+(deploy seeding, the keeper's arbitrage, the end-to-end runs, both desks' first epochs, the video's
+orders) is team activity and is not reported as usage. On 1 Dec 2026 the count outside the team's
+wallets is 0. <!-- FILL AT SUBMISSION: the usage figures outside the team's wallets, with the time read. -->
 
 ## Compliance note
 
@@ -176,7 +224,7 @@ and is not reported as usage. <!-- FILL AT SUBMISSION: the usage figures outside
   prepares orders and the server check every one-click order needs) answer HTTP 451 to the US, PR, GU, VI, AS, MP and UM, the order, lending and
   liquidity controls become a notice there, and every visitor confirms "I am not a U.S. person and I
   am not in the United States" before a wallet's first transaction.
-- Every fund, pool, lending and call desk contract runs on Base Sepolia with demo dollars (dUSD)
+- Every fund, pool, lending and option desk contract runs on Base Sepolia with demo dollars (dUSD)
   that have no value. Grabit takes no real deposits or withdrawals and has no custody or payment
   destination.
 - One path uses real funds, enabled by the owner's decision of 29 Nov 2026: the one-click basket
@@ -185,8 +233,9 @@ and is not reported as usage. <!-- FILL AT SUBMISSION: the usage figures outside
   the funds, issues nothing, takes no fee and gives no advice. It is closed to the US and its
   territories (HTTP 451 on the server check, plus the attestation), capped at $25 an order and $50 a
   wallet a day, and refused while the US session is closed, a feed is stale, a token is paused or a
-  pool is more than 1% from its feed. It is untested with a real wallet and real USDC until the
-  owner's own first small order.
+  pool is more than 1% from its feed. Its server quote reads Base through the operator's endpoint or
+  Base's own RPC, or else only when two networks agree on every read. It is untested with a real
+  wallet and real USDC until the owner's own first small order.
 - The only contracts meant for Base mainnet are read-only price contracts (`GrabitFeedNav`,
   `GrabitSessionGuard`, `GrabitIndexFactory` and the index feeds it creates). They hold no funds and
   issue no tokens. The app reads Coinbase's feeds and the Aerodrome pools on Base mainnet and sends

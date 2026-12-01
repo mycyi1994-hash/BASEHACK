@@ -33,7 +33,8 @@ test("with nothing pinned every primitive is UNAVAILABLE and says where it is no
       const status = primitiveStatus(item.id);
       assert.equal(status.state, "unavailable", item.id);
       assert.deepEqual(status.links, [], item.id);
-      assert.match(status.text, item.chain.startsWith("Base mainnet") ? /^Not deployed on Base yet\./ : /Not deployed on Base Sepolia yet/, item.id);
+      // The session guard is for both chains; with neither pinned it names Base, where the feeds' guards go.
+      assert.match(status.text, item.chain.startsWith("Base mainnet") || item.id === "session-guard" ? /^Not deployed on Base yet\./ : /Not deployed on Base Sepolia yet/, item.id);
       assert.doesNotMatch(status.text, /0x[0-9a-f]{6}/i, item.id);
     }
   } finally {
@@ -60,6 +61,24 @@ test("a pinned contract makes its primitive LIVE with a link to that address on 
     // One desk of the two, one hook of the two: live, linking only what is pinned.
     assert.deepEqual(primitiveStatus("session-options").links, [{ label: "GrabitCallDesk 0x2222…2222", href: `https://sepolia.basescan.org/address/${address("2")}` }]);
     assert.deepEqual(primitiveStatus("weekend-pools").links, [{ label: "GrabitRwaLiquidityHook 0x3333…3333", href: `https://sepolia.basescan.org/address/${address("3")}` }]);
+  } finally {
+    setTestDeployment(null);
+    setTestMainnetDeployment(null);
+  }
+});
+
+test("the session guard deployed on Base Sepolia makes the primitive LIVE there, and still says the Base mainnet guards are not deployed", () => {
+  const guard = "0xaef72d973052727a6d45b447643091f56cdba810";
+  setTestDeployment({ ...UNDEPLOYED_DEPLOYMENT, sessionGuard: guard });
+  setTestMainnetDeployment(UNDEPLOYED_MAINNET);
+  try {
+    const status = primitiveStatus("session-guard");
+    assert.equal(status.state, "live");
+    assert.match(status.text, /^Deployed on Base Sepolia, where both Uniswap v4 hooks read it before every swap\. The two guards for Base mainnet \(around the basket NAV feed\) are not deployed yet\.$/);
+    assert.deepEqual(status.links, [{ label: "GrabitSessionGuard 0xaef7…a810", href: `https://sepolia.basescan.org/address/${guard}` }]);
+    // A Base mainnet guard, once pinned, is what the card names.
+    setTestMainnetDeployment({ ...UNDEPLOYED_MAINNET, sessionGuard: `0x${"5".repeat(40)}` });
+    assert.equal(primitiveStatus("session-guard").text, "Deployed on Base.");
   } finally {
     setTestDeployment(null);
     setTestMainnetDeployment(null);

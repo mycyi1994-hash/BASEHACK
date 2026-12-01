@@ -191,7 +191,10 @@ Without `ARBITRAGE_ADDRESS` each run logs
 else. It is set since the deploy of 30 Nov 2026 (`wrangler.keeper.jsonc`, written by
 the deploy script), and the keeper is deployed: a run logs one line a pool, for
 example `{"action":"none","reason":"the pool is within its fee of the NAV"}` or
-`{"pool":"v4","action":"repeg",…,"success":true}`.
+`{"pool":"v4","action":"repeg",…,"success":true}`. When the arbitrage contract offers no
+trade the reason says which case it is (`noTradeReason`, the contract's own arithmetic):
+within the fee, or `the pool is above the NAV by more than its fee, but the best trade
+($6.01) is under the fund's $10 minimum investment`.
 
 ```bash
 npx wrangler deploy -c wrangler.keeper.jsonc

@@ -116,10 +116,14 @@ So every **server-side** read of Base (8453) and Base Sepolia (84532) goes throu
   1%, the browser's own re-check against Base, and the two-endpoint rule above (one batch of seven
   calls). With bloXroute serving, the second read comes from a Pocket gateway; if only the two Pocket
   gateways answer, the two reads come from the same network, which is weaker. The **one-click server
-  quote** sets the minimum a visitor's real swap must return, so it never reads through a
-  third-party fallback (`RpcTransport.own`, `readOwnQuote` in `lib/oneclick/server.ts`): only the
-  private endpoint or Base's own RPC. That is part of the one-click gates: do not loosen it without
-  the owner's approval.
+  quote** sets the minimum a visitor's real swap must return, so its read is stricter
+  (`readServerQuote` in `lib/oneclick/server.ts`; the owner's delegated decision of 1 Dec 2026, see
+  the one-click section): the private endpoint when one is set, else Base's own RPC, and only when
+  that refuses the Worker the public fallbacks under the **two-endpoint agreement rule** of
+  `lib/rpc/agreement.ts`: every read of the quote at one block number, from two endpoints on
+  different networks (`RPC_FALLBACK_NETWORKS` in `lib/rpc/server.ts`: bloXroute against a Pocket
+  gateway, never the two Pocket gateways as the pair), with the same block hash and byte-identical
+  call results. That is part of the one-click gates: do not loosen it without the owner's approval.
 - **What answers a Worker** (measured 29 Nov 2026 from a remote preview session, eight batches of ten
   calls, several passes; `fixtures/base-tokenized-stocks/rpc-cloudflare-egress.json`):
   `mainnet.base.org` 0–2 of 8, `base-rpc.publicnode.com` 0–2 of 8 (and about three seconds for each
@@ -128,8 +132,9 @@ So every **server-side** read of Base (8453) and Base Sepolia (84532) goes throu
   without notice: **the owner should set `BASE_MAINNET_RPC_URL`** to a private Base endpoint (a CDP or
   Alchemy node, for example) with `npx wrangler secret put BASE_MAINNET_RPC_URL --name grabit-base`.
   Until then the gauge, the indexes and the NAV publisher run on the public fallbacks, and the
-  one-click server quote answers 503 ("Base could not be read") whenever Base's own RPC refuses the
-  Worker, so no one-click order can be prepared.
+  one-click server quote, when Base's own RPC refuses the Worker, is served only if bloXroute and a
+  Pocket gateway agree on every read (its answer says so: `quote.rpc.mode` is `agreement` with the
+  two hosts); otherwise it answers 503 ("Base could not be read") and no order is prepared.
 - The relayer and the keeper use one endpoint each (`relayer/src/rpc.ts`): the public Base Sepolia
   RPC, or the secret `BASE_SEPOLIA_RPC_URL` (older name `SETTLEMENT_RPC_URL`). No rotation there: the
   nonce queue relies on one node's counts, and a timed-out send must not go out again elsewhere.
@@ -158,8 +163,12 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
 
 - **Home** (`/`, `app/product-ui/Home.tsx`): the line and its explanation; "Right now"
   (`app/product-ui/MarketNow.tsx`, `lib/story/market-now.ts`): the US session with the time to the
-  next open or close (the app's calendar, plus the on-chain guard once pinned), how long the NAV feeds
-  have been frozen (from the feeds' `updatedAt`) and the widest pool-to-feed gap of the seven stocks,
+  next open or close (the app's calendar, beside what the `GrabitSessionGuard` deployed on Base Sepolia
+  answers now, read by the browser with `readSettlementGuard`, and whether the two agree; the Base
+  mainnet guard instead once it is pinned), the NAV feeds from their own hours and `updatedAt`
+  (`feedsHeadline`: "Last update … ago" in session; on a weeknight, when the US session is closed and
+  the feeds still update, "US session closed; feeds live (24/5)"; "Frozen for …" only while the feeds'
+  own hours are closed) and the widest pool-to-feed gap of the seven stocks,
   read from `GET /api/v1/mag7/dex-gauge` (LIVE, or STALE with its time) or, when the API cannot
   answer, by the browser from Base, else UNAVAILABLE with the reason; four primitive cards with what
   is deployed (`app/product-ui/Primitives.tsx`, from the pins); "Built with them"; then the MAG7 demo
@@ -177,7 +186,9 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   the open, not at it, because the contracts were deployed that morning. "If this were now" is the live reading with what
   each primitive's rule gives at that moment. Add a figure there only from a fixture or a live read.
 - **Primitives** (`/primitives`): all eight primitives with their state, source and tests (the six
-  of `lib/primitives.ts` before, plus "Session guard adapters" and "Weekend indicative value").
+  of `lib/primitives.ts` before, plus "Session guard adapters" and "Weekend indicative value"). The
+  Session Guard is LIVE with the Base Sepolia guard's address (the one both v4 hooks read) and still
+  says the two Base mainnet guards are not deployed.
 
 - **Try it in 3 minutes** (`/start`, `app/product-ui/Start.tsx`): the judge's quick start, linked from
   the home page and the sidebar. Six steps in order (what MAG7 is with the seven feeds read live from Base;
@@ -212,7 +223,9 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
   `lib/stocks/dex-nav-gauge.ts`): each constituent's pinned Aerodrome pool against its NAV feed now,
   and the basket's units valued at the pools against the feeds (`comparePrices`, the publisher's
   own comparison; no second pool reader). Outside the US session it still shows the gaps, labelled
-  "NAV feed frozen since <time> (US market closed)"; an unreadable feed or pool makes it
+  "NAV feed frozen since <time> (US market closed)" while the feeds' own hours are closed, and "US
+  session closed; feeds live (24/5), last update <time>" on a weeknight (`feedsLive`, from
+  `marketSession(at, "feed_hours")`; the API carries the same flag and label); an unreadable feed or pool makes it
   UNAVAILABLE with the reason; with no basket fixing yet only the basket line is unavailable. The
   fund's own pool-vs-NAV gauge (`PremiumGauge`) is separate and unchanged. While the session is
   closed it adds the **weekend indicative value** ("Weekend indicative value", or "Closed-market
@@ -399,6 +412,12 @@ other MCP tools stay open. `GET /api/eligibility` tells the page the visitor's s
 no fingerprint); for a blocked visitor the order panel, borrowing and lending, liquidity and the
 test-ETH button become a notice (`app/product-ui/Eligibility.tsx`). An unknown country (no header,
 for example local development) follows `UNKNOWN_COUNTRY_POLICY`, today `"attestation"`.
+**Local QA only:** Miniflare reports the host's own country (US here), so `DEV_COUNTRY_OVERRIDE=KR
+npm run dev` makes the **dev server** report another one. It is a compile-time constant
+(`build/dev-country.ts`, `define` in `vite.config.ts`), set only for `vite serve`: every build
+compiles the empty string, the branch is dead code in a built Worker, and it is not a Worker
+variable, so nothing set on a deployment (var, secret, header, query) changes the country
+(`tests/geoblock.test.mjs` scans the built bundle and runs the built Worker with all of them).
 Before a wallet's first transaction every visitor ticks "I am not a U.S. person and I am not in the
 United States" (`lib/attestation.ts`, localStorage per address, read with try/catch), and
 `sendFromWallet` checks the same again. The attestation is a convenience for honest visitors, not a
@@ -408,7 +427,7 @@ security control; the country is a network location a VPN changes.
 
 - Public REST API, read-only, CORS open, described in `/api/v1/openapi.json`: `GET /api/v1/mag7`
   (latest NAV record), `GET /api/v1/mag7/dex-gauge` (the DEX-vs-NAV gauge from Base mainnet, with the
-  units of the stored basket fixing; needs no Base Sepolia deployment; while the US session is closed its `indicative` field is the weekend indicative value, marked `notANav`, or `unavailable` with a reason and no number; `null` in session), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
+  units of the stored basket fixing; needs no Base Sepolia deployment; while the US session is closed its `indicative` field is always an object: the weekend indicative value, marked `notANav`, or `unavailable` with a reason and no number (no basket fixing, unreadable averages, a refused pool); `null` only in session; `feedsLive` says whether the feeds' own hours are open, true on a weeknight), `GET /api/v1/mag7/pools`, `GET /api/v1/mag7/activity`,
   `GET /api/v1/mag7/usage` (the team's wallets from `lib/stocks/team-wallets.ts` counted apart: the operator wallets the pins name and `TEAM_TEST_WALLETS`, the end-to-end test wallet, which must be listed there and deployed before it is used so the usage count, which is kept as it grows, never takes its activity for an outside wallet's; with the covered call and put desks' events, the indexes created on Base from the factory's views and distinct wallets across both chains, each part `unavailable` with a reason until it can be read; 503 `not_deployed` while neither the fund nor the index factory is pinned),
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
@@ -443,6 +462,13 @@ ledger were removed with their tables.
 
 Jobs that need a contract log that they are skipped while nothing is deployed.
 
+A NAV record carries the fund's share count as read on Base Sepolia at that moment
+(`readWalletShares` in `lib/stocks/cycle.ts`, two tries). When it cannot be read the last value read
+stands in with a warning; with none read before (the first cycle after the deploy of 30 Nov 2026 hit
+this) the record carries **no count**: the publication says `sharesUnavailable`, the warning gives the
+reason, the registry's field stays 0 and `GET /api/v1/mag7` answers `sharesOutstandingMicros: null`
+with `recordedState: "unavailable"`. A zero is a count only when the fund was read and had issued nothing.
+
 Each scheduled run stores a heartbeat (`lib/engine/heartbeat.ts`, `withHeartbeat` in the scheduled
 handler): one row per job in D1 `engine_state` (`heartbeat:nav-record`, `heartbeat:market-activity`,
 `heartbeat:pool-results`, `heartbeat:pools-snapshot`, `heartbeat:nav-snapshot`), overwritten each
@@ -463,7 +489,12 @@ it signs the NAV and rebalance records for Base Sepolia only.
 five minutes (cron `3-59/5`). Both are deployed since 30 Nov 2026 (the relayer with its own D1
 database, `relayer/README.md`); run wrangler in `relayer/` with `-c wrangler.jsonc` or
 `-c wrangler.keeper.jsonc`. Seen that day in the keeper's log: the classic and the range pool "within
-its fee of the NAV" (nothing sent), and one `repeg` of the v4 pool after a new NAV record.
+its fee of the NAV" (nothing sent), and one `repeg` of the v4 pool after a new NAV record. Since
+1 Dec 2026 the keeper says which reason holds when `GrabitNavArbitrage.quote()` offers no trade
+(`noTradeReason`, the contract's own arithmetic over the pool's reserves, its fee and the NAV):
+within the fee, or "above the NAV by more than its fee, but the best trade ($x) is under the fund's
+$10 minimum investment"; the range pool's `NothingToDo` is reported as what it is (the price within
+the fee, or what is left rounds to no MAG7). Deployed with the keeper's next deploy.
 
 ### Out of scope
 
@@ -573,6 +604,26 @@ Aerodrome Slipstream pools, recipient the buyer; Grabit never holds funds, issue
 fee. Shown on the MAG7 page ("Buy the seven stocks directly", `#one-click`), on `/indexes/<address>`
 ("Buy this index") and as an option in `/start` step 6.
 
+- **How the server's quote reads Base** (`readServerQuote`; decided on 1 Dec 2026 by the owner's
+  delegation, because Base's own RPC refuses Cloudflare's shared addresses most of the time and the
+  enabled buy could not be used). In order: (1) with the secret `BASE_MAINNET_RPC_URL` set, that
+  private endpoint and then Base's own RPC, nothing else, as before; (2) without it, Base's own RPC
+  alone, tried once; (3) when that refuses, the pinned public fallbacks **only under the two-endpoint
+  agreement rule**: bloXroute (`base.rpc.blxrbdn.com`) and one Pocket gateway must return the same
+  block hash and byte-identical feed, pool, fee, quoter and registry answers for every read of the
+  quote at one block number (`eth_blockNumber` alone is asked of the first only; a read at "latest",
+  a log query or anything else that cannot be compared is refused). Two Pocket gateways are one
+  network and never a pair; a difference in any call, a second network that does not have the block
+  after four tries, or only one network answering, is a 503 as before and nothing is counted or
+  prepared. The answer names what served it (`quote.rpc`: `own`, or `agreement` with both hosts), and
+  the Worker logs "One-click quote: … agreed on N reads at block B" or why not. The other gates
+  (session, fresh feeds, the Coinbase API and registry pauses, each pool within 1% of its feed), the
+  caps and the slippage are unchanged, and so is the browser's own rebuild-and-compare and
+  `eth_simulateV1` from the visitor's read of Base's RPC. **To tighten back:** set the private
+  endpoint (`npx wrangler secret put BASE_MAINNET_RPC_URL --name grabit-base`); with it set no
+  third-party endpoint is ever asked for a quote. Tests: `tests/one-click-agreement.test.mjs` (a real
+  two-network read of 1 Dec 2026, `fixtures/base-tokenized-stocks/one-click-agreement.json`, recorded
+  by `scripts/one-click-agreement-record.mjs`: 83 reads agreed) and `tests/rpc-failover.test.mjs`.
 - **To switch it off:** set `ONE_CLICK_BUY_ENABLED` to `"false"` in `vite.config.ts`, rebuild and
   deploy (the var is compiled into `dist/server/wrangler.json`). Off, the panel is the live,
   read-only preview that says "One-click buying is not enabled" (`ONE_CLICK_DISABLED`) with no control
@@ -786,8 +837,8 @@ gas) at the fixed volatility (30%) and rate (4%) of the constructor; the app rec
 `lib/calls/black-scholes.ts` and flags a gap above 2 micros (`PREMIUM_TOLERANCE_MICROS`). After
 expiry anyone submits the first NAV record at or after expiry: the registry's `publishedPayload`
 proves it was published and `previousEffectiveAt` that the record before it is from before expiry, so
-no later record can be submitted (`RecordNotFirst`; the app finds the record from `NavPublished` events,
-`firstRecordAtOrAfter`). Two hours later anyone calls `settle()`.
+no later record can be submitted (`RecordNotFirst`; the app finds the record from the registry's state,
+`firstRecordAtOrAfter`, below). Two hours later anyone calls `settle()`.
 Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata with every premium
 (`claim` or `claimAndDeposit`), all rounded down. With no record 14 days after expiry anyone can
 `voidEpoch`: premiums back, MAG7 back. No owner, administrator, pause or setter. The app pins it as
@@ -813,6 +864,44 @@ anyone can `voidEpoch`. No owner, administrator, pause or setter. The app pins i
 rehearsal runs a put epoch from a writer's deposit to a fall in MAG7 settled on the first in-session
 record and both claims, checking the app's arithmetic against the contract's. Its events are market
 activity (`putDeposit`, `putWithdraw`, `putBuy`, `putClaim`) and usage (`putDesk`).
+
+### The desks' first epochs and `scripts/desk-epochs.mjs`
+
+Both desks' first epochs are **live since Tue 1 Dec 2026** (started by the team's test wallet, team
+activity; the owner delegated the decision; `onchain/rehearsal/first-epochs.json` has the eight
+transactions): call epoch 1, strike $102.607220 from a NAV of $100.595313, expiry 8 Dec 2026 00:14:23
+UTC, 0.5 MAG7 deposited and 0.1 MAG7 of calls sold; put epoch 1, strike $98.583406, expiry 8 Dec
+00:15:40 UTC, $200 of collateral (capacity 2.028738 MAG7) and puts on 0.5 MAG7 sold. Every premium
+the contracts charged equals the app's recomputation to the micro.
+
+`scripts/desk-epochs.mjs` drives the desks with the app's own call builders and the end-to-end
+harness's wallet and `sendCall` (dry-run, send, receipt): `npm run desk:status` (read-only: both
+desks, the NAV, each premium against the app's figure), `npm run desk:start` (deposit MAG7, start
+both epochs, buy a small call and put) and **`npm run desk:settle`**, which after expiry submits each
+desk's settlement record and, two hours later on a second run, calls `settle()`. Each step is skipped
+when the chain shows it done. Nothing in it is privileged: any key with Base Sepolia test ETH works
+(`E2E_PRIVATE_KEY`, read from `onchain/.env.e2e` when the file exists). **Settle the first epochs on
+8 Dec 2026**: run it from about 00:25 UTC, and again from about 02:30 UTC (if no record lands before
+the 01:00 UTC close, after 09:00 UTC; a run is also scheduled for 8 Dec 09:20 UTC as a backstop). The whole script, the
+settlement included, was proved on a local chain (`settleCommandProof` in the report).
+
+Two things that run found on 1 Dec 2026, **fixed the same day**:
+
+- `readCallDesk` and `readPutDesk` asked the contract for `quote(1 MAG7)`, which reverts
+  `CapacityExceeded` when less than one share is left to sell (call epoch 1 had 0.4 MAG7 left), so the
+  page and API showed no "One call now" price and the buy panel could not price an order. They now
+  quote `min(1 share, what is left)` (the price per share the contract returns does not depend on the
+  size) and say "Sold out: …" for an epoch with nothing left, without asking the contract.
+- `firstRecordAtOrAfter` (`lib/calls/desk.ts`; the pages' "Submit the settlement record", the
+  settled epochs' check, and now the script too) bisected block times from block 0 and read
+  `eth_getLogs` over 2,000 blocks, both refused by the public Base Sepolia RPC the browser reads
+  ("pruned history unavailable … earliest available 52000000"; "limited to a 200 range";
+  `fixtures/base-tokenized-stocks/base-sepolia-rpc-limits.json`). It now finds the record from the
+  registry's **state**: `latestNav` at about twenty blocks, bisected between the fund's pinned
+  deployment block and the latest (records are published in time order, so the first block whose
+  latest record is at or after expiry holds it). No logs, nothing under the deployment block; the
+  contract refuses any record but the first at or after expiry whatever is found. Every other log
+  read in the app (the activity index, the pools' results) already asks 100 blocks at a time.
 
 ### Weekend-aware v4 pools (`lib/stocks/closed-market.ts`)
 
@@ -850,7 +939,8 @@ files for Cancun. `npm run deploy:sepolia` deploys one guard around `GrabitNavFe
   `.env*` (only `.env.example`).
 - Sending any transaction.
 - **Any change to the one-click basket buy's caps or gates** (`ONE_CLICK_MAX_USD`,
-  `ONE_CLICK_DAILY_USD`, `ONE_CLICK_MAX_SLIPPAGE_BPS`, `oneClickGates`, the geoblock and attestation),
+  `ONE_CLICK_DAILY_USD`, `ONE_CLICK_MAX_SLIPPAGE_BPS`, `oneClickGates`, the geoblock and attestation,
+  and how the server's quote reads Base: `readServerQuote` and the agreement rule),
   and any other new path that can move real funds.
 
 ## Branches
@@ -862,7 +952,9 @@ security changes are never dropped.
 ## Checks
 
 Run `npm run typecheck`, `npm run lint` (0 errors) and `npm test` (typecheck, clean build and the
-full suite). After relayer changes, also run `npm run typecheck` and `npm test` in `relayer/`;
+full suite). The suite must not touch the network: a cycle given a `fetcher` reads the feeds, the
+pools and the fund through it (until 1 Dec 2026 the pool check and the share count went around it to
+the live chains, and two tests failed once Monday's prices moved 1% from the fixture's). After relayer changes, also run `npm run typecheck` and `npm test` in `relayer/`;
 after contract or script changes, run `npm test` in `onchain/` (every test file in its own process; `npx hardhat test` runs them in one and needs about 7.4 GB). After a schema change in
 `db/schema.ts`, run `npm run db:generate` and commit the migration.
 
@@ -925,8 +1017,9 @@ commit (the pins are compiled in). A throwaway key holding test ETH only; it is 
   wallet, an EIP-1193 provider at `window.ethereum` announced with EIP-6963, whose requests are
   answered in Node where the key is (`scripts/e2e/wallet.ts`). Steps: open, connect through the app's own
   picker, region, the attestation, claim dUSD, invest, Portfolio, Transparency, redeem part, collateral
-  and a loan, liquidity, write and buy a put. After each, the result is asserted on chain through the
-  RPC with the app's readers (`expectations` in `scripts/e2e/journey.ts`).
+  and a loan, liquidity, write and buy a put, write and buy a call. After each, the result is asserted
+  on chain through the RPC with the app's readers (`expectations` in `scripts/e2e/journey.ts`), and the
+  receipt of every transaction the pages signed is read (a reverted one fails the step).
 - **API-only mode** (`E2E_API_ONLY=1`): no browser. It imports the app's call builders (`fundCalls`,
   `lendingCalls`, `poolCalls`, `liquidityCalls`, `putDeskCalls`), appends the Builder Code suffix
   `GET /api/eligibility` serves, dry-runs each call, sends it from the same wallet and makes the same
@@ -954,9 +1047,22 @@ commit (the pins are compiled in). A throwaway key holding test ETH only; it is 
   of put collateral for epoch 1); `put-buy` was **blocked: no put epoch is live** (`E2E_START_EPOCH=1`
   was not set; starting the desk's first epoch is left to the owner). The **browser mode**, from a US
   host: the app opened, the picker listed the wallet and connected it, Transparency's checks completed,
-  then `blocked by region (expected from a US host)`: nine steps skipped, nothing sent. So the pages'
-  transacting flows are **still not proved**; that needs the browser mode from outside the United
-  States. Playwright here: `PLAYWRIGHT_MODULE=/opt/node-tools/node_modules/playwright/index.mjs`.
+  then `blocked by region (expected from a US host)`: nine steps skipped, nothing sent. So against
+  the **deployed** Worker the pages' transacting flows still need the browser mode from outside the
+  United States. Playwright here: `PLAYWRIGHT_MODULE=/opt/node-tools/node_modules/playwright/index.mjs`.
+- **The pages' transacting flows, proved on 1 Dec 2026** (`onchain/rehearsal/e2e-sepolia-browser.json`):
+  the browser mode against the repository's dev server (`DEV_COUNTRY_OVERRIDE=KR npm run dev`, see "US
+  geoblock"; the same compiled pins, so the deployed contracts on Base Sepolia; its local D1 seeded
+  from a read-only copy of the deployed app's records) with the team's test wallet. **17 steps passed,
+  19 transactions confirmed**: the picker and connect (EIP-6963), the attestation, the claim row (no
+  claim due: one a day), invest $200 from the order panel, Portfolio, Transparency, redeem part,
+  collateral and a loan in the Borrow dialogs, liquidity on Pools (the default plan opens a range
+  position), put collateral and a put, MAG7 deposited for the next call epoch and a call bought with
+  under one share left. The first run found one harness fault (it expected MAG7-LP where the page
+  opens a range position) and no fault in the pages. The harness now reads back the receipt of every
+  transaction the pages sign (`wallet.signed`: the app broadcasts after `eth_signTransaction`) and has
+  the two call desk steps. Not covered: a batching wallet (Base Account), the one-click buy on Base
+  mainnet (the wallet refuses every chain but 84532), and the deployed Worker from a non-US browser.
 - **Proved before the deploy** (`npm run e2e:local`, `onchain/rehearsal/e2e-local.json`, 29 Nov 2026): on a local
   chain reporting 84532 with the stack deployed by the live deploy's orchestration
   (`onchain/scripts/e2e-local-stack.ts`), the API-only mode passed all ten steps (15 transactions);
@@ -964,10 +1070,7 @@ commit (the pins are compiled in). A throwaway key holding test ETH only; it is 
   mainnet, a message signature and a wrong-chain transaction, and a transaction asked for in the page
   was signed in Node and mined; against the app as it is (no contract pinned, `npm run dev`) the
   browser mode opened the app, was listed by the app's picker and connected, then reported the region
-  block and "Not deployed on Base Sepolia yet". **Not proved: the pages' transacting flows** (the
-  order panel, the Borrow dialogs, Pools, Options). Their steps are written from the components'
-  labels and ids and have never run past the region check; expect to adjust selectors on the first
-  run from outside the United States, and use the API-only mode as the proven path. Pointing the built app at a local chain was not done:
+  block and "Not deployed on Base Sepolia yet". The pages' transacting flows were not proved then; they are since 1 Dec 2026 (above). Pointing the built app at a local chain was not done:
   the pins are compiled in, and the pages also need the server's records in D1.
   `tests/e2e-harness.test.mjs` covers the wallet, the runner, the region check and the script's
   refusals with no network.

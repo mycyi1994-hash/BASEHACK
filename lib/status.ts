@@ -44,7 +44,7 @@ export function appVersion(env: Pick<EngineEnv, "APP_COMMIT" | "APP_COMMIT_DIRTY
 
 export type GateName = keyof CycleGates;
 export const GATES: readonly { id: GateName; name: string; what: string }[] = [
-  { id: "session", name: "US market session", what: "Monday to Friday, 04:00 to 20:00 New York time, except NYSE holidays. Outside it the feeds freeze and nothing is recorded." },
+  { id: "session", name: "US market session", what: "Monday to Friday, 04:00 to 20:00 New York time, except NYSE holidays. Outside it nothing is recorded; the feeds themselves freeze only from Friday 20:00 to Sunday 20:00 New York, on NYSE holidays and after an early close." },
   { id: "feeds", name: "Coinbase NAV feeds on Base", what: "Every feed readable, priced, read within ten minutes and updated within 24 hours 15 minutes." },
   { id: "coinbaseApi", name: "Coinbase Tokenized Stocks API", what: `Every constituent listed as pinned and the API reachable. The feed mapping is read every cycle, the token list at most every ${COINBASE_LISTING_TTL_MS / 60_000} minutes.` },
   { id: "oracleRegistry", name: "Coinbase oracle registry on Base", what: "No constituent paused, each multiplier as pinned, read at the feeds’ block every cycle." },

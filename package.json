@@ -2,6 +2,7 @@
   "name": "grabit",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "engines": {
     "node": ">=22.13.0"
   },
@@ -16,6 +17,9 @@
     "stocks:check": "node --env-file-if-exists=.env --experimental-loader ./tests/cloudflare-loader.mjs scripts/stocks-check.mjs",
     "simulate:vault": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/vault-simulate.mjs",
     "e2e:sepolia": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/e2e-sepolia.mjs",
+    "desk:status": "node --disable-warning=ExperimentalWarning --env-file-if-exists=onchain/.env.e2e --experimental-loader ./tests/cloudflare-loader.mjs scripts/desk-epochs.mjs status",
+    "desk:start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=onchain/.env.e2e --experimental-loader ./tests/cloudflare-loader.mjs scripts/desk-epochs.mjs start",
+    "desk:settle": "node --disable-warning=ExperimentalWarning --env-file-if-exists=onchain/.env.e2e --experimental-loader ./tests/cloudflare-loader.mjs scripts/desk-epochs.mjs settle",
     "e2e:local": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/e2e-local.mjs",
     "deploy:check": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/deploy-check.mjs",
     "verify:evidence": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/verify-evidence.mjs"

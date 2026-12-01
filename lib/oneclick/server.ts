@@ -14,10 +14,14 @@
  * that total would pass `ONE_CLICK_DAILY_USD`; the browser's own count is only a convenience. It never
  * sends anything: the visitor's wallet does.
  *
- * Base is read through the Worker's own RPC endpoint or Base's public one only (`readOwnQuote`).
+ * Base is read through the Worker's own RPC endpoint or Base's public one; when neither answers,
+ * through two third-party networks that must agree on every read (`readServerQuote`).
  */
 import { sha256Hex } from "../engine/fixed";
-import { installedRpcTransport, rpcFetch } from "../rpc/transport";
+import { RpcDisagreement, agreeingFetch } from "../rpc/agreement";
+import { traceRpc } from "../rpc/failover";
+import { agreementPair, hasPrivateEndpoint } from "../rpc/server";
+import { installedRpcTransport, rpcFetch, type RpcTransport } from "../rpc/transport";
 import { BASE_MAINNET } from "../stocks/constituents";
 import { coinbaseListingGate } from "../stocks/coinbase-api";
 import { readBasketQuote, quoteTotals, type BasketQuote } from "./quote";
@@ -45,7 +49,7 @@ export type QuoteDeps = {
   visitor: string;
   now: Date;
   /** Reads Base and quotes (readBasketQuote); replaced in tests with fixture quotes. */
-  quote?: typeof readBasketQuote;
+  quote?: (input: Parameters<typeof readBasketQuote>[0]) => Promise<ServerQuote>;
   /** The Coinbase API gate (coinbaseListingGate); replaced in tests. */
   listing?: () => Promise<{ blockers: string[] }>;
   perVisitorPerMinute?: number;
@@ -57,20 +61,67 @@ async function bump(db: D1, key: string, at: string, by: bigint = 1n): Promise<b
 }
 const read = async (db: D1, key: string) => BigInt((await db.prepare("SELECT value FROM engine_state WHERE key = ?").bind(key).first<{ value: string }>())?.value ?? "0");
 
-/**
- * The server's quote sets the minimum each swap must return, so it is read only through the
- * operator's own endpoint (the secret BASE_MAINNET_RPC_URL) or Base's own public RPC, never through
- * a third-party fallback of the Worker's list (lib/rpc/server.ts). When neither answers, Base "could
- * not be read" and nothing is prepared.
- */
-const readOwnQuote: typeof readBasketQuote = input => readBasketQuote({ ...input, fetcher: input.fetcher ?? installedRpcTransport()?.own(BASE_MAINNET.chainId) ?? rpcFetch });
+/** How the server's quote reached Base: its own endpoint(s), or two third-party networks that agreed. */
+export type QuoteSource = { mode: "own" | "agreement"; hosts: string[] };
+export type ServerQuote = BasketQuote & { source?: QuoteSource };
 
-export function quoteJson(quote: BasketQuote) {
+/** Base's own RPC without the readers' pause-and-retry: a rate limit there moves straight on to the agreement read. */
+const once = (fetcher: typeof fetch): typeof fetch => async (input, init) => {
+  const response = await fetcher(input, init);
+  return response.status === 429 ? new Response(await response.text(), { status: 503, headers: response.headers }) : response;
+};
+
+/**
+ * The server's quote sets the minimum each swap must return, so how Base is read is part of the
+ * one-click gates (AGENTS.md, "One-click basket buy"; the owner's delegated decision of 1 Dec 2026):
+ *
+ *   1. With a private endpoint (the secret BASE_MAINNET_RPC_URL): that endpoint, then Base's own
+ *      public RPC, and nothing else. This is the read as it was, and the way to tighten back.
+ *   2. Without one: Base's own public RPC alone.
+ *   3. When that refuses the Worker (it limits Cloudflare's shared addresses): the pinned public
+ *      fallbacks, **only under the two-endpoint agreement rule** (lib/rpc/agreement.ts): every read
+ *      of the quote, at one block number, from two endpoints on different networks (bloXroute and a
+ *      Pocket gateway, never two Pocket gateways), with the same block hash and byte-identical
+ *      feed, pool, fee, quoter and registry answers. Any difference, a read that is not pinned to a
+ *      block, or only one network answering, and Base "could not be read": nothing is prepared.
+ *
+ * The visitor's own browser still rebuilds the calls from its own read of Base's RPC and simulates
+ * them before the wallet is asked (lib/oneclick/send.ts); none of that changed.
+ */
+export async function readServerQuote(input: Parameters<typeof readBasketQuote>[0], transport: RpcTransport | null = installedRpcTransport(), log: (line: string) => void = line => console.warn(line)): Promise<ServerQuote> {
+  if (input.fetcher || !transport) return readBasketQuote({ ...input, fetcher: input.fetcher ?? rpcFetch });
+  const chainId = BASE_MAINNET.chainId;
+  const own = traceRpc(transport.own(chainId));
+  const ownSource = (): QuoteSource => ({ mode: "own", hosts: own.served.map(entry => entry.host) });
+  if (hasPrivateEndpoint(transport, chainId)) return { ...await readBasketQuote({ ...input, fetcher: own.fetch }), source: ownSource() };
+  let refusal: unknown;
+  try {
+    return { ...await readBasketQuote({ ...input, fetcher: once(own.fetch) }), source: ownSource() };
+  } catch (error) { refusal = error; }
+  const pair = agreementPair(transport, chainId);
+  if (!pair) throw refusal;
+  const agreement = agreeingFetch(pair[0], pair[1]);
+  let quote: BasketQuote;
+  try {
+    quote = await readBasketQuote({ ...input, fetcher: agreement.fetch });
+  } catch (error) {
+    log(`One-click quote: no agreement read (${error instanceof Error ? error.message : "unavailable"})`);
+    throw error;
+  }
+  // The block the quote stands on must be one whose hash both networks returned.
+  if (!agreement.blocks.has(`0x${quote.blockNumber.toString(16)}`)) throw new RpcDisagreement(`Block ${quote.blockNumber} was not confirmed by two RPC networks.`);
+  log(`One-click quote: Base's own RPC refused; ${pair[0].network} and ${pair[1].network} agreed on ${agreement.compared()} reads at block ${quote.blockNumber}`);
+  return { ...quote, source: { mode: "agreement", hosts: agreement.hosts() } };
+}
+
+export function quoteJson(quote: ServerQuote) {
   const totals = quoteTotals(quote);
   return {
     blockNumber: quote.blockNumber, blockTime: quote.blockTime, session: quote.session, totalMicros: quote.totalMicros.toString(), slippageBps: quote.slippageBps,
     legs: quote.legs.map(legJson), routerChecked: quote.routerChecked, blockers: quote.blockers,
     totals: { paidMicros: totals.paidMicros.toString(), navValueMicros: totals.navValueMicros.toString(), worstImpactBps: totals.worstImpactBps },
+    // Which RPC endpoint(s) served the server's read, as labels: "own", or two networks that agreed.
+    ...(quote.source ? { rpc: quote.source } : {}),
   };
 }
 
@@ -101,11 +152,11 @@ export async function oneClickQuote(body: QuoteBody, deps: QuoteDeps): Promise<R
 
   let listing: { blockers: string[] };
   try { listing = await (deps.listing ?? (() => coinbaseListingGate()))(); } catch { listing = { blockers: ["Coinbase Tokenized Stocks API unavailable; nothing is prepared until it answers"] }; }
-  let quote: BasketQuote;
+  let quote: ServerQuote;
   try {
-    quote = await (deps.quote ?? readOwnQuote)({ legs: legs.legs, totalMicros, slippageBps: config.maxSlippageBps, now: now.getTime(), listingBlockers: listing.blockers });
+    quote = await (deps.quote ?? readServerQuote)({ legs: legs.legs, totalMicros, slippageBps: config.maxSlippageBps, now: now.getTime(), listingBlockers: listing.blockers });
   } catch (error) {
-    return json({ error: `Base could not be read: ${error instanceof Error ? error.message : "unavailable"}.`, code: "unavailable" }, 503);
+    return json({ error: `Base could not be read: ${(error instanceof Error ? error.message : "unavailable").replace(/\.+$/, "")}.`, code: "unavailable" }, 503);
   }
   const preview = quoteJson(quote);
   if (intent === "preview") return json({ intent, enabled: config.enabled, quote: preview });

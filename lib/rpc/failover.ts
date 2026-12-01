@@ -238,6 +238,13 @@ export function createRpcFailover(chains: readonly RpcChain[], options: Failover
       const excluded = new Set((chain?.endpoints ?? []).filter(endpoint => endpoint.thirdParty).map(endpoint => endpoint.label));
       return (input, init) => (chain && chainOf(input) === chain ? request(chain, init, excluded) : send(input, init));
     },
+    only(chainId, hosts) {
+      const chain = chains.find(entry => entry.chainId === chainId);
+      const kept = new Set(hosts);
+      if (!chain || !chain.endpoints.some(endpoint => kept.has(endpoint.label))) return null;
+      const excluded = new Set(chain.endpoints.filter(endpoint => !kept.has(endpoint.label)).map(endpoint => endpoint.label));
+      return (input, init) => (chainOf(input) === chain ? request(chain, init, excluded) : send(input, init));
+    },
     endpoints: chainId => (chains.find(entry => entry.chainId === chainId)?.endpoints ?? []).map((endpoint, rank) => ({ chainId, host: endpoint.label, rank })),
   };
 }

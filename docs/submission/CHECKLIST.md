@@ -1,4 +1,4 @@
-# Submission checklist: 28 Nov – 12 Dec 2026
+# Submission checklist: to Thu 10 Dec 2026 (deadline Sat 12 Dec)
 
 **Deadline: Sat 12 Dec 2026, 23:59 UTC.** The quest FAQ: the submission form must be in "by 11:59 PM
 UTC on December 12, 2026"; the Official Rules (https://www.base.org/stocksmaxxing/rules) end the quest
@@ -10,6 +10,94 @@ the **submission form**. Testnet projects are allowed and "will not be judged le
 
 Every deployment, key, administrator action and transaction needs the owner's explicit approval
 (`AGENTS.md`, "What needs the user's approval"). Items that need it are marked **(approval)**.
+
+## Where things stand (Tue 1 Dec 2026)
+
+Done, and checked on the public URL:
+
+- [x] The app is live: https://grabit-base.gana003.workers.dev (Worker `grabit-base`), with `/status`
+      showing the last record, each gate and every cron.
+- [x] The Base Sepolia stack: 14 contracts deployed on Mon 30 Nov from `main`
+      (`onchain/deployments/base-sepolia.json`, README "Deployments"), every source an exact match on
+      Sourcify and verified on Blockscout. The relayer and the keeper run.
+- [x] A MAG7 NAV record every five minutes in the US session (first: 30 Nov, 09:35:05 UTC,
+      `0x54de33f8…0980`); "Record matches" on Transparency.
+- [x] An evidence file downloaded from `/developers` and re-checked: `npm run verify:evidence`
+      answered PASS on all five checks (1 Dec, the 00:15:04 UTC record).
+- [x] End to end with the team's test wallet: the deployed contracts through the app's own calldata
+      (30 Nov, nine steps, 12 transactions, `onchain/rehearsal/e2e-sepolia-live.json`), and **the
+      pages themselves in a browser** (1 Dec, 17 steps, 19 transactions,
+      `onchain/rehearsal/e2e-sepolia-browser.json`; served by the dev server, since the deployed app
+      shows this US host the region notice).
+- [x] Both option desks' first epochs, as team activity (1 Dec 00:14–00:15 UTC, `npm run desk:start`):
+      call epoch 1, strike $102.607220, expiry 8 Dec 00:14:23 UTC; put epoch 1, strike $98.583406,
+      expiry 8 Dec 00:15:40 UTC (`onchain/rehearsal/first-epochs.json`).
+- [x] The two faults that run found, fixed the same day: the desks now price an order while under one
+      share is left, and the settlement record is found from the registry's state within the public
+      RPC's limits (the pages' "Submit the settlement record" works on 8 Dec).
+- [x] The one-click server quote can be served without a private RPC, only when two networks agree on
+      every read (`AGENTS.md`, one-click section; the owner delegated the decision).
+- [x] `GET /api/v1/mag7/usage` counts the team's wallets apart: everything so far is under `team`,
+      `outside` is 0. **No outside usage exists yet; say so wherever usage is shown or posted.**
+- [x] The repository is public, MIT licensed, CI green on `main`.
+
+Not done, and not deployed:
+
+- The read-only contracts for Base mainnet (`GrabitFeedNav`, two `GrabitSessionGuard`s,
+  `GrabitIndexFactory`): **not deployed**; the deployer wallet holds no ETH. Until then `/indexes`
+  previews an index and cannot create one.
+- No Builder Code is set, so transactions carry no attribution suffix.
+- The one-click buy has never been used with a real wallet and real USDC.
+- No private Base RPC is set: the Worker's Base reads run on public fallbacks.
+
+## Only the owner can do these, in order
+
+1. **Every day, 1–10 Dec: post that day's post** (`X_THREADS.md`), with its screenshot from
+   `docs/submission/screenshots/`. Open the link logged out first. Reply to other builders once a day.
+2. **Now: check the live app from a browser outside the United States.** Either by hand (follow
+   `/start`: connect a wallet on Base Sepolia, test ETH, demo dollars, invest, Portfolio,
+   Transparency; then Borrow, Pools, Options), or with the harness:
+   `E2E_PRIVATE_KEY=0x… E2E_SITE=https://grabit-base.gana003.workers.dev npm run e2e:sepolia`
+   (exit 0: every step passed). From a US host it stops at the region notice, as it must.
+3. **Register the project on the Base Dashboard** and get the Builder Code (Settings → Project
+   Settings → Builder Code). Build with `BASE_BUILDER_CODE=<code>` and redeploy the app. **(approval)**
+4. **Fund the mainnet deployer** `0xc01C41D87EC94AC2Ee4413552a13A171a151A3A4` with about 0.001 ETH on
+   Base, then, on a weekday while the feeds are fresh, `npm run deploy:mainnet-readonly` in
+   `onchain/` (four transactions, about $0.10; it checks every feed and Coinbase's pause registry
+   first and asks for a typed confirmation). Commit `onchain/deployments/base-mainnet.json` and
+   `lib/deployment-generated.ts`, add the deployer to `lib/stocks/team-wallets.ts` before it acts,
+   run `npm run verify:sourcify -- --mainnet`, rebuild and redeploy the app, and fill the README
+   table and `FORM.md`. **(approval: real gas)**
+5. **Set a private Base endpoint**: `npx wrangler secret put BASE_MAINNET_RPC_URL --name grabit-base`
+   (a CDP or Alchemy Base node). The Worker's Base reads stop depending on public fallbacks, and the
+   one-click quote stops using third parties at all. **(approval)**
+6. **Your own first one-click order at the $1 minimum**, in the US session, from outside the United
+   States (`AGENTS.md`, "Not yet done, the owner's"): check the wallet shows the exact approval, the
+   c-tokens arrive and Portfolio shows them. Then remove "has not yet been used with a real wallet"
+   from Risks (`/limitations`) and the README. **(approval: real funds)**
+7. **Tue 8 Dec: settle the first epochs — `npm run desk:settle`, twice**: from about 00:25 UTC (it
+   submits each desk's settlement record, the first NAV record at or after the expiries of 00:14:23
+   and 00:15:40 UTC, and exits 2 saying when `settle()` opens), and again two hours later, from about
+   02:30 UTC (it calls `settle()` on both desks and exits 0; any later time works). If no record
+   lands before the 01:00 UTC close, run it after 09:00 UTC instead: the epochs wait for the first
+   record of the next session, which is the rule. It needs no privileged key, only a wallet with a
+   little Base Sepolia test ETH (`E2E_PRIVATE_KEY`, from `onchain/.env.e2e` or the environment).
+   A run is also scheduled automatically for 8 Dec 09:20 UTC as a backstop; check afterwards.
+   `npm run desk:status` shows both desks at any time. Then claim on the Options pages, and start
+   the second epochs with `npm run desk:start` if wanted (team activity).
+8. **Sat 5 – Wed 9 Dec: record the video** (`DEMO_SCRIPT.md`): the weekend shots on Sat 5 Dec, the
+   in-session shots on a weekday; edit the 2:30–3:00 video and the 60-second cut; upload to Loom;
+   check it plays logged out.
+9. **Wed 9 Dec: fill `FORM.md`** (team, video URL, usage figures outside the team's wallets with the
+   time read, Builder Code, mainnet links if deployed). Run `npm test`, `cd onchain && npm test`,
+   `cd relayer && npm test`; CI green. No risky changes after Wed 9 Dec.
+10. **Thu 10 Dec: publish the submission post** on X with the video, tagging @buildonbase; pin it;
+    **submit the form** the same day. Save a copy of the submitted form.
+11. **Throughout:** keep test ETH in the relayer (`0x96f8…7e8B`), the keeper (`0xD99f…F129`) and the
+    faucet (`0x6b21…3233`); look at `/status` once a day.
+
+Optional: Basescan's own verification (its upload form with the files of `npm run verify:export`, or
+`ETHERSCAN_API_KEY` and `npm run verify:sepolia`); Sourcify and Blockscout already hold every source.
 
 ## How judging is weighted
 
@@ -26,10 +114,10 @@ Every deployment, key, administrator action and transaction needs the owner's ex
 
 - **§13: disqualification for "manipulating engagement or traction metrics".** The team's wallets are
   listed in `lib/stocks/team-wallets.ts` and counted apart by `GET /api/v1/mag7/usage` and the
-  "Usage since launch" panel. Any demo activity the team creates (deploy seeding, the first index,
-  the first call desk epoch, the video's invest) is **team activity**: say so wherever it is shown or
-  posted, and never count it as usage. Never ask anyone to transact only to raise a number; no paid
-  or incentivised transactions, no bots, no wallets made to look like users.
+  "Usage since launch" panel. Any demo activity the team creates (deploy seeding, the end-to-end
+  runs, the desks' first epochs, the first index, the video's invest) is **team activity**: say so
+  wherever it is shown or posted, and never count it as usage. Never ask anyone to transact only to
+  raise a number; no paid or incentivised transactions, no bots, no wallets made to look like users.
 - **§6: pre-existing code is allowed** if the form "clearly describes what was built during the Quest
   Period" (`FORM.md`, "What was built during the quest period"). The project must comply with
   securities, lending, derivatives, prediction-market and sanctions laws; must not misrepresent a
@@ -43,101 +131,79 @@ Every deployment, key, administrator action and transaction needs the owner's ex
 On-chain traction means transactions other people send to our contracts. An `eth_call` read of our
 feeds leaves no trace on chain, so integrators who only read count for the story, not the number; a
 contract that reads the feed inside its own transaction does leave a trace. Report only what the
-usage endpoint shows for wallets outside the team's.
+usage endpoint shows for wallets outside the team's. On 1 Dec 2026 that is zero.
 
-## Sat 28 Nov (today)
+Honest ways to earn it before 10 Dec: the `/start` link in every post and reply; asking builders
+outside the United States to try the testnet flow and say what broke; offering the session guard's
+address and the README snippets to protocols on Base that settle against a Coinbase NAV feed
+(`X_THREADS.md`, "Community growth").
 
-- [x] Compliance copy audit, CI, the OracleRegistry pause check, these docs. Run the three suites.
-- [ ] Register the project on the Base Dashboard and get the Builder Code (Settings → Project
-      Settings → Builder Code). Set `BASE_BUILDER_CODE` for the deploy. **(approval)**
-- [ ] Decide the mainnet footprint (`docs/BASE_PLAN.md` §7): `GrabitFeedNav`, `GrabitSessionGuard`
-      and `GrabitIndexFactory` on Base mainnet, read-only, real gas. **(approval)**
-- [x] Make the repository public (the X posts link its commits): https://github.com/mycyi1994-hash/BASEHACK.
+## Day by day
 
-## Sun 29 Nov
+### Sat 28 – Mon 30 Nov (done)
 
-- [ ] Post the Sun 29 Nov post (`X_THREADS.md`, ready now).
-- [x] `npm run rehearse` in `onchain/` (no keys, nothing broadcast).
-- [x] Create the keys (administrator, relayer, keeper, faucet) and fund them with Base Sepolia ETH.
-      Never print or commit a key. **(approval)**
-- [x] Create the relayer's D1 database (`relayer/README.md`). **(approval)**
+- [x] Compliance copy audit, CI, the OracleRegistry pause check, the submission docs.
+- [x] The repository made public: https://github.com/mycyi1994-hash/BASEHACK.
+- [x] `npm run rehearse` in `onchain/`; the keys created and funded with Base Sepolia ETH; the
+      relayer's D1 database. **(approved)**
+- [x] `npm run deploy:sepolia` on Mon 30 Nov, 09:32 UTC, fresh from `main`; sources verified; the app
+      Worker, the relayer and the keeper built from a clean tree and deployed; every page and cron
+      checked on the public URL. **(approved)**
+- [x] Every team wallet in `lib/stocks/team-wallets.ts` before it acted (administrator, relayer,
+      keeper, faucet, the end-to-end test wallet).
 
-## Mon 30 Nov – Wed 2 Dec: deploy (Base Sepolia, then the mainnet read-only set)
+### Tue 1 Dec
 
-- [ ] Post Mon 30 Nov, Tue 1 Dec and Wed 2 Dec (`X_THREADS.md`).
-- [x] `npm run deploy:sepolia` in `onchain/` on a weekday in the US session: done Mon 30 Nov 2026,
-      09:32 UTC, fresh from `main` (14 contracts, `onchain/deployments/base-sepolia.json`). **(approval)**
-- [x] Verify the sources: all 14 an exact match on Sourcify and verified on Blockscout, without a key
-      (`npm run verify:sourcify`, `onchain/deployments/verification/base-sepolia/README.md`).
-- [ ] Basescan's own verification (optional): its upload form with the files of `npm run
-      verify:export`, or `ETHERSCAN_API_KEY` and `npm run verify:sepolia`.
-- [x] Build from a clean tree and deploy the app Worker, the relayer and the keeper
-      (`AGENTS.md`, "Deploying"). **(approval)**
-- [x] Check the home page (`/`), `/weekend`, `/primitives`, Pools, MAG7, Borrow, Transparency, Portfolio, `/start` and the legacy redirects
-      on the public URL. Confirm each cron runs in the Worker's logs. (30 Nov: every cron beating on
-      `/status`, two NAV cycles watched, the keeper re-pegging the v4 pool.)
-- [x] `npm run e2e:sepolia` on the live deployment with the team's test wallet: API-only, nine steps
-      and 12 transactions (`onchain/rehearsal/e2e-sepolia-live.json`).
-- [ ] The same in the **browser mode from a machine outside the United States** (from a US host it
-      stops at the region notice): the pages' transacting flows are not yet exercised.
-- [ ] `npm run deploy:mainnet-readonly` if approved (weekday, feeds fresh, no MAG7 token paused in
-      Coinbase's OracleRegistry: the pre-flight checks it). It waits for the owner: the deployer
-      `0xc01C41D87EC94AC2Ee4413552a13A171a151A3A4` must hold about 0.001 ETH on Base. **(approval)**
-- [ ] Set the app Worker's secret `BASE_MAINNET_RPC_URL` to a private Base endpoint (`npx wrangler
-      secret put BASE_MAINNET_RPC_URL --name grabit-base`): until then Base's own RPC refuses the
-      Worker most of the time and the one-click server quote answers 503. **(approval)**
-- [ ] The owner's own first one-click order at the $1 minimum, in the US session, from outside the
-      United States (`AGENTS.md`, "Not yet done, the owner's"), after the private RPC is set. **(approval)**
-- [x] Fill the README deployments table and the `FILL AFTER DEPLOY` markers in `docs/submission/`
-      (Base Sepolia; the Base mainnet link in `FORM.md` waits for that deploy).
-- [x] Add every team wallet (administrator, relayer, keeper, faucet from the pins; the end-to-end
-      test wallet by address) to `lib/stocks/team-wallets.ts` before any traction is reported. Add the
-      mainnet deployer and any other wallet the team uses before it acts.
+- [x] The desks' first epochs started; the final QA pass merged and deployed (this list's "Where
+      things stand").
+- [ ] Post "live on Base Sepolia". Owner's items 2 to 5 above, as early as possible: each makes the
+      following days' posts and the video stronger.
 
-## Thu 3 – Mon 7 Dec: first activity, outreach, weekend shots
+### Wed 2 – Fri 4 Dec
 
-- [ ] Post Thu 3 Dec to Mon 7 Dec (`X_THREADS.md`; the Fri, Sat and Mon posts wait for the deploy).
-- [x] Confirm the first MAG7 NAV record in the US session and the browser checks on Transparency
-      (30 Nov, 09:35:05 UTC, `0x54de33f8…0980`; "Record matches" on Transparency).
-- [ ] Download an evidence file and run `npm run verify:evidence -- <file>`.
-- [ ] Start the first call desk epoch, and the first put desk epoch (the test wallet's $200 of put
-      collateral waits for it), as team activity; label it. **(approval)**
-- [ ] Sat 5 Dec: record the weekend shots (the frozen-feed gauge, the closed-market pool fee).
-- [ ] Mon 7 Dec: watch the first record after the weekend re-centre the v4 pool.
-- [ ] Outreach (`X_THREADS.md`, "Community growth"): Base builders working on lending, perps or
-      vaults over tokenized stocks; offer the feed and guard addresses and the README snippets. Non-US
-      builders only.
-- [x] Check that `GET /api/v1/mag7/usage` counts the team's wallets apart (30 Nov: the deploy's
-      seeding, the keeper's arbitrage and the end-to-end run are all under `team`; `outside` is 0).
+- [ ] Post each day (verified source; the app clicked end to end; the security review).
+- [ ] Owner's item 6 (first one-click order) once items 4 and 5 are done.
+- [ ] If the mainnet contracts are deployed: create the first index through `/indexes` with a team
+      wallet, labelled team activity, then invite others to create theirs. **(approval: real gas)**
 
-## Tue 8 – Wed 9 Dec: freeze and draft
+### Sat 5 – Sun 6 Dec
 
-- [ ] Create the first index on Base mainnet through `/indexes` with a team wallet, labelled team
-      activity, then invite others to create theirs. **(approval: real gas)**
-- [ ] Record the in-session shots (`DEMO_SCRIPT.md`). Edit the 2:30–3:00 video and the 60-second
-      cut; upload to Loom; check it plays logged out.
-- [ ] Fill `FORM.md`: links, team, the commit hashes of the docs commits.
-- [ ] Run `npm test`, `cd onchain && npm test`, `cd relayer && npm test`; CI green; update
-      the counts in the README if they changed.
-- [ ] No risky changes after Wed 9 Dec. Hotfixes only, each checked on the public URL.
+- [ ] Sat: record the weekend shots (the "Frozen for …" tile, the frozen-feed gauge with the weekend
+      indicative value, the closed-market pool fee). Post "one recorded weekend".
+- [ ] Sun: post "when is a stock feed live?".
 
-## Thu 10 Dec: post and submit (target)
+### Mon 7 Dec
 
-- [ ] Publish the submission post on X with the video, tagging @buildonbase (`X_THREADS.md`,
-      Thu 10 Dec). Pin it.
+- [ ] After 09:05 UTC: watch the first record after the weekend land and the keeper re-centre the v4
+      pool; recapture the home tiles; post (check on the day).
+- [ ] Record the in-session shots.
+
+### Tue 8 Dec
+
+- [ ] `npm run desk:settle` twice (owner's item 7). Recapture `/options`; post (check on the day).
+
+### Wed 9 Dec: freeze
+
+- [ ] Post "what we learned". Edit the video. Fill `FORM.md`. Run the three suites; CI green.
+- [ ] No risky changes after today. Hotfixes only, each checked on the public URL.
+
+### Thu 10 Dec: post and submit (target)
+
+- [ ] Publish the submission post on X with the video, tagging @buildonbase. Pin it.
 - [ ] Submit the official form (paste from `FORM.md`). It must clearly describe what was built during
       the quest period (§6). Save a copy or screenshot of the submitted form.
 
-## Fri 11 – Sat 12 Dec: buffer
+### Fri 11 – Sat 12 Dec: buffer
 
 - [ ] Fix anything the submission check found; nothing new.
 - [ ] Sat 12 Dec, before 23:59 UTC: confirm the form was received and the X post is public.
 
 ## After submission (judging window)
 
-- [ ] Keep the app Worker, the relayer, the keeper and the crons running. Do not let the relayer or
-      faucet run out of Base Sepolia ETH.
-- [ ] Check the public URL, `/start`, Transparency and `/api/health` every day.
+- [ ] Keep the app Worker, the relayer, the keeper and the crons running. Do not let the relayer,
+      the keeper or the faucet run out of Base Sepolia ETH.
+- [ ] Check the public URL, `/start`, `/status`, Transparency and `/api/health` every day.
+- [ ] Settle each week's option epochs (`npm run desk:settle`) if new ones were started.
 - [ ] No risky deploys. Any hotfix: a clean build, the three test suites, then a check on the
       public URL.
 - [ ] Keep every link in the form working (app, repository, video, X post, Basescan).

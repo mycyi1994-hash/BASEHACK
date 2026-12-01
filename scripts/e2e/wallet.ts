@@ -16,7 +16,7 @@
  *
  * The key is never logged, returned or put in an error.
  */
-import { parseTransaction, type Hex, type TransactionSerializable } from "viem";
+import { keccak256, parseTransaction, type Hex, type TransactionSerializable } from "viem";
 
 export const E2E_CHAIN_ID = 84532;
 export const E2E_CHAIN_HEX = "0x14a34";
@@ -57,6 +57,11 @@ export type TestWallet = {
   request(args: { method: string; params?: unknown }): Promise<unknown>;
   /** The hashes of the transactions it sent itself (`eth_sendTransaction`). */
   sent: string[];
+  /**
+   * The hashes of the transactions it signed for the page (`eth_signTransaction`): the app broadcasts
+   * those itself, so the hash is the signed bytes' own. Signed is not mined: the harness reads each receipt.
+   */
+  signed: string[];
   /** Every method asked of it, in order, for the report. */
   asked: string[];
 };
@@ -65,6 +70,7 @@ export function createTestWallet(options: { signer: Signer; rpc: Rpc }): TestWal
   const { signer, rpc } = options;
   const address = signer.address.toLowerCase();
   const sent: string[] = [];
+  const signed: string[] = [];
   const asked: string[] = [];
 
   /** The RPC's own chain id, asked afresh: a node that changed under the wallet is refused. */
@@ -115,7 +121,11 @@ export function createTestWallet(options: { signer: Signer; rpc: Rpc }): TestWal
       case "wallet_getPermissions": case "wallet_requestPermissions": return [{ parentCapability: "eth_accounts" }];
       // No batching and no paymaster: the app sends one transaction at a time, paid by this wallet.
       case "wallet_getCapabilities": return {};
-      case "eth_signTransaction": return signer.signTransaction(await prepare(list[0]));
+      case "eth_signTransaction": {
+        const raw = await signer.signTransaction(await prepare(list[0]));
+        signed.push(keccak256(raw as Hex));
+        return raw;
+      }
       case "eth_sendTransaction": {
         const raw = await signer.signTransaction(await prepare(list[0]));
         const hash = await rpc("eth_sendRawTransaction", [raw]);
@@ -136,7 +146,7 @@ export function createTestWallet(options: { signer: Signer; rpc: Rpc }): TestWal
         throw new WalletError(4200, `The test wallet does not support ${method}.`);
     }
   }
-  return { address, request, sent, asked };
+  return { address, request, sent, signed, asked };
 }
 
 /** `{ result }` or `{ error: { code, message } }`, the shape the page's stub turns back into a return or a throw. Never throws. */

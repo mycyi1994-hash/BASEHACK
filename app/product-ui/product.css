@@ -792,6 +792,7 @@
 .grb-embed-product > div:last-child { display: flex; flex-direction: column; min-width: 0; }
 .grb-app .grb-embed-product h1 { font-family: "Source Sans 3",Arial,sans-serif; font-size: 17px; font-weight: 600; line-height: 1.4; }
 .grb-embed-product small { font-size: 14px; color: var(--grb-copy); }
+.grb-embed-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--grb-line); font-size: 13px; line-height: 1.4; color: var(--grb-copy); }
 .grb-embed-nav { margin-top: 14px; }
 .grb-embed-nav span { display: block; font-size: 14px; color: var(--grb-copy); }
 .grb-embed-nav strong { display: block; font-family: "Instrument Sans",Arial,sans-serif; font-size: 32px; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }

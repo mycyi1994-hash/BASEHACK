@@ -266,8 +266,12 @@ export async function readPutDesk(account: string | null, options: { rpc?: Rpc; 
     const history = (await Promise.all(finalIds.map(id => (id === lastId && current ? Promise.resolve(current) : epochAt(id))))).filter(epoch => epoch.status === "settled" || epoch.status === "voided");
     let quote: PutQuote | null = null;
     if (current?.status === "live") {
-      try {
-        const [perShare, , nav, effectiveAt] = words(await call(rpc, address, `${PUT_DESK_SELECTORS.quote}${word(ONE_SHARE)}`, tag), 4);
+      // The contract quotes a size it could sell, so with under one share left ask for what is left: the
+      // price per share it returns does not depend on the size. Nothing left is said plainly, not as a revert.
+      const left = current.capacityShares - current.soldShares;
+      if (left <= 0n) quote = { perShareMicros: null, reason: "Sold out: every put the collateral secures this epoch has been bought." };
+      else try {
+        const [perShare, , nav, effectiveAt] = words(await call(rpc, address, `${PUT_DESK_SELECTORS.quote}${word(left < ONE_SHARE ? left : ONE_SHARE)}`, tag), 4);
         quote = { perShareMicros: perShare, navMicros: nav, navEffectiveAt: Number(effectiveAt) };
       } catch (error) {
         if (!/revert/i.test(error instanceof Error ? error.message : "") && !revertData(error)) throw error;

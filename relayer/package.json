@@ -2,6 +2,7 @@
   "name": "grabit-base-relayer",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Signs and submits Grabit settlement transactions to Base Sepolia. With the arbitrage keeper (wrangler.keeper.jsonc), the only components that hold an EVM private key.",
   "type": "module",
   "scripts": {

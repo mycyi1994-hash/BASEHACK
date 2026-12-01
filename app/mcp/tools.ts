@@ -79,7 +79,7 @@ async function dexVsNav(composition: Composition) {
   const gauge = await readDexNavGauge(gaugeUnitsOf(composition));
   if (gauge.state === "unavailable") return gauge;
   return {
-    state: gauge.state, label: gauge.frozenSince ? frozenLabel(gauge.frozenSince) : null, poolsReadAt: gauge.pools.blockTime,
+    state: gauge.state, label: gauge.frozenSince ? frozenLabel(gauge.frozenSince, undefined, gauge.feedsLive) : null, feedsLive: gauge.feedsLive, poolsReadAt: gauge.pools.blockTime,
     constituents: gauge.rows.map(row => ({ symbol: row.symbol, poolUsd: usd(row.poolMicros), navFeedUsd: usd(row.navMicros), gapPercent: (row.gapBps / 100).toFixed(2), feedUpdatedAt: row.feedUpdatedAt })),
     basket: gauge.basket.state === "unavailable" ? gauge.basket : { state: gauge.basket.state, dexUsd: usd(gauge.basket.dexMicros), navUsd: usd(gauge.basket.navMicros), gapPercent: (gauge.basket.gapBps / 100).toFixed(2) },
     // Only while the US session is closed. Indicative: a DEX TWAP, never a NAV.

@@ -68,6 +68,8 @@ export type Publication = {
    *  Base Sepolia. Recorded beside the NAV on Base Sepolia. (Records before 6 October 2026 also counted
    *  shares held with the retired demo balances.) */
   sharesOutstandingMicros?: string;
+  /** True when the fund's share count could not be read for this record and none was read before: there is no count, and the registry's 0 for it is not one. */
+  sharesUnavailable?: true;
   holdingsHash: string;
   canonical: string;
   status: SettlementResult["status"];
@@ -205,25 +207,35 @@ async function reconcileUnresolved(repo: EngineRepository, settlementClient: Set
   return asked;
 }
 
+/** One read of the fund's totals, bounded so a slow RPC delays the NAV publication by seconds at most. */
+const readTotalsBounded = () => readFundTotals({ rpc: fundRpc({ signal: AbortSignal.timeout(10_000) }) });
+
+/** Why a read failed, safe to store and show: one line, no URL. */
+const readFailure = (error: unknown) => (error instanceof Error ? error.message : "the read failed").replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[url]").split("\n")[0].slice(0, 160);
+
 /**
- * MAG7 held in wallets, as issued by the fund contract on Base Sepolia. When the chain cannot be
- * read, the last value read stands in, with a warning; before any successful read, none.
+ * MAG7 held in wallets, as issued by the fund contract on Base Sepolia. The read is tried twice (the
+ * first cycle after the deployment of 30 Nov 2026 lost its only try). When the chain still cannot be
+ * read, the last value read stands in, with a warning; before any successful read there is no count:
+ * `null`, never a zero, and the record says the count is unavailable (`sharesUnavailable`).
  */
-async function readWalletShares(repo: EngineRepository, now: string, warnings: string[]): Promise<string | null> {
-  try {
-    // Bounded, so a slow RPC delays the NAV publication by seconds at most.
-    const totals = await readFundTotals({ rpc: fundRpc({ signal: AbortSignal.timeout(10_000) }) });
-    await repo.setState(STATE_WALLET_SHARES, JSON.stringify({ sharesMicros: totals.sharesMicros.toString(), investors: totals.investors, block: totals.block, readAt: now }));
-    return totals.sharesMicros.toString();
-  } catch {
-    const last = parseStoredWalletTotals((await repo.getState(STATE_WALLET_SHARES))?.value);
-    if (last) warnings.push(`${STOCKS_PRODUCT.ticker} wallet shares could not be read on Base Sepolia; this record uses the value read at ${last.readAt}.`);
-    return last?.sharesMicros ?? null;
+async function readWalletShares(repo: EngineRepository, now: string, warnings: string[], read: () => Promise<{ sharesMicros: bigint; investors: number; block: number }> = readTotalsBounded): Promise<string | null> {
+  let failure = "";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const totals = await read();
+      await repo.setState(STATE_WALLET_SHARES, JSON.stringify({ sharesMicros: totals.sharesMicros.toString(), investors: totals.investors, block: totals.block, readAt: now }));
+      return totals.sharesMicros.toString();
+    } catch (error) { failure = readFailure(error); }
   }
+  const last = parseStoredWalletTotals((await repo.getState(STATE_WALLET_SHARES))?.value);
+  if (last) warnings.push(`${STOCKS_PRODUCT.ticker} wallet shares could not be read on Base Sepolia (${failure}); this record uses the value read at ${last.readAt}.`);
+  else warnings.push(`${STOCKS_PRODUCT.ticker} wallet shares could not be read on Base Sepolia (${failure}) and none was read before: this record's share count is unavailable. The registry stores 0 for it, which is not a count.`);
+  return last?.sharesMicros ?? null;
 }
 
 /** Bounded, like the wallet-share read: a slow mainnet RPC delays a record by seconds, never a cycle. */
-const readPoolsBounded = () => readPoolPrices((input, init) => rpcFetch(input, { ...init, signal: AbortSignal.timeout(8_000) }));
+const readPoolsBounded = (fetcher: typeof fetch = rpcFetch) => readPoolPrices((input, init) => fetcher(input, { ...init, signal: AbortSignal.timeout(8_000) }));
 
 /**
  * The second price source. A NAV of the pinned c-tokens is recorded only if, valued at the Base
@@ -253,7 +265,7 @@ async function poolDisagreement(composition: Composition, warnings: string[], re
   return `The NAV at the Base pools (block ${pools.blockNumber}) is ${formatDifference(comparison.navDifferenceBps)} from the NAV at the Coinbase NAV feeds, beyond ${POOL_TOLERANCE.navBps / 100}% (widest: ${widest.symbol} pool ${formatDifference(widest.differenceBps)})`;
 }
 
-export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, settlementClient: SettlementClient, now = new Date().toISOString(), deps: { poolPrices?: () => Promise<PoolPrices>; renewLease?: () => Promise<boolean>; rpc?: RpcTransport | null; fetcher?: typeof fetch } = {}): Promise<StocksCycleResult> {
+export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, settlementClient: SettlementClient, now = new Date().toISOString(), deps: { walletShares?: () => Promise<{ sharesMicros: bigint; investors: number; block: number }>; poolPrices?: () => Promise<PoolPrices>; renewLease?: () => Promise<boolean>; rpc?: RpcTransport | null; fetcher?: typeof fetch } = {}): Promise<StocksCycleResult> {
   const cycleStarted = Date.now();
   // Reconciling earlier attempts needs no prices, so it runs even outside the session or in a cooldown.
   let settlementsQueued = await reconcileUnresolved(repo, settlementClient);
@@ -348,7 +360,7 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
 
   if (evaluation.publishable && evaluation.composition) {
     const warned = warnings.length;
-    const disagreement = await poolDisagreement(evaluation.composition, warnings, deps.poolPrices ?? readPoolsBounded);
+    const disagreement = await poolDisagreement(evaluation.composition, warnings, deps.poolPrices ?? (() => readPoolsBounded(deps.fetcher ?? transport?.fetch ?? rpcFetch)));
     gates.pools = disagreement ? { state: "block", detail: disagreement } : warnings.length > warned ? { state: "warn", detail: warnings.slice(warned).join("; ") } : { state: "pass", detail: null };
     if (disagreement) {
       evaluation.publishable = false;
@@ -373,9 +385,13 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
       settlementsQueued += 1;
     }
 
-    const walletShares = await readWalletShares(repo, calculatedAt, warnings);
-    if (walletShares === null) warnings.push(`${STOCKS_PRODUCT.ticker} wallet shares could not be read; this record carries no share count.`);
-    const sharesOutstandingMicros = walletShares ?? "0";
+    // null: the count could not be read and none was read before. The record then carries no count
+    // (the registry's field stays 0) and says so, so a zero is never taken for "no shares".
+    // An injected fetcher is the run's whole network (tests, a replay): the fund is read through it too, never around it.
+    const injected = deps.fetcher;
+    const walletShares = await readWalletShares(repo, calculatedAt, warnings, deps.walletShares ?? (injected ? () => readFundTotals({ rpc: fundRpc({ fetcher: injected, signal: AbortSignal.timeout(10_000) }) }) : undefined));
+    const sharesOutstandingMicros = walletShares ?? undefined;
+    const sharesUnavailable = walletShares === null ? { sharesUnavailable: true as const } : {};
     const asOf = evaluation.composition.asOf;
     const request = navRequest({ asOf, navPerShareMicros: evaluation.composition.navPerShareMicros, holdingsHash: evaluation.holdingsHash, sharesOutstandingMicros });
     // Save the exact document before sending the transaction. Even if storage
@@ -383,7 +399,7 @@ export async function runStocksCycle(env: EngineEnv, repo: EngineRepository, set
     const history = JSON.parse((await repo.getState(STATE_HISTORY))?.value ?? "[]") as Publication[];
     const confirmed = history.find((entry) => entry.status === "confirmed");
     if (confirmed && !(await repo.getState(STATE_CONFIRMED))) await repo.setState(STATE_CONFIRMED, JSON.stringify(confirmed));
-    const pending: Publication = { asOf, calculatedAt, navPerShareMicros: evaluation.composition.navPerShareMicros, sharesOutstandingMicros, holdingsHash: evaluation.holdingsHash, canonical: evaluation.canonical, status: "queued", txHash: null, error: null, ...feedSource };
+    const pending: Publication = { asOf, calculatedAt, navPerShareMicros: evaluation.composition.navPerShareMicros, ...(sharesOutstandingMicros === undefined ? {} : { sharesOutstandingMicros }), ...sharesUnavailable, holdingsHash: evaluation.holdingsHash, canonical: evaluation.canonical, status: "queued", txHash: null, error: null, ...feedSource };
     // Content-addressed evidence survives a lost receipt. Documents are pruned with the
     // rolling history below, except for the latest confirmed one.
     await repo.setState(`${STATE_DOCUMENT_PREFIX}${pending.holdingsHash}`, JSON.stringify(pending));

@@ -28,6 +28,8 @@ export type RpcTransport = {
    * never a third-party fallback: for a read a visitor's real funds follow (the one-click server quote).
    */
   own(chainId: number): typeof fetch;
+  /** The same for one chain through the endpoints labelled `hosts` only, in the chain's order; null when it has none of them. */
+  only(chainId: number, hosts: readonly string[]): typeof fetch | null;
   /** The chain's endpoints in order, as publishable labels. */
   endpoints(chainId: number): RpcServed[];
 };
