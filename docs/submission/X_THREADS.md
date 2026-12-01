@@ -89,7 +89,7 @@ shows a record of that morning. If no record has landed, post the session line a
 
 **Tue 8 Dec: the first option epochs settle (check on the day)** (276 characters)
 
-> Our first option epochs on Base Sepolia expired today. Each settles on the first NAV record at or after expiry; no other is accepted. Strikes: calls $102.60, puts $98.58. Team wallets, demo funds, no value. Not for U.S. persons.
+> Our first option epochs on Base Sepolia expired today. Each settles on the first NAV record at or after expiry; no other is accepted. Strikes: calls $102.61, puts $98.58. Team wallets, demo funds, no value. Not for U.S. persons.
 > https://grabit-base.gana003.workers.dev/options
 
 Post after `npm run desk:settle` has submitted both settlement records (from about 00:25 UTC; the
