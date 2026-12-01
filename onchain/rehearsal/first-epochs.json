@@ -1,0 +1,375 @@
+{
+  "about": "The first epoch of both option desks on the live Base Sepolia deployment, started on Tue 1 Dec 2026 (UTC; Mon 30 Nov, 19:14 New York, in the US session) with `npm run desk:start` (scripts/desk-epochs.mjs): the app's own call builders (lib/calls/desk.ts, lib/puts/desk.ts), each call dry-run with eth_call and then sent from the team's end-to-end test wallet, which lib/stocks/team-wallets.ts lists, so none of this counts as usage by an outside wallet. The owner delegated the decision to start the epochs. Amounts are micros (dUSD and MAG7 have 6 decimals). `state` is the script's own read after the last transaction, unedited.",
+  "ranAt": "2026-12-01T00:14:25.935Z",
+  "finishedAt": "2026-12-01T00:15:47.465Z",
+  "chainId": 84532,
+  "network": "base-sepolia",
+  "explorer": "https://sepolia.basescan.org",
+  "app": "https://grabit-base.gana003.workers.dev",
+  "appCommit": "2572062b60cdf9e79202bc39700de0d64984eb85",
+  "wallet": "0x15b94d3370194bfa3238f08f467063712079e8cc",
+  "builderCodeSuffix": false,
+  "navAtStart": {
+    "navMicros": "100595313",
+    "callEpochRecord": "2026-12-01T00:10:06.000Z",
+    "putEpochRecord": "2026-12-01T00:15:04.000Z",
+    "note": "fund.currentNav() was 4 minutes old when the call epoch started and 36 seconds old when the put epoch started (the fund refuses a NAV over an hour old)."
+  },
+  "transactions": [
+    {
+      "label": "approve MAG7 to the call desk",
+      "hash": "0x7ecebadde48477642a0d0d63f232fd44eabc88e08301b87097571660d90e540b",
+      "block": 65810948
+    },
+    {
+      "label": "deposit MAG7 for the pending call epoch",
+      "hash": "0x4234942fd1e0085fdc3d149aa3ff01c0cbd5bf39ee4c3845d145a30286230890",
+      "block": 65810959
+    },
+    {
+      "label": "start the call epoch",
+      "hash": "0x9b6ad49047d82559dba8980f695190014f5a71f6a08c19c69e0bd4f4f84e7052",
+      "block": 65810972
+    },
+    {
+      "label": "approve the premium to the call desk",
+      "hash": "0x7d3c7d607ce6c32d02e5cffcd18b307a101b6de440d9c4e1534d1502dbcf3c44",
+      "block": 65811333
+    },
+    {
+      "label": "buy calls",
+      "hash": "0xa615c400363bb707972d01803ba73a852e0ac263f964f63755a04376fc53ae25",
+      "block": 65811343
+    },
+    {
+      "label": "start the put epoch",
+      "hash": "0x81a024b19e0e1d86156cc70b3adfc9e77ca73e0f2b84e15cc864bdb9ac5a4054",
+      "block": 65811357
+    },
+    {
+      "label": "approve the premium to the put desk",
+      "hash": "0x1a6a986b406136408fc91976cf2a4c773d4fdde6f078b92e304113a13438a652",
+      "block": 65811372
+    },
+    {
+      "label": "buy puts",
+      "hash": "0x3d3b72c31ae4a06f42ac21bee49ff313db35738ebfde279625cd4c629522f830",
+      "block": 65811383
+    }
+  ],
+  "callDesk": {
+    "address": "0xd8f612ab82811188474665cde66b4aa0c5d6e7b9",
+    "terms": {
+      "strikeBps": 200,
+      "volatility": 0.3,
+      "rate": 0.04
+    },
+    "epoch": {
+      "id": 1,
+      "status": "live",
+      "startedAt": "2026-12-01T00:14:23.000Z",
+      "expiry": "2026-12-08T00:14:23.000Z",
+      "expiryUnix": 1796688863,
+      "startNavMicros": "100595313",
+      "startNavEffectiveAt": "2026-12-01T00:10:06.000Z",
+      "strikeMicros": "102607220",
+      "startPremiumMicros": "890201",
+      "depositedShares": "500000",
+      "soldShares": "100000",
+      "premiumsMicros": "89011",
+      "settlementNavMicros": "0",
+      "settlementEffectiveAt": null,
+      "settlementSubmittedAt": null
+    },
+    "startPremiumCheck": {
+      "contractPerShareMicros": "890201",
+      "appPerShareMicros": "890201",
+      "differenceMicros": "0",
+      "withinTolerance": true
+    },
+    "buy": {
+      "quotedMicros": "89011",
+      "maxPremiumMicros": "89902",
+      "hash": "0xa615c400363bb707972d01803ba73a852e0ac263f964f63755a04376fc53ae25",
+      "block": 65811343,
+      "time": "2026-12-01T00:15:37.000Z",
+      "sizeShares": "100000",
+      "navMicros": "100595313",
+      "navEffectiveAt": "2026-12-01T00:15:04.000Z",
+      "secondsToExpiry": 604726,
+      "contractPerShareMicros": "890106",
+      "appPerShareMicros": "890106",
+      "differenceMicros": "0",
+      "withinTolerance": true,
+      "paidMicros": "89011",
+      "appCostMicros": "89011",
+      "paidMatchesContract": true
+    },
+    "settleAfter": {
+      "expiry": "2026-12-08T00:14:23.000Z",
+      "salesCloseAt": "2026-12-07T00:14:23.000Z",
+      "settlementRecord": "The first MAG7 NAV record at or after the expiry. The publisher records about every five minutes in the US session (seen on 30 Nov and 1 Dec 2026: 23:55:04, 23:59:46, 00:10:06 and 00:15:04 UTC), and the expiry falls at 19:1x New York on Mon 7 Dec, inside the session that closes at 01:00 UTC on Tue 8 Dec, so a record is expected within minutes of it. If none is published before that close, it is the first record of the next session, from 09:00 UTC on 8 Dec.",
+      "earliestSettleAt": "2026-12-08T02:14:23.000Z",
+      "earliestSettleNote": "settle() opens two hours after the record is submitted, so this is the earliest possible time: the expiry plus two hours.",
+      "voidableAt": "2026-12-22T00:14:23.000Z"
+    }
+  },
+  "putDesk": {
+    "address": "0x99d762f6a6c67b597ae04e1559afa29b472c59dd",
+    "terms": {
+      "strikeBps": 200,
+      "volatility": 0.3,
+      "rate": 0.04
+    },
+    "epoch": {
+      "id": 1,
+      "status": "live",
+      "startedAt": "2026-12-01T00:15:40.000Z",
+      "expiry": "2026-12-08T00:15:40.000Z",
+      "expiryUnix": 1796688940,
+      "startNavMicros": "100595313",
+      "startNavEffectiveAt": "2026-12-01T00:15:04.000Z",
+      "strikeMicros": "98583406",
+      "startPremiumMicros": "811900",
+      "collateralMicros": "200000000",
+      "capacityShares": "2028738",
+      "soldShares": "500000",
+      "premiumsMicros": "405948",
+      "settlementNavMicros": "0",
+      "settlementEffectiveAt": null,
+      "settlementSubmittedAt": null
+    },
+    "startPremiumCheck": {
+      "contractPerShareMicros": "811900",
+      "appPerShareMicros": "811900",
+      "differenceMicros": "0",
+      "withinTolerance": true
+    },
+    "buy": {
+      "quotedMicros": "405949",
+      "maxPremiumMicros": "410009",
+      "hash": "0x3d3b72c31ae4a06f42ac21bee49ff313db35738ebfde279625cd4c629522f830",
+      "block": 65811383,
+      "time": "2026-12-01T00:15:45.000Z",
+      "sizeShares": "500000",
+      "navMicros": "100595313",
+      "navEffectiveAt": "2026-12-01T00:15:04.000Z",
+      "secondsToExpiry": 604795,
+      "contractPerShareMicros": "811895",
+      "appPerShareMicros": "811895",
+      "differenceMicros": "0",
+      "withinTolerance": true,
+      "paidMicros": "405948",
+      "appCostMicros": "405948",
+      "paidMatchesContract": true
+    },
+    "settleAfter": {
+      "expiry": "2026-12-08T00:15:40.000Z",
+      "salesCloseAt": "2026-12-07T00:15:40.000Z",
+      "settlementRecord": "The first MAG7 NAV record at or after the expiry. The publisher records about every five minutes in the US session (seen on 30 Nov and 1 Dec 2026: 23:55:04, 23:59:46, 00:10:06 and 00:15:04 UTC), and the expiry falls at 19:1x New York on Mon 7 Dec, inside the session that closes at 01:00 UTC on Tue 8 Dec, so a record is expected within minutes of it. If none is published before that close, it is the first record of the next session, from 09:00 UTC on 8 Dec.",
+      "earliestSettleAt": "2026-12-08T02:15:40.000Z",
+      "earliestSettleNote": "settle() opens two hours after the record is submitted, so this is the earliest possible time: the expiry plus two hours.",
+      "voidableAt": "2026-12-22T00:15:40.000Z"
+    }
+  },
+  "premiumTolerance": {
+    "perShareMicros": "2",
+    "note": "PREMIUM_TOLERANCE_MICROS and PUT_PREMIUM_TOLERANCE_MICROS. Every comparison here differs by 0 micros: both start premiums, both purchases (the contract's premiumPerShare at the purchase's block against lib/calls/black-scholes.ts) and the live figures of `state`."
+  },
+  "settlement": {
+    "who": "Anyone. submitSettlement and settle() have no access control; the desks have no owner, administrator, pause or setter. Any key holding a little Base Sepolia test ETH works.",
+    "command": "npm run desk:settle",
+    "how": "Run it once after each epoch's first record at or after its expiry is on chain (from about 00:25 UTC on Tue 8 Dec 2026): it finds each record from the registry's state, dry-runs and sends submitSettlement for both desks, and exits 2 saying when settle() opens. Run it again two hours after the submission (from about 02:30 UTC on 8 Dec; any later time works too): it sends settle() for both and exits 0. Each step is skipped when the chain already shows it done, so running it more often is harmless. settle() needs no fresh NAV and works outside the US session.",
+    "key": "The npm script reads E2E_PRIVATE_KEY from onchain/.env.e2e when the file exists; E2E_PRIVATE_KEY in the environment wins. DESK_REPORT=<file> writes the run's JSON.",
+    "after": "Depositors, writers and buyers then claim on the Options pages (claim or claimAndDeposit). The test wallet holds the whole of both epochs: 0.5 MAG7 deposited and 0.1 MAG7 of calls; $200 of collateral and puts on 0.5 MAG7."
+  },
+  "settleCommandProof": {
+    "about": "`npm run desk:settle` cannot run against the live epochs before 8 Dec, so the whole script was proved on 1 Dec 2026 on a local chain that reports Base Sepolia's id, with the stack deployed by the live deploy's orchestration (onchain/scripts/e2e-local-stack.ts, as `npm run e2e:local` uses) and Hardhat's public test keys. Nothing left this machine.",
+    "steps": [
+      "the end-to-end journey (API-only, no epoch start): 9 passed, put-buy blocked, as on the live deployment",
+      "start: 8 transactions, the same as the live run (0.5 MAG7 deposited, both epochs started, 0.1 MAG7 of calls and 0.5 MAG7 of puts bought); exit 0",
+      "settle before expiry: both desks wait, nothing sent; exit 2",
+      "the chain's clock moved 7 days on; settle with no record after expiry: both wait, nothing sent; exit 2",
+      "a $104 record published, then five minutes later a $105.50 record; settle: submitSettlement sent for both desks with the $104 record, the first at or after expiry; exit 2 (settle() opens two hours later)",
+      "one hour later: both wait, nothing sent; exit 2",
+      "after the two hours: settle() sent for both desks; exit 0. Both epochs settled at a NAV of 104000000 (strikes 102000000 and 98000000)",
+      "settle again: both skipped as settled; exit 0"
+    ],
+    "found": "The first run of this proof crashed after the two submissions, while printing the state of an expired epoch (the time left was negative); fixed in the script before it was committed, and the proof run again from a fresh chain.",
+    "finalState": {
+      "calls": {
+        "id": 1,
+        "status": "settled",
+        "startedAt": "2026-12-07T14:00:58.000Z",
+        "expiry": "2026-12-14T14:00:58.000Z",
+        "expiryUnix": 1797256858,
+        "startNavMicros": "100000000",
+        "startNavEffectiveAt": "2026-12-07T14:00:55.000Z",
+        "strikeMicros": "102000000",
+        "startPremiumMicros": "884934",
+        "depositedShares": "500000",
+        "soldShares": "100000",
+        "premiumsMicros": "88494",
+        "settlementNavMicros": "104000000",
+        "settlementEffectiveAt": "2026-12-14T14:01:35.000Z",
+        "settlementSubmittedAt": "2026-12-14T14:06:37.000Z"
+      },
+      "puts": {
+        "id": 1,
+        "status": "settled",
+        "startedAt": "2026-12-07T14:01:01.000Z",
+        "expiry": "2026-12-14T14:01:01.000Z",
+        "expiryUnix": 1797256861,
+        "startNavMicros": "100000000",
+        "startNavEffectiveAt": "2026-12-07T14:00:55.000Z",
+        "strikeMicros": "98000000",
+        "startPremiumMicros": "807096",
+        "collateralMicros": "200000000",
+        "capacityShares": "2040816",
+        "soldShares": "500000",
+        "premiumsMicros": "403547",
+        "settlementNavMicros": "104000000",
+        "settlementEffectiveAt": "2026-12-14T14:01:35.000Z",
+        "settlementSubmittedAt": "2026-12-14T14:06:38.000Z"
+      }
+    }
+  },
+  "published": {
+    "checkedAt": "2026-12-01T00:15:52Z",
+    "apis": {
+      "/api/v1/mag7/calls": "200: currentEpoch 1 live, strike 102607220, expiry 2026-12-08T00:14:23Z, startPremiumPerShareMicros 890201, 400000 of 500000 MAG7 left; quote.perShareMicros null with the reason below",
+      "/api/v1/mag7/puts": "200: currentEpoch 1 live, strike 98583406, expiry 2026-12-08T00:15:40Z, startPremiumPerShareMicros 811900, 1528738 of 2028738 MAG7 left; quote 811888 a share, recomputationMatches true",
+      "/api/v1/status": "200: session open until 01:00 UTC, NAV live and usableForOrders, the last cycle recorded at 00:15:04Z"
+    },
+    "screenshots": [
+      "outputs/screenshots/live-epoch-calls.png",
+      "outputs/screenshots/live-epoch-puts.png"
+    ]
+  },
+  "findings": [
+    "The call desk's page and API show the live epoch's strike, expiry and starting premium, but no price for a call now: the app's reader asks the contract for quote(1 MAG7) (readCallDesk in lib/calls/desk.ts), and quote() reverts CapacityExceeded when fewer shares than that are left. This epoch holds 0.5 MAG7 (0.4 left), so the page says \"That is more calls than the desk has left to sell this epoch.\" and its buy panel cannot price an order, although buyCalls for 0.1 MAG7 went through on chain at $0.890106 a share. The put desk has 1.53 MAG7 of capacity left and shows \"One put now: $0.8118\". Nothing on chain can add MAG7 to a live epoch; an app change (quoting the smaller of one share and what is left, or pricing with premiumPerShare) and a Worker deploy would show it. Not changed here.",
+    "The app's firstRecordAtOrAfter (lib/calls/desk.ts), which the Options pages use for \"Submit the settlement record\" and for checking a settled epoch against the registry, does not work against the public Base Sepolia RPC the browser reads: it bisects block times from block 0 and the RPC answers \"pruned history unavailable: requested 32906034, earliest available 52000000\"; with that avoided, its eth_getLogs over 2,000 blocks is refused with \"eth_getLogs is limited to a 200 range\" (both seen on 1 Dec 2026 at https://sepolia.base.org). `npm run desk:settle` therefore finds the record from the registry's state (latestNav at a block, bisected from the desk's deployment block), and the contract refuses any record but the first at or after expiry. Two records found this way on the live registry were checked against its publishedPayload and previousEffectiveAt, and `settleCommandProof` above ran the whole command on a local chain. The pages' own settlement button is expected to fail on 8 Dec until the app's lookup is changed and deployed. Not changed here."
+  ],
+  "state": {
+    "block": 65811391,
+    "chainTime": "2026-12-01T00:15:47.000Z",
+    "fundNav": {
+      "usable": true,
+      "navMicros": "100595313",
+      "effectiveAt": "2026-12-01T00:15:04.000Z",
+      "ageSeconds": 43,
+      "usableUntil": "2026-12-01T01:15:04.000Z"
+    },
+    "callDesk": {
+      "address": "0xd8f612ab82811188474665cde66b4aa0c5d6e7b9",
+      "terms": {
+        "strikeBps": 200,
+        "volatility": 0.3,
+        "rate": 0.04
+      },
+      "pendingEpoch": 2,
+      "pendingDeposited": "0",
+      "current": {
+        "id": 1,
+        "status": "live",
+        "startedAt": "2026-12-01T00:14:23.000Z",
+        "expiry": "2026-12-08T00:14:23.000Z",
+        "expiryUnix": 1796688863,
+        "startNavMicros": "100595313",
+        "startNavEffectiveAt": "2026-12-01T00:10:06.000Z",
+        "strikeMicros": "102607220",
+        "startPremiumMicros": "890201",
+        "depositedShares": "500000",
+        "soldShares": "100000",
+        "premiumsMicros": "89011",
+        "settlementNavMicros": "0",
+        "settlementEffectiveAt": null,
+        "settlementSubmittedAt": null
+      },
+      "startPremium": {
+        "contractPerShareMicros": "890201",
+        "appPerShareMicros": "890201",
+        "differenceMicros": "0",
+        "withinTolerance": true
+      },
+      "quote": {
+        "block": 65811391,
+        "time": "2026-12-01T00:15:47.000Z",
+        "navMicros": "100595313",
+        "navEffectiveAt": "2026-12-01T00:15:04.000Z",
+        "secondsToExpiry": 604716,
+        "contractPerShareMicros": "890093",
+        "appPerShareMicros": "890093",
+        "differenceMicros": "0",
+        "withinTolerance": true,
+        "oneShareQuote": {
+          "reason": "That is more calls than the desk has left to sell this epoch."
+        }
+      }
+    },
+    "putDesk": {
+      "address": "0x99d762f6a6c67b597ae04e1559afa29b472c59dd",
+      "terms": {
+        "strikeBps": 200,
+        "volatility": 0.3,
+        "rate": 0.04
+      },
+      "pendingEpoch": 2,
+      "pendingCollateral": "0",
+      "current": {
+        "id": 1,
+        "status": "live",
+        "startedAt": "2026-12-01T00:15:40.000Z",
+        "expiry": "2026-12-08T00:15:40.000Z",
+        "expiryUnix": 1796688940,
+        "startNavMicros": "100595313",
+        "startNavEffectiveAt": "2026-12-01T00:15:04.000Z",
+        "strikeMicros": "98583406",
+        "startPremiumMicros": "811900",
+        "collateralMicros": "200000000",
+        "capacityShares": "2028738",
+        "soldShares": "500000",
+        "premiumsMicros": "405948",
+        "settlementNavMicros": "0",
+        "settlementEffectiveAt": null,
+        "settlementSubmittedAt": null
+      },
+      "startPremium": {
+        "contractPerShareMicros": "811900",
+        "appPerShareMicros": "811900",
+        "differenceMicros": "0",
+        "withinTolerance": true
+      },
+      "quote": {
+        "block": 65811391,
+        "time": "2026-12-01T00:15:47.000Z",
+        "navMicros": "100595313",
+        "navEffectiveAt": "2026-12-01T00:15:04.000Z",
+        "secondsToExpiry": 604793,
+        "contractPerShareMicros": "811892",
+        "appPerShareMicros": "811892",
+        "differenceMicros": "0",
+        "withinTolerance": true,
+        "oneShareQuote": {
+          "perShareMicros": "811892"
+        }
+      }
+    },
+    "wallet": {
+      "address": "0x15b94d3370194bfa3238f08f467063712079e8cc",
+      "gasEth": 0.002976211695702709,
+      "sharesMicros": "53543",
+      "dollarsMicros": "9648254951",
+      "callDesk": {
+        "pendingDeposit": "0",
+        "currentDeposit": "500000",
+        "currentCalls": "100000"
+      },
+      "putDesk": {
+        "pendingDeposit": "0",
+        "currentDeposit": "200000000",
+        "currentPuts": "500000"
+      }
+    }
+  }
+}

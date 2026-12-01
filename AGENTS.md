@@ -814,6 +814,39 @@ rehearsal runs a put epoch from a writer's deposit to a fall in MAG7 settled on 
 record and both claims, checking the app's arithmetic against the contract's. Its events are market
 activity (`putDeposit`, `putWithdraw`, `putBuy`, `putClaim`) and usage (`putDesk`).
 
+### The desks' first epochs and `scripts/desk-epochs.mjs`
+
+Both desks' first epochs are **live since Tue 1 Dec 2026** (started by the team's test wallet, team
+activity; the owner delegated the decision; `onchain/rehearsal/first-epochs.json` has the eight
+transactions): call epoch 1, strike $102.607220 from a NAV of $100.595313, expiry 8 Dec 2026 00:14:23
+UTC, 0.5 MAG7 deposited and 0.1 MAG7 of calls sold; put epoch 1, strike $98.583406, expiry 8 Dec
+00:15:40 UTC, $200 of collateral (capacity 2.028738 MAG7) and puts on 0.5 MAG7 sold. Every premium
+the contracts charged equals the app's recomputation to the micro.
+
+`scripts/desk-epochs.mjs` drives the desks with the app's own call builders and the end-to-end
+harness's wallet and `sendCall` (dry-run, send, receipt): `npm run desk:status` (read-only: both
+desks, the NAV, each premium against the app's figure), `npm run desk:start` (deposit MAG7, start
+both epochs, buy a small call and put) and **`npm run desk:settle`**, which after expiry submits each
+desk's settlement record and, two hours later on a second run, calls `settle()`. Each step is skipped
+when the chain shows it done. Nothing in it is privileged: any key with Base Sepolia test ETH works
+(`E2E_PRIVATE_KEY`, read from `onchain/.env.e2e` when the file exists). **Settle the first epochs on
+8 Dec 2026**: run it from about 00:25 UTC, and again from about 02:30 UTC. The whole script, the
+settlement included, was proved on a local chain (`settleCommandProof` in the report).
+
+Two things found on 1 Dec 2026, **not yet changed in the app**:
+
+- `readCallDesk` and `readPutDesk` ask the contract for `quote(1 MAG7)`, which reverts
+  `CapacityExceeded` when less than one share is left to sell. Call epoch 1 has 0.4 MAG7 left, so
+  the calls page and `GET /api/v1/mag7/calls` show the strike, the expiry and the starting premium
+  but, in place of "One call now", "That is more calls than the desk has left to sell this epoch.",
+  and the buy panel cannot price an order. `buyCalls` itself works (the script quotes the size it buys).
+- `firstRecordAtOrAfter` does not work on the public Base Sepolia RPC the browser reads: it bisects
+  block times from block 0 ("pruned history unavailable … earliest available 52000000") and reads
+  `eth_getLogs` over 2,000 blocks ("limited to a 200 range"). The pages' "Submit the settlement
+  record" and the settled epochs' check against the registry use it. The script finds the record
+  from the registry's state instead (`recordAtOrAfter`: `latestNav` at a block, bisected from the
+  desk's deployment block); the contract refuses any record but the first at or after expiry.
+
 ### Weekend-aware v4 pools (`lib/stocks/closed-market.ts`)
 
 Both Uniswap v4 hooks (`GrabitRwaLiquidityHook`, `GrabitRangeLiquidityHook`) take an optional
