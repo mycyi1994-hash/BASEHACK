@@ -494,7 +494,7 @@ its fee of the NAV" (nothing sent), and one `repeg` of the v4 pool after a new N
 (`noTradeReason`, the contract's own arithmetic over the pool's reserves, its fee and the NAV):
 within the fee, or "above the NAV by more than its fee, but the best trade ($x) is under the fund's
 $10 minimum investment"; the range pool's `NothingToDo` is reported as what it is (the price within
-the fee, or what is left rounds to no MAG7). Deployed with the keeper's next deploy.
+the fee, or what is left rounds to no MAG7). Deployed with the keeper on 1 Dec 2026.
 
 ### Out of scope
 

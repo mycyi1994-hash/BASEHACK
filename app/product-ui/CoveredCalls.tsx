@@ -27,6 +27,8 @@ import { ChartHead, useWidth } from "./ChartParts";
 // Demo dollars and MAG7 have no value.
 
 const usd = (micros: bigint) => formatUsdMicros(micros < 0n ? -micros : micros, 2);
+// A strike is fixed to the micro on chain: four decimals, so $102.6072 is not shown as $102.60.
+const strikeUsd = (micros: bigint) => formatUsdMicros(micros, 4);
 const signedUsd = (micros: bigint) => `${micros < 0n ? "−" : "+"}${usd(micros)}`;
 const premiumUsd = (micros: bigint) => formatUsdMicros(micros, 4);
 const percent = (fraction: number, digits = 2) => `${(fraction * 100).toFixed(digits)}%`;
@@ -101,10 +103,10 @@ export function PayoffChart({ startNavMicros, strikeMicros, premiumMicros }: { s
       <li><i className="grb-calls-legend-call" aria-hidden="true" />Buy one call</li>
     </ul>
     <div className="grb-lq-plot" ref={plotRef}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Profit or loss per share at expiry, by the settlement NAV from ${usd(points[0].navMicros)} to ${usd(points[points.length - 1].navMicros)}. A deposit keeps the premium and gains up to the strike of ${usd(strikeMicros)}, at most ${signedUsd(depositCap)} a share; one call costs ${premiumUsd(premiumMicros)} and pays what the NAV ends above the strike.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Profit or loss per share at expiry, by the settlement NAV from ${usd(points[0].navMicros)} to ${usd(points[points.length - 1].navMicros)}. A deposit keeps the premium and gains up to the strike of ${strikeUsd(strikeMicros)}, at most ${signedUsd(depositCap)} a share; one call costs ${premiumUsd(premiumMicros)} and pays what the NAV ends above the strike.`}>
         {levels.map(level => <g key={level}><line className={level === 0 ? "grb-calls-zero" : "grb-lq-base"} x1={left} x2={W - 8} y1={y(level)} y2={y(level)} /><text className="grb-lq-tick" x={left - 6} y={y(level) + 4} textAnchor="end">{level === 0 ? "$0" : signedUsd(BigInt(Math.round(level)))}</text></g>)}
         <line className="grb-income-strike" x1={x(strikeMicros)} x2={x(strikeMicros)} y1={top} y2={H - bottom} />
-        <text className="grb-lq-tick" x={x(strikeMicros) + 4} y={top + 10}>Strike {usd(strikeMicros)}</text>
+        <text className="grb-lq-tick" x={x(strikeMicros) + 4} y={top + 10}>Strike {strikeUsd(strikeMicros)}</text>
         <path className="grb-calls-hold" d={path("hold")} />
         <path className="grb-calls-deposit" d={path("deposit")} />
         <path className="grb-calls-call" d={path("call")} />
@@ -147,7 +149,7 @@ function PricingExplainer({ terms, live }: { terms: CallDeskTerms; live: { start
       <label className="grb-calls-try"><span>Try another NAV</span><input inputMode="decimal" autoComplete="off" placeholder={nav !== null ? plain(nav) : "100.00"} value={typed} onChange={event => setTyped(event.target.value)} aria-invalid={Boolean(typed) && typedNav === null} />{typed && <button type="button" className="grb-text-button" onClick={() => setTyped("")}>Reset</button>}</label>
     </div>
     <div className="grb-fund-grid grb-income-tiles">
-      <article><span>Strike</span><strong>{figure(strike !== null ? usd(strike) : "—")}</strong><small>{terms.strikeBps / 100}% above the starting NAV</small></article>
+      <article><span>Strike</span><strong>{figure(strike !== null ? strikeUsd(strike) : "—")}</strong><small>{terms.strikeBps / 100}% above the starting NAV</small></article>
       <article><span>Premium per share</span><strong>{figure(premium !== null ? premiumUsd(premium) : "—")}</strong><small>For a call that expires in 7 days</small></article>
       <article><span>Premium for a week</span><strong>{figure(yieldNow ? percent(yieldNow.week) : "—")}</strong><small>Of the starting NAV, for this week only, in demo dollars</small></article>
       <article><span>Cap on a deposit’s gain</span><strong>{figure(strike !== null && premium !== null && nav ? percent(Number((strike - nav + premium) * 1_000_000n / nav) / 1e6) : "—")}</strong><small>The premium and the rise up to the strike</small></article>
@@ -197,7 +199,7 @@ function EpochCard({ desk }: { desk: CallDeskState }) {
   return <article className="grb-calls-epoch">
     <header><h3>Epoch {epoch.id}</h3><span className="grb-badge">{status}</span></header>
     <dl className="grb-fund-facts">
-      <div><dt>Strike</dt><dd>{usd(epoch.strikeMicros)}<small> from a NAV of {usd(epoch.startNavMicros)}</small></dd></div>
+      <div><dt>Strike</dt><dd>{strikeUsd(epoch.strikeMicros)}<small> from a NAV of {usd(epoch.startNavMicros)}</small></dd></div>
       <div><dt>Expiry</dt><dd>{newYork(epoch.expiry)}</dd></div>
       <div><dt>Deposited</dt><dd>{formatShares(epoch.depositedShares)} MAG7</dd></div>
       <div><dt>Calls sold</dt><dd>{formatShares(epoch.soldShares)} MAG7 · {formatShares(epoch.depositedShares - epoch.soldShares)} left</dd></div>
@@ -227,7 +229,7 @@ function SettledHistory({ history }: { history: CallEpoch[] }) {
       const check = checks[epoch.id];
       return <tr key={epoch.id}>
         <th scope="row">{epoch.id}</th>
-        <td>{usd(epoch.strikeMicros)}</td>
+        <td>{strikeUsd(epoch.strikeMicros)}</td>
         <td>{newYork(epoch.expiry)}</td>
         <td>{epoch.status === "voided" ? "Voided: no record came" : <>{usd(epoch.settlementNavMicros)}<small> {newYork(epoch.settlementEffectiveAt)}</small></>}</td>
         <td>{epoch.status === "voided" ? "—" : `${formatShares(epoch.payoutShares)} MAG7`}</td>

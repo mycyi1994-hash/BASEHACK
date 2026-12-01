@@ -151,7 +151,7 @@ export type GateInput = {
  */
 export function oneClickGates(input: GateInput): string[] {
   const blockers: string[] = [];
-  if (!input.session.open) blockers.push("The US stock market session is closed; the NAV feeds are frozen until it reopens.");
+  if (!input.session.open) blockers.push("The US stock market session is closed; buying opens again when it reopens.");
   const blockAge = input.now - Date.parse(input.blockTime);
   if (!(blockAge <= ONE_CLICK_QUOTE_MAX_AGE_MS)) blockers.push("The Base read is more than two minutes old. Read the quote again.");
   for (const leg of input.legs) {
