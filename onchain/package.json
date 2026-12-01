@@ -2,6 +2,7 @@
   "name": "grabit-onchain",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Base Sepolia deployment, verification and evidence tooling for the Grabit settlement contracts.",
   "scripts": {
     "build": "hardhat compile",
