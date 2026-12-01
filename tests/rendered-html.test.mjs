@@ -591,6 +591,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(badge, /Checking the record/);
   assert.doesNotMatch(badge, /Primary navigation/);
   assert.equal(embed.headers.get("x-frame-options"), null, "partners can frame the badge");
+  assert.match(badge, /Testnet demo: MAG7 and demo dollars have no value\. Not an offer; not for U\.S\. persons\./, "the framed badge carries its own notice");
   // The second, configuration-file basket and its badge are gone with MAG3.
   assert.doesNotMatch(developers, /Publish your own basket|basket:publish|\/embed\/basket/);
   assert.equal((await render("/embed/basket?config=/baskets/mag3/basket.json")).status, 404);

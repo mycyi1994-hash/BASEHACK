@@ -102,8 +102,11 @@ function CreateAction({ name, symbol, picks, blocked: problem, preview }: { name
 }
 
 function IndexList() {
-  const [state, setState] = useState<{ indexes: IndexSummary[]; total: number; readAt: string } | { error: string; notDeployed: boolean } | null>(null);
+  const factoryPinned = mainnetDeployment().indexFactory !== null;
+  // With no factory pinned the API can only answer 503 not_deployed: say so from the pin, without a failed request.
+  const [state, setState] = useState<{ indexes: IndexSummary[]; total: number; readAt: string } | { error: string; notDeployed: boolean } | null>(factoryPinned ? null : { error: `${FACTORY_MISSING}.`, notDeployed: true });
   useEffect(() => {
+    if (!factoryPinned) return;
     let alive = true;
     fetch("/api/v1/indexes", { cache: "no-store" })
       .then(async response => ({ status: response.status, body: await response.json() }))
@@ -114,7 +117,7 @@ function IndexList() {
       })
       .catch(() => { if (alive) setState({ error: "The indexes could not be read just now.", notDeployed: false }); });
     return () => { alive = false; };
-  }, []);
+  }, [factoryPinned]);
   return <section className="grb-index-list" aria-labelledby="indexes-title"><header className="grb-section-heading"><div><h2 id="indexes-title">Created indexes</h2><p>Every index made with the factory on Base, newest first, with its NAV now.</p></div></header>
     {!state ? <p className="grb-caption" role="status">Reading the factory on Base…</p>
       : "error" in state ? <div className="grb-data-notice" role="status"><Icon name="info" /><span>{state.error}</span></div>

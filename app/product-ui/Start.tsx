@@ -131,7 +131,7 @@ export function StartScreen() {
       <Step n={1} title="See what MAG7 is, and why its price is checkable" state={step1}>
         <p>MAG7 is a demo basket token on Base Sepolia that tracks seven Coinbase tokenized stocks on Base, holding none of them: Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet, in equal weight. Its NAV is computed from Coinbase’s Chainlink NAV feeds on Base, recorded on Base Sepolia with a fingerprint of the holdings, and recomputed in your browser, so you never have to trust our number.</p>
         {feeds ? <>
-          <p className="grb-start-fact"><b>{feeds.state === "live" ? "Feeds live" : frozenLabel(feeds.frozenSince ?? feeds.feeds.blockTime, shortTime)}</b> · read from Base block {feeds.feeds.blockNumber.toLocaleString("en-US")} just now</p>
+          <p className="grb-start-fact"><b>{feeds.state === "live" ? "Feeds live" : frozenLabel(feeds.frozenSince ?? feeds.feeds.blockTime, shortTime, feeds.feedsLive)}</b> · read from Base block {feeds.feeds.blockNumber.toLocaleString("en-US")} just now</p>
           <ul className="grb-start-feeds" aria-label="Coinbase NAV feeds now">{feeds.rows.map(row => <li key={row.symbol}><span>{row.symbol}</span><b>{formatUsdMicros(row.navMicros, 2)}</b></li>)}</ul>
         </> : gauge.state === "unavailable" && gauge.gauge?.state === "unavailable" ? <Why>The Coinbase NAV feeds could not be read from Base just now: {gauge.gauge.reason} <button type="button" className="grb-text-button" onClick={gauge.retry}>Try again</button></Why> : <p className="grb-caption" role="status">Reading the seven feeds from Base…</p>}
         {!registry && <Why>The MAG7 NAV record: {NOT_DEPLOYED}. The feeds above are what it will be priced from.</Why>}

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { marketSession } from "../lib/stocks/market-session.ts";
-import { durationText, feedHoursLine, feedsDetail, feedsHeadline, feedsLiveNow, lastSessionClose, marketNowFromApi, marketNowFromRead, primitivesNow, sessionCountdown, sessionWord, widestGap } from "../lib/story/market-now.ts";
+import { closedFeedsSentence, durationText, feedHoursLine, feedsDetail, feedsHeadline, feedsLiveNow, lastSessionClose, marketNowFromApi, marketNowFromRead, primitivesNow, sessionCountdown, sessionWord, widestGap } from "../lib/story/market-now.ts";
 
 // A real answer of GET /api/v1/mag7/dex-gauge, recorded on Sunday 29 Nov 2026.
 const SERVED = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/dex-gauge-2026-11-29.json", import.meta.url), "utf8")).response;
@@ -127,11 +127,15 @@ test("the feed tile is truthful on a weeknight: the US session is closed, the fe
   const saturday = Date.parse("2026-11-28T15:00:00.000Z");
   assert.equal(feedsLiveNow(saturday), false);
   assert.equal(text(feedsHeadline(marketSession(saturday), "2026-11-27T19:27:40.000Z", saturday)), "Frozen for 19 h 32 min");
-  assert.equal(feedsDetail(marketSession(saturday), "2026-11-27T19:27:40.000Z", saturday), " They hold those values until the market reopens.");
+  // The feeds resume on Sunday 20:00 New York (Mon 30 Nov 01:00 UTC), eight hours before the US session opens.
+  assert.equal(feedsDetail(marketSession(saturday), "2026-11-27T19:27:40.000Z", saturday), " They hold those values until the feeds resume, 2026-11-30T01:00:00.000Z.");
   // After an early close (Fri 27 Nov 2026, 17:00 New York) the feeds stop too.
   const earlyClose = Date.parse("2026-11-27T23:00:00.000Z");
   assert.equal(feedsLiveNow(earlyClose), false);
   assert.match(feedsHeadline(marketSession(earlyClose), "2026-11-27T19:27:40.000Z", earlyClose), /^Frozen for/);
+  // The notice on every screen says the same of the feeds.
+  assert.equal(closedFeedsSentence(night), "Grabit records a NAV only in the US session; the Coinbase NAV feeds still update tonight.");
+  assert.equal(closedFeedsSentence(saturday), "The Coinbase NAV feeds are frozen until 2026-11-30T01:00:00.000Z, and no NAV is recorded until the session reopens.");
   // In session the tile says how old the newest update is, and adds nothing.
   const open = Date.parse("2026-11-30T15:30:00.000Z");
   assert.equal(feedsDetail(marketSession(open), "2026-11-30T15:18:00.000Z", open), "");

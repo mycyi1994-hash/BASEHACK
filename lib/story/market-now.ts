@@ -114,12 +114,24 @@ export function feedsHeadline(session: MarketSession, latestFeedUpdate: string, 
 /** Whether the NAV feeds' own hours are open at `now` (the guard's FeedHours mode). */
 export const feedsLiveNow = (now: number): boolean => marketSession(now, "feed_hours").open;
 
+/**
+ * What the feeds do while the US session is closed, for the notice on every screen: on a weeknight
+ * they keep updating and only the record stops; over a weekend, a holiday or after an early close
+ * they do not update until the session reopens.
+ */
+export function closedFeedsSentence(now: number, formatTime: (iso: string) => string = iso => iso): string {
+  const feeds = marketSession(now, "feed_hours");
+  if (feeds.open) return "Grabit records a NAV only in the US session; the Coinbase NAV feeds still update tonight.";
+  // The feeds' own hours start again the evening before the next trading day (Sunday 20:00 New York after a weekend).
+  return `The Coinbase NAV feeds are frozen${feeds.nextOpenAt ? ` until ${formatTime(feeds.nextOpenAt)}` : ""}, and no NAV is recorded until the session reopens.`;
+}
+
 /** The line under the feeds' update times: what the feeds do until the next US session. */
-export function feedsDetail(session: MarketSession, latestFeedUpdate: string, now: number): string {
+export function feedsDetail(session: MarketSession, latestFeedUpdate: string, now: number, formatTime: (iso: string) => string = iso => iso): string {
   if (session.open) return "";
-  return feedsLiveNow(now)
-    ? ` Last update ${durationText(now - Date.parse(latestFeedUpdate))} ago: the feeds keep updating overnight, and Grabit records a NAV only in the US session.`
-    : " They hold those values until the market reopens.";
+  const feeds = marketSession(now, "feed_hours");
+  if (feeds.open) return ` Last update ${durationText(now - Date.parse(latestFeedUpdate))} ago: the feeds keep updating overnight, and Grabit records a NAV only in the US session.`;
+  return ` They hold those values until the feeds resume${feeds.nextOpenAt ? `, ${formatTime(feeds.nextOpenAt)}` : ""}.`;
 }
 
 /**

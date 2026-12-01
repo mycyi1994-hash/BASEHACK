@@ -74,7 +74,7 @@ export async function GET(request: Request) {
         session: {
           ...marketSession(Date.now()),
           timeZone: SESSION_TIME_ZONE,
-          rule: "A NAV is recorded only Monday to Friday, 04:00 to 20:00 New York time, except NYSE full-day holidays, and only to 17:00 on NYSE early-close days. Outside it the feeds freeze and nothing is recorded, so once the last record is an hour old the fund closes cash orders until the session reopens.",
+          rule: "A NAV is recorded only Monday to Friday, 04:00 to 20:00 New York time, except NYSE full-day holidays, and only to 17:00 on NYSE early-close days. Outside it nothing is recorded (the feeds themselves still update on weeknights and freeze from Friday 20:00 to Sunday 20:00 New York and on holidays), so once the last record is an hour old the fund closes cash orders until the session reopens.",
         },
         listingCheck: {
           source: "Coinbase Tokenized Stocks API", url: COINBASE_API_URL,

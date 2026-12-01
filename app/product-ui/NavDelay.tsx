@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { shortTime } from "@/lib/product-market";
 import { closedSessionText, marketSession, type MarketSession } from "@/lib/stocks/market-session";
+import { closedFeedsSentence } from "@/lib/story/market-now";
 import { guardAgrees, guardText, readSessionGuard, readSettlementGuard, type GuardStatus } from "@/lib/stocks/session-guard";
 import { deployment } from "@/lib/deployment";
 import { DEFAULT_SETTLEMENT_CHAIN } from "@/lib/chains";
@@ -70,7 +71,8 @@ export function closedSessionNotice(session: MarketSession | null, delay: NavDel
   const orders = delay
     ? "Cash orders at the fund and new loans are closed until then"
     : "Cash orders at the fund and new loans close once the last NAV record is an hour old, and stay closed until then";
-  return `${closedSessionText(session, shortTime)} The Coinbase NAV feeds do not update outside it, so no new NAV is recorded. ${orders}; the constant-product pool still trades, at a price that drifts from the NAV.`;
+  const feeds = closedFeedsSentence(Date.now(), shortTime);
+  return `${closedSessionText(session, shortTime)} ${feeds} ${orders}; the constant-product pool still trades, at a price that drifts from the NAV.`;
 }
 
 /**

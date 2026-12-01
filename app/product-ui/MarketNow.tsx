@@ -103,7 +103,7 @@ export function NowTiles({ market, retry }: { market: MarketNow | null; retry: (
     </Tile>
 
     <Tile label="Coinbase NAV feeds" tone={marketTone} value={read && session && now ? feedsHeadline(session, read.latestFeedUpdate, now) : market?.state === "unavailable" ? "Not read" : "Reading the feeds…"}>
-      {read && <p className="grb-now-detail">Newest update {shortTime(read.latestFeedUpdate)}, oldest {shortTime(read.oldestFeedUpdate)}.{session && now ? feedsDetail(session, read.latestFeedUpdate, now) : ""}</p>}
+      {read && <p className="grb-now-detail">Newest update {shortTime(read.latestFeedUpdate)}, oldest {shortTime(read.oldestFeedUpdate)}.{session && now ? feedsDetail(session, read.latestFeedUpdate, now, shortTime) : ""}</p>}
       {readLine && <p className="grb-now-note">{readLine}</p>}
       {failed}
     </Tile>

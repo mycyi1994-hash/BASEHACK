@@ -68,7 +68,7 @@ export function BasePrimitives() {
   const calendar = session ? session.open ? `US session open by the app’s calendar${session.closesAt ? ` until ${shortTime(session.closesAt)}` : ""}.` : closedSessionText(session, shortTime) : "";
 
   const feeds: State = gauge.state === "loading" ? { tone: "checking", text: "Reading the seven feeds from Base…" }
-    : gauge.gauge && gauge.gauge.state !== "unavailable" ? { tone: "live", text: `Read from Base block ${gauge.gauge.feeds.blockNumber.toLocaleString("en-US")} just now. ${gauge.gauge.state === "live" ? "Updating with the US session." : frozenLabel(gauge.gauge.frozenSince ?? gauge.gauge.feeds.blockTime, shortTime) + "."}` }
+    : gauge.gauge && gauge.gauge.state !== "unavailable" ? { tone: "live", text: `Read from Base block ${gauge.gauge.feeds.blockNumber.toLocaleString("en-US")} just now. ${gauge.gauge.state === "live" ? "Updating with the US session." : frozenLabel(gauge.gauge.frozenSince ?? gauge.gauge.feeds.blockTime, shortTime, gauge.gauge.feedsLive) + "."}` }
     : { tone: "unavailable", text: gauge.gauge?.state === "unavailable" ? `Could not be read just now: ${gauge.gauge.reason}` : "Could not be read just now." };
   const guardState: State = !guard.pinned ? { tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. ${calendar}` }
     : !guard.read ? { tone: "checking", text: "Reading the guard from Base…" }

@@ -25,6 +25,8 @@ function Badge({ site }: { site: string }) {
       <a className={`grb-check-chip is-${state}`} href={`${site}/products/mag7/transparency`} target="_blank" rel="noreferrer" aria-live="polite">{state === "matched" ? <Icon name="check" size={15} /> : <i aria-hidden="true" />}<span>{label}</span></a>
       <a className="grb-embed-invest" href={`${site}/products/mag7`} target="_blank" rel="noreferrer">{late ? "Details" : "Invest"} <Icon name="arrow" size={15} /><span className="grb-sr-only"> (opens Grabit in a new tab)</span></a>
     </footer>
+    {/* The badge is framed on other sites, away from the app's footer: it carries its own short notice. */}
+    <p className="grb-embed-note">Testnet demo: MAG7 and demo dollars have no value. Not an offer; not for U.S. persons.</p>
   </div>;
 }
 
