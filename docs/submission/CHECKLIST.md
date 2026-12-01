@@ -82,6 +82,7 @@ Not done, and not deployed:
    lands before the 01:00 UTC close, run it after 09:00 UTC instead: the epochs wait for the first
    record of the next session, which is the rule. It needs no privileged key, only a wallet with a
    little Base Sepolia test ETH (`E2E_PRIVATE_KEY`, from `onchain/.env.e2e` or the environment).
+   A run is also scheduled automatically for 8 Dec 09:20 UTC as a backstop; check afterwards.
    `npm run desk:status` shows both desks at any time. Then claim on the Options pages, and start
    the second epochs with `npm run desk:start` if wanted (team activity).
 8. **Sat 5 – Wed 9 Dec: record the video** (`DEMO_SCRIPT.md`): the weekend shots on Sat 5 Dec, the

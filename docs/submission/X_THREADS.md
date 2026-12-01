@@ -20,8 +20,12 @@ dated, at most 280 characters counted as typed (links included at full length; X
 - Each post carries one real link: a page of the live app, or the commit it describes
   (`https://github.com/mycyi1994-hash/BASEHACK/commit/<sha>`; the repository is public). Open the
   link in a logged-out browser before posting.
-- Screenshots are in `docs/submission/screenshots/`, captured from the live app on 1 Dec 2026
-  (plain captures; recapture any that the day has changed, as noted under the post).
+- Screenshots are in `docs/submission/screenshots/`, captured on 1 Dec 2026 after the US close
+  (01:05 UTC, so they show the weeknight state): `status`, `permissions`, `weekend` and `start` from
+  the live app; `home-right-now`, `primitives` and `options` from that day's release build, read from
+  the same chains, just before it was deployed; `e2e-run` and `rpc-limits` are the run's and the
+  fixture's own text. Recapture from the live URL on the day of each post: a fresh capture is better
+  than a dated one, and two posts say so.
 - A post marked **check on the day** describes something that has to have happened; if it has not,
   post the alternative given, never the claim.
 - Recount any post you edit: `python3 -c "import sys; print(len(sys.stdin.read().strip()))" < post.txt`.
@@ -85,7 +89,7 @@ shows a record of that morning. If no record has landed, post the session line a
 
 **Tue 8 Dec: the first option epochs settle (check on the day)** (276 characters)
 
-> Our first option epochs on Base Sepolia expired today. Each settles on the first NAV record at or after expiry; no other is accepted. Strikes: calls $102.61, puts $98.58. Team wallets, demo funds, no value. Not for U.S. persons.
+> Our first option epochs on Base Sepolia expired today. Each settles on the first NAV record at or after expiry; no other is accepted. Strikes: calls $102.60, puts $98.58. Team wallets, demo funds, no value. Not for U.S. persons.
 > https://grabit-base.gana003.workers.dev/options
 
 Post after `npm run desk:settle` has submitted both settlement records (from about 00:25 UTC; the

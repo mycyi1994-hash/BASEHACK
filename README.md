@@ -410,7 +410,7 @@ and needs the owner's approval.
 
 | Suite | Command | Result (1 Dec 2026) |
 | --- | --- | --- |
-| App (typecheck, clean build, tests) | `npm test` | ROOT_COUNT passing, 0 failing |
+| App (typecheck, clean build, tests) | `npm test` | 501 passing, 0 failing |
 | Contracts (Hardhat) | `cd onchain && npm test` | 302 passing, 0 failing |
 | Relayer | `cd relayer && npm test` | 46 passing, 0 failing |
 

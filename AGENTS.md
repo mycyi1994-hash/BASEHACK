@@ -837,8 +837,8 @@ gas) at the fixed volatility (30%) and rate (4%) of the constructor; the app rec
 `lib/calls/black-scholes.ts` and flags a gap above 2 micros (`PREMIUM_TOLERANCE_MICROS`). After
 expiry anyone submits the first NAV record at or after expiry: the registry's `publishedPayload`
 proves it was published and `previousEffectiveAt` that the record before it is from before expiry, so
-no later record can be submitted (`RecordNotFirst`; the app finds the record from `NavPublished` events,
-`firstRecordAtOrAfter`). Two hours later anyone calls `settle()`.
+no later record can be submitted (`RecordNotFirst`; the app finds the record from the registry's state,
+`firstRecordAtOrAfter`, below). Two hours later anyone calls `settle()`.
 Each call pays MAG7 worth `max(NAV − K, 0)`; depositors get the rest pro rata with every premium
 (`claim` or `claimAndDeposit`), all rounded down. With no record 14 days after expiry anyone can
 `voidEpoch`: premiums back, MAG7 back. No owner, administrator, pause or setter. The app pins it as
@@ -881,7 +881,8 @@ both epochs, buy a small call and put) and **`npm run desk:settle`**, which afte
 desk's settlement record and, two hours later on a second run, calls `settle()`. Each step is skipped
 when the chain shows it done. Nothing in it is privileged: any key with Base Sepolia test ETH works
 (`E2E_PRIVATE_KEY`, read from `onchain/.env.e2e` when the file exists). **Settle the first epochs on
-8 Dec 2026**: run it from about 00:25 UTC, and again from about 02:30 UTC. The whole script, the
+8 Dec 2026**: run it from about 00:25 UTC, and again from about 02:30 UTC (if no record lands before
+the 01:00 UTC close, after 09:00 UTC; a run is also scheduled for 8 Dec 09:20 UTC as a backstop). The whole script, the
 settlement included, was proved on a local chain (`settleCommandProof` in the report).
 
 Two things that run found on 1 Dec 2026, **fixed the same day**:

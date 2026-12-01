@@ -74,7 +74,7 @@ since 30 Nov (14 contracts, every source verified on Sourcify and Blockscout), r
 every five minutes in the US session; both option desks' first epochs live since 1 Dec, expiring
 8 Dec. **Not deployed:** the read-only contracts for Base mainnet (`GrabitFeedNav`, the two session
 guards, `GrabitIndexFactory`), so an index can be previewed and not yet created. Tests on 1 Dec:
-app ROOT_COUNT, contracts 302, relayer 46, all passing; CI runs them and a Slither High gate on every push.
+app 501, contracts 302, relayer 46, all passing; CI runs them and a Slither High gate on every push.
 <!-- FILL AT SUBMISSION: update this paragraph if the mainnet contracts were deployed, and the counts if they changed. -->
 
 - **Base plan and recorded Base data.** Verified Coinbase API, NAV feed, pool and holiday data
