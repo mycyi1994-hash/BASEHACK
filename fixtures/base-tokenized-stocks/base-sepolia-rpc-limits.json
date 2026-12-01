@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2026-12-01T00:40:00Z",
+  "endpoint": "https://sepolia.base.org",
+  "what": "Two limits of the public Base Sepolia RPC, as it answered on 1 Dec 2026, and what it still serves. They are why the desks' settlement record is found from the registry's state (lib/calls/desk.ts firstRecordAtOrAfter) and not from a block search from 0 or a scan of NavPublished events.",
+  "earliestHeader": 52000000,
+  "maxLogRange": 200,
+  "refusals": [
+    { "request": { "method": "eth_getBlockByNumber", "params": ["0x3e8", false] }, "error": { "code": 4444, "message": "pruned history unavailable: requested 1000, earliest available 52000000" } },
+    { "request": { "method": "eth_getBlockByNumber", "params": ["0x1f2c5e4", false] }, "error": { "code": 4444, "message": "pruned history unavailable: requested 32687588, earliest available 52000000" } },
+    { "request": { "method": "eth_getLogs", "params": [{ "address": "0x6ca0207434E8c97eE3981AbA9f47DE35245A5760", "fromBlock": "0x3e82b9d", "toBlock": "0x3e8336c" }] }, "note": "2,000 blocks", "error": { "code": -32614, "message": "eth_getLogs is limited to a 200 range" } }
+  ],
+  "served": [
+    { "request": { "method": "eth_getLogs", "params": [{ "address": "0x6ca0207434E8c97eE3981AbA9f47DE35245A5760", "fromBlock": "0x3e82b9d", "toBlock": "0x3e82c64" }] }, "note": "200 blocks: answered with the registry's events" },
+    { "request": { "method": "eth_call", "params": [{ "to": "0x6ca0207434E8c97eE3981AbA9f47DE35245A5760", "data": "0xe8b7fcded22512a47fd6ce9e1c1519b067407f8444449a563d2d516d5fcb6f12c082419b" }, "0x3e82ba4"] }, "note": "latestNav(MAG7) at a past block: the registry's state then", "result": "0x0000000000000000000000000000000000000000000000000000000005f5e0f90000000000000000000000000000000000000000000000000000000000000000c51281982255f8261a99abf9756e56437c9bc3f31e4f12690b25ce98f974d7e5000000000000000000000000000000000000000000000000000000006b0d42ce000000000000000000000000000000000000000000000000000000006b0d42ce" },
+    { "request": { "method": "eth_call", "params": [{ "to": "0x6ca0207434E8c97eE3981AbA9f47DE35245A5760", "data": "0xe8b7fcded22512a47fd6ce9e1c1519b067407f8444449a563d2d516d5fcb6f12c082419b" }, "0x3e8"] }, "note": "the same call at a block before the registry existed: no error, empty data", "result": "0x" }
+  ],
+  "liveCheck": "On 1 Dec 2026 firstRecordAtOrAfter found, through this endpoint, the first record at or after 2026-12-01T00:14:23Z (the first call epoch's start): NAV 100595313 at 2026-12-01T00:15:04Z, block 65811201, in 23 requests."
+}

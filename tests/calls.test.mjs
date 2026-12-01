@@ -1,6 +1,7 @@
 import { TEST_DEPLOYMENT } from "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { OPENAPI } from "../app/api/v1/openapi.json/route.ts";
 import { schemaErrors } from "./openapi-check.mjs";
 import { GET, OPTIONS } from "../app/api/v1/mag7/calls/route.ts";
@@ -9,7 +10,7 @@ import { NOT_DEPLOYED, NotDeployedError, notDeployedBody, setTestDeployment, UND
 import { callPrice, normalCdf, YEAR_SECONDS } from "../lib/calls/black-scholes.ts";
 import {
   CALL_DESK_SELECTORS, CALL_DESK_TERMS, PREMIUM_TOLERANCE_MICROS, callDeskCalls, callDeskErrorMessage, checkPremium, decodeEpoch, payoffCurve, payoutFor,
-  premiumCost, premiumPerShareMicros, premiumYield, strikeFor, withPremiumSlippage,
+  premiumCost, premiumPerShareMicros, premiumYield, readCallDesk, strikeFor, withPremiumSlippage, checkSettlement, firstRecordAtOrAfter, latestRecordAt,
 } from "../lib/calls/desk.ts";
 import { isCallDeskDeployed } from "../lib/calls/api.ts";
 
@@ -194,6 +195,126 @@ test("the market activity index reads the desk's deposits, calls bought and clai
     const unpinned = async (method, params) => { asked = params[0]; return []; };
     await scanActivity(unpinned, 100, 100);
     assert.ok(!asked.address.includes(DESK), "nothing is read from an unpinned desk");
+  } finally {
+    setTestDeployment(TEST_DEPLOYMENT);
+  }
+});
+
+test("with under one share left to sell the desk is quoted for what is left, and a sold-out epoch says so instead of a revert", async () => {
+  setTestDeployment({ ...TEST_DEPLOYMENT, callDesk: DESK });
+  const now = 1_765_300_000;
+  // The contract's own rule: quote(shares) reverts CapacityExceeded(available) for more than is left (the state of the
+  // live desk on 1 Dec 2026: 0.5 MAG7 deposited, 0.1 sold), and InvalidAmount for nothing.
+  const deskWith = (sold) => {
+    const asked = [];
+    const epoch = [1, now - 600, now + 7 * DAY - 600, now - 660, 100_595_314, 102_607_220, 1_200_000, 500_000, sold, 123_456, 0, 0, 0, 0];
+    const left = 500_000n - BigInt(sold);
+    const rpc = async (method, params) => {
+      if (method === "eth_chainId") return "0x14a34";
+      if (method === "eth_blockNumber") return "0x100";
+      if (method === "eth_getBlockByNumber") return { number: "0x100", timestamp: `0x${now.toString(16)}` };
+      const [{ data }] = params;
+      const selector = data.slice(0, 10);
+      const argument = data.length >= 74 ? BigInt(`0x${data.slice(10, 74)}`) : null;
+      switch (selector) {
+        case CALL_DESK_SELECTORS.strikeBps: return words(200);
+        case CALL_DESK_SELECTORS.volatilityWad: return words(300_000_000_000_000_000n);
+        case CALL_DESK_SELECTORS.rateWad: return words(40_000_000_000_000_000n);
+        case CALL_DESK_SELECTORS.pendingEpoch: return words(2);
+        case CALL_DESK_SELECTORS.lastStartedEpoch: return words(1);
+        case CALL_DESK_SELECTORS.epoch: return argument === 1n ? words(...epoch) : words(...epoch.map(() => 0));
+        case CALL_DESK_SELECTORS.quote:
+          asked.push(argument);
+          if (argument === 0n) throw Object.assign(new Error("execution reverted"), { data: "0x2c5211c6" });
+          if (argument > left) throw Object.assign(new Error("execution reverted"), { data: `0xac235bb4${word(left)}` });
+          return words(1_234_567, (argument * 1_234_567n + 999_999n) / 1_000_000n, 100_600_000, now - 120);
+        default: throw new Error(`unexpected call ${selector}`);
+      }
+    };
+    return { rpc, asked };
+  };
+  try {
+    const some = deskWith(100_000);
+    const { desk } = await readCallDesk(null, { rpc: some.rpc });
+    assert.deepEqual(some.asked, [400_000n], "asked for the 0.4 that is left, not for a whole share");
+    assert.deepEqual(desk.quote, { perShareMicros: 1_234_567n, navMicros: 100_600_000n, navEffectiveAt: now - 120 });
+    // A buyer's order of any size up to what is left is priced from it.
+    assert.equal(premiumCost(250_000n, desk.quote.perShareMicros), 308_642n);
+
+    const none = deskWith(500_000);
+    const soldOut = (await readCallDesk(null, { rpc: none.rpc })).desk.quote;
+    assert.deepEqual(none.asked, [], "nothing is asked of a sold-out desk");
+    assert.equal(soldOut.perShareMicros, null);
+    assert.match(soldOut.reason, /^Sold out: every call of this epoch/);
+  } finally {
+    setTestDeployment(TEST_DEPLOYMENT);
+  }
+});
+
+test("the settlement record is found from the registry's state within the limits the public Base Sepolia RPC really has", async () => {
+  const LIMITS = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/base-sepolia-rpc-limits.json", import.meta.url), "utf8"));
+  const REGISTRY = "0x6ca0207434e8c97ee3981aba9f47de35245a5760";
+  const FLOOR = 65_546_532; // the fund's deployment block, as pinned
+  const T0 = 1_796_031_180; // the time of block FLOOR
+  const timeOf = (block) => T0 + 2 * (block - FLOOR);
+  // A week of records every five minutes from block FLOOR + 40, each published in the block of its own time.
+  const records = Array.from({ length: 2_016 }, (_, index) => ({ block: FLOOR + 40 + index * 150, nav: 100_000_000n + BigInt(index) }));
+  const latest = records.at(-1).block + 900;
+  const asked = [];
+  const refuse = (index) => { throw Object.assign(new Error(LIMITS.refusals[index].error.message), { code: LIMITS.refusals[index].error.code }); };
+  // The endpoint as the fixture records it: no header under block 52,000,000, no log query over 200 blocks, state at any block.
+  const rpc = async (method, params) => {
+    asked.push({ method, params });
+    if (method === "eth_blockNumber") return `0x${latest.toString(16)}`;
+    if (method === "eth_getBlockByNumber") {
+      const block = Number(BigInt(params[0]));
+      if (block < LIMITS.earliestHeader) refuse(0);
+      return { number: params[0], timestamp: `0x${timeOf(block).toString(16)}` };
+    }
+    if (method === "eth_getLogs") { if (Number(BigInt(params[0].toBlock)) - Number(BigInt(params[0].fromBlock)) >= LIMITS.maxLogRange) refuse(2); return []; }
+    if (method !== "eth_call") throw new Error(method);
+    assert.equal(params[0].to, REGISTRY);
+    assert.equal(params[0].data, LIMITS.served[1].request.params[0].data, "latestNav(MAG7), the call the endpoint was recorded serving");
+    const block = Number(BigInt(params[1]));
+    const record = records.findLast((entry) => entry.block <= block);
+    return record ? words(record.nav, 0, 0xc5n, timeOf(record.block), timeOf(record.block)) : "0x";
+  };
+  // The real refusals are what the old search ran into.
+  assert.match(LIMITS.refusals[0].error.message, /pruned history unavailable: requested 1000, earliest available 52000000/);
+  assert.match(LIMITS.refusals[2].error.message, /limited to a 200 range/);
+
+  for (const index of [0, 1, 700, 1_333, 2_015]) {
+    asked.length = 0;
+    const expiry = timeOf(records[index].block) - 17; // seventeen seconds before that record: it is the first at or after
+    const found = await firstRecordAtOrAfter(rpc, REGISTRY, expiry, { floor: FLOOR });
+    assert.deepEqual([found.block, found.navMicros, found.effectiveAt], [records[index].block, records[index].nav, timeOf(records[index].block)], `record ${index}`);
+    assert.ok(asked.length <= 30, `${asked.length} requests`);
+    assert.ok(asked.every((entry) => entry.method !== "eth_getLogs"), "no event scan");
+    const blocks = asked.flatMap((entry) => (entry.method === "eth_call" ? [Number(BigInt(entry.params[1]))] : entry.method === "eth_getBlockByNumber" ? [Number(BigInt(entry.params[0]))] : []));
+    assert.ok(blocks.every((block) => block >= FLOOR && block <= latest), "nothing is read under the deployment's block");
+  }
+  // A record at exactly the expiry is the one; a second later it is the next.
+  assert.equal((await firstRecordAtOrAfter(rpc, REGISTRY, timeOf(records[10].block), { floor: FLOOR })).block, records[10].block);
+  assert.equal((await firstRecordAtOrAfter(rpc, REGISTRY, timeOf(records[10].block) + 1, { floor: FLOOR })).block, records[11].block);
+  // No record at or after the expiry yet: null after two requests, and the page says the epoch waits.
+  asked.length = 0;
+  assert.equal(await firstRecordAtOrAfter(rpc, REGISTRY, timeOf(latest) + 60, { floor: FLOOR }), null);
+  assert.equal(asked.length, 2);
+  // An expiry before the registry's first record: that first record.
+  assert.equal((await firstRecordAtOrAfter(rpc, REGISTRY, T0 - 86_400, { floor: FLOOR })).block, records[0].block);
+  // The registry's state as the endpoint served it on 1 Dec 2026 decodes to its seed record.
+  const seed = await latestRecordAt(async () => LIMITS.served[1].result, REGISTRY, 65_547_172);
+  assert.deepEqual([seed.navMicros, new Date(seed.effectiveAt * 1000).toISOString()], [99_999_993n, "2026-11-30T09:33:02.000Z"]);
+  assert.equal(await latestRecordAt(async () => LIMITS.served[2].result, REGISTRY, 1_000), null);
+
+  // The settled-epoch check uses the same search: the epoch's record, or a mismatch when it settled on another.
+  setTestDeployment({ ...TEST_DEPLOYMENT, registry: REGISTRY, blocks: { ...TEST_DEPLOYMENT.blocks, fund: FLOOR } });
+  try {
+    const expiry = timeOf(records[700].block) - 17;
+    const epoch = { status: "settled", expiry, settlementEffectiveAt: timeOf(records[700].block), settlementNavMicros: records[700].nav };
+    assert.equal((await checkSettlement(epoch, { rpc })).state, "match");
+    assert.equal((await checkSettlement({ ...epoch, settlementEffectiveAt: timeOf(records[701].block), settlementNavMicros: records[701].nav }, { rpc })).state, "mismatch");
+    assert.equal((await checkSettlement(epoch, { rpc: async () => refuse(0) })).state, "unavailable");
   } finally {
     setTestDeployment(TEST_DEPLOYMENT);
   }

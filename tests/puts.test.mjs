@@ -10,7 +10,7 @@ import { callPrice, putPrice } from "../lib/calls/black-scholes.ts";
 import { withPremiumSlippage } from "../lib/calls/desk.ts";
 import {
   PUT_DESK_SELECTORS, PUT_DESK_TERMS, PUT_PREMIUM_TOLERANCE_MICROS, capacityFor, checkPutPremium, collateralFor, decodePutEpoch, putDeskCalls, putDeskErrorMessage,
-  putPayoffCurve, putPayoutFor, putPremiumCost, putPremiumPerShareMicros, putPremiumYield, putReserveFor, putStrikeFor,
+  putPayoffCurve, putPayoutFor, putPremiumCost, readPutDesk, putPremiumPerShareMicros, putPremiumYield, putReserveFor, putStrikeFor,
 } from "../lib/puts/desk.ts";
 import { isPutDeskDeployed } from "../lib/puts/api.ts";
 
@@ -219,4 +219,55 @@ test("usage counts the put desk's actions and premiums apart from the call desk'
   assert.deepEqual(summary.callDesk, { actions: 1, outsideActions: 1, wallets: 1, callsBought: 1, premiumsMicros: "900000" });
   // Usage stored before the put desk was indexed has no putDesk, and still summarizes.
   assert.deepEqual(summarizeUsage({ ...EMPTY_USAGE }, 0).putDesk, { actions: 0, outsideActions: 0, wallets: 0, putsBought: 0, premiumsMicros: "0" });
+});
+
+test("with under one share left to sell the desk is quoted for what is left, and a sold-out epoch says so instead of a revert", async () => {
+  setTestDeployment({ ...TEST_DEPLOYMENT, putDesk: DESK });
+  const now = 1_765_300_000;
+  // The contract's own rule: quote(shares) reverts CapacityExceeded(available) for more than is left (the state of the
+  // live desk on 1 Dec 2026: 0.5 MAG7 of capacity, 0.1 sold), and InvalidAmount for nothing.
+  const deskWith = (sold) => {
+    const asked = [];
+    const epoch = [1, now - 600, now + 7 * DAY - 600, now - 660, 100_595_314, 98_583_406, 1_200_000, 49_291_703, 500_000, sold, 123_456, 0, 0, 0, 0];
+    const left = 500_000n - BigInt(sold);
+    const rpc = async (method, params) => {
+      if (method === "eth_chainId") return "0x14a34";
+      if (method === "eth_blockNumber") return "0x100";
+      if (method === "eth_getBlockByNumber") return { number: "0x100", timestamp: `0x${now.toString(16)}` };
+      const [{ data }] = params;
+      const selector = data.slice(0, 10);
+      const argument = data.length >= 74 ? BigInt(`0x${data.slice(10, 74)}`) : null;
+      switch (selector) {
+        case PUT_DESK_SELECTORS.strikeBps: return words(200);
+        case PUT_DESK_SELECTORS.volatilityWad: return words(300_000_000_000_000_000n);
+        case PUT_DESK_SELECTORS.rateWad: return words(40_000_000_000_000_000n);
+        case PUT_DESK_SELECTORS.pendingEpoch: return words(2);
+        case PUT_DESK_SELECTORS.lastStartedEpoch: return words(1);
+        case PUT_DESK_SELECTORS.epoch: return argument === 1n ? words(...epoch) : words(...epoch.map(() => 0));
+        case PUT_DESK_SELECTORS.quote:
+          asked.push(argument);
+          if (argument === 0n) throw Object.assign(new Error("execution reverted"), { data: "0x2c5211c6" });
+          if (argument > left) throw Object.assign(new Error("execution reverted"), { data: `0xac235bb4${word(left)}` });
+          return words(1_234_567, (argument * 1_234_567n + 999_999n) / 1_000_000n, 100_600_000, now - 120);
+        default: throw new Error(`unexpected call ${selector}`);
+      }
+    };
+    return { rpc, asked };
+  };
+  try {
+    const some = deskWith(100_000);
+    const { desk } = await readPutDesk(null, { rpc: some.rpc });
+    assert.deepEqual(some.asked, [400_000n], "asked for the 0.4 that is left, not for a whole share");
+    assert.deepEqual(desk.quote, { perShareMicros: 1_234_567n, navMicros: 100_600_000n, navEffectiveAt: now - 120 });
+    // A buyer's order of any size up to what is left is priced from it.
+    assert.equal(putPremiumCost(250_000n, desk.quote.perShareMicros), 308_642n);
+
+    const none = deskWith(500_000);
+    const soldOut = (await readPutDesk(null, { rpc: none.rpc })).desk.quote;
+    assert.deepEqual(none.asked, [], "nothing is asked of a sold-out desk");
+    assert.equal(soldOut.perShareMicros, null);
+    assert.match(soldOut.reason, /^Sold out: every put the collateral secures/);
+  } finally {
+    setTestDeployment(TEST_DEPLOYMENT);
+  }
 });

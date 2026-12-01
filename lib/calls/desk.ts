@@ -8,7 +8,7 @@
  * onchain/test/GrabitCallDesk.test.ts. Demo dollars and MAG7 have no value.
  */
 import { deployment, requireDeployed } from "../deployment";
-import { NAV_PUBLISHED_TOPIC, STOCKS_PRODUCT_KEY } from "../stocks/onchain";
+import { STOCKS_PRODUCT_KEY } from "../stocks/onchain";
 import {
   FUND_DEPLOYMENT, FUND_SELECTORS, addressWord, atBlock, call, fundErrorMessage, fundRpc, hexBlock, quantity, readBlock, revertData, word, words,
   type FundReceipt, type Rpc, type TransactionCall,
@@ -256,8 +256,12 @@ export async function readCallDesk(account: string | null, options: { rpc?: Rpc;
     const history = (await Promise.all(finalIds.map(id => (id === lastId && current ? Promise.resolve(current) : epochAt(id))))).filter(epoch => epoch.status === "settled" || epoch.status === "voided");
     let quote: CallQuote | null = null;
     if (current?.status === "live") {
-      try {
-        const [perShare, , nav, effectiveAt] = words(await call(rpc, address, `${CALL_DESK_SELECTORS.quote}${word(ONE_SHARE)}`, tag), 4);
+      // The contract quotes a size it could sell, so with under one share left ask for what is left: the
+      // price per share it returns does not depend on the size. Nothing left is said plainly, not as a revert.
+      const left = current.depositedShares - current.soldShares;
+      if (left <= 0n) quote = { perShareMicros: null, reason: "Sold out: every call of this epoch has been bought." };
+      else try {
+        const [perShare, , nav, effectiveAt] = words(await call(rpc, address, `${CALL_DESK_SELECTORS.quote}${word(left < ONE_SHARE ? left : ONE_SHARE)}`, tag), 4);
         quote = { perShareMicros: perShare, navMicros: nav, navEffectiveAt: Number(effectiveAt) };
       } catch (error) {
         if (!/revert/i.test(error instanceof Error ? error.message : "") && !revertData(error)) throw error;
@@ -295,47 +299,51 @@ export async function readCallDesk(account: string | null, options: { rpc?: Rpc;
 
 export type NavRecord = { navMicros: bigint; sharesOutstandingMicros: bigint; holdingsHash: string; effectiveAt: number; block: number };
 
-/** Blocks per eth_getLogs request when looking for the first record after expiry. */
-const SCAN_BLOCKS = 2_000;
-/** Base Sepolia makes a block every 2 seconds; a scan gives up after 30 days of blocks. */
-const SCAN_LIMIT_BLOCKS = 30 * 43_200;
-
 async function blockTime(rpc: Rpc, block: number): Promise<number> {
   const header = await atBlock(() => rpc("eth_getBlockByNumber", [hexBlock(block), false])) as { timestamp?: unknown } | null;
   return Number(quantity(header?.timestamp));
 }
 
-/** The first block whose time is at or after `time`, by binary search up to `latest`. */
-export async function firstBlockAtOrAfter(rpc: Rpc, time: number, latest: number): Promise<number> {
-  let low = 0;
-  let high = latest;
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if ((await blockTime(rpc, middle)) >= time) high = middle; else low = middle + 1;
-  }
-  return low;
+/** `latestNav(bytes32)` for MAG7 (lib/stocks/onchain.ts), asked of the registry's state at a chosen block. */
+const LATEST_NAV = `0xe8b7fcde${STOCKS_PRODUCT_KEY.slice(2)}`;
+
+/** The registry's latest MAG7 record as of `block`; null before its first record (or before the registry existed). */
+export async function latestRecordAt(rpc: Rpc, registry: string, block: number): Promise<NavRecord | null> {
+  const raw = await atBlock(() => rpc("eth_call", [{ to: registry, data: LATEST_NAV }, hexBlock(block)]));
+  if (raw === "0x") return null;
+  const [navMicros, sharesOutstandingMicros, holdingsHash, effectiveAt] = words(raw, 5);
+  if (effectiveAt === 0n) return null;
+  return { navMicros, sharesOutstandingMicros, holdingsHash: `0x${holdingsHash.toString(16).padStart(64, "0")}`, effectiveAt: Number(effectiveAt), block };
 }
 
 /**
- * The first MAG7 record the registry published at or after `expiry`, found from its NavPublished
- * events: the record GrabitCallDesk must settle on. Records are published in order of their time,
- * and none is published before its time, so the scan starts near the block of `expiry` and stops at
- * the first match. null when none is published up to the latest block.
+ * The first MAG7 record the registry published at or after `expiry`: the record a desk must settle
+ * on. null when none is published up to the latest block.
+ *
+ * It is found from the registry's **state**, not its events. Records are published in order of their
+ * time, so `latestNav` read at successive blocks never goes back, and the first block at which it is
+ * at or after `expiry` holds exactly that record: a bisection of about twenty `eth_call`s between
+ * the deployment's block (`floor`, the fund's pinned block by default) and the latest. The public
+ * Base Sepolia RPC refuses the other ways (fixtures/base-tokenized-stocks/base-sepolia-rpc-limits.json,
+ * 1 Dec 2026): headers under block 52,000,000 are pruned, so a block search must not start at 0, and
+ * `eth_getLogs` takes 200 blocks at most, so a week of NavPublished events is hundreds of requests.
+ * The contract refuses any other record (RecordNotPublished, RecordNotFirst), whatever is found here.
  */
-export async function firstRecordAtOrAfter(rpc: Rpc, registry: string, expiry: number, options: { latest?: number } = {}): Promise<NavRecord | null> {
+export async function firstRecordAtOrAfter(rpc: Rpc, registry: string, expiry: number, options: { latest?: number; floor?: number } = {}): Promise<NavRecord | null> {
   const latest = options.latest ?? Number(quantity(await rpc("eth_blockNumber", [])));
-  // Ten minutes early, in case a record's time runs a little ahead of the block that published it.
-  const start = await firstBlockAtOrAfter(rpc, expiry - 600, latest);
-  for (let from = start; from <= latest && from - start <= SCAN_LIMIT_BLOCKS; from += SCAN_BLOCKS) {
-    const to = Math.min(latest, from + SCAN_BLOCKS - 1);
-    const logs = await atBlock(() => rpc("eth_getLogs", [{ address: registry, fromBlock: hexBlock(from), toBlock: hexBlock(to), topics: [NAV_PUBLISHED_TOPIC, STOCKS_PRODUCT_KEY] }])) as Array<{ topics: string[]; data: string; blockNumber: string }>;
-    if (!Array.isArray(logs)) throw new Error("Base Sepolia returned an invalid value.");
-    for (const log of logs) {
-      const [nav, sharesOutstanding, effectiveAt] = words(log.data, 3);
-      if (Number(effectiveAt) >= expiry) return { navMicros: nav, sharesOutstandingMicros: sharesOutstanding, holdingsHash: String(log.topics[2]).toLowerCase(), effectiveAt: Number(effectiveAt), block: Number(quantity(log.blockNumber)) };
-    }
+  const head = await latestRecordAt(rpc, registry, latest);
+  if (!head || head.effectiveAt < expiry) return null;
+  const before = async (block: number) => { const record = await latestRecordAt(rpc, registry, block); return !record || record.effectiveAt < expiry; };
+  let low = Math.min(latest, Math.max(0, options.floor ?? deployment().blocks.fund ?? 0));
+  // Start an hour of blocks (2 s each) before the expiry's own block when the record there is still before expiry.
+  const guess = latest - Math.ceil(Math.max(0, await blockTime(rpc, latest) - expiry) / FUND_DEPLOYMENT.blockSeconds) - Math.ceil(3_600 / FUND_DEPLOYMENT.blockSeconds);
+  if (guess > low && await before(guess)) low = guess;
+  let high = latest;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (await before(middle)) low = middle + 1; else high = middle;
   }
-  return null;
+  return low === latest ? head : latestRecordAt(rpc, registry, low);
 }
 
 export type SettlementCheck =
@@ -343,7 +351,7 @@ export type SettlementCheck =
   | { state: "mismatch"; record: NavRecord | null }
   | { state: "unavailable"; reason: string };
 
-/** Whether a final epoch (of either desk) settled on the first record at or after its expiry, checked from the registry's events. */
+/** Whether a final epoch (of either desk) settled on the first record at or after its expiry, checked from the registry's state at the block that published it. */
 export async function checkSettlement(epoch: Pick<CallEpoch, "status" | "expiry" | "settlementEffectiveAt" | "settlementNavMicros">, options: { rpc?: Rpc } = {}): Promise<SettlementCheck> {
   if (epoch.status !== "settled") return { state: "unavailable", reason: "This epoch has not settled." };
   const rpc = options.rpc ?? fundRpc();

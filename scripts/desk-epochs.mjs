@@ -25,11 +25,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { privateKeyToAccount } from "viem/accounts";
 import { DEFAULT_SETTLEMENT_CHAIN } from "../lib/chains.ts";
 import { deployment, setTestDeployment } from "../lib/deployment.ts";
-import { CALL_DESK_EVENTS, CALL_DESK_RULES, CALL_DESK_SELECTORS, callDeskCalls, callDeskErrorMessage, checkPremium, premiumCost, readCallDesk, withPremiumSlippage } from "../lib/calls/desk.ts";
+import { CALL_DESK_EVENTS, CALL_DESK_RULES, CALL_DESK_SELECTORS, callDeskCalls, callDeskErrorMessage, checkPremium, firstRecordAtOrAfter, premiumCost, readCallDesk, withPremiumSlippage } from "../lib/calls/desk.ts";
 import { PUT_DESK_EVENTS, PUT_DESK_SELECTORS, checkPutPremium, putDeskCalls, putDeskErrorMessage, putPremiumCost, readPutDesk } from "../lib/puts/desk.ts";
 import { call, fundCalls, hexBlock, readFundAccount, readNav, sharesFor, withSlippage, word, words } from "../lib/stocks/fund.ts";
 import { checkRegion, sendCall } from "./e2e/journey.ts";
-import { STOCKS_PRODUCT_KEY } from "../lib/stocks/onchain.ts";
 import { E2E_CHAIN_ID, createTestWallet } from "./e2e/wallet.ts";
 
 const env = process.env;
@@ -224,35 +223,13 @@ async function start() {
   return report;
 }
 
-/** `latestNav(bytes32)` for MAG7, the registry read of lib/stocks/onchain.ts, here at a chosen block. */
-const LATEST_NAV = `0xe8b7fcde${STOCKS_PRODUCT_KEY.slice(2)}`;
-async function latestRecordAt(block) {
-  const [navMicros, sharesOutstandingMicros, holdingsHash, effectiveAt] = words(await call(rpc, pins.registry, LATEST_NAV, hexBlock(block)), 5);
-  return { navMicros, sharesOutstandingMicros, holdingsHash: `0x${holdingsHash.toString(16).padStart(64, "0")}`, effectiveAt: Number(effectiveAt), block };
-}
-
 /**
  * The first MAG7 record at or after `expiry`, the only one a desk settles on, or null when none is
- * published yet. The app's `firstRecordAtOrAfter` (lib/calls/desk.ts) bisects block times from block
- * 0 and then reads NavPublished logs 2,000 blocks at a time; the public Base Sepolia RPC refuses both
- * (headers under block 52,000,000 are pruned; eth_getLogs takes 200 blocks at most). So this reads
- * the registry's state instead: records are published in order of their time, so the first block at
- * which `latestNav` is at or after `expiry` holds exactly that record. About twenty eth_calls. The
- * contract refuses any other record (RecordNotPublished, RecordNotFirst), whatever is found here.
+ * published yet: the app's own search (`firstRecordAtOrAfter`, lib/calls/desk.ts), which the pages and
+ * the settled-epoch check use too. It reads the registry's state at about twenty blocks between
+ * `floor` and the latest; the contract refuses any other record (RecordNotPublished, RecordNotFirst).
  */
-async function recordAtOrAfter(expiry, floor) {
-  const latest = Number(BigInt(await rpc("eth_blockNumber", [])));
-  if ((await latestRecordAt(latest)).effectiveAt < expiry) return null;
-  // Start an hour of blocks (2 s each) before the expiry's own block when the record there is still before expiry.
-  const guess = latest - Math.ceil(Math.max(0, await blockTime(latest) - expiry) / 2) - 1_800;
-  let low = guess > floor && (await latestRecordAt(guess)).effectiveAt < expiry ? guess : floor;
-  let high = latest;
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if ((await latestRecordAt(middle)).effectiveAt >= expiry) high = middle; else low = middle + 1;
-  }
-  return latestRecordAt(low);
-}
+const recordAtOrAfter = (expiry, floor) => firstRecordAtOrAfter(rpc, pins.registry, expiry, { floor });
 
 /** After expiry: the first record at or after it (anyone may submit it), and two hours later `settle()`. */
 async function settle() {
