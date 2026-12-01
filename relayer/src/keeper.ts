@@ -94,6 +94,9 @@ export type RangeOutcome = { action: "none"; reason: string } | { action: "arbit
  * its demo dollars to the arbitrage first, once, and keeps the $10 it may draw: given its `wallet`,
  * it claims demo dollars when it holds less and a claim is due, whatever became of the other trade.
  */
+/** GrabitRangeArbitrage reverts NothingToDo() when the price is at the NAV within the fee, and also when what is left to trade rounds to no MAG7 at all. */
+export const RANGE_NOTHING_TO_DO = "the range arbitrage has nothing to do: the range pool's price is within its fee of the NAV, or what is left to trade rounds to no MAG7";
+
 export async function runRangeArbitrage(chain: RangeChain, wallet?: KeeperWallet): Promise<RangeOutcome> {
   if (wallet && (await wallet.dollarBalance()) < MIN_INVESTMENT_MICROS && (await wallet.nextClaimAt()) <= (await wallet.now())) {
     const claimed = await wallet.claim();
@@ -104,7 +107,7 @@ export async function runRangeArbitrage(chain: RangeChain, wallet?: KeeperWallet
     if (!approved.success) return none(`approving demo dollars for the range arbitrage failed in ${approved.hash}`);
   }
   const simulated = await chain.simulate();
-  if ("revert" in simulated) return none(simulated.revert.startsWith("NothingToDo") ? "the range pool is within its fee of the NAV" : `the arbitrage would revert: ${simulated.revert}`);
+  if ("revert" in simulated) return none(simulated.revert.startsWith("NothingToDo") ? RANGE_NOTHING_TO_DO : `the arbitrage would revert: ${simulated.revert}`);
   if (simulated.profit === 0n) {
     const sent = await chain.arbitrage(0n);
     return { action: "recentre", profit: "0", hash: sent.hash, success: sent.success };
@@ -139,6 +142,8 @@ export async function runRepeg(chain: RepegChain): Promise<RepegOutcome> {
 /** What the keeper reads and sends. The Worker binds it to Base Sepolia; tests use a fake. */
 export interface KeeperChain {
   quote(): Promise<Quote>;
+  /** What the quote was computed from, read when it offers no trade, to say why (optional: without it the reason names both possibilities). */
+  market?(): Promise<ArbitrageMarket>;
   dollarBalance(): Promise<bigint>;
   allowance(): Promise<bigint>;
   nextClaimAt(): Promise<bigint>;
@@ -216,10 +221,57 @@ async function quoteOrReason(chain: KeeperChain): Promise<Quote | string> {
     // For example NavTooOld: without a usable NAV there is no gap to close.
     return `no quote: ${describe(error)}`;
   }
-  if (quote.dollarsIn === 0n) return "the pool is within its fee of the NAV";
+  // The contract answers 0 for more than one reason; say which, from the same reads and arithmetic.
+  if (quote.dollarsIn === 0n) {
+    const market = chain.market ? await chain.market().catch(() => null) : null;
+    return market ? noTradeReason(market) : NO_TRADE;
+  }
   const profit = quote.dollarsOut - quote.dollarsIn;
   if (profit < MIN_PROFIT_MICROS) return `closing the gap would earn ${profit} demo-dollar micros, under the ${MIN_PROFIT_MICROS} worth a trade`;
   return quote;
+}
+
+/** When the pool, the fee and the NAV cannot be read to say which: both reasons, neither claimed. */
+const NO_TRADE = "no trade is worth making now: the pool is within its fee of the NAV, or the best trade is under the fund's $10 minimum investment";
+
+/** The MAG7/dUSD pool's reserves and fee, and the fund's NAV, as GrabitNavArbitrage.quote() reads them. */
+export type ArbitrageMarket = { sharesMicros: bigint; dollarsMicros: bigint; navMicros: bigint; feeBps: bigint };
+
+function sqrt(value: bigint): bigint {
+  if (value < 2n) return value;
+  let x = value;
+  let y = (x + 1n) / 2n;
+  while (y < x) { x = y; y = (x + value / x) / 2n; }
+  return x;
+}
+
+const dollarText = (micros: bigint) => "$" + (Number(micros) / 1e6).toFixed(2);
+
+/**
+ * Why GrabitNavArbitrage.quote() offers no trade (`dollarsIn` 0), following its own branches
+ * (contracts/GrabitNavArbitrage.sol): no liquidity; a gap the pool's fee covers; a pool above the
+ * NAV whose best trade is under the fund's $10 minimum investment, which the fund would refuse; or
+ * a trade that would not return more than it costs.
+ */
+export function noTradeReason(market: ArbitrageMarket): string {
+  const { sharesMicros: s, dollarsMicros: d, navMicros: nav, feeBps } = market;
+  const BPS = 10_000n;
+  const ONE_SHARE = 1_000_000n;
+  if (s === 0n || d === 0n) return "the pool holds no liquidity";
+  if (nav === 0n) return NO_TRADE;
+  const keep = BPS - feeBps;
+  // Below the NAV: buy in the pool and redeem at the fund.
+  let root = sqrt(keep * s * d / BPS * nav / ONE_SHARE);
+  if (root > d) {
+    const dollarsIn = (root - d) * BPS / keep;
+    return dollarsIn === 0n ? "the pool is within its fee of the NAV" : "the pool is below the NAV, but buying " + dollarText(dollarsIn) + " of MAG7 there and redeeming it would not return more than it costs";
+  }
+  // Above the NAV: invest at the fund and sell in the pool.
+  root = sqrt(keep * s * d / BPS * ONE_SHARE / nav);
+  if (root <= s) return "the pool is within its fee of the NAV";
+  const dollarsIn = (root - s) * BPS / keep * nav / ONE_SHARE;
+  if (dollarsIn < MIN_INVESTMENT_MICROS) return "the pool is above the NAV by more than its fee, but the best trade (" + dollarText(dollarsIn) + ") is under the fund's $10 minimum investment";
+  return "the pool is above the NAV, but investing " + dollarText(dollarsIn) + " at the fund and selling the MAG7 there would not return more than it costs";
 }
 
 function none(reason: string): { action: "none"; reason: string } {
@@ -243,6 +295,15 @@ const ARBITRAGE_ABI = parseAbi([
   "error InsufficientLiquidity()",
   "error ContractPaused()",
   "error Expired()",
+]);
+
+/** The reads behind GrabitNavArbitrage.quote(): its pool and fund, the pool's reserves and fee, the fund's NAV. */
+const MARKET_ABI = parseAbi([
+  "function pool() view returns (address)",
+  "function fund() view returns (address)",
+  "function getReserves() view returns (uint256 shares, uint256 dollars)",
+  "function FEE_BPS() view returns (uint256)",
+  "function currentNav() view returns (uint256 navPerShareMicros, uint64 effectiveAt)",
 ]);
 
 const HOOK_ABI = parseAbi([
@@ -324,6 +385,18 @@ export function settlementKeeperChain(env: KeeperEnv): KeeperChain {
     async quote() {
       const [buyInPool, dollarsIn, dollarsOut] = await publicClient.readContract({ address: arbitrage, abi: ARBITRAGE_ABI, functionName: "quote" });
       return { buyInPool, dollarsIn, dollarsOut };
+    },
+    async market() {
+      const [pool, fund] = await Promise.all([
+        publicClient.readContract({ address: arbitrage, abi: MARKET_ABI, functionName: "pool" }),
+        publicClient.readContract({ address: arbitrage, abi: MARKET_ABI, functionName: "fund" }),
+      ]);
+      const [[sharesMicros, dollarsMicros], feeBps, [navMicros]] = await Promise.all([
+        publicClient.readContract({ address: pool, abi: MARKET_ABI, functionName: "getReserves" }),
+        publicClient.readContract({ address: pool, abi: MARKET_ABI, functionName: "FEE_BPS" }),
+        publicClient.readContract({ address: fund, abi: MARKET_ABI, functionName: "currentNav" }),
+      ]);
+      return { sharesMicros, dollarsMicros, navMicros, feeBps };
     },
     dollarBalance: () => publicClient.readContract({ address: dollar, abi: DOLLAR_ABI, functionName: "balanceOf", args: [account.address] }),
     allowance: () => publicClient.readContract({ address: dollar, abi: DOLLAR_ABI, functionName: "allowance", args: [account.address, arbitrage] }),

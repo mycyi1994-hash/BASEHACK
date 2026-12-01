@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   ContractFunctionExecutionError, ContractFunctionRevertedError, encodeAbiParameters, encodeErrorResult, keccak256, parseAbi, parseTransaction, toFunctionSelector,
 } from "viem";
-import { MIN_PROFIT_MICROS, NOT_DEPLOYED, RANGE_OPEN_GAP, nonceSender, revertReason, runKeeper, runRangeArbitrage, runRepeg, settlementKeeperChain } from "../src/keeper.ts";
+import { MIN_PROFIT_MICROS, NOT_DEPLOYED, RANGE_OPEN_GAP, nonceSender, revertReason, runKeeper, runRangeArbitrage, runRepeg, settlementKeeperChain, RANGE_NOTHING_TO_DO, noTradeReason } from "../src/keeper.ts";
+
+const NO_TRADE = "no trade is worth making now: the pool is within its fee of the NAV, or the best trade is under the fund's $10 minimum investment";
 
 const USD = 1_000_000n;
 const MAX = 2n ** 256n - 1n;
@@ -44,9 +46,9 @@ function fakeChain(state) {
 // A recorded testnet arbitrage: the pool 17% below the NAV.
 const discount = { buyInPool: true, dollarsIn: 447_824_215n, dollarsOut: 491_800_048n };
 
-test("does nothing while the pool is within its fee of the NAV", async () => {
+test("does nothing when the arbitrage offers no trade, and says why only as far as it can read", async () => {
   const { chain, calls } = fakeChain({ quote: { buyInPool: false, dollarsIn: 0n, dollarsOut: 0n }, balance: 10_000n * USD });
-  assert.deepEqual(await runKeeper(chain), { action: "none", reason: "the pool is within its fee of the NAV" });
+  assert.deepEqual(await runKeeper(chain), { action: "none", reason: NO_TRADE });
   assert.deepEqual(calls, []);
 });
 
@@ -84,7 +86,7 @@ test("claims demo dollars and approves the arbitrage contract first, then trades
 test("stops after claiming if the fresh quote no longer pays", async () => {
   const closed = { buyInPool: true, dollarsIn: 0n, dollarsOut: 0n };
   const { chain, calls } = fakeChain({ quotes: [discount, closed], balance: 0n, allowance: MAX });
-  assert.deepEqual(await runKeeper(chain), { action: "none", reason: "the pool is within its fee of the NAV" });
+  assert.deepEqual(await runKeeper(chain), { action: "none", reason: NO_TRADE });
   assert.deepEqual(calls.map(([name]) => name), ["claim"]);
 });
 
@@ -253,7 +255,7 @@ test("the range pool's arbitrage is sent when it pays a cent, insisting on half 
     arbitrage: async (minProfit) => { sent.push(minProfit); return { hash: `0x${"7".repeat(64)}`, success: true }; },
   });
   const landed = { hash: `0x${"7".repeat(64)}`, success: true };
-  assert.deepEqual(await runRangeArbitrage(chain({ revert: "NothingToDo()" })), { action: "none", reason: "the range pool is within its fee of the NAV" });
+  assert.deepEqual(await runRangeArbitrage(chain({ revert: "NothingToDo()" })), { action: "none", reason: RANGE_NOTHING_TO_DO });
   assert.equal((await runRangeArbitrage(chain({ revert: "NavTooOld(1)" }))).reason, "the arbitrage would revert: NavTooOld(1)");
   assert.deepEqual(await runRangeArbitrage(chain({ profit: 650_000n })), { action: "arbitrage", profit: "650000", ...landed });
   assert.deepEqual(sent, [325_000n]);
@@ -300,7 +302,7 @@ test("the keeper claims demo dollars for the range arbitrage when it holds under
     claim: async () => { claims.push(balance); return { hash: `0x${"9".repeat(64)}`, success }; },
   });
   // Shortfall trades draw up to $10 each, whether or not the constant-product pool's run claimed.
-  assert.equal((await runRangeArbitrage(range, wallet(5n * USD, 0n))).reason, "the range pool is within its fee of the NAV");
+  assert.equal((await runRangeArbitrage(range, wallet(5n * USD, 0n))).reason, RANGE_NOTHING_TO_DO);
   assert.deepEqual(claims, [5n * USD]);
   // Enough held, or no claim due yet: nothing is claimed and the call still runs.
   await runRangeArbitrage(range, wallet(10n * USD, 0n));
@@ -428,4 +430,28 @@ test("a scheduled run before the contracts are deployed logs that and does nothi
   await Promise.all(pending);
   assert.deepEqual(logs.mock.calls.map((call) => JSON.parse(call.arguments[0])), [{ action: "none", reason: NOT_DEPLOYED }]);
   assert.equal(errors.mock.callCount(), 0);
+});
+
+test("why the classic pool offers no trade: within the fee, under the fund's $10 minimum, or not worth it, by the contract's own arithmetic", async () => {
+  const USD6 = 1_000_000n;
+  const fee = 30n;
+  // At the NAV: 20 MAG7 and $2,000 at a NAV of $100.
+  assert.equal(noTradeReason({ sharesMicros: 20n * USD6, dollarsMicros: 2_000n * USD6, navMicros: 100n * USD6, feeBps: fee }), "the pool is within its fee of the NAV");
+  // 0.12% below the NAV, inside the 0.30% fee: what the live keeper saw on 30 Nov 2026.
+  assert.equal(noTradeReason({ sharesMicros: 20_024_000n, dollarsMicros: 2_011_600_000n, navMicros: 100_595_313n, feeBps: fee }), "the pool is within its fee of the NAV");
+  // 0.5% above the NAV in a small pool: past the fee, but the best trade is a few dollars, which the fund refuses.
+  const small = noTradeReason({ sharesMicros: 20n * USD6, dollarsMicros: 2_010n * USD6, navMicros: 100n * USD6, feeBps: fee });
+  assert.match(small, /^the pool is above the NAV by more than its fee, but the best trade \(\$\d\.\d\d\) is under the fund's \$10 minimum investment$/);
+  // The same gap in a pool a hundred times deeper clears the minimum: the contract quotes a trade there, so this is never asked.
+  assert.match(noTradeReason({ sharesMicros: 2_000n * USD6, dollarsMicros: 201_000n * USD6, navMicros: 100n * USD6, feeBps: fee }), /would not return more than it costs$/);
+  assert.equal(noTradeReason({ sharesMicros: 0n, dollarsMicros: 0n, navMicros: 100n * USD6, feeBps: fee }), "the pool holds no liquidity");
+
+  // The keeper uses it when the chain can read the pool, and falls back to naming both when it cannot.
+  const quote = { buyInPool: false, dollarsIn: 0n, dollarsOut: 0n };
+  const reading = fakeChain({ quote, balance: 10_000n * USD });
+  reading.chain.market = async () => ({ sharesMicros: 20n * USD6, dollarsMicros: 2_010n * USD6, navMicros: 100n * USD6, feeBps: fee });
+  assert.equal((await runKeeper(reading.chain)).reason, small);
+  const unreadable = fakeChain({ quote, balance: 10_000n * USD });
+  unreadable.chain.market = async () => { throw new Error("rpc"); };
+  assert.equal((await runKeeper(unreadable.chain)).reason, NO_TRADE);
 });
