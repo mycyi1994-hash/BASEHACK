@@ -100,8 +100,17 @@ usage endpoint shows for wallets outside the team's.
 - [x] Confirm the first MAG7 NAV record in the US session and the browser checks on Transparency
       (30 Nov, 09:35:05 UTC, `0x54de33f8…0980`; "Record matches" on Transparency).
 - [ ] Download an evidence file and run `npm run verify:evidence -- <file>`.
-- [ ] Start the first call desk epoch, and the first put desk epoch (the test wallet's $200 of put
-      collateral waits for it), as team activity; label it. **(approval)**
+- [x] Start the first call desk epoch, and the first put desk epoch, as team activity; label it.
+      Done Tue 1 Dec 2026, 00:14–00:15 UTC (Mon 19:14 New York, in session), with `npm run desk:start`
+      from the team's test wallet (the owner delegated the decision): call epoch 1, strike $102.607220,
+      expiry 8 Dec 00:14:23 UTC, 0.5 MAG7 deposited and 0.1 MAG7 of calls bought at $0.890106 a share;
+      put epoch 1, strike $98.583406, expiry 8 Dec 00:15:40 UTC, $200 of collateral and puts on
+      0.5 MAG7 bought at $0.811895 a share. Every premium equals the app's recomputation to the micro
+      (`onchain/rehearsal/first-epochs.json`).
+- [ ] Before 8 Dec (app change and deploy, **approval**): the calls page shows no "One call now" price
+      and cannot price an order while under 1 MAG7 is left in an epoch (0.4 MAG7 is left in epoch 1),
+      and the pages' "Submit the settlement record" lookup fails on the public Base Sepolia RPC
+      (`onchain/rehearsal/first-epochs.json`, `findings`). `npm run desk:settle` does not depend on either.
 - [ ] Sat 5 Dec: record the weekend shots (the frozen-feed gauge, the closed-market pool fee).
 - [ ] Mon 7 Dec: watch the first record after the weekend re-centre the v4 pool.
 - [ ] Outreach (`X_THREADS.md`, "Community growth"): Base builders working on lending, perps or
@@ -112,6 +121,14 @@ usage endpoint shows for wallets outside the team's.
 
 ## Tue 8 – Wed 9 Dec: freeze and draft
 
+- [ ] **8 Dec: settle the first epochs — command `npm run desk:settle`**, twice: once from about
+      00:25 UTC on Tue 8 Dec (it submits each desk's settlement record, the first NAV record at or
+      after the expiries of 00:14:23 and 00:15:40 UTC, and exits 2 saying when `settle()` opens), and
+      again two hours after that submission, from about 02:30 UTC (it calls `settle()` on both desks
+      and exits 0; any later time works). Anyone can do both steps: it needs no privileged key, only
+      a wallet with a little Base Sepolia test ETH (the script reads `E2E_PRIVATE_KEY` from
+      `onchain/.env.e2e`, or from the environment). `npm run desk:status` shows both desks at any time.
+      Then claim on the Options pages and screenshot the settled epochs for the video.
 - [ ] Create the first index on Base mainnet through `/indexes` with a team wallet, labelled team
       activity, then invite others to create theirs. **(approval: real gas)**
 - [ ] Record the in-session shots (`DEMO_SCRIPT.md`). Edit the 2:30–3:00 video and the 60-second
