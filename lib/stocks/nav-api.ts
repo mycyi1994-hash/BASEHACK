@@ -23,6 +23,8 @@ export type NavRead = {
   transactionHash: string | null;
   calculatedAt: string | null;
   wallets: WalletTotals | null;
+  /** True when this server's log says the record was taken without a share count (the read failed): the registry's 0 is then not a count. */
+  sharesUnavailable?: boolean;
 };
 
 export class NavUnavailable extends Error {}
@@ -37,6 +39,7 @@ export async function readNav(env: EngineEnv): Promise<NavRead> {
   // The transaction hash is a convenience from this server's log; the record itself came from the chain.
   let transactionHash: string | null = null;
   let calculatedAt: string | null = null;
+  let sharesUnavailable = false;
   try {
     const repo = new EngineRepository(env.DB);
     const [history, confirmed] = await Promise.all([repo.getState(STATE_HISTORY), repo.getState(STATE_CONFIRMED)]);
@@ -45,10 +48,11 @@ export async function readNav(env: EngineEnv): Promise<NavRead> {
     transactionHash = match?.txHash ?? null;
     const entry = entries.find(item => item.holdingsHash.toLowerCase() === record.holdingsHash.toLowerCase() && typeof item.calculatedAt === "string");
     calculatedAt = entry?.calculatedAt ?? null;
+    sharesUnavailable = entries.some(item => item.holdingsHash.toLowerCase() === record.holdingsHash.toLowerCase() && item.asOf === record.effectiveAt && item.sharesUnavailable === true);
   } catch { /* The record stands without it. */ }
   // The shares now in wallets, read now; null rather than a guess when they cannot be read.
   const wallets = await walletTotals().catch(() => null);
-  return { record: record as NavRead["record"], transactionHash, calculatedAt, wallets };
+  return { record: record as NavRead["record"], transactionHash, calculatedAt, wallets, ...(sharesUnavailable ? { sharesUnavailable } : {}) };
 }
 
 /** The cron's job: read the latest record and store it for the public API; nothing while the registry is not deployed. */

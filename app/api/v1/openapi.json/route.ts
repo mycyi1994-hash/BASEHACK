@@ -39,7 +39,7 @@ export const OPENAPI = {
           200: { description: "The latest record", content: { "application/json": { schema: { type: "object", required: ["product", "nav", "record"], properties: {
             product: { type: "object", properties: { ticker: { const: "MAG7" }, name: { type: "string" }, constituents: { type: "array", items: { type: "string" } } } },
             nav: { type: "object", required: ["perShareUsd", "perShareMicros", "effectiveAt", "validUntil", "usableForOrders", "holdingsHash"], properties: {
-              perShareUsd: { type: "string", examples: ["99.648746"] }, perShareMicros: micros, sharesOutstandingMicros: micros,
+              perShareUsd: { type: "string", examples: ["99.648746"] }, perShareMicros: micros, sharesOutstandingMicros: { type: ["string", "null"], pattern: "^[0-9]+$", description: "MAG7 outstanding as recorded with this NAV; null when the count could not be read on Base Sepolia as the record was taken (the registry then stores 0, which is not a count)." },
               effectiveAt: { ...iso, description: "The time of the record's oldest price." }, calculatedAt: { type: ["string", "null"], format: "date-time" },
               validUntil: { ...iso, description: "Orders and loans accept the record until this time (one hour)." },
               usableForOrders: { type: "boolean", description: "Whether the fund and the lending market accept the record now. False while the record is over an hour old: orders wait for the next record." },

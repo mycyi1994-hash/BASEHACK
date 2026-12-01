@@ -42,13 +42,15 @@ export async function GET(request: Request) {
   try {
     const { value: read, stale: memoryStale } = await cachedRead("mag7-nav", () => navForRequest(env, NAV_STALE_MS), { freshMs: NAV_FRESH_MS, staleMs: NAV_STALE_MS });
     const { record, transactionHash, calculatedAt, wallets } = read.body;
+    // A record taken while the fund's share count could not be read has no count: null, never the registry's 0.
+    const recordedShares = read.body.sharesUnavailable ? null : record.sharesOutstandingMicros;
     const stale = memoryStale || read.stale;
     return json({
       product: { id: STOCKS_PRODUCT.id, ticker: "MAG7", name: "Magnificent 7 Basket", constituents: STOCKS_CONSTITUENTS.map(constituent => constituent.symbol) },
       nav: {
         perShareUsd: usd(record.navPerShareMicros),
         perShareMicros: record.navPerShareMicros,
-        sharesOutstandingMicros: record.sharesOutstandingMicros,
+        sharesOutstandingMicros: recordedShares,
         effectiveAt: record.effectiveAt,
         calculatedAt,
         validUntil: new Date(Date.parse(record.effectiveAt) + NAV_VALIDITY_MS).toISOString(),
@@ -96,9 +98,11 @@ export async function GET(request: Request) {
         paidWith: { token: FUND_DEPLOYMENT.dollar, symbol: "dUSD", value: "none (testnet demo dollars)" },
         explorerUrl: `${FUND_DEPLOYMENT.explorerUrl}/token/${FUND_DEPLOYMENT.fund}`,
         outstanding: {
-          recordedMicros: record.sharesOutstandingMicros,
+          recordedMicros: recordedShares,
+          recordedState: recordedShares === null ? "unavailable" : "recorded",
+          ...(recordedShares === null ? { recordedReason: "The fund's share count could not be read on Base Sepolia when this record was taken. The registry stores 0 for it, which is not a count; inWalletsMicros is the count read now." } : {}),
           inWalletsMicros: wallets?.sharesMicros ?? null,
-          rule: "Every share is this token, held in wallets: it trades in the pools and serves as loan collateral. inWalletsMicros is read now; the recorded count is as of the NAV.",
+          rule: "Every share is this token, held in wallets: it trades in the pools and serves as loan collateral. inWalletsMicros is read now; the recorded count is as of the NAV, or null (recordedState unavailable) when it could not be read then.",
         },
       },
       feed: {

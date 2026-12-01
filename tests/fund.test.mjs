@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   FUND_DEPLOYMENT, FUND_EVENTS, FUND_SELECTORS, POOL_EVENTS, POOL_SELECTORS, STATE_WALLET_SHARES, describePremium, dollarsFor, fundCalls, fundErrorMessage, fundFill, fundRpc, parseStoredWalletTotals, poolAmountOut, poolCalls, poolFill, pricePerShare, readChainTime, readFundAccount, readFundTotals, readPoolMarket, routeOrder, sharesFor, simulateFundCall, waitForFundReceipt, withSlippage,
 } from "../lib/stocks/fund.ts";
-import { runStocksCycle } from "../lib/stocks/cycle.ts";
+import { runStocksCycle, STATE_CONFIRMED } from "../lib/stocks/cycle.ts";
 import { baseMarket } from "./fixtures/base-market.mjs";
 import { env } from "cloudflare:workers";
 import { ACTIVITY_KEEP, fundFlows, serializeActivityIndex } from "../lib/stocks/activity.ts";
@@ -221,7 +221,46 @@ test("each NAV record carries the shares in wallets, and the last wallet read wh
   quoteTime = new Date(Date.parse(at) + 300_000).toISOString();
   const result = await runStocksCycle({}, repo, settlement, quoteTime);
   assert.equal(sent.at(-1).sharesOutstandingMicros, "2005480", "the last value read stands in");
-  assert.ok(result.warnings.some((warning) => /wallet shares could not be read/.test(warning)));
+  assert.ok(result.warnings.some((warning) => /wallet shares could not be read on Base Sepolia \(.+\); this record uses the value read at 2026-11-30T15:00:00.000Z/.test(warning)));
+});
+
+test("a record taken before any share count could be read carries no count, says so, and never a zero", async (t) => {
+  const rows = new Map();
+  const repo = { async getState(key) { return rows.has(key) ? { value: rows.get(key) } : null; }, async setState(key, value) { rows.set(key, value); }, async saveSettlement() {}, async deleteStatesWithPrefix() {} };
+  const at = "2026-11-30T15:00:00.000Z";
+  let quoteTime = at;
+  const prices = baseMarket({ blockTime: () => quoteTime, updatedAt: "2026-11-30T14:30:00.000Z" }).fetcher;
+  t.mock.method(globalThis, "fetch", async (url, init) => prices(url, init));
+  const sent = [];
+  const settlement = { async settle(request) { sent.push(request); return { status: "confirmed", txHash: `0x${String(sent.length).padStart(64, "0")}`, error: null }; } };
+
+  // The first cycle after a deployment: the fund cannot be read, and nothing was read before.
+  let reads = 0;
+  const failing = async () => { reads += 1; throw new Error("fetch failed at https://rpc.example/v1/secret-key"); };
+  const first = await runStocksCycle({}, repo, settlement, at, { fetcher: prices, walletShares: failing });
+  assert.equal(first.navsPublished, 1, "the NAV is still recorded");
+  assert.equal(reads, 2, "the read is tried twice before the record goes without a count");
+  assert.equal("sharesOutstandingMicros" in sent.at(-1), false, "the request names no share count");
+  const warning = first.warnings.find((line) => /wallet shares/.test(line));
+  assert.match(warning, /could not be read on Base Sepolia \(fetch failed at \[url\]\) and none was read before: this record's share count is unavailable\. The registry stores 0 for it, which is not a count\./);
+  assert.doesNotMatch(warning, /https?:|secret-key/);
+  const stored = JSON.parse(rows.get(STATE_CONFIRMED));
+  assert.equal(stored.sharesUnavailable, true);
+  assert.equal("sharesOutstandingMicros" in stored, false, "no zero stands in for a count");
+
+  // A read that fails once and then answers is a count, with no warning.
+  quoteTime = new Date(Date.parse(at) + 300_000).toISOString();
+  let flaky = 0;
+  const second = await runStocksCycle({}, repo, settlement, quoteTime, { fetcher: prices, walletShares: async () => { flaky += 1; if (flaky === 1) throw new Error("timeout"); return { sharesMicros: 2_005_480n, investors: 3, block: 51 }; } });
+  assert.equal(sent.at(-1).sharesOutstandingMicros, "2005480");
+  assert.ok(!second.warnings.some((line) => /wallet shares/.test(line)));
+  assert.equal(JSON.parse(rows.get(STATE_CONFIRMED)).sharesUnavailable, undefined);
+
+  // A fund that really has issued nothing is a count of zero, not an unavailable one.
+  quoteTime = new Date(Date.parse(at) + 600_000).toISOString();
+  await runStocksCycle({}, repo, settlement, quoteTime, { fetcher: prices, walletShares: async () => ({ sharesMicros: 0n, investors: 0, block: 52 }) });
+  const zero = JSON.parse(rows.get(STATE_CONFIRMED));
+  assert.deepEqual([zero.sharesOutstandingMicros, zero.sharesUnavailable], ["0", undefined]);
 });
 
 test("the fund totals come from Base Sepolia only: shares in wallets, the wallets holding them, the last day's orders at the fund", async (t) => {
