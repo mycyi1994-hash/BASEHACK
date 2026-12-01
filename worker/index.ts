@@ -6,7 +6,7 @@ import type { EngineEnv } from "../lib/engine/types";
 import { ACTIVITY_CRON, runActivityIndex, runLpMarkout } from "../lib/stocks/activity-index";
 import { POOLS_CRON, runPoolsSnapshot } from "../lib/stocks/pools-api";
 import { runNavSnapshot } from "../lib/stocks/nav-api";
-import { COUNTRY_HEADER, cloudflareCountry, geoblock } from "../lib/geoblock";
+import { COUNTRY_HEADER, cloudflareCountry, geoblock, normalizeCountry } from "../lib/geoblock";
 import { withHeartbeat } from "../lib/engine/heartbeat";
 import { NOT_DEPLOYED } from "../lib/deployment";
 import { frameAncestors, miniappManifestResponse } from "../lib/miniapp";
@@ -33,6 +33,12 @@ interface ScheduledController {
   cron: string;
   noRetry(): void;
 }
+
+// The dev server's country for local QA (build/dev-country.ts). Vite compiles this to the empty
+// string in every build, so the branch below is dead code in a deployed Worker and no variable,
+// secret or header can bring it back; `vinext dev` alone may carry DEV_COUNTRY_OVERRIDE.
+declare const __DEV_COUNTRY_OVERRIDE__: string | undefined;
+const DEV_COUNTRY: string | null = typeof __DEV_COUNTRY_OVERRIDE__ === "string" && __DEV_COUNTRY_OVERRIDE__ !== "" ? normalizeCountry(__DEV_COUNTRY_OVERRIDE__) : null;
 
 // Image security config. SVG sources with .svg extension auto-skip the
 // optimization endpoint on the client side (served directly, no proxy).
@@ -106,7 +112,7 @@ const worker = {
 
     // The US geoblock (lib/geoblock.ts): transacting paths answer 451 to the United States and its
     // territories; everything that reads stays open.
-    const country = cloudflareCountry(request);
+    const country = DEV_COUNTRY ?? cloudflareCountry(request);
     const blocked = await geoblock(request, country);
     if (blocked) return withSecurityHeaders(blocked, url.pathname, nonce);
 
