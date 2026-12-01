@@ -643,23 +643,64 @@ const quotingMarket = () => market({ rpc: (call) => {
   return undefined;
 } });
 
-test("the one-click server quote reads Base through the operator's own endpoint or Base's RPC, never a third-party fallback", async (t) => {
+/** The simulated market's headers carry no hash; a node of chain `seed` adds one, so two nodes can be on the same chain or on different ones. */
+const onChain = (seed, node) => async (url, init) => {
+  const response = await node(url, init);
+  const payload = await response.clone().json().catch(() => null);
+  if (!Array.isArray(payload)) return response;
+  for (const entry of payload) if (entry?.result && typeof entry.result === "object" && "timestamp" in entry.result) Object.assign(entry.result, { hash: `0x${seed.repeat(32)}`, parentHash: `0x${"00".repeat(32)}` });
+  return new Response(JSON.stringify(payload), { status: response.status, headers: response.headers });
+};
+
+test("the one-click server quote reads Base through the operator's own endpoint or Base's RPC; without them, only through two fallback networks that agree", async (t) => {
   const preview = { target: { kind: "mag7" }, usd: 10, intent: "preview" };
   const deps = () => ({ db: memoryDb(), config: oneClickConfig({}), visitor: "198.51.100.9", now: new Date(START), listing: async () => ({ blockers: [] }) });
   const third = ["base.rpc.blxrbdn.com", "base-pokt.nodies.app", "base.api.pocket.network"];
-  // Base's RPC refuses the Worker and every fallback would answer: still nothing is prepared.
-  const refusing = network({ "mainnet.base.org": limited, ...Object.fromEntries(third.map((host) => [host, marketNode(quotingMarket())])) });
+  // Base's RPC refuses the Worker and each fallback answers from a chain of its own (another block hash): nothing is prepared.
+  const refusing = network({ "mainnet.base.org": limited, ...Object.fromEntries(third.map((host, index) => [host, onChain(["aa", "bb", "bb"][index], marketNode(quotingMarket()))])) });
   t.mock.method(globalThis, "fetch", refusing.fetch);
   try {
     const transport = installServerRpc({}, quiet());
     const response = await oneClickQuote(preview, deps());
     assert.equal(response.status, 503);
-    assert.deepEqual(await response.json(), { error: "Base could not be read: Base RPC rate limit reached; try again shortly..", code: "unavailable" });
-    assert.ok(refusing.hosts().every((host) => host === "mainnet.base.org"), "no third-party endpoint was asked");
+    const body = await response.json();
+    assert.equal(body.code, "unavailable");
+    assert.match(body.error, /^Base could not be read: Two RPC networks \(bloxroute and pocket\) disagree on eth_getBlockByNumber at block \d+: the block's hash differs\.$/);
+    assert.doesNotMatch(JSON.stringify(body), LEAK);
+    assert.equal(refusing.hosts().filter((host) => host === "mainnet.base.org").length, 2, "Base's own RPC: its chain check and one try, no pause-and-retry");
+    assert.ok(!refusing.hosts().includes("base.api.pocket.network"), "the second Pocket gateway is not a second witness");
     // The same transport serves other readers through the fallbacks.
     assert.equal((await transport.fetch(BASE, post([{ jsonrpc: "2.0", id: 0, method: "eth_blockNumber", params: [] }]))).headers.get(RPC_HOST_HEADER), "base.rpc.blxrbdn.com");
     assert.equal((await transport.own(8453)(BASE, post([{ jsonrpc: "2.0", id: 0, method: "eth_blockNumber", params: [] }]))).status, 429);
   } finally { uninstallServerRpc(); }
+
+  // The same refusal with bloXroute and Pocket answering from one chain: the quote, and it says who served it.
+  const shared = onChain("aa", marketNode(quotingMarket()));
+  const agreeing = network({ "mainnet.base.org": limited, ...Object.fromEntries(third.map((host) => [host, shared])) });
+  t.mock.method(globalThis, "fetch", agreeing.fetch);
+  try {
+    installServerRpc({}, quiet());
+    const response = await oneClickQuote(preview, deps());
+    const text = await response.text();
+    assert.equal(response.status, 200, text);
+    assert.deepEqual(JSON.parse(text).quote.rpc, { mode: "agreement", hosts: ["base.rpc.blxrbdn.com", "base-pokt.nodies.app"] });
+    assert.equal(JSON.parse(text).quote.legs.length, 7);
+    assert.doesNotMatch(text, LEAK);
+  } finally { uninstallServerRpc(); }
+
+  // Tightened back: with a private endpoint set, the fallbacks are never asked, even when it and Base's RPC both refuse and the fallbacks would agree.
+  const tight = network({ "base-mainnet.provider.test": limited, "mainnet.base.org": limited, ...Object.fromEntries(third.map((host) => [host, shared])) });
+  t.mock.method(globalThis, "fetch", tight.fetch);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    installServerRpc({ BASE_MAINNET_RPC_URL: SECRET }, quiet());
+    const pending = oneClickQuote(preview, deps());
+    for (let turn = 0; turn < 40; turn += 1) { await new Promise((resolve) => setImmediate(resolve)); t.mock.timers.tick(2_500); }
+    const response = await pending;
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Base could not be read: Base RPC rate limit reached; try again shortly.", code: "unavailable" });
+    assert.ok(tight.hosts().every((host) => host === "base-mainnet.provider.test" || host === "mainnet.base.org"), "no third-party endpoint was asked");
+  } finally { t.mock.timers.reset(); uninstallServerRpc(); }
 
   // With the private endpoint set, it serves the quote; with Base's own RPC answering, that does.
   for (const [settings, host, label] of [[{ BASE_MAINNET_RPC_URL: SECRET }, "base-mainnet.provider.test", "private:provider.test"], [{}, "mainnet.base.org", "mainnet.base.org"]]) {

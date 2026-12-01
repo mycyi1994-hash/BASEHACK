@@ -25,6 +25,7 @@ import { SETTLEMENT_CHAINS } from "../chains";
 import { BASE_MAINNET } from "../stocks/constituents";
 import { createRpcFailover, type FailoverOptions, type RpcChain, type RpcEndpoint } from "./failover";
 import { installRpcTransport, installedRpcTransport, type RpcTransport } from "./transport";
+import type { AgreementSide } from "./agreement";
 
 const BASE_SEPOLIA = SETTLEMENT_CHAINS["base-sepolia"];
 
@@ -40,6 +41,36 @@ export const PUBLIC_RPC_FALLBACKS = {
   [BASE_MAINNET.chainId]: ["https://base.rpc.blxrbdn.com", "https://base-pokt.nodies.app", "https://base.api.pocket.network"],
   [BASE_SEPOLIA.chainId]: ["https://base-sepolia-rpc.publicnode.com", "https://base-sepolia.gateway.tenderly.co"],
 } as const;
+
+/**
+ * Who runs each third-party fallback. Two gateways of the Pocket network relay to the same set of
+ * nodes, so together they are one witness: an agreement pair (lib/rpc/agreement.ts) always takes its
+ * two sides from two different names here, and an endpoint that is not listed is never part of one.
+ */
+export const RPC_FALLBACK_NETWORKS: Readonly<Record<string, string>> = {
+  "base.rpc.blxrbdn.com": "bloxroute",
+  "base-pokt.nodies.app": "pocket",
+  "base.api.pocket.network": "pocket",
+};
+
+/**
+ * The two sides of an agreement read for a chain: the first third-party network in the chain's
+ * order (bloXroute for Base) and the next different one (Pocket, either gateway). Null when the
+ * transport has fewer than two networks, so a same-network pair cannot be formed.
+ */
+export function agreementPair(transport: RpcTransport, chainId: number, networks: Readonly<Record<string, string>> = RPC_FALLBACK_NETWORKS): [AgreementSide, AgreementSide] | null {
+  const byNetwork = new Map<string, string[]>();
+  for (const { host } of transport.endpoints(chainId)) {
+    const network = networks[host];
+    if (network) byNetwork.set(network, [...(byNetwork.get(network) ?? []), host]);
+  }
+  const sides = [...byNetwork].slice(0, 2).map(([network, hosts]) => ({ network, fetch: transport.only(chainId, hosts) }));
+  if (sides.length < 2 || !sides.every(side => side.fetch)) return null;
+  return sides as [AgreementSide, AgreementSide];
+}
+
+/** Whether the chain's first endpoint is the operator's private one (a Worker secret). */
+export const hasPrivateEndpoint = (transport: RpcTransport, chainId: number) => transport.endpoints(chainId).some(endpoint => endpoint.host.startsWith("private:"));
 
 export type RpcEnv = { BASE_MAINNET_RPC_URL?: string; BASE_SEPOLIA_RPC_URL?: string; SETTLEMENT_RPC_URL?: string };
 
