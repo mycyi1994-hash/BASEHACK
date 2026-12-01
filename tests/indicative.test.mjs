@@ -129,10 +129,12 @@ test("while the session is closed the gauge adds the indicative value, labelled,
   // Closed on a weekday night: the same value under the other label.
   const night = await readDexNavGauge(units, { fetcher: market().fetcher, now: () => Date.parse(MONDAY_NIGHT) });
   assert.equal(night.indicative.label, "Closed-market indicative value");
+  // A weeknight: the US session is closed and the feeds' own hours are open; on the Saturday they are not.
+  assert.deepEqual([night.state, night.feedsLive, gauge.state, gauge.feedsLive], ["frozen", true, "frozen", false]);
   assert.equal(night.indicative.value8, value.toString());
 });
 
-test("in session, and without a basket, there is no indicative value and the pools' history is not read", async () => {
+test("in session there is no indicative value; closed without a basket it is unavailable with the reason; the pools' history is not read for either", async () => {
   const { units } = fixing();
   const observed = [];
   const spy = (extra) => market(SATURDAY_TICKS, { rpc: (call) => { if (call.method === "eth_call" && call.params[0].data.startsWith("0x883bdbfd")) observed.push(call.params[0].to); return undefined; }, ...extra });
@@ -141,7 +143,8 @@ test("in session, and without a basket, there is no indicative value and the poo
   assert.equal(open.indicative, null);
   const noUnits = await readDexNavGauge(null, { fetcher: spy().fetcher, now: () => Date.parse(SATURDAY) });
   assert.equal(noUnits.state, "frozen");
-  assert.equal(noUnits.indicative, null);
+  // Closed and with no basket fixing: an explicit answer with its reason, never null and never a number.
+  assert.deepEqual(noUnits.indicative, { state: "unavailable", reason: "No MAG7 basket has been fixed yet, so there are no units per share to value." });
   assert.deepEqual(observed, [], "observe() was never called");
   assert.equal(wantsIndicative(MONDAY, units), false);
   assert.equal(wantsIndicative(SATURDAY, units), true);
@@ -149,10 +152,10 @@ test("in session, and without a basket, there is no indicative value and the poo
   // Early close: Friday 27 Nov 2026 from 17:00 New York (22:00Z) the session is closed and the value is wanted.
   assert.equal(wantsIndicative("2026-11-27T21:59:00.000Z", units), false);
   assert.equal(wantsIndicative("2026-11-27T22:00:00.000Z", units), true);
-  // The pure function shows nothing it was not given: the same reads without the TWAPs carry no indicative value.
+  // The pure function shows nothing it was not given: the same reads without the TWAPs carry no figure, and say why.
   const feeds = { blockNumber: 1, blockTime: SATURDAY, prices: COINBASE_STOCKS.map((stock) => ({ symbol: stock.symbol, token: stock.token, feed: stock.feed, description: stock.description, roundId: "1", answer: ANSWERS[stock.symbol].toString(), priceMicros: (ANSWERS[stock.symbol] / 100n).toString(), updatedAt: SATURDAY })) };
   const pools = { blockNumber: 1, blockTime: SATURDAY, prices: STOCK_POOLS.map((pool) => ({ symbol: pool.symbol, token: pool.token, pool: pool.pool, stable: "USDC", priceMicros: (ANSWERS[pool.symbol] / 100n).toString() })) };
-  assert.equal(dexNavGauge(feeds, pools, units, SATURDAY).indicative, null);
+  assert.deepEqual(dexNavGauge(feeds, pools, units, SATURDAY).indicative, { state: "unavailable", reason: "The pools’ average prices were not read for this answer." });
   assert.deepEqual(dexNavGauge(feeds, pools, units, SATURDAY, { error: "The pools could not be read." }).indicative, { state: "unavailable", reason: "The pools could not be read." });
   assert.equal(dexNavGauge(feeds, pools, units, MONDAY, { error: "ignored in session" }).indicative, null);
 });

@@ -1,7 +1,8 @@
 import "./fixtures/deployment.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { devCountryDefine } from "../build/dev-country.ts";
 import {
   BLOCKED_COUNTRIES, COUNTRY_HEADER, GEOBLOCK_MESSAGE, UNKNOWN_COUNTRY_POLICY, cloudflareCountry, eligibilityOf, geoblock, isTransactingRequest, mcpCallsTransactingTool, normalizeCountry,
 } from "../lib/geoblock.ts";
@@ -119,4 +120,50 @@ test("a wallet attests once before its first transaction; storage failures leave
   assert.equal(readAttestation(broken, wallet), false);
   assert.equal(writeAttestation(broken, wallet), false);
   assert.equal(readAttestation(storage, ""), false);
+});
+
+// ── DEV_COUNTRY_OVERRIDE: the dev server's country for local QA, and nothing a deployed Worker can be given ──
+
+test("the dev country override is a compile-time constant that every build sets to nothing", () => {
+  // Only the dev server (`vite serve`) may carry one, and only a two-letter country.
+  assert.equal(devCountryDefine("serve", { DEV_COUNTRY_OVERRIDE: "kr" }), "KR");
+  assert.equal(devCountryDefine("serve", {}), "");
+  for (const value of ["", "K", "KOR", "K1", "US;", "../x"]) assert.equal(devCountryDefine("serve", { DEV_COUNTRY_OVERRIDE: value }), "", value);
+  // A build compiles the empty string whatever its environment holds.
+  for (const command of ["build", "preview", "", "SERVE"]) assert.equal(devCountryDefine(command, { DEV_COUNTRY_OVERRIDE: "KR" }), "", command);
+  // vite.config.ts hands that function the command, and the Worker reads the constant, never `env`.
+  const config = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
+  assert.match(config, /define: \{ __DEV_COUNTRY_OVERRIDE__: JSON\.stringify\(devCountryDefine\(command, process\.env\)\) \}/);
+  assert.doesNotMatch(config.slice(config.indexOf("vars: {"), config.indexOf("d1_databases")), /DEV_COUNTRY/, "it is not a Worker variable");
+  const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
+  assert.match(worker, /const country = DEV_COUNTRY \?\? cloudflareCountry\(request\);/);
+  assert.doesNotMatch(worker, /env\.DEV_COUNTRY|env\[["']DEV_COUNTRY/, "the Worker never reads a country from its environment");
+});
+
+test("the built Worker carries no country override and ignores one in its environment, its headers and its URL", async () => {
+  // Nothing of it is left in the server bundle: the constant compiled to the empty string and the branch went with it.
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]));
+  const bundle = walk(new URL("../dist/server/", import.meta.url)).filter((file) => /\.(m?js|json)$/.test(file.pathname));
+  assert.ok(bundle.length > 0, "the build was made");
+  for (const file of bundle) assert.doesNotMatch(readFileSync(file, "utf8"), /DEV_COUNTRY_OVERRIDE/, file.pathname);
+
+  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
+  workerUrl.searchParams.set("test", `geoblock-${process.pid}-${Date.now()}`);
+  const { default: worker } = await import(workerUrl.href);
+  // A production Worker given the override every way a deployment could: a var, a secret, a header, a query.
+  const env = { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) }, DEV_COUNTRY_OVERRIDE: "KR", __DEV_COUNTRY_OVERRIDE__: "KR" };
+  const context = { waitUntil() {}, passThroughOnException() {} };
+  const from = (path, init = {}) => worker.fetch(new Request(`http://localhost${path}`, { ...init, headers: { "CF-IPCountry": "US", "x-grabit-country": "KR", "DEV_COUNTRY_OVERRIDE": "KR", ...(init.headers ?? {}) } }), env, context);
+  globalThis.__DEV_COUNTRY_OVERRIDE__ = "KR";
+  try {
+    const faucet = await from("/api/faucet?DEV_COUNTRY_OVERRIDE=KR", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: `0x${"1".repeat(40)}` }) });
+    assert.equal(faucet.status, 451);
+    assert.equal((await faucet.json()).code, "region_unavailable");
+    const quote = await from("/api/one-click/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: { kind: "mag7" }, usd: 10, intent: "preview" }) });
+    assert.equal(quote.status, 451);
+    const eligible = await (await from("/api/eligibility")).json();
+    assert.deepEqual([eligible.status, eligible.country, eligible.canTransact], ["blocked", "US", false]);
+  } finally {
+    delete globalThis.__DEV_COUNTRY_OVERRIDE__;
+  }
 });

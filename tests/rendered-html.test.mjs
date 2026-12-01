@@ -55,20 +55,23 @@ test("the home page leads with the one sentence, the state right now and the pri
   assert.match(now, /Checking the session…/);
   assert.match(now, /Reading the feeds…/);
   assert.match(now, /Reading the pools…/);
-  assert.match(now, /GrabitSessionGuard computes on chain\. The contract: not deployed on Base yet\./);
+  // The guard deployed on Base Sepolia is read by the browser; before that read the tile says it is reading, and that Base mainnet has none yet.
+  assert.match(now, /GrabitSessionGuard computes on chain\. Reading the session guard on Base Sepolia… On Base mainnet: not deployed yet\./);
   assert.doesNotMatch(now, /\$\d|\d%|LIVE|Frozen for|Closed ·|Opens in/, "no reading before the browser has made one");
   // Four primitives, each with its honest state and somewhere to try it.
   const primitives = html.slice(order[2], order[3]);
   assert.deepEqual([...primitives.matchAll(/<h3 id="primitive-[a-z-]+">([^<]*)<\/h3>/g)].map(([, name]) => name), ["Session Guard", "Basket NAV feed", "Weekend-aware pools", "Session-settled options"]);
-  // The two meant for Base mainnet are not deployed and say so, with no address; the two on Base Sepolia
-  // are live, each contract linked to Basescan at the address the build pins.
+  // The session guard, the hooks and the desks are on Base Sepolia: live, each contract linked to Basescan at
+  // the address the build pins. The basket NAV feed is meant for Base mainnet: not deployed, no address.
   assert.deepEqual([...primitives.matchAll(/<h3 id="primitive-([a-z-]+)">[^<]*<\/h3>[\s\S]*?<span class="grb-state is-([a-z]+)">([A-Z]+)<\/span>/g)].map(([, id, state, label]) => [id, state, label]),
-    [["session-guard", "unavailable", "UNAVAILABLE"], ["feed-nav", "unavailable", "UNAVAILABLE"], ["weekend-pools", "live", "LIVE"], ["session-options", "live", "LIVE"]]);
-  assert.equal(primitives.match(/Not deployed on Base yet\./g)?.length, 2);
+    [["session-guard", "live", "LIVE"], ["feed-nav", "unavailable", "UNAVAILABLE"], ["weekend-pools", "live", "LIVE"], ["session-options", "live", "LIVE"]]);
+  assert.equal(primitives.match(/Not deployed on Base yet\./g)?.length, 1);
   assert.equal(primitives.match(/Deployed on Base Sepolia\./g)?.length, 2);
+  assert.match(primitives, /Deployed on Base Sepolia, where both Uniswap v4 hooks read it before every swap\. The two guards for Base mainnet \(around the basket NAV feed\) are not deployed yet\./);
   assert.doesNotMatch(primitives, /Not deployed on Base Sepolia yet/);
-  assert.deepEqual(basescanAddresses(primitives), [PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk], "only the deployed contracts carry an address");
-  assert.doesNotMatch(primitives.slice(0, primitives.indexOf('id="primitive-weekend-pools"')), /basescan\.org|0x[0-9a-f]{40}|is-live/i, "no address stands in for an undeployed contract");
+  assert.deepEqual(basescanAddresses(primitives), [PINS.sessionGuard, PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk], "only the deployed contracts carry an address");
+  const feedNavCard = primitives.slice(primitives.indexOf('id="primitive-feed-nav"'), primitives.indexOf('id="primitive-weekend-pools"'));
+  assert.doesNotMatch(feedNavCard, /basescan\.org|0x[0-9a-f]{40}|is-live/i, "no address stands in for an undeployed contract");
   for (const href of ["/weekend#now", "/indexes", "/pools#closed-market", "/options", "/primitives"]) assert.match(primitives, new RegExp(`href="${href}"`), href);
   const built = html.slice(order[3], order[4]);
   assert.deepEqual([...built.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*><b>([^<]*)<\/b>/g)].map(([, href, name]) => [name, href]), [["MAG7 basket", "/products/mag7"], ["Borrow", "/borrow"], ["Options", "/options"], ["Build your own index", "/indexes"]]);
@@ -149,15 +152,17 @@ test("the primitives page lists all eight with their honest state, their source 
     [["session-guard", "Session Guard"], ["feed-nav", "Basket NAV feed"], ["weekend-pools", "Weekend-aware pools"], ["session-options", "Session-settled options"], ["publisher-gates", "Publisher gates"], ["index-factory", "Index factory"], ["guard-adapters", "Session guard adapters"], ["indicative-nav", "Weekend indicative value"]]);
   // What is on Base Sepolia is live; what is meant for Base mainnet is not deployed and says so.
   const states = Object.fromEntries([...html.matchAll(/<article class="grb-primitive" id="([a-z-]+)"[\s\S]*?<span class="grb-state is-([a-z]+)">/g)].map(([, id, state]) => [id, state]));
-  assert.deepEqual(states, { "session-guard": "unavailable", "feed-nav": "unavailable", "weekend-pools": "live", "session-options": "live", "publisher-gates": "live", "index-factory": "unavailable", "guard-adapters": "unavailable", "indicative-nav": "unavailable" });
-  assert.equal(html.match(/<p class="grb-primitive-status">Not deployed on Base yet\./g)?.length, 5);
+  assert.deepEqual(states, { "session-guard": "live", "feed-nav": "unavailable", "weekend-pools": "live", "session-options": "live", "publisher-gates": "live", "index-factory": "unavailable", "guard-adapters": "unavailable", "indicative-nav": "unavailable" });
+  assert.equal(html.match(/<p class="grb-primitive-status">Not deployed on Base yet\./g)?.length, 4);
+  // The session guard is deployed on Base Sepolia, and the card still says Base mainnet has none.
+  assert.match(html, /<p class="grb-primitive-status">Deployed on Base Sepolia, where both Uniswap v4 hooks read it before every swap\. The two guards for Base mainnet \(around the basket NAV feed\) are not deployed yet\./);
   assert.equal(html.match(/<b>Without it:<\/b>/g)?.length, 8);
   assert.match(html, /It is indicative, not a NAV, and it gives a reason instead of a number/);
   assert.match(html, /US trading hours \(04:00 to 20:00 New York\) or the hours the feeds are live \(Sunday 20:00 to Friday 20:00\)/);
   assert.match(html, /<p class="grb-primitive-status">Recording to the NAV registry on Base Sepolia\./);
   assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
-  // Every address on the page is one the build pins: the two hooks, the two desks and the registry.
-  assert.deepEqual(basescanAddresses(html).sort(), [PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk, PINS.registry].sort());
+  // Every address on the page is one the build pins: the session guard, the two hooks, the two desks and the registry.
+  assert.deepEqual(basescanAddresses(html).sort(), [PINS.sessionGuard, PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk, PINS.registry].sort());
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/contracts\/GrabitSessionGuard\.sol"/);
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/onchain\/test\/ClosedMarketPools\.test\.ts"/);
   assert.match(html, /Built with them/);

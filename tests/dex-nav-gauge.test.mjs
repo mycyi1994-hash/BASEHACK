@@ -144,3 +144,8 @@ test("GET /api/v1/mag7/dex-gauge answers 503 with the reason when the pools cann
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: "The Base pools could not be read: The AAPLc pool holds other tokens.", code: "gauge_unavailable", state: "unavailable" });
 });
+
+test("on a weeknight the gauge says the US session is closed and the feeds are live, not frozen", async () => {
+  assert.equal(frozenLabel("2026-12-01T02:10:00.000Z", undefined, true), "US session closed; feeds live (24/5), last update 2026-12-01T02:10:00.000Z");
+  assert.equal(frozenLabel("2026-11-27T19:27:40.000Z"), "NAV feed frozen since 2026-11-27T19:27:40.000Z (US market closed)");
+});
