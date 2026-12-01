@@ -14,7 +14,8 @@
 import { attributed } from "../../lib/builder-code";
 import { NOT_DEPLOYED, deployment, isDeployed, isFundDeployed } from "../../lib/deployment";
 import { putDeskCalls, putPremiumCost, readPutDesk } from "../../lib/puts/desk";
-import { withPremiumSlippage } from "../../lib/calls/desk";
+import { readCallDesk, withPremiumSlippage } from "../../lib/calls/desk";
+import { readRangePool } from "../../lib/stocks/range-liquidity";
 import { fundCalls, fundErrorMessage, poolCalls, readChainTime, readFundAccount, sharesFor, simulateFundCall, waitForFundReceipt, withSlippage, type FundReceipt, type Rpc, type TransactionCall } from "../../lib/stocks/fund";
 import { lendingCalls, readLending } from "../../lib/stocks/lending";
 import { liquidityCalls, quoteAddLiquidity, readLiquidity } from "../../lib/stocks/liquidity";
@@ -156,15 +157,35 @@ export const expectations = {
     if (account.debtMicros < amount) throw new Error(`the debt is ${dollars(account.debtMicros)}, under the ${dollars(amount)} borrowed`);
     return `${shares(account.collateralMicros)} posted, ${dollars(account.debtMicros)} owed`;
   },
-  async liquidityAdded(context: JourneyContext, lpBefore: bigint): Promise<string> {
+  /**
+   * Liquidity went in: MAG7-LP of the constant-product pool rose, or (the Pools page's default plans
+   * open positions in the range pool) the wallet has more open range positions than `positionsBefore`.
+   */
+  async liquidityAdded(context: JourneyContext, lpBefore: bigint, positionsBefore: number | null = null): Promise<string> {
     const { account } = await readLiquidity(context.wallet.address, { rpc: context.rpc });
-    if (!account || account.lpMicros <= lpBefore) throw new Error("the wallet's LP tokens did not rise");
-    return `${account.lpMicros - lpBefore} MAG7-LP minted`;
+    if (account && account.lpMicros > lpBefore) return `${account.lpMicros - lpBefore} MAG7-LP minted`;
+    const range = deployment().rangePool;
+    if (positionsBefore !== null && range) {
+      const positions = (await readRangePool(range, context.wallet.address, { rpc: context.rpc })).account?.positions ?? [];
+      if (positions.length > positionsBefore) return `range position #${positions[positions.length - 1].id} opened (the wallet has ${positions.length} open, ${positionsBefore} before)`;
+      throw new Error(`neither the wallet's LP tokens nor its open range positions (${positions.length}) rose`);
+    }
+    throw new Error("the wallet's LP tokens did not rise");
   },
   async putsWritten(context: JourneyContext, before: bigint, deposit: bigint): Promise<string> {
     const { account, desk } = await readPutDesk(context.wallet.address, { rpc: context.rpc });
     if (!account || account.pendingDeposit - before !== deposit) throw new Error(`the pending deposit rose by ${dollars((account?.pendingDeposit ?? 0n) - before)}, not ${dollars(deposit)}`);
     return `${dollars(deposit)} of collateral deposited for put epoch ${desk.pendingEpoch}`;
+  },
+  async callsWritten(context: JourneyContext, before: bigint, deposit: bigint): Promise<string> {
+    const { account, desk } = await readCallDesk(context.wallet.address, { rpc: context.rpc });
+    if (!account || account.pendingDeposit - before !== deposit) throw new Error(`the pending deposit rose by ${shares((account?.pendingDeposit ?? 0n) - before)}, not ${shares(deposit)}`);
+    return `${shares(deposit)} deposited for call epoch ${desk.pendingEpoch}`;
+  },
+  async callsBought(context: JourneyContext, before: bigint, bought: bigint): Promise<string> {
+    const { account } = await readCallDesk(context.wallet.address, { rpc: context.rpc });
+    if (!account || account.currentCalls - before !== bought) throw new Error(`the wallet's calls rose by ${shares((account?.currentCalls ?? 0n) - before)}, not ${shares(bought)}`);
+    return `the wallet holds calls on ${shares(account.currentCalls)}`;
   },
   async putsBought(context: JourneyContext, before: bigint, bought: bigint): Promise<string> {
     const { account } = await readPutDesk(context.wallet.address, { rpc: context.rpc });

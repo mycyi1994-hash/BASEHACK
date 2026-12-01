@@ -4,7 +4,7 @@ import vm from "node:vm";
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { parseTransaction, recoverTransactionAddress } from "viem";
+import { parseTransaction, recoverTransactionAddress, keccak256 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { TEST_DEPLOYMENT } from "./fixtures/deployment.mjs";
 import { UNDEPLOYED_DEPLOYMENT, setTestDeployment } from "../lib/deployment.ts";
@@ -79,6 +79,8 @@ test("it signs what the app asks, for chain 84532, after asking the RPC which ch
   assert.equal((await recoverTransactionAddress({ serializedTransaction: raw })).toLowerCase(), ADDRESS);
   assert.deepEqual(methods(), ["eth_chainId"], "the chain was asked for its id and nothing else");
   assert.deepEqual(wallet.sent, [], "signing sends nothing");
+  // The app broadcasts the signed bytes itself: the wallet keeps their hash, so the harness can read the receipt.
+  assert.deepEqual(wallet.signed, [keccak256(raw)]);
 
   // Sending: nonce, gas (with 30% headroom) and price (doubled) come from the chain when the caller names none.
   const sender = chain();

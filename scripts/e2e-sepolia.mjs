@@ -8,8 +8,9 @@
  *
  * The browser mode drives the public app in Chromium (Playwright) with an injected EIP-1193 + EIP-6963
  * test wallet (scripts/e2e/wallet.ts): connect, the attestation, claim demo dollars, invest, Portfolio,
- * Transparency, redeem part, collateral and a loan, liquidity, write and buy a put. After each, the
- * result is asserted on chain through the RPC (scripts/e2e/journey.ts `expectations`).
+ * Transparency, redeem part, collateral and a loan, liquidity, write and buy a put, write and buy a
+ * call. After each, the result is asserted on chain through the RPC (scripts/e2e/journey.ts
+ * `expectations`), and every transaction the pages signed is read back by its receipt.
  *
  * The app refuses transacting to the United States and its territories. From a US host the browser
  * mode still opens the app and connects the wallet, then reports "blocked by region (expected from a
@@ -38,6 +39,9 @@ import { readFundAccount } from "../lib/stocks/fund.ts";
 import { readLending } from "../lib/stocks/lending.ts";
 import { readLiquidity } from "../lib/stocks/liquidity.ts";
 import { readPutDesk } from "../lib/puts/desk.ts";
+import { readCallDesk } from "../lib/calls/desk.ts";
+import { readRangePool } from "../lib/stocks/range-liquidity.ts";
+import { deployment } from "../lib/deployment.ts";
 import { ATTESTATION_TEXT } from "../lib/geoblock.ts";
 import { Blocked, DEFAULT_AMOUNTS, apiSteps, checkRegion, expectations, preflightSteps, runSteps, summarize } from "./e2e/journey.ts";
 import { E2E_CHAIN_ID, E2E_WALLET_INFO, answer, createTestWallet, injectedWalletSource } from "./e2e/wallet.ts";
@@ -98,7 +102,7 @@ if (API_ONLY) {
 }
 
 const summary = summarize(results);
-console.log(`\n${summary.passed} passed, ${summary.failed} failed, ${summary.blocked} blocked, ${summary.skipped} skipped; ${context.hashes.length} transactions sent from the test wallet, ${wallet.sent.length} of them by the wallet itself.`);
+console.log(`\n${summary.passed} passed, ${summary.failed} failed, ${summary.blocked} blocked, ${summary.skipped} skipped; ${context.hashes.length} transactions from the test wallet confirmed on chain (${wallet.signed.length} signed for the pages, ${wallet.sent.length} sent by the wallet itself).`);
 if (problems.length) console.log(`page problems:\n  ${[...new Set(problems)].slice(0, 20).join("\n  ")}`);
 if (env.E2E_REPORT) {
   writeFileSync(env.E2E_REPORT, `${JSON.stringify({
@@ -177,7 +181,27 @@ async function browserJourney() {
     await dialog.getByRole("button", { name: "Done" }).click();
   };
   const shot = async name => { if (env.E2E_SHOTS) await page.screenshot({ path: `${env.E2E_SHOTS}/${name}.png` }).catch(() => {}); };
-  const ui = (id, title, needs, run) => ({ id, title, needs, run: async () => { try { return await run(); } finally { await shot(id); } } });
+  /**
+   * The transactions the pages asked the wallet to sign during a step, once mined: the app broadcasts
+   * them itself after `eth_signTransaction`, so the harness learns each hash from the signed bytes and
+   * reads its receipt. A reverted one fails the step, whatever the page showed.
+   */
+  let counted = 0;
+  const collect = async () => {
+    const fresh = wallet.signed.slice(counted);
+    counted = wallet.signed.length;
+    for (const hash of fresh) {
+      const receipt = await rpc("eth_getTransactionReceipt", [hash]).catch(() => null);
+      if (!receipt) continue; // signed, never broadcast or not mined: not a transaction of this run
+      context.hashes.push(hash);
+      if (receipt.status !== "0x1") throw new Error(`a transaction the page sent reverted on chain: ${hash}`);
+    }
+  };
+  const ui = (id, title, needs, run) => ({ id, title, needs, run: async () => {
+    let result;
+    try { result = await run(); } finally { await shot(id); await collect().catch(error => { if (result !== undefined) throw error; }); }
+    return result;
+  } });
 
   const steps = [
     ui("open", "the app opens", [], async () => {
@@ -254,10 +278,13 @@ async function browserJourney() {
       await connectHere();
       await attest();
       const { account: before } = await readLiquidity(wallet.address, { rpc });
+      // The page's default plan opens a position in the range pool; other plans add MAG7-LP. Either is liquidity added.
+      const range = deployment().rangePool;
+      const positionsBefore = range ? (await readRangePool(range, wallet.address, { rpc })).account?.positions.length ?? 0 : null;
       await provide.locator("#liquidity-simple").fill(String(Number(DEFAULT_AMOUNTS.liquidityDollarsMicros) / 1e6));
       await provide.getByRole("button", { name: /Add liquidity/ }).click();
       await page.getByText(/Liquidity added|Position #\d+ opened/).first().waitFor({ timeout: WAIT });
-      return expectations.liquidityAdded(context, before.lpMicros);
+      return expectations.liquidityAdded(context, before.lpMicros, positionsBefore);
     }),
     ui("put-write", "write puts on the Options page: deposit collateral", ["claim"], async () => {
       await open("/options/puts");
@@ -279,6 +306,34 @@ async function browserJourney() {
       await page.locator("button.grb-lending-submit").click();
       await page.locator(".grb-lending-done").first().waitFor({ timeout: WAIT });
       return expectations.putsBought(context, before.currentPuts, DEFAULT_AMOUNTS.putsMicros);
+    }),
+    ui("call-write", "write calls on the Options page: deposit MAG7 for the next epoch", ["invest"], async () => {
+      await open("/options");
+      await connectHere();
+      await attest();
+      const { account: before } = await readCallDesk(wallet.address, { rpc });
+      const deposit = before.sharesMicros / 10n;
+      if (deposit === 0n) throw new Blocked("the wallet holds no MAG7 to deposit");
+      const text = (Number(deposit) / 1e6).toFixed(6);
+      await page.getByRole("group", { name: "Action" }).getByRole("button", { name: "Deposit MAG7", exact: true }).click();
+      await page.locator("#calls-amount").fill(text);
+      await page.locator("button.grb-lending-submit").click();
+      await page.locator(".grb-lending-done").first().waitFor({ timeout: WAIT });
+      return expectations.callsWritten(context, before.pendingDeposit, BigInt(Math.round(Number(text) * 1e6)));
+    }),
+    ui("call-buy", "buy a call on the Options page", ["claim"], async () => {
+      await open("/options");
+      const { desk, account: before } = await readCallDesk(wallet.address, { rpc });
+      if (!desk.quote || desk.quote.perShareMicros === null) throw new Blocked(`no call is on sale now: ${desk.quote && "reason" in desk.quote ? desk.quote.reason : "no epoch is live"}`);
+      // A size under what is left, and under one share: the panel must price it.
+      const left = desk.current.depositedShares - desk.current.soldShares;
+      const size = left / 8n > 50_000n ? 50_000n : left / 8n;
+      if (size === 0n) throw new Blocked("the live epoch has almost nothing left to sell");
+      await page.getByRole("group", { name: "Action" }).getByRole("button", { name: "Buy calls", exact: true }).click();
+      await page.locator("#calls-amount").fill((Number(size) / 1e6).toFixed(6));
+      await page.locator("button.grb-lending-submit").click();
+      await page.locator(".grb-lending-done").first().waitFor({ timeout: WAIT });
+      return expectations.callsBought(context, before.currentCalls, size);
     }),
   ];
   try {

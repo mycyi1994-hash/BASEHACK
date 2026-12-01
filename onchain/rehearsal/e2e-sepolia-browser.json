@@ -1,0 +1,293 @@
+{
+  "what": "The browser mode of scripts/e2e-sepolia.mjs on 1 Dec 2026: Chromium (Playwright) driving the app's own pages with the injected EIP-6963 test wallet, every step asserted on Base Sepolia (84532) against the deployed contracts, and every transaction the pages signed read back by its receipt.",
+  "how": "The production app answers the region notice to this host (Cloudflare places it in the United States), and that geoblock was left as it is. The pages were served by the repository's dev server (npm run dev, the same pins compiled in, so the same contracts on Base Sepolia) started with DEV_COUNTRY_OVERRIDE=KR, a setting that exists in the dev server only and is compiled out of every build (build/dev-country.ts, tests/geoblock.test.mjs). The dev server's database was a read-only copy of the deployed app's records taken minutes before.",
+  "notProved": "The same clicks against the deployed Worker from a browser outside the United States (the owner's check); Base Account and other batching wallets (the test wallet signs one transaction at a time); the one-click buy on Base mainnet (the test wallet refuses every chain but 84532).",
+  "team": "0x15b94d3370194bfa3238f08f467063712079e8cc is the team's test wallet (lib/stocks/team-wallets.ts): this is team activity, counted apart from usage.",
+  "explorer": "https://sepolia.basescan.org/tx/<hash>",
+  "run": {
+    "ranAt": "2026-12-01T00:39:04.517Z",
+    "mode": "browser",
+    "chainId": 84532,
+    "local": false,
+    "site": "http://localhost:3100",
+    "wallet": "0x15b94d3370194bfa3238f08f467063712079e8cc",
+    "region": {
+      "canTransact": true,
+      "country": "KR"
+    },
+    "builderCodeSuffix": false,
+    "summary": {
+      "passed": 17,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "steps": [
+      {
+        "id": "open",
+        "title": "the app opens",
+        "status": "passed",
+        "detail": "http://localhost:3100/products/mag7 answered 200",
+        "hashes": [],
+        "ms": 989
+      },
+      {
+        "id": "connect",
+        "title": "the app finds the test wallet (EIP-6963) and connects it",
+        "status": "passed",
+        "detail": "the picker listed \"Grabit E2E test wallet\"; the app asked it for its account (eth_requestAccounts, eth_accounts, eth_chainId) and shows 0x15b9\u2026",
+        "hashes": [],
+        "ms": 3500
+      },
+      {
+        "id": "region",
+        "title": "the app lets this machine transact",
+        "status": "passed",
+        "detail": "the app allows transacting from KR",
+        "hashes": [],
+        "ms": 0
+      },
+      {
+        "id": "chain",
+        "title": "the RPC is Base Sepolia and the test wallet has test ETH",
+        "status": "passed",
+        "detail": "chain 84532; 0x15b94d3370194bfa3238f08f467063712079e8cc holds 0.002944 test ETH",
+        "hashes": [],
+        "ms": 201
+      },
+      {
+        "id": "deployed",
+        "title": "the contracts the app pins are deployed",
+        "status": "passed",
+        "detail": "6 pinned contracts have code",
+        "hashes": [],
+        "ms": 319
+      },
+      {
+        "id": "attest",
+        "title": "the attestation before the wallet's first transaction",
+        "status": "passed",
+        "detail": "ticked \u201cI am not a U.S. person\u2026\u201d and continued",
+        "hashes": [],
+        "ms": 138
+      },
+      {
+        "id": "claim",
+        "title": "claim demo dollars on the MAG7 page",
+        "status": "passed",
+        "detail": "the page offers no claim now; the wallet holds $9291.196023",
+        "hashes": [],
+        "ms": 20524
+      },
+      {
+        "id": "invest",
+        "title": "invest at the fund from the order panel",
+        "status": "passed",
+        "detail": "$200.00 bought 1.988164 MAG7",
+        "hashes": [
+          "0xde3bb74ebc83c434475df7be49f89a55a12c21b1dc9fd27ce2769cce1a76afd4",
+          "0x573eb8697586fdd31f13f8b4e428501c6e874dc2f2743e3f6abe2aa67f1fc326"
+        ],
+        "ms": 6858
+      },
+      {
+        "id": "portfolio",
+        "title": "Portfolio shows the wallet's MAG7",
+        "status": "passed",
+        "detail": "the page shows 0x15b9\u2026 and 2.75 MAG7, which is what the chain holds",
+        "hashes": [],
+        "ms": 2122
+      },
+      {
+        "id": "transparency",
+        "title": "Transparency checks the latest record in the browser",
+        "status": "passed",
+        "detail": "the page rendered its checks and reports no mismatch",
+        "hashes": [],
+        "ms": 15279
+      },
+      {
+        "id": "redeem",
+        "title": "redeem part at the fund",
+        "status": "passed",
+        "detail": "0.688452 MAG7 redeemed for $69.26",
+        "hashes": [
+          "0x93efcfaab544183eb30033f106aa1db9322e3125e1fe9781970eea5da338a964"
+        ],
+        "ms": 5184
+      },
+      {
+        "id": "borrow",
+        "title": "supply MAG7 as collateral and borrow on the Borrow page",
+        "status": "passed",
+        "detail": "2.551862 MAG7 posted, $42.75 owed",
+        "hashes": [
+          "0x470361c42cbb1998bce57b7850f600026faba88835beaac2dbd33d5b1f4485e6",
+          "0x8fe126168893a18bc3dcc2cec14ec21bc6ad5a41e035b81bf08e7fb929e0639f",
+          "0xc0eafe6c55f3ad43b16be15a773a1cc4759f4174d387d9482afb1b3376763db7"
+        ],
+        "ms": 19272
+      },
+      {
+        "id": "liquidity",
+        "title": "add liquidity on the Pools page",
+        "status": "passed",
+        "detail": "range position #5 opened (the wallet has 2 open, 1 before)",
+        "hashes": [
+          "0x38a5b4e4637216fa13a58ecd553c2864581487807d770eb8be674a92715ba54a",
+          "0xeb7785ebbc4ec9c31f0fca151f6ba1184bcd5117bc6487be630231e18049e608",
+          "0xd76e9032e99e6579b9926a1bcb8a285d13239de965adf684cfb86bb61313ece1",
+          "0xac6fd062b94092da1c10dd8399c89495a7b4e8dfb8b8422f6f6fb14bafca0a3a",
+          "0xd429437c60e41676f319a6d9c484f9f9607c5e082d2511dcf8e5d3941ea139de"
+        ],
+        "ms": 18635
+      },
+      {
+        "id": "put-write",
+        "title": "write puts on the Options page: deposit collateral",
+        "status": "passed",
+        "detail": "$200.00 of collateral deposited for put epoch 2",
+        "hashes": [
+          "0xa100dbd8fa6ccaa5487bd114bb746c75bb7a805180084a1089711248096c9d3c",
+          "0x862f0ac90ee47dbf66aa11e52c68843f77a14a24ce6d2715bce706cc105690e7"
+        ],
+        "ms": 11588
+      },
+      {
+        "id": "put-buy",
+        "title": "buy a put on the Options page",
+        "status": "passed",
+        "detail": "the wallet holds puts on 1.500000 MAG7",
+        "hashes": [
+          "0x7f198582f508601eec5e643d769b3800272ec2d1b0fdf6bbea81818d83c1703f",
+          "0x1a98417cc8fe621c81e902fab80aa495474acd2d137c6b494aaf0328de02b376"
+        ],
+        "ms": 8095
+      },
+      {
+        "id": "call-write",
+        "title": "write calls on the Options page: deposit MAG7 for the next epoch",
+        "status": "passed",
+        "detail": "0.103268 MAG7 deposited for call epoch 2",
+        "hashes": [
+          "0x8830f3ae37b7518aef7f5fd15f7cc3e9754051e225e111bc0ffb098a57810aa3",
+          "0x3c7a6fe55f522474ba3624e66ca3bb7130cc9990ef24a4a3789a7ffc35d240c9"
+        ],
+        "ms": 15668
+      },
+      {
+        "id": "call-buy",
+        "title": "buy a call on the Options page",
+        "status": "passed",
+        "detail": "the wallet holds calls on 0.150000 MAG7",
+        "hashes": [
+          "0x88230ef6e856242ccd2e949d084cd7b2ce0385b5e4e2d7e86b1172d7e16a24dc",
+          "0xa9c965deee2ec1336de57028ae89e5071c16321c4b815a80ece009320493a8b0"
+        ],
+        "ms": 6228
+      }
+    ],
+    "walletMethods": [
+      "eth_accounts",
+      "eth_chainId",
+      "eth_requestAccounts",
+      "eth_signTransaction",
+      "wallet_getCapabilities"
+    ],
+    "pageProblems": [
+      "console: A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client bran",
+      "HTTP 503 /api/v1/mag7",
+      "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "console: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  "firstRun": {
+    "ranAt": "2026-12-01T00:31:35.785Z",
+    "summary": {
+      "passed": 14,
+      "failed": 1,
+      "blocked": 0,
+      "skipped": 0,
+      "exitCode": 1
+    },
+    "note": "The first run, minutes earlier, before the harness was corrected: 14 steps passed and 'liquidity' failed in the harness only (the page opened a range position, 'Position #4 opened', where the harness expected MAG7-LP of the constant-product pool). The pages needed no change for it.",
+    "steps": [
+      {
+        "id": "open",
+        "status": "passed",
+        "detail": "http://localhost:3100/products/mag7 answered 200"
+      },
+      {
+        "id": "connect",
+        "status": "passed",
+        "detail": "the picker listed \"Grabit E2E test wallet\"; the app asked it for its account (eth_requestAccounts, eth_accounts, eth_chainId) and shows 0x15b9\u2026"
+      },
+      {
+        "id": "region",
+        "status": "passed",
+        "detail": "the app allows transacting from KR"
+      },
+      {
+        "id": "chain",
+        "status": "passed",
+        "detail": "chain 84532; 0x15b94d3370194bfa3238f08f467063712079e8cc holds 0.002976 test ETH"
+      },
+      {
+        "id": "deployed",
+        "status": "passed",
+        "detail": "6 pinned contracts have code"
+      },
+      {
+        "id": "attest",
+        "status": "passed",
+        "detail": "ticked \u201cI am not a U.S. person\u2026\u201d and continued"
+      },
+      {
+        "id": "claim",
+        "status": "passed",
+        "detail": "the page offers no claim now; the wallet holds $9648.254951"
+      },
+      {
+        "id": "invest",
+        "status": "passed",
+        "detail": "$200.00 bought 1.988164 MAG7"
+      },
+      {
+        "id": "portfolio",
+        "status": "passed",
+        "detail": "the page shows 0x15b9\u2026 and 2.04 MAG7, which is what the chain holds"
+      },
+      {
+        "id": "transparency",
+        "status": "passed",
+        "detail": "the page rendered its checks and reports no mismatch"
+      },
+      {
+        "id": "redeem",
+        "status": "passed",
+        "detail": "0.510426 MAG7 redeemed for $51.35"
+      },
+      {
+        "id": "borrow",
+        "status": "passed",
+        "detail": "1.519183 MAG7 posted, $30.75 owed"
+      },
+      {
+        "id": "liquidity",
+        "status": "failed",
+        "detail": "the wallet's LP tokens did not rise"
+      },
+      {
+        "id": "put-write",
+        "status": "passed",
+        "detail": "$200.00 of collateral deposited for put epoch 2"
+      },
+      {
+        "id": "put-buy",
+        "status": "passed",
+        "detail": "the wallet holds puts on 1.000000 MAG7"
+      }
+    ]
+  }
+}
