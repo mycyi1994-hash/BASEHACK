@@ -371,5 +371,53 @@
         "currentPuts": "500000"
       }
     }
+  },
+  "settled": {
+    "settledAt": "2026-12-08T11:25:51Z",
+    "by": "0x15b94d3370194bfa3238f08f467063712079e8cc (team test wallet; submitSettlement and settle() have no access control)",
+    "callDesk": {
+      "epoch": 1,
+      "strikeMicros": "102607220",
+      "expiry": "2026-12-08T00:14:23.000Z",
+      "settlementRecord": {
+        "effectiveAt": "2026-12-08T00:15:05.000Z",
+        "navMicros": "95790263",
+        "rule": "the first MAG7 NAV record at or after expiry"
+      },
+      "submitSettlement": {
+        "hash": "0x4d7223261e5d209f73d05d3238b9d356973b9fc992e8f9e5eb86e099c2c510e2",
+        "at": "2026-12-08T09:21:05.000Z"
+      },
+      "settle": {
+        "hash": "0x7288796a7bc66c3bb92232b6e9427453290bb7308b80944748e52334a6b0820c",
+        "at": "2026-12-08T11:25:48.000Z",
+        "block": 69036398
+      },
+      "outcome": "out of the money (NAV below the strike): calls pay 0 MAG7; depositors keep their MAG7 and the premiums",
+      "payoutSharesMicros": "0"
+    },
+    "putDesk": {
+      "epoch": 1,
+      "strikeMicros": "98583406",
+      "expiry": "2026-12-08T00:15:40.000Z",
+      "settlementRecord": {
+        "effectiveAt": "2026-12-08T00:20:05.000Z",
+        "navMicros": "95790263",
+        "rule": "the first MAG7 NAV record at or after expiry"
+      },
+      "submitSettlement": {
+        "hash": "0x319e828f1e5f1812749f3899c739b7a443b1ee8997c7df23978f77daeaa6cb5d",
+        "at": "2026-12-08T09:21:09.000Z"
+      },
+      "settle": {
+        "hash": "0x95a792e875310ce25ebc9cb3a9a64e5790b6abe06c711160c374aabcf6962d3a",
+        "at": "2026-12-08T11:25:51.000Z",
+        "block": 69036412
+      },
+      "outcome": "in the money: each put pays strike \u2212 NAV = $2.793143 a share; 1.5 MAG7 of puts sold",
+      "payoutMicros": "4189714"
+    },
+    "publicCheck": "GET /api/v1/mag7/calls and /api/v1/mag7/puts on https://grabit-base.gana003.workers.dev answered status \"settled\" with these payouts at 2026-12-08T11:27Z",
+    "note": "All activity in these epochs is team activity (the team test wallet), counted apart from outside usage."
   }
 }
