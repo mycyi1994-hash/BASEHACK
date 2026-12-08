@@ -75,7 +75,10 @@ Not done, and not deployed:
    States (`AGENTS.md`, "Not yet done, the owner's"): check the wallet shows the exact approval, the
    c-tokens arrive and Portfolio shows them. Then remove "has not yet been used with a real wallet"
    from Risks (`/limitations`) and the README. **(approval: real funds)**
-7. **Tue 8 Dec: settle the first epochs — `npm run desk:settle`, twice**: from about 00:25 UTC (it
+7. **Done on 8 Dec: both first epochs are settled** (records submitted 09:21 UTC, `settle()` 11:25 UTC;
+   calls out of the money, pay 0; puts in the money, pay $4.189714; settlement NAV $95.790263; hashes
+   in `onchain/rehearsal/first-epochs.json` under `settled`). How it was done, for the next epochs —
+   `npm run desk:settle`, twice: from about 00:25 UTC (it
    submits each desk's settlement record, the first NAV record at or after the expiries of 00:14:23
    and 00:15:40 UTC, and exits 2 saying when `settle()` opens), and again two hours later, from about
    02:30 UTC (it calls `settle()` on both desks and exits 0; any later time works). If no record
