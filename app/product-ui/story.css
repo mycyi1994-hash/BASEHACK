@@ -136,3 +136,124 @@
   .grb-weekend-rules small { grid-column: 1; }
   .grb-primitive-files > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* ---------- Design pass: the home hero, two columns, with the recorded weekend beside the line ---------- */
+.grb-home-hero { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 40px; align-items: center; padding: 52px 0 8px; }
+.grb-app .grb-home-hero .grb-hero-copy h1 { font-size: 44px; line-height: 1.06; letter-spacing: -.035em; }
+.grb-app .grb-home-hero .grb-hero-copy h1 + p { font-size: 18px; color: var(--grb-ink); }
+.grb-app .grb-home-hero .grb-hero-copy p + p { font-size: 15.5px; color: var(--grb-copy); }
+.grb-home-hero .grb-page-actions { margin-top: 28px; }
+.grb-app .grb-home-hero .grb-pill { min-height: 46px; padding-inline: 18px; font-size: 15px; }
+.grb-hero-record { margin: 0; padding: 18px 18px 14px; border: 1px solid var(--grb-line); border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(13, 13, 13, .04), 0 12px 32px rgba(110, 79, 224, .07); }
+.grb-hero-record figcaption { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.grb-hero-record figcaption b { font-weight: 600; }
+.grb-hero-record svg { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; }
+.grb-hero-closed { fill: var(--grb-tint); }
+.grb-hero-closed-label { font-size: 10.5px; font-weight: 600; fill: var(--grb-accent); letter-spacing: .02em; }
+.grb-hero-feed { fill: none; stroke: var(--grb-accent); stroke-width: 2.2; stroke-dasharray: 5 4; }
+.grb-hero-pool { fill: none; stroke: var(--grb-ink); stroke-width: 2.4; stroke-linejoin: round; }
+.grb-hero-dot { fill: #fff; stroke: var(--grb-ink); stroke-width: 2; }
+.grb-hero-gap { font-size: 12px; font-weight: 700; fill: var(--grb-ink); font-variant-numeric: tabular-nums; }
+.grb-hero-axis { font-size: 11px; fill: var(--grb-copy); }
+.grb-hero-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 10px; font-size: 13px; color: var(--grb-copy); }
+.grb-hero-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.grb-hero-legend i { width: 16px; height: 0; border-top: 2px solid var(--grb-ink); }
+.grb-hero-legend i.is-feed { border-top: 2px dashed var(--grb-accent); }
+.grb-hero-legend .grb-inline-link { margin-left: auto; font-size: 13px; }
+@media (max-width: 1180px) { .grb-home-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; } .grb-hero-record { max-width: 560px; } }
+@media (max-width: 600px) { .grb-app .grb-home-hero .grb-hero-copy h1 { font-size: 30px; } }
+
+/* ---------- Design pass, round 2: hero card fixes; Right now leads with the number, the fine print folds away ---------- */
+.grb-hero-record { align-self: center; }
+.grb-hero-record svg { overflow: hidden; }
+.grb-app .grb-hero-legend .grb-inline-link { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.grb-app .grb-hero-legend .grb-inline-link svg { width: 14px; height: 14px; flex: none; }
+.grb-now-grid { gap: 16px; }
+.grb-now-tile { gap: 6px; padding: 20px 20px 16px; border-radius: 16px; transition: border-color .2s ease, box-shadow .2s ease; }
+.grb-now-tile:hover { border-color: #d9d3f6; box-shadow: 0 8px 24px rgba(110, 79, 224, .06); }
+.grb-now-value { font-size: 32px; letter-spacing: -.03em; margin: 2px 0 2px; }
+.grb-app .grb-now-detail { font-size: 14.5px; color: var(--grb-copy); }
+.grb-app .grb-now-detail b { color: var(--grb-ink); }
+.grb-now-more { margin-top: 4px; border-top: 1px solid var(--grb-line); padding-top: 10px; }
+.grb-now-more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--grb-copy); }
+.grb-now-more > summary::-webkit-details-marker { display: none; }
+.grb-now-more > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .2s ease; }
+.grb-now-more[open] > summary::after { transform: rotate(225deg) translateY(-1px); }
+.grb-now-more > summary:hover { color: var(--grb-ink); }
+.grb-now-more > p { margin-top: 8px !important; }
+
+/* ---------- Design pass, round 3: primitive cards read in three steps: what it is, where it runs, try it ---------- */
+.grb-primitive-grid { gap: 16px; }
+.grb-primitive { gap: 12px; padding: 20px; border-radius: 16px; grid-template-rows: auto auto 1fr auto; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.grb-primitive:hover { border-color: #d9d3f6; box-shadow: 0 10px 28px rgba(110, 79, 224, .07); transform: translateY(-1px); }
+.grb-app .grb-primitive h3 { font-size: 19px; letter-spacing: -.01em; }
+.grb-primitive .grb-base-chain { display: block; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--grb-copy); overflow-wrap: anywhere; }
+.grb-app .grb-primitive > header + p { font-size: 15px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.grb-app .grb-primitive-grid:not(.is-detailed) .grb-primitive-status { align-self: end; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--grb-soft); font-size: 13px; line-height: 1.5; color: var(--grb-copy); }
+.grb-app .grb-primitive-status .grb-inline-link { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--grb-line); border-radius: 999px; background: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--grb-ink); }
+.grb-app .grb-primitive-status .grb-inline-link svg { width: 11px; height: 11px; }
+.grb-app .grb-primitive > .grb-inline-link { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--grb-ink); color: #fff; font-size: 14px; font-weight: 600; }
+.grb-app .grb-primitive > .grb-inline-link:hover { background: var(--grb-accent); }
+.grb-app .grb-primitive > .grb-inline-link svg { width: 14px; height: 14px; }
+.grb-primitive .grb-state.is-unavailable { background: #efefef; color: #555; }
+
+/* ---------- Design pass, round 4: button text, demonstrations as compact cards, the Ask launcher out of the way ---------- */
+.grb-app .grb-primitive > a.grb-inline-link { color: #fff !important; text-decoration: none; }
+.grb-built-grid { gap: 14px; }
+.grb-built-grid li { position: relative; gap: 8px; padding: 18px; border-radius: 16px; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.grb-built-grid li:hover { border-color: #d9d3f6; box-shadow: 0 10px 28px rgba(110, 79, 224, .07); transform: translateY(-1px); }
+.grb-app .grb-built-grid a { font-size: 16px; text-decoration: none; }
+.grb-app .grb-built-grid a::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.grb-app .grb-built-grid a svg { width: 15px; height: 15px; transition: transform .2s ease; }
+.grb-built-grid li:hover a svg { transform: translateX(3px); }
+.grb-app .grb-built-grid p { font-size: 14px; line-height: 1.5; color: var(--grb-copy); }
+.grb-built-grid li > span { align-self: end; width: max-content; max-width: 100%; margin-top: 4px; padding: 3px 9px; border-radius: 999px; background: var(--grb-tint); font-size: 12px; font-weight: 600; color: var(--grb-accent); }
+@media (min-width: 931px) { .grb-app .grb-ask-launcher { bottom: 20px; right: 20px; padding-block: 10px; font-size: 14px; } }
+
+/* ---------- Design pass, round 5: chips that wrap, a calmer sidebar, a measure for wide screens ---------- */
+.grb-built-grid li > span { width: auto; justify-self: start; white-space: normal; line-height: 1.4; }
+@media (min-width: 931px) {
+  .grb-sidebar { gap: 18px; padding-top: 10px; font-size: 14.5px; }
+  .grb-sidebar-label { padding: 2px 12px 4px; font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: #8a8a8a; }
+  .grb-app .grb-sidebar a { min-height: 36px; padding-block: 7px; gap: 10px; white-space: nowrap; border-radius: 9px; }
+  .grb-sidebar a svg { width: 18px; height: 18px; }
+  .grb-app .grb-sidebar a[aria-current] { background: #fff; color: var(--grb-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(13, 13, 13, .06), inset 0 0 0 1px var(--grb-line); }
+  .grb-app .grb-sidebar a[aria-current] svg { color: var(--grb-accent); }
+}
+.grb-main > .grb-home-block { max-width: 1320px; }
+
+/* ---------- Design pass, round 6: section rhythm, squarer chips, the chart's Monday, a lighter notice ---------- */
+.grb-app .grb-home-block > .grb-section-heading h2 { font-size: 22px; letter-spacing: -.02em; }
+.grb-app .grb-home-block > .grb-section-heading p { color: var(--grb-copy); }
+.grb-home-block { margin-top: 56px; }
+.grb-built-grid li > span { border-radius: 8px; }
+.grb-hero-dot.is-feed { stroke: var(--grb-accent); }
+.grb-hero-note { font-size: 10.5px; font-weight: 600; fill: var(--grb-accent); }
+.grb-app .grb-testnet-bar { background: var(--grb-tint); color: var(--grb-accent); font-size: 13px; font-weight: 500; padding: 6px 16px; }
+
+/* ---------- Design pass, round 7: chart note placement; a tight hero on phones ---------- */
+.grb-hero-note { paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+@media (max-width: 600px) {
+  .grb-home-hero { padding: 22px 0 0; gap: 20px; }
+  .grb-app .grb-home-hero .grb-hero-copy h1 { font-size: 29px; line-height: 1.1; }
+  .grb-app .grb-home-hero .grb-hero-copy h1 + p { font-size: 16px; }
+  .grb-app .grb-home-hero .grb-hero-copy p + p { font-size: 14.5px; }
+  .grb-home-hero .grb-page-actions { margin-top: 20px; }
+  .grb-hero-record { padding: 14px; }
+  .grb-home-block { margin-top: 40px; }
+  .grb-now-value { font-size: 28px; }
+}
+
+/* ---------- Design pass, round 8: one measure for every home block, so the hero lines up with the cards ---------- */
+.grb-home-hero { max-width: 1320px; }
+@media (min-width: 1700px) { .grb-app .grb-home-hero .grb-hero-copy h1 { font-size: 52px; } }
+
+/* ---------- Design pass, round 9: on wide screens the home page sits centred in one 1320px column ---------- */
+@media (min-width: 1800px) {
+  .grb-main:has(> .grb-home-hero) > * { max-width: 1320px; margin-inline: auto; }
+}
+
+/* ---------- Design pass, round 10: the MAG7 feature joins the centred column on wide screens ---------- */
+@media (min-width: 1800px) {
+  .grb-app .grb-main:has(> .grb-home-hero) > :is(.grb-market-feature, .grb-fund-layout) { margin-inline: auto; border: 1px solid var(--grb-line); border-radius: 16px; overflow: hidden; }
+}
