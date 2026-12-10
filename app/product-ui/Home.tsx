@@ -5,6 +5,7 @@ import { POSITIONING } from "@/lib/positioning";
 import { Icon } from "./Icons";
 import { NowTiles, useMarketNow } from "./MarketNow";
 import { CorePrimitives, Demonstrations } from "./Primitives";
+import { HeroRecord } from "./HeroRecord";
 import { MarketSection } from "./ProductScreens";
 
 // The home page (/): the problem and the state now first, then the primitives built for it, then what
@@ -16,13 +17,16 @@ export function HomeScreen() {
   const { market, retry } = useMarketNow();
   return <>
     <section className="grb-home-hero" aria-labelledby="home-title">
-      <h1 id="home-title">{POSITIONING.line}</h1>
-      <p>{POSITIONING.explanation[0]}</p>
-      <p>{POSITIONING.explanation[1]}</p>
-      <div className="grb-page-actions">
-        <Link prefetch={false} className="grb-pill is-start" href="/start"><Icon name="flag" size={15} />Try it in 3 minutes</Link>
-        <Link prefetch={false} className="grb-pill" href="/weekend"><Icon name="moon" size={15} />What happens when the market closes</Link>
+      <div className="grb-hero-copy">
+        <h1 id="home-title">{POSITIONING.line}</h1>
+        <p>{POSITIONING.explanation[0]}</p>
+        <p>{POSITIONING.explanation[1]}</p>
+        <div className="grb-page-actions">
+          <Link prefetch={false} className="grb-pill is-start" href="/start"><Icon name="flag" size={15} />Try it in 3 minutes</Link>
+          <Link prefetch={false} className="grb-pill" href="/weekend"><Icon name="moon" size={15} />What happens when the market closes</Link>
+        </div>
       </div>
+      <HeroRecord />
     </section>
 
     <section className="grb-home-block grb-now" aria-labelledby="now-title">

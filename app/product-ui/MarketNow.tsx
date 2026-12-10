@@ -94,17 +94,19 @@ export function NowTiles({ market, retry }: { market: MarketNow | null; retry: (
     <Tile label="US stock session" tone={session ? "live" : "checking"} value={session ? sessionWord(session) : "Checking the session…"}>
       {countdown && <p className="grb-now-detail"><b>{countdown.label} {countdown.text}</b> · {shortTime(countdown.at)}</p>}
       {session && !countdown && <p className="grb-now-detail">No reopening time is known: this date is past the calendar Grabit carries.</p>}
-      {session && now ? <p className="grb-now-note">{feedHoursLine(now, shortTime)}. The NAV feeds also update overnight, from Sunday 20:00 to Friday 20:00 New York.</p> : null}
-      {guardPinned
-        ? <p className="grb-now-note">{guard ?? "Reading the session guard on Base…"}</p>
-        : sepoliaGuard
-          ? <p className="grb-now-note">By the app’s calendar, the one GrabitSessionGuard computes on chain. {settlementGuardNotice(sepoliaStatus)} On Base mainnet: {NOT_DEPLOYED_MAINNET.replace(/^N/, "n").replace(" on Base", "")}.</p>
-          : <p className="grb-now-note">By the app’s calendar, the one GrabitSessionGuard computes on chain. The contract: {NOT_DEPLOYED_MAINNET.replace(/^N/, "n")}.</p>}
+      <details className="grb-now-more"><summary>How this is read</summary>
+        {session && now ? <p className="grb-now-note">{feedHoursLine(now, shortTime)}. The NAV feeds also update overnight, from Sunday 20:00 to Friday 20:00 New York.</p> : null}
+        {guardPinned
+          ? <p className="grb-now-note">{guard ?? "Reading the session guard on Base…"}</p>
+          : sepoliaGuard
+            ? <p className="grb-now-note">By the app’s calendar, the one GrabitSessionGuard computes on chain. {settlementGuardNotice(sepoliaStatus)} On Base mainnet: {NOT_DEPLOYED_MAINNET.replace(/^N/, "n").replace(" on Base", "")}.</p>
+            : <p className="grb-now-note">By the app’s calendar, the one GrabitSessionGuard computes on chain. The contract: {NOT_DEPLOYED_MAINNET.replace(/^N/, "n")}.</p>}
+      </details>
     </Tile>
 
     <Tile label="Coinbase NAV feeds" tone={marketTone} value={read && session && now ? feedsHeadline(session, read.latestFeedUpdate, now) : market?.state === "unavailable" ? "Not read" : "Reading the feeds…"}>
       {read && <p className="grb-now-detail">Newest update {shortTime(read.latestFeedUpdate)}, oldest {shortTime(read.oldestFeedUpdate)}.{session && now ? feedsDetail(session, read.latestFeedUpdate, now, shortTime) : ""}</p>}
-      {readLine && <p className="grb-now-note">{readLine}</p>}
+      {readLine && <details className="grb-now-more"><summary>How this is read</summary><p className="grb-now-note">{readLine}</p></details>}
       {failed}
     </Tile>
 
