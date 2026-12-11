@@ -88,7 +88,8 @@ test("the story page walks one recorded weekend with dated figures, labelled exa
   // Four stops as tabs, the first shown; every stop is in the page.
   assert.deepEqual([...html.matchAll(/<button type="button" role="tab" id="weekend-tab-([a-z]+)" aria-selected="(true|false)"[^>]*><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map(([, id, selected, tab, at]) => [id, selected, tab, at]),
     [["fri", "true", "Friday close", "Fri 27 Nov, 22:00 UTC"], ["sat", "false", "Saturday", "Sat 28 Nov, 06:28 UTC"], ["sun", "false", "Sunday", "Sun 29 Nov, 16:41 UTC"], ["mon", "false", "Monday open", "Mon 30 Nov, 09:37 UTC"]]);
-  const stops = Object.fromEntries([...html.matchAll(/<article class="grb-weekend-stop" role="tabpanel" id="weekend-stop-([a-z]+)"([^>]*)>([\s\S]*?)<\/article>/g)].map(([, id, attrs, body]) => [id, { hidden: /\shidden\b/.test(attrs), body }]));
+  // A stop holds sections of its own, so each one runs to the start of the next stop (the last to the end of the page).
+  const stops = Object.fromEntries([...html.matchAll(/<section class="grb-weekend-stop" role="tabpanel" id="weekend-stop-([a-z]+)"([^>]*)>([\s\S]*?)(?=<section class="grb-weekend-stop"|$)/g)].map(([, id, attrs, body]) => [id, { hidden: /\shidden\b/.test(attrs), body }]));
   assert.deepEqual(Object.keys(stops), ["fri", "sat", "sun", "mon"]);
   assert.deepEqual(Object.values(stops).map(stop => stop.hidden), [false, true, true, true]);
   // All four stops are recordings and marked so; Monday's was read 37 minutes after the open.

@@ -199,14 +199,14 @@ export function WeekendScreen() {
         const Body = BODY[stop.id];
         const previous = STOPS[position - 1];
         const next = STOPS[position + 1];
-        return <article key={stop.id} className="grb-weekend-stop" role="tabpanel" id={`weekend-stop-${stop.id}`} aria-labelledby={`weekend-tab-${stop.id}`} hidden={stop.id !== selected}>
+        return <section key={stop.id} className="grb-weekend-stop" role="tabpanel" id={`weekend-stop-${stop.id}`} aria-labelledby={`weekend-tab-${stop.id}`} hidden={stop.id !== selected}>
           <header><h3>{TITLES[stop.id]}</h3><span className="grb-state is-recorded">RECORDED</span></header>
           <Body />
           <div className="grb-weekend-steps">
             {previous ? <button type="button" className="grb-pill" onClick={() => setSelected(previous.id)}><Icon name="back" size={15} />{previous.tab}</button> : <span />}
             {next ? <button type="button" className="grb-pill is-start" onClick={() => setSelected(next.id)}>{next.tab}<Icon name="arrow" size={15} /></button> : <a className="grb-pill is-start" href="#now">If this were now<Icon name="arrow" size={15} /></a>}
           </div>
-        </article>;
+        </section>;
       })}
     </section>
 
