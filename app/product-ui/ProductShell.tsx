@@ -27,26 +27,23 @@ function HeaderWallet() {
 }
 
 export function ProductHeader({ section = "markets", preview }: { section?: ProductSection | null; preview?: DesignScreen }) {
-  // Five places for a phone's bottom bar, in the story's order; every other page is in the menu beside the wallet.
-  const links = [{ section: "markets", label: "Home", href: "/", icon: "home" }, { section: "weekend", label: "Weekend", href: "/weekend", icon: "moon" }, { section: "pools", label: "Pools", href: "/pools", icon: "pool" }, { section: "mag7", label: "MAG7", href: "/products/mag7", icon: "market" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }] as const;
+  // Five places for a phone's bottom bar; every other page is in the menu beside the wallet.
+  const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "pools", label: "Pools", href: "/pools", icon: "pool" }, { section: "options", label: "Options", href: "/options", icon: "activity" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Transparency", href: "/products/mag7/transparency", icon: "check" }] as const;
   return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Grabit home"><BrandMark /><span>Grabit</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={section === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /><MobileMenu /></>}</div></div></header>;
 }
 
 type SidebarLink = { href: string; label: string; icon: IconName };
 
 /**
- * The pages, grouped around the story: where to start, the primitives, the demo market built with
- * them, how to verify, and the background. Status and Permissions are linked only when their routes
+ * The pages, grouped as Ganymede groups them: invest, verify, build. Status and Permissions are linked only when their routes
  * exist in this build (app/layout.tsx looks for the route files), so no link leads to a 404.
  */
 function sidebarGroups(routes: OptionalRoutes): { label: string; links: SidebarLink[] }[] {
   const optional: SidebarLink[] = [...(routes.status ? [{ href: "/status", label: "Status", icon: "info" } as const] : []), ...(routes.permissions ? [{ href: "/permissions", label: "Permissions", icon: "lock" } as const] : [])];
   return [
-    { label: "Start here", links: [{ href: "/", label: "Overview", icon: "home" }, { href: "/start", label: "Try it in 3 minutes", icon: "flag" }, { href: "/weekend", label: "When the market closes", icon: "moon" }] },
-    { label: "Primitives", links: [{ href: "/primitives", label: "Session Guard & feeds", icon: "layers" }, { href: "/pools", label: "Weekend-aware pools", icon: "pool" }, { href: "/options", label: "Options desk", icon: "activity" }, { href: "/indexes", label: "Index builder", icon: "spark" }] },
-    { label: "Demo market", links: [{ href: "/products/mag7", label: "MAG7", icon: "market" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
-    { label: "Verify", links: [{ href: "/products/mag7/transparency", label: "Transparency", icon: "check" }, ...optional] },
-    { label: "About", links: [{ href: "/methodology", label: "Methodology", icon: "book" }, { href: "/limitations", label: "Risks", icon: "shield" }, { href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
+    { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/options", label: "Options", icon: "activity" }, { href: "/indexes", label: "Index builder", icon: "spark" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
+    { label: "Verify", links: [{ href: "/products/mag7/transparency", label: "Transparency", icon: "check" }, { href: "/weekend", label: "Weekend record", icon: "moon" }, { href: "/methodology", label: "Methodology", icon: "book" }, { href: "/limitations", label: "Risks", icon: "shield" }, ...optional] },
+    { label: "Build", links: [{ href: "/primitives", label: "Primitives", icon: "layers" }, { href: "/start", label: "Try it in 3 minutes", icon: "flag" }, { href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
   ];
 }
 
@@ -73,7 +70,7 @@ function MobileMenu() {
 }
 
 /** Home and MAG7 are marked only on their own page (Transparency sits under MAG7's path and has its own link); the rest also on the pages under them. */
-const sidebarCurrent = (path: string, href: string) => href === "/" || href === "/products/mag7" ? path === href : path === href || path.startsWith(`${href}/`);
+const sidebarCurrent = (path: string, href: string) => href === "/" ? path === "/" || path === "/products/mag7" : path === href || path.startsWith(`${href}/`);
 
 /** The workspace's sidebar on a wide screen, grouped as a console groups its pages; on a phone the bottom bar stands in. */
 function ProductSidebar({ preview }: { preview?: DesignScreen }) {

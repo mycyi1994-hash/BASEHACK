@@ -7,6 +7,7 @@ import { publicationStatus } from "@/lib/nav-status";
 import { compositionForRecord, formatCountdown, nextRecordAt, publicationHistory, shortTime } from "@/lib/product-market";
 import type { OnchainNav } from "@/lib/stocks/onchain";
 import { PROOF_DEPLOYMENT } from "@/lib/stocks/proof";
+import { POSITIONING } from "@/lib/positioning";
 import { NOT_DEPLOYED, isDeployed } from "@/lib/deployment";
 import { useMarket } from "./MarketProvider";
 import { Icon } from "./Icons";
@@ -111,10 +112,11 @@ export function MarketSection({ preview = false }: { preview?: boolean }) {
   return preview ? screen : <ActivityProvider>{screen}</ActivityProvider>;
 }
 
-/** The design preview's Markets screen: the title, then the market with example account data. */
-export function MarketScreen() {
-  return <><div className="grb-page-heading"><div><h1>Markets</h1><p>A basket of tokenized US tech stocks, recorded on {PROOF_DEPLOYMENT.name}.</p></div><span className="grb-badge">Example account view</span></div>
-    <MarketSection preview />
+/** Markets, the home page: the title, the product categories, then the MAG7 market. The design preview shows it with example account data. */
+export function MarketScreen({ preview = false }: { preview?: boolean }) {
+  return <><div className="grb-page-heading"><div><h1>Markets</h1><p>{POSITIONING.line} A basket of tokenized US tech stocks, weekly options and your own indexes, priced from Coinbase’s NAV feeds and recorded on {PROOF_DEPLOYMENT.name}.</p></div>{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="grb-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
+    {!preview && <nav className="grb-categories" aria-label="Product categories"><Link prefetch={false} href="/" aria-current="page">All</Link><Link prefetch={false} href="/products/mag7">Baskets</Link><Link prefetch={false} href="/options">Options</Link><Link prefetch={false} href="/indexes">Index builder</Link><Link prefetch={false} href="/weekend">When the market closes</Link></nav>}
+    <MarketSection preview={preview} />
   </>;
 }
 
@@ -122,7 +124,7 @@ export function ProductScreen({ preview = false, orderPanel, holding = false }: 
   const { data, loading } = useMarket();
   const composition = data ? compositionForRecord(data) : null;
   const points = data ? publicationHistory(data) : [];
-  const screen = <><Link prefetch={false} className="grb-breadcrumb" href={holding ? designLink("portfolio") : preview ? designLink("markets") : "/"}><Icon name="back" size={16} />{holding ? "Your portfolio" : preview ? "All markets" : "Home"}</Link><div className="grb-product-heading"><ProductIdentity />{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Transparency</Link><a className="grb-button" href="#investment">Invest<Icon name="arrow" size={16} /></a></div>}</div>
+  const screen = <><Link prefetch={false} className="grb-breadcrumb" href={holding ? designLink("portfolio") : preview ? designLink("markets") : "/"}><Icon name="back" size={16} />{holding ? "Your portfolio" : "All markets"}</Link><div className="grb-product-heading"><ProductIdentity />{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Transparency</Link><a className="grb-button" href="#investment">Invest<Icon name="arrow" size={16} /></a></div>}</div>
     <nav className="grb-product-sections" aria-label="Product sections">{!preview && <a href="#overview">Overview</a>}{!preview && <a href="#activity">Activity</a>}{!preview && <Link prefetch={false} href="/borrow">Borrow <Icon name="arrow" size={14} /></Link>}<a href="#holdings">Holdings</a>{!preview && <Link prefetch={false} href="/pools">Pools <Icon name="arrow" size={14} /></Link>}<Link prefetch={false} href={VERIFY}>Transparency <Icon name="external" size={14} /></Link></nav>
     {!preview && <PageGuide />}{preview && <div className={`grb-mobile-entry${holding ? " is-holding" : ""}`}><a className="grb-button" href="#investment">View investment panel<Icon name="arrow" size={16} /></a></div>}<DataState />
     <div className={`grb-detail-layout${holding ? " is-holding" : ""}`}><div className="grb-detail-content"><section className="grb-price-surface" aria-label="Basket value"><NavValue /><MarketChart points={points} loading={loading} /></section>{!preview && <FundOverview />}{!preview && <DexNavGaugeView />}{!preview && <OneClickBuy id="one-click" target={MAG7_TARGET} title="Buy the seven stocks directly" intro="The real Coinbase tokenized stocks on Base mainnet, in MAG7’s equal weights, bought with USDC from your own wallet through the Aerodrome pools." />}{!preview && <MarketActivitySection />}<div id="holdings" className="grb-composition-surface">{preview ? <Holdings composition={composition} loading={loading} /> : <FundHoldings />}</div>
