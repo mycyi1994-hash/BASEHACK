@@ -168,6 +168,8 @@ export type MainnetDeployment = {
   morphoOracle?: string | null;
   guardedAggregator?: string | null;
   consumer?: string | null;
+  /** The Morpho Blue market id (NVDAc / USDC) priced by morphoOracle, once created (`npm run morpho:market`). Absent: none. */
+  morphoMarket?: string | null;
 };
 
 /** Base mainnet with nothing deployed. */

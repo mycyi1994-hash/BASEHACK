@@ -58,7 +58,7 @@ export function BasePrimitives() {
   const gauge = useDexNavGauge(null);
   const session = useMarketSession();
   const guard = useGuard();
-  const { feedNav, indexFactory, indicativeNav, morphoOracle } = mainnetDeployment();
+  const { feedNav, indexFactory, indicativeNav, morphoOracle, morphoMarket } = mainnetDeployment();
   const sepoliaGuard = deployedAddress("sessionGuard");
   const desk = deployedAddress("callDesk");
   const putDesk = deployedAddress("putDesk");
@@ -113,7 +113,7 @@ try guarded.latestRoundData() returns (uint80, int256 answer, uint256, uint256, 
         Wraps any Chainlink feed and computes the US equity session on chain, NYSE holidays, early closes and daylight saving included. A protocol that must not settle on a frozen weekend price reads through it and gets a revert instead of a stale number. It comes in two modes: US trading hours, or the hours the feeds are live, which run on overnight.{session && feedHoursNow ? ` ${feedHoursNow}.` : ""}
       </Primitive>
 
-      <Primitive id="guard-adapters" name="Session guard adapters" chain="Base mainnet · per integration" state={morphoOracle ? { tone: "live", text: `Reference instances pinned around the Coinbase NVDA feed: GrabitMorphoOracle ${getAddress(morphoOracle)} (NVDAc / USDC) and a latestAnswer() source. Each lending market can read these or deploy its own.` } : { tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Each lending market deploys its own; tested on a Base mainnet fork around the Coinbase NVDA feed.` }} link={{ href: GUARD_GUIDE, label: "Integrator guide in the public source" }}
+      <Primitive id="guard-adapters" name="Session guard adapters" chain="Base mainnet · per integration" state={morphoOracle ? { tone: "live", text: `Reference instances pinned around the Coinbase NVDA feed: GrabitMorphoOracle ${getAddress(morphoOracle)} (NVDAc / USDC) and a latestAnswer() source. Each lending market can read these or deploy its own.${morphoMarket ? ` A Morpho Blue market priced by it exists: ${morphoMarket.slice(0, 10)}…, at app.morpho.org.` : ""}` } : { tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Each lending market deploys its own; tested on a Base mainnet fork around the Coinbase NVDA feed.` }} link={{ href: GUARD_GUIDE, label: "Integrator guide in the public source" }}
         code={`// A Morpho Blue market's IOracle: NVDAc (8 decimals) collateral, USDC (6 decimals) loan token.
 GrabitMorphoOracle oracle = new GrabitMorphoOracle(guard, address(0), 8, 6, 24 hours + 15 minutes, 0, false);
 uint256 price = oracle.price(); // scaled by 1e36; reverts MarketClosed(state, nextOpen) while closed
