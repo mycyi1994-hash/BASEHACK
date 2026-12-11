@@ -51,6 +51,8 @@ export interface MainnetRecord {
     /** Optional (`--with-adapters`): SessionAwareConsumer around the MAG7 GrabitSessionGuard (Extended). */
     SessionAwareConsumer?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
   };
+  /** Optional (`npm run morpho:market`): the Morpho Blue market priced by GrabitMorphoOracle, created by anyone, holding nothing yet. */
+  morphoMarket?: { id: string; morpho: string; loanToken: string; collateralToken: string; oracle: string; irm: string; lltv: string; transaction: string; block: number };
 }
 
 const lower = (value: string | undefined | null): string | null => (value ? value.toLowerCase() : null);
