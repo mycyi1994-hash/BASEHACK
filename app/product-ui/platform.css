@@ -642,3 +642,15 @@
 @media (max-width: 520px) {
   .grb-app .grb-source-tag { white-space: normal; max-width: 100%; }
 }
+
+/* Markets: the product cards the categories filter (app/product-ui/MarketCatalog.tsx). */
+.grb-app .grb-product-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0 0 24px; }
+.grb-app .grb-product-card { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 44px 16px 16px; border: 1px solid var(--grb-line); border-radius: 12px; background: var(--grb-surface, #fff); color: var(--grb-copy); text-decoration: none; }
+.grb-app .grb-product-card b { color: var(--grb-ink); font-size: 16px; font-weight: 600; }
+.grb-app .grb-product-card > span:not(.grb-badge) { font-size: 14px; line-height: 1.45; }
+.grb-app .grb-product-card .grb-product-card-chain { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--grb-copy); }
+.grb-app .grb-product-card .grb-badge { align-self: flex-start; margin-top: 4px; }
+.grb-app .grb-product-card small { font-size: 13px; color: var(--grb-copy); }
+.grb-app .grb-product-card > svg { position: absolute; top: 16px; right: 16px; color: var(--grb-copy); }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-product-card:hover { border-color: var(--grb-ink); } .grb-app .grb-product-card:hover > svg { color: var(--grb-ink); } }
+.grb-app .grb-product-card:focus-visible { outline: 2px solid var(--grb-ink); outline-offset: 2px; }

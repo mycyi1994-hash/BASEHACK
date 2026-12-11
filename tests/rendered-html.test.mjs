@@ -54,8 +54,16 @@ test("the home page is Markets, as in Ganymede: the title with the one sentence,
   const order = ["<h1>Markets</h1>", "aria-label=\"Product categories\"", "id=\"market-fund-preview\""].map(mark => html.indexOf(mark));
   assert.ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), `sections in order: ${order}`);
   const categories = html.match(/<nav class="grb-categories" aria-label="Product categories">([\s\S]*?)<\/nav>/)?.[1] ?? "";
-  assert.deepEqual([...categories.matchAll(/href="([^"]*)"/g)].map(([, href]) => href), ["/", "/products/mag7", "/options", "/indexes", "/weekend"]);
-  assert.match(categories, /href="\/" aria-current="page"/);
+  // The categories filter the products on this page (All pressed first); the weekend story is a link.
+  assert.deepEqual([...categories.matchAll(/<button type="button" aria-pressed="(true|false)" aria-controls="market-products">([^<]*)<\/button>/g)].map(([, pressed, label]) => `${label}${pressed === "true" ? "*" : ""}`), ["All*", "Baskets", "Options", "Indexes", "Pools", "Lending"]);
+  assert.deepEqual([...categories.matchAll(/href="([^"]*)"/g)].map(([, href]) => href), ["/weekend"]);
+  // Under All, every product as a card linked to its page, each with its state from the pins, then the MAG7 market.
+  const products = html.match(/<section id="market-products"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
+  assert.deepEqual([...products.matchAll(/<a href="([^"]*)" class="grb-product-card" data-category="([a-z]+)"/g)].map(([, href, category]) => `${category} ${href}`),
+    ["baskets /products/mag7", "options /options", "options /options/puts", "indexes /indexes", "pools /pools", "pools /pools", "lending /borrow"]);
+  assert.equal(products.match(/<span class="grb-badge">Live<\/span>/g)?.length, MAINNET?.indexFactory ? 7 : 6, "every Base Sepolia product is deployed");
+  if (!MAINNET?.indexFactory) assert.match(products, /<span class="grb-badge is-muted">Preview<\/span><small>Preview in your browser\. Index factory: Not deployed on Base yet<\/small>/);
+  assert.ok(html.indexOf('id="market-products"') < html.indexOf('id="market-fund-preview"'), "the cards, then the MAG7 market");
   // The MAG7 market, as in Ganymede.
   assert.match(html, /Magnificent 7 Basket/);
   assert.match(html, />Invest </);
