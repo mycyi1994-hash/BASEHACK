@@ -6,13 +6,15 @@
  *   npm run smoke:live -- --url http://localhost:3000
  *   npm run smoke:live -- --expect-commit <sha>     # also fail unless that build is the one serving
  *
- * Each page is opened in Chromium (Playwright) at desktop and phone width: status 200, its h1, no
- * uncaught script error, no horizontal scroll at 390 px. Each API answers with its documented shape.
+ * Each page is opened in Chromium (Playwright) at desktop, 390 px and 320 px: status 200, its h1, no
+ * uncaught script error, no horizontal scroll on a phone, and no serious or critical WCAG 2 A/AA
+ * finding from axe-core on the desktop render. Each API answers with its documented shape.
  * Prints one line per check and exits 1 when any check fails. A NAV that is stale or a guard that is
  * unavailable is reported as WARN, not as a failure: that is the app saying so honestly.
  */
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 
 const arg = (name) => { const at = process.argv.indexOf(`--${name}`); return at > 0 ? process.argv[at + 1] : undefined; };
 const BASE = (arg("url") ?? process.env.SMOKE_URL ?? "https://grabit-base.gana003.workers.dev").replace(/\/$/, "");
@@ -30,6 +32,13 @@ const PAGES = [
   ["/primitives", /Primitives/],
   ["/status", /Status/],
   ["/permissions", /./],
+  ["/products/mag7/transparency", /./],
+  ["/options/puts", /Options/],
+  ["/borrow", /Borrow/],
+  ["/portfolio", /Portfolio|portfolio/],
+  ["/methodology", /./],
+  ["/limitations", /./],
+  ["/issuers", /./],
 ];
 
 const results = [];
@@ -83,6 +92,12 @@ async function apis() {
     (ok && body ? pass : fail)(`GET ${path}`, `HTTP ${response.status}${body?.code ? ` ${body.code}` : ""}`);
   }
 
+  for (const [path, type] of [["/robots.txt", "text/plain"], ["/sitemap.xml", "application/xml"]]) {
+    const response = await fetch(`${BASE}${path}`);
+    const ok = response.status === 200 && (response.headers.get("content-type") ?? "").startsWith(type);
+    (ok ? pass : warn)(`GET ${path}`, ok ? "" : `HTTP ${response.status}${response.status === 404 ? ": not in this build yet" : ""}`);
+  }
+
   const manifest = await getJson("/.well-known/farcaster.json");
   (manifest.response.status === 200 && manifest.body?.miniapp ? pass : warn)("mini app manifest", manifest.response.status === 200 ? (manifest.body?.miniapp ? `${manifest.body.miniapp.name ?? ""}${manifest.body.accountAssociation ? ", account association signed" : ", no account association"}` : "no miniapp entry") : `HTTP ${manifest.response.status}`);
 
@@ -101,7 +116,10 @@ async function pages() {
   }
   const browser = await chromium.launch();
   try {
-    for (const [width, label] of [[1280, "desktop"], [390, "phone"]]) {
+    // axe-core (a devDependency) runs WCAG 2 A/AA rules on the desktop render; serious and critical findings fail.
+    let axeSource = null;
+    try { axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"); } catch { warn("accessibility", "axe-core is not installed: npm install"); }
+    for (const [width, label] of [[1280, "desktop"], [390, "phone"], [320, "small phone"]]) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
       for (const [path, h1] of PAGES) {
         const page = await context.newPage();
@@ -118,8 +136,13 @@ async function pages() {
             !heading && "no h1",
             heading && !h1.test(heading) && `h1 "${heading}"`,
             errors.length && `script error: ${errors[0].slice(0, 120)}`,
-            label === "phone" && overflow > 1 && `${overflow}px horizontal scroll`,
+            label !== "desktop" && overflow > 1 && `${overflow}px horizontal scroll at ${width} px`,
           ].filter(Boolean);
+          if (label === "desktop" && axeSource) {
+            await page.addScriptTag({ content: axeSource });
+            const violations = await page.evaluate(async () => (await globalThis.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ×${v.nodes.length}`));
+            if (violations.length) problems.push(`accessibility: ${violations.join(", ")}`);
+          }
           (problems.length ? fail : pass)(`${label} ${path}`, problems.length ? problems.join("; ") : `h1 "${heading}"`);
         } catch (error) {
           fail(`${label} ${path}`, error instanceof Error ? error.message.split("\n")[0] : String(error));
