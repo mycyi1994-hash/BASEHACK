@@ -43,6 +43,7 @@ import { Runner, SESSION_MODE, gitSource, type StackOptions } from "./_stack";
 import { estimateCost, eth, readEthUsd, usdOf, type EthUsd, type PlannedTx } from "./_gas";
 import { growthCost, indicativeArguments, indicativeConstituents, indicativePreflight } from "./_indicative";
 import { INDICATIVE, INDICATIVE_STATUS } from "../../lib/stocks/indicative";
+import { ADAPTER_FEED_ABI, ADAPTER_GAS_FALLBACK, ADAPTER_STOCK, USDC_USD_FEED, adapterGuardArguments, consumerArguments, guardedAggregatorArguments, morphoOracleArguments } from "./_adapters";
 
 export const FEED_NAV_DESCRIPTION = "Grabit MAG7 / USD";
 export const MAX_FEED_AGE_SECONDS = BigInt(FEED_MAX_AGE_MS / 1000);
@@ -72,6 +73,17 @@ export interface MainnetOptions {
   withIndicative?: boolean;
   /** Shown the optional contract's cost before it is sent; throws to stop. Required with `withIndicative`. */
   confirmIndicative?: (summary: IndicativeSummary) => Promise<void>;
+  /** Also deploy the reference integrations after the set (--with-adapters, scripts/_adapters.ts). Off by default. */
+  withAdapters?: boolean;
+  /** Shown the adapters' cost before any is sent; throws to stop. Required with `withAdapters`. */
+  confirmAdapters?: (summary: AdaptersSummary) => Promise<void>;
+}
+
+export interface AdaptersSummary {
+  feed: { symbol: string; address: string; description: string; answer: string; ageSeconds: number };
+  quoteFeed: { address: string; description: string; answer: string };
+  contracts: string[];
+  estimate: { gas: string; eth: string; usd: number; requiredUsd: number };
 }
 
 export interface IndicativeSummary {
@@ -273,6 +285,75 @@ export async function runMainnetReadonly(o: MainnetOptions): Promise<{ record: M
     o.save(record);
   }
 
+  const adaptersMissing = !c.GrabitSessionGuardNvda || !c.GrabitMorphoOracle || !c.GrabitGuardedAggregator || !c.SessionAwareConsumer;
+  if (o.withAdapters && adaptersMissing) {
+    if (!o.confirmAdapters) throw new Error("withAdapters needs confirmAdapters.");
+    log("optional contracts (--with-adapters)");
+    const feed = getAddress(ADAPTER_STOCK.feed);
+    const head = await publicClient.getBlock();
+    const description = await publicClient.readContract({ address: feed, abi: ADAPTER_FEED_ABI, functionName: "description" });
+    if (description !== ADAPTER_STOCK.description) throw new Error(`${feed} describes itself as "${description}", not "${ADAPTER_STOCK.description}".`);
+    const [, answer, , updatedAt] = await publicClient.readContract({ address: feed, abi: ADAPTER_FEED_ABI, functionName: "latestRoundData" });
+    const quoteDescription = await publicClient.readContract({ address: USDC_USD_FEED, abi: ADAPTER_FEED_ABI, functionName: "description" });
+    const quoteDecimals = await publicClient.readContract({ address: USDC_USD_FEED, abi: ADAPTER_FEED_ABI, functionName: "decimals" });
+    if (quoteDescription !== "USDC / USD" || quoteDecimals !== 8) throw new Error(`${USDC_USD_FEED} is "${quoteDescription}" with ${quoteDecimals} decimals, not Chainlink USDC / USD.`);
+    const [, quoteAnswer] = await publicClient.readContract({ address: USDC_USD_FEED, abi: ADAPTER_FEED_ABI, functionName: "latestRoundData" });
+    if (answer <= 0n || quoteAnswer <= 0n) throw new Error(`The feeds answer ${answer} and ${quoteAnswer}; the adapters would refuse them.`);
+    log(`  ok    ${ADAPTER_STOCK.description} ${feed}: ${answer}, ${Number(head.timestamp - updatedAt)} s old; Chainlink USDC / USD ${USDC_USD_FEED}: ${quoteAnswer}`);
+    // The adapters check the guard's code at deployment, so before it exists their gas is a fixed upper limit.
+    const plan: PlannedTx[] = [
+      { id: "adapterGuard", label: "deploy GrabitSessionGuard (NVDA)", gasLimit: ADAPTER_GAS_FALLBACK.guard, inputBytes: 12_000 },
+      { id: "morphoOracle", label: "deploy GrabitMorphoOracle", gasLimit: ADAPTER_GAS_FALLBACK.morpho, inputBytes: 6_000 },
+      { id: "guardedAggregator", label: "deploy GrabitGuardedAggregator", gasLimit: ADAPTER_GAS_FALLBACK.aggregator, inputBytes: 5_000 },
+      { id: "consumer", label: "deploy SessionAwareConsumer", gasLimit: ADAPTER_GAS_FALLBACK.consumer, inputBytes: 2_000 },
+    ];
+    const cost = await estimateCost(publicClient, plan);
+    const ethUsd = await readEthUsd(publicClient);
+    const balance = await publicClient.getBalance({ address: deployer });
+    log(`  ok    4 deployments, at most ${cost.gas} gas: ${eth(cost.totalWei, 8)} ≈ $${usdOf(cost.totalWei, ethUsd.answer).toFixed(4)} (with a 50% margin $${usdOf(cost.requiredWei, ethUsd.answer).toFixed(4)})`);
+    if (balance < cost.requiredWei) throw new Error(`The deployer ${deployer} holds ${formatEther(balance)} ETH; the adapters need ${formatEther(cost.requiredWei)} ETH with the margin.`);
+    await o.confirmAdapters({
+      feed: { symbol: ADAPTER_STOCK.symbol, address: feed, description, answer: answer.toString(), ageSeconds: Number(head.timestamp - updatedAt) },
+      quoteFeed: { address: USDC_USD_FEED, description: quoteDescription, answer: quoteAnswer.toString() },
+      contracts: plan.map(tx => tx.label.replace(/^deploy /, "")),
+      estimate: { gas: cost.gas.toString(), eth: formatEther(cost.totalWei), usd: usdOf(cost.totalWei, ethUsd.answer), requiredUsd: usdOf(cost.requiredWei, ethUsd.answer) },
+    });
+    const gasFor = async (name: string, args: readonly unknown[], fallback: bigint) => {
+      const artifact = await o.hre.artifacts.readArtifact(name);
+      const data = encodeDeployData({ abi: artifact.abi as Abi, bytecode: artifact.bytecode as Hex, args: args as never });
+      try {
+        return ((await publicClient.estimateGas({ account: deployer, data })) * 13n) / 10n;
+      } catch {
+        return fallback;
+      }
+    };
+    const save = (key: keyof MainnetRecord["contracts"], address: Address, step: StepRecord, args: readonly unknown[]) => {
+      c[key] = { address, ...at(step), constructorArgs: args.map(String) };
+      o.save(record);
+    };
+    if (!c.GrabitSessionGuardNvda) {
+      const args = adapterGuardArguments();
+      const { address, step } = await runner.deploy("adapterGuard", "GrabitSessionGuard", args, await gasFor("GrabitSessionGuard", args, ADAPTER_GAS_FALLBACK.guard));
+      save("GrabitSessionGuardNvda", address, step, args);
+    }
+    const nvdaGuard = getAddress(c.GrabitSessionGuardNvda!.address);
+    if (!c.GrabitMorphoOracle) {
+      const args = morphoOracleArguments(nvdaGuard);
+      const { address, step } = await runner.deploy("morphoOracle", "GrabitMorphoOracle", args, await gasFor("GrabitMorphoOracle", args, ADAPTER_GAS_FALLBACK.morpho));
+      save("GrabitMorphoOracle", address, step, args);
+    }
+    if (!c.GrabitGuardedAggregator) {
+      const args = guardedAggregatorArguments(nvdaGuard);
+      const { address, step } = await runner.deploy("guardedAggregator", "GrabitGuardedAggregator", args, await gasFor("GrabitGuardedAggregator", args, ADAPTER_GAS_FALLBACK.aggregator));
+      save("GrabitGuardedAggregator", address, step, args);
+    }
+    if (!c.SessionAwareConsumer) {
+      const args = consumerArguments(getAddress(c.GrabitSessionGuard!.address));
+      const { address, step } = await runner.deploy("consumer", "SessionAwareConsumer", args, await gasFor("SessionAwareConsumer", args, ADAPTER_GAS_FALLBACK.consumer));
+      save("SessionAwareConsumer", address, step, args);
+    }
+  }
+
   log("read back from the chain");
   for (const line of await checkMainnet(runner, record, publicClient)) log(`  ok    ${line}`);
   record.completedAt ??= new Date().toISOString();
@@ -373,6 +454,20 @@ export async function checkMainnet(runner: Runner, record: MainnetRecord, public
     }
     const [value, frozenNav, deviationBps, indicativeStatus] = await runner.read<readonly [bigint, bigint, bigint, number, bigint]>(indicative, "GrabitIndicativeNav", "indicativeStatus", [], { blockNumber: block });
     lines.push(`GrabitIndicativeNav ${indicative} ("${itsDescription}") reads the ${expectedPools.length} pinned pools over ${INDICATIVE.windowSeconds / 60} minutes: ${INDICATIVE_STATUS[indicativeStatus]}, indicative ${value} against the frozen NAV ${frozenNav} (${deviationBps} bps) at block ${block}. Indicative only, never a NAV`);
+  }
+  if (c.GrabitMorphoOracle && c.GrabitGuardedAggregator && c.GrabitSessionGuardNvda && c.SessionAwareConsumer) {
+    const nvdaGuard = getAddress(c.GrabitSessionGuardNvda.address);
+    const wrapped = await runner.read<Address>(nvdaGuard, "GrabitSessionGuard", "feed");
+    if (getAddress(wrapped) !== getAddress(ADAPTER_STOCK.feed)) throw new Error(`GrabitSessionGuard (NVDA) ${nvdaGuard} wraps ${wrapped}`);
+    const morpho = getAddress(c.GrabitMorphoOracle.address), aggregator = getAddress(c.GrabitGuardedAggregator.address), consumer = getAddress(c.SessionAwareConsumer.address);
+    for (const [address, name] of [[morpho, "GrabitMorphoOracle"], [aggregator, "GrabitGuardedAggregator"]] as const) {
+      const itsGuard = await runner.read<Address>(address, name, "guard");
+      if (getAddress(itsGuard) !== nvdaGuard) throw new Error(`${name} ${address} reads the guard ${itsGuard}`);
+    }
+    const consumerGuard = await runner.read<Address>(consumer, "SessionAwareConsumer", "guard");
+    if (getAddress(consumerGuard) !== guard) throw new Error(`SessionAwareConsumer ${consumer} reads the guard ${consumerGuard}`);
+    const [open] = await runner.read<readonly [boolean, number, bigint]>(consumer, "SessionAwareConsumer", "canSettle", [], { blockNumber: block });
+    lines.push(`GrabitSessionGuard (NVDA) ${nvdaGuard} wraps the Coinbase NVDA feed; GrabitMorphoOracle ${morpho} and GrabitGuardedAggregator ${aggregator} read it; SessionAwareConsumer ${consumer} reads the MAG7 guard (canSettle ${open} at block ${block})`);
   }
   return lines;
 }

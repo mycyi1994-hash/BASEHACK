@@ -241,14 +241,14 @@ export function permissionCatalogue(): PermissionEntry[] {
       dependsOn: "The pools' prices, which whoever trades in them moves (within the contract's bounds), and the NAV feeds. It holds no funds.",
     },
     {
-      id: "morphoOracle", name: "Session-aware Morpho oracle (adapter)", contract: "GrabitMorphoOracle", chain: "Base", address: null, roles: [], pausable: false, keys: NO_KEY,
-      can: ["Gives a lending market on Morpho the price behind a session guard, and refuses while the US session is closed (or, if built that way, serves the last price). One is deployed per market by whoever opens that market; Grabit has deployed none."],
+      id: "morphoOracle", name: "Session-aware Morpho oracle (adapter)", contract: "GrabitMorphoOracle", chain: "Base", address: mainnet.morphoOracle ?? null, roles: [], pausable: false, keys: NO_KEY,
+      can: [`Gives a lending market on Morpho the price behind a session guard, and refuses while the US session is closed (or, if built that way, serves the last price). One is deployed per market by whoever opens that market; ${mainnet.morphoOracle ? "Grabit deployed one reference oracle, NVDAc against USDC over a guard around the Coinbase NVDA feed, for anyone to read." : "Grabit has deployed none."}`],
       cannot: [noKey("GrabitMorphoOracle")],
       dependsOn: "The session guard and feed it was built with, and its builder's choice of mode and age limits. It holds no funds.",
     },
     {
-      id: "guardedAggregator", name: "Session-aware price aggregator (adapter)", contract: "GrabitGuardedAggregator", chain: "Base", address: null, roles: [], pausable: false, keys: NO_KEY,
-      can: ["Serves a session guard's price in the older Chainlink shape that Aave-style oracles read, and refuses while the US session is closed (or, if built that way, serves the last price). Deployed by whoever uses it; Grabit has deployed none."],
+      id: "guardedAggregator", name: "Session-aware price aggregator (adapter)", contract: "GrabitGuardedAggregator", chain: "Base", address: mainnet.guardedAggregator ?? null, roles: [], pausable: false, keys: NO_KEY,
+      can: [`Serves a session guard's price in the older Chainlink shape that Aave-style oracles read, and refuses while the US session is closed (or, if built that way, serves the last price). Deployed by whoever uses it; ${mainnet.guardedAggregator ? "Grabit deployed one reference aggregator over a guard around the Coinbase NVDA feed, for anyone to read." : "Grabit has deployed none."}`],
       cannot: [noKey("GrabitGuardedAggregator")],
       dependsOn: "The session guard and feed it was built with. It holds no funds.",
     },

@@ -54,7 +54,9 @@ test("a pinned contract makes its primitive LIVE with a link to that address on 
     assert.deepEqual(primitiveStatus("session-guard").links.map(link => link.label), ["GrabitSessionGuard 0xaaaa…aaaa", "GrabitSessionGuard, feed hours 0xcccc…cccc"]);
     assert.deepEqual(primitiveStatus("indicative-nav"), { state: "live", text: "Deployed on Base. Indicative only, never a NAV.", links: [{ label: "GrabitIndicativeNav 0xdddd…dddd", href: `https://basescan.org/address/${address("d")}` }] });
     // The adapters are deployed per market by whoever runs it: nothing of Grabit's is ever pinned.
-    assert.equal(primitiveStatus("guard-adapters").state, "unavailable");
+    assert.equal(primitiveStatus("guard-adapters").state, "unavailable", "without --with-adapters the adapters stay per integration");
+    setTestMainnetDeployment({ sessionGuard: address("a"), sessionGuardFeedHours: address("c"), indexFactory: address("b"), indexFactoryBlock: 1, indicativeNav: address("d"), adapterGuard: address("e"), morphoOracle: address("f"), guardedAggregator: address("9"), consumer: address("8") });
+    assert.deepEqual(primitiveStatus("guard-adapters"), { state: "live", text: "Reference oracles deployed on Base around the Coinbase NVDA feed. Each lending market deploys its own.", links: [{ label: "GrabitMorphoOracle 0xffff…ffff", href: `https://basescan.org/address/${address("f")}` }, { label: "GrabitGuardedAggregator 0x9999…9999", href: `https://basescan.org/address/${address("9")}` }] });
     assert.deepEqual(primitiveStatus("index-factory").links, [{ label: "GrabitIndexFactory 0xbbbb…bbbb", href: `https://basescan.org/address/${address("b")}` }]);
     assert.equal(primitiveStatus("feed-nav").state, "live");
     assert.deepEqual(primitiveStatus("publisher-gates").links, [{ label: "GrabitNavRegistry 0x1111…1111", href: `https://sepolia.basescan.org/address/${address("1")}` }]);

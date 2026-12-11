@@ -28,7 +28,7 @@ npm run rehearse   # the whole deployment and a user's journey, locally and on f
 | --- | --- | --- |
 | `npm run rehearse` | the three rehearsals below; writes `rehearsal/last-run.json` | local + forks (reads the public RPCs) |
 | `npm run deploy:sepolia` | the whole Base Sepolia stack, resumable; `-- --fresh` archives the existing record and starts again | **Base Sepolia**, sends transactions |
-| `npm run deploy:mainnet-readonly` | `GrabitFeedNav`, two `GrabitSessionGuard`s (Extended and FeedHours), `GrabitIndexFactory`; `-- --with-indicative` adds `GrabitIndicativeNav` | **Base mainnet**, real gas |
+| `npm run deploy:mainnet-readonly` | `GrabitFeedNav`, two `GrabitSessionGuard`s (Extended and FeedHours), `GrabitIndexFactory`; `-- --with-indicative` adds `GrabitIndicativeNav`; `-- --with-adapters` adds a `GrabitSessionGuard` around the Coinbase NVDA feed, `GrabitMorphoOracle`, `GrabitGuardedAggregator` and `SessionAwareConsumer` | **Base mainnet**, real gas |
 | `npm run pins` | regenerates `lib/deployment-generated.ts` from the records | none |
 | `npm run verify:sepolia` / `verify:mainnet` | Basescan verification through hardhat-verify (`ETHERSCAN_API_KEY`) | Basescan API |
 | `npm run verify:export` / `verify:export:mainnet` | the files for Basescan's manual "Standard JSON input" form | none |
@@ -100,6 +100,7 @@ on 28 Nov 2026:
 | Base Sepolia (`deploy:sepolia`) | 34 | 32,704,586 | about 0.00028 ETH (0.007 gwei + at most 0.000057 ETH L1 data) | administrator 0.01 test ETH; relayer, keeper 0.01 each; faucet 0.05 (0.0005 per new wallet) |
 | Base mainnet (`deploy:mainnet-readonly`) | 4 | 8,526,804 | 0.00006 ETH ≈ $0.10 (ETH $1,655) | deployer 0.001 ETH (≈ $1.65) |
 | … with `-- --with-indicative` (optional `GrabitIndicativeNav`) | 1 more | about 3.05 million | about 0.00002 ETH ≈ $0.04 | the same deployer |
+| … with `-- --with-adapters` (optional reference integrations) | 4 more | about 2.78 million (fork, 11 Dec 2026) | about $0.03 at the fees of 11 Dec 2026 | the same deployer |
 
 Re-measured by `npm run rehearse` on 29 Nov 2026 with the session guard's 2026–2028 calendar and two
 modes (one guard costs about 1.25 million gas to deploy).
