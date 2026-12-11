@@ -188,6 +188,9 @@ demo dollars, invest in MAG7 on Base Sepolia).
 - **Is it alive right now.** `/status` (and `GET /api/v1/status`) shows the last NAV record and its
   age, the last record attempt and what stopped it, each pricing gate, the scheduled jobs' heartbeats,
   the connection to Base Sepolia, which contracts are deployed and the commit the app was built from.
+  `npm run smoke:live` checks a deployed build from outside: every judged page in Chromium at desktop and
+  390 px (status, h1, no script error, no horizontal scroll), the public API, the session API, the
+  mini app manifest and the MCP tool list, and warns when the serving commit is not `origin/main`.
   Every part is LIVE, STALE with its time or UNAVAILABLE with the reason.
 - **End to end with a real test wallet, after deployment.** `E2E_PRIVATE_KEY=0x… E2E_SITE=https://<the
   app> npm run e2e:sepolia` drives the deployed app in Chromium with an injected test wallet pinned to

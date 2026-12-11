@@ -631,3 +631,14 @@
 
 /* Markets categories as links: the current one is underlined like Ganymede's pressed tab. */
 .grb-app .grb-main > .grb-categories > a[aria-current="page"] { border-bottom-color: var(--grb-ink); color: var(--grb-ink); }
+
+/* Phone width: the calls/puts desk and the price source tag stay inside 390 px (npm run smoke:live). */
+@media (max-width: 860px) {
+  .grb-calls-desk, .grb-calls-grid, .grb-calls-grid > * { min-width: 0; }
+  .grb-calls-desk, .grb-calls-grid, .grb-calls-grid .grb-fund-facts { grid-template-columns: minmax(0, 1fr); }
+  .grb-calls-grid .grb-fund-facts > div { min-width: 0; flex-wrap: wrap; }
+  .grb-calls-grid :is(dd, dd small) { overflow-wrap: anywhere; }
+}
+@media (max-width: 520px) {
+  .grb-app .grb-source-tag { white-space: normal; max-width: 100%; }
+}

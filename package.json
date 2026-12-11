@@ -22,6 +22,7 @@
     "desk:settle": "node --disable-warning=ExperimentalWarning --env-file-if-exists=onchain/.env.e2e --experimental-loader ./tests/cloudflare-loader.mjs scripts/desk-epochs.mjs settle",
     "e2e:local": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/e2e-local.mjs",
     "deploy:check": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/deploy-check.mjs",
+    "smoke:live": "node scripts/smoke-live.mjs",
     "verify:evidence": "node --disable-warning=ExperimentalWarning --experimental-loader ./tests/cloudflare-loader.mjs scripts/verify-evidence.mjs"
   },
   "dependencies": {
