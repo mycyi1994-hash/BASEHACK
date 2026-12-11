@@ -33,50 +33,26 @@ async function render(pathname = "/") {
 // What a reader sees: no scripts, and no script nonces, which are random and could spell a word by chance.
 const visible = html => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/\snonce="[^"]*"/g, "").replaceAll("<!-- -->", "");
 
-test("the home page leads with the one sentence, the state right now and the primitives, then the MAG7 market, with no fabricated values", async () => {
+test("the home page is Markets, as in Ganymede: the title with the one sentence, the categories, then the MAG7 market, with no fabricated values", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const raw = await response.text();
   const html = visible(raw);
-  // The line is the page's one h1, and the title and link preview say the same.
-  assert.deepEqual([...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map(([, text]) => text), [POSITIONING.line]);
+  // Markets is the page's one h1; the line sits under it, and the title and link preview say the same.
+  assert.deepEqual([...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map(([, text]) => text), ["Markets"]);
+  assert.ok(html.includes(POSITIONING.line), "the line under the title");
   assert.match(html, /<title>Grabit — Programmable stock markets on Base<\/title>/);
   const meta = (name) => raw.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1]?.replaceAll("&#x27;", "'");
   for (const name of ["description", "og:description", "twitter:description"]) assert.equal(meta(name), POSITIONING.description, name);
   for (const name of ["og:title", "twitter:title"]) assert.equal(meta(name), POSITIONING.title, name);
-  assert.ok(html.includes(POSITIONING.explanation[0]) && html.includes(POSITIONING.explanation[1]) && html.includes(POSITIONING.explanation[2]), "the three sentences of the explanation");
-  // In order: the line, right now, the primitives, what was built with them, the demo market.
-  const order = ["id=\"home-title\"", "id=\"now-title\">Right now<", "Four primitives built for that gap", "id=\"built-title\">Built with them<", "id=\"demo-market\"", "id=\"market-fund-preview\""].map(mark => html.indexOf(mark));
+  // In order: the title, the categories, the MAG7 market.
+  const order = ["<h1>Markets</h1>", "aria-label=\"Product categories\"", "id=\"market-fund-preview\""].map(mark => html.indexOf(mark));
   assert.ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), `sections in order: ${order}`);
-  // Right now claims nothing before it is read: three tiles, each still checking, and no figure.
-  const now = html.slice(order[1], order[2]);
-  assert.deepEqual([...now.matchAll(/<article class="grb-now-tile is-([a-z]+)"><header><h3>([^<]*)<\/h3>/g)].map(([, state, label]) => [label, state]), [["US stock session", "checking"], ["Coinbase NAV feeds", "checking"], ["Widest pool-to-feed gap", "checking"]]);
-  assert.match(now, /Checking the session…/);
-  assert.match(now, /Reading the feeds…/);
-  assert.match(now, /Reading the pools…/);
-  // The guard deployed on Base Sepolia is read by the browser; before that read the tile says it is reading, and that Base mainnet has none yet.
-  assert.match(now, /GrabitSessionGuard computes on chain\. Reading the session guard on Base Sepolia… On Base mainnet: not deployed yet\./);
-  assert.doesNotMatch(now, /\$\d|\d%|LIVE|Frozen for|Closed ·|Opens in/, "no reading before the browser has made one");
-  // Four primitives, each with its honest state and somewhere to try it.
-  const primitives = html.slice(order[2], order[3]);
-  assert.deepEqual([...primitives.matchAll(/<h3 id="primitive-[a-z-]+">([^<]*)<\/h3>/g)].map(([, name]) => name), ["Session Guard", "Basket NAV feed", "Weekend-aware pools", "Session-settled options"]);
-  // The session guard, the hooks and the desks are on Base Sepolia: live, each contract linked to Basescan at
-  // the address the build pins. The basket NAV feed is meant for Base mainnet: not deployed, no address.
-  assert.deepEqual([...primitives.matchAll(/<h3 id="primitive-([a-z-]+)">[^<]*<\/h3>[\s\S]*?<span class="grb-state is-([a-z]+)">([A-Z]+)<\/span>/g)].map(([, id, state, label]) => [id, state, label]),
-    [["session-guard", "live", "LIVE"], ["feed-nav", "unavailable", "UNAVAILABLE"], ["weekend-pools", "live", "LIVE"], ["session-options", "live", "LIVE"]]);
-  assert.equal(primitives.match(/Not deployed on Base yet\./g)?.length, 1);
-  assert.equal(primitives.match(/Deployed on Base Sepolia\./g)?.length, 2);
-  assert.match(primitives, /Deployed on Base Sepolia, where both Uniswap v4 hooks read it before every swap\. The two guards for Base mainnet \(around the basket NAV feed\) are not deployed yet\./);
-  assert.doesNotMatch(primitives, /Not deployed on Base Sepolia yet/);
-  assert.deepEqual(basescanAddresses(primitives), [PINS.sessionGuard, PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk], "only the deployed contracts carry an address");
-  const feedNavCard = primitives.slice(primitives.indexOf('id="primitive-feed-nav"'), primitives.indexOf('id="primitive-weekend-pools"'));
-  assert.doesNotMatch(feedNavCard, /basescan\.org|0x[0-9a-f]{40}|is-live/i, "no address stands in for an undeployed contract");
-  for (const href of ["/weekend#now", "/indexes", "/pools#closed-market", "/options", "/primitives"]) assert.match(primitives, new RegExp(`href="${href}"`), href);
-  const built = html.slice(order[3], order[4]);
-  assert.deepEqual([...built.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*><b>([^<]*)<\/b>/g)].map(([, href, name]) => [name, href]), [["MAG7 basket", "/products/mag7"], ["Borrow", "/borrow"], ["Options", "/options"], ["Build your own index", "/indexes"]]);
-  // The MAG7 market is still on the page, as the demonstration.
-  assert.match(html, /The demo market: MAG7/);
+  const categories = html.match(/<nav class="grb-categories" aria-label="Product categories">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.deepEqual([...categories.matchAll(/href="([^"]*)"/g)].map(([, href]) => href), ["/", "/products/mag7", "/options", "/indexes", "/weekend"]);
+  assert.match(categories, /href="\/" aria-current="page"/);
+  // The MAG7 market, as in Ganymede.
   assert.match(html, /Magnificent 7 Basket/);
   assert.match(html, />Invest </);
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
@@ -182,16 +158,16 @@ test("a tab from before a deploy loads the page it was opening again, once, when
 });
 
 test("public product routes share navigation and select the right destination before hydration", async () => {
-  // The bottom bar on a phone: the story's five places. Every other page is in the menu.
-  const expected = [["/", "Home"], ["/weekend", "Weekend"], ["/pools", "Pools"], ["/products/mag7", "MAG7"], ["/portfolio", "Portfolio"]];
+  // The bottom bar on a phone: Ganymede's five places. Every other page is in the menu.
+  const expected = [["/", "Markets"], ["/pools", "Pools"], ["/options", "Options"], ["/portfolio", "Portfolio"], ["/products/mag7/transparency", "Transparency"]];
   for (const [path, current, heading] of [
     ["/", "/", "Magnificent 7 Basket"],
-    ["/weekend", "/weekend", "What happens when the market closes"],
+    ["/weekend", null, "What happens when the market closes"],
     ["/primitives", null, "Primitives"],
     ["/pools", "/pools", "Provide liquidity to MAG7"],
     ["/borrow", null, "MAG7 lending market"],
-    ["/products/mag7", "/products/mag7", "Fund overview"],
-    ["/products/mag7/transparency", null, "Transparency"],
+    ["/products/mag7", null, "Fund overview"],
+    ["/products/mag7/transparency", "/products/mag7/transparency", "Transparency"],
     ["/portfolio", "/portfolio", "Your wallet"],
   ]) {
     const response = await render(path);
@@ -211,7 +187,7 @@ test("public product routes share navigation and select the right destination be
 const sidebarOf = html => html.match(/<nav class="grb-sidebar" aria-label="Workspace">([\s\S]*?)<\/nav>/)?.[1] ?? "";
 const groupsOf = nav => [...nav.matchAll(/<div class="grb-sidebar-group"><span class="grb-sidebar-label">([^<]*)<\/span>([\s\S]*?)<\/div>/g)].map(([, label, body]) => [label, [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, text]) => [text.replace(/<svg\b[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, ""), attrs.match(/href="([^"]*)"/)?.[1]])]);
 
-test("the sidebar groups every page around the story, the phone menu matches it, and every link leads to a page", async () => {
+test("the sidebar groups every page as Ganymede does (invest, verify, build), the phone menu matches it, and every link leads to a page", async () => {
   const html = visible(await (await render("/")).text());
   const groups = groupsOf(sidebarOf(html));
   // Status and Permissions join Verify only in a build that has their routes (app/layout.tsx looks
@@ -219,11 +195,9 @@ test("the sidebar groups every page around the story, the phone menu matches it,
   const optional = [];
   for (const [label, href] of [["Status", "/status"], ["Permissions", "/permissions"]]) if ((await render(href)).status === 200) optional.push([label, href]);
   assert.deepEqual(groups, [
-    ["Start here", [["Overview", "/"], ["Try it in 3 minutes", "/start"], ["When the market closes", "/weekend"]]],
-    ["Primitives", [["Session Guard &amp; feeds", "/primitives"], ["Weekend-aware pools", "/pools"], ["Options desk", "/options"], ["Index builder", "/indexes"]]],
-    ["Demo market", [["MAG7", "/products/mag7"], ["Borrow", "/borrow"], ["Portfolio", "/portfolio"]]],
-    ["Verify", [["Transparency", "/products/mag7/transparency"], ...optional]],
-    ["About", [["Methodology", "/methodology"], ["Risks", "/limitations"], ["Integrations", "/developers"], ["For issuers", "/issuers"]]],
+    ["Invest", [["Markets", "/"], ["Pools", "/pools"], ["Options", "/options"], ["Index builder", "/indexes"], ["Borrow", "/borrow"], ["Portfolio", "/portfolio"]]],
+    ["Verify", [["Transparency", "/products/mag7/transparency"], ["Weekend record", "/weekend"], ["Methodology", "/methodology"], ["Risks", "/limitations"], ...optional]],
+    ["Build", [["Primitives", "/primitives"], ["Try it in 3 minutes", "/start"], ["Integrations", "/developers"], ["For issuers", "/issuers"]]],
   ]);
   const menu = html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(menu, "the phone menu is rendered");
@@ -236,7 +210,7 @@ test("the sidebar groups every page around the story, the phone menu matches it,
     assert.equal(hrefs.has(absent), status === 200, `${absent} is linked exactly when its route exists (${status})`);
   }
   // Each page marks its own entry, and only that one.
-  for (const [path, current] of [["/", "/"], ["/weekend", "/weekend"], ["/primitives", "/primitives"], ["/pools", "/pools"], ["/options/puts", "/options"], ["/indexes", "/indexes"], ["/products/mag7", "/products/mag7"], ["/products/mag7/transparency", "/products/mag7/transparency"], ["/borrow", "/borrow"], ["/developers", "/developers"]]) {
+  for (const [path, current] of [["/", "/"], ["/weekend", "/weekend"], ["/primitives", "/primitives"], ["/pools", "/pools"], ["/options/puts", "/options"], ["/indexes", "/indexes"], ["/products/mag7", "/"], ["/products/mag7/transparency", "/products/mag7/transparency"], ["/borrow", "/borrow"], ["/developers", "/developers"]]) {
     const marked = [...sidebarOf(visible(await (await render(path)).text())).matchAll(/<a\b[^>]*href="([^"]*)"[^>]*aria-current="page"|<a\b[^>]*aria-current="page"[^>]*href="([^"]*)"/g)].map(([, a, b]) => a ?? b);
     assert.deepEqual(marked, [current], path);
   }
@@ -661,7 +635,7 @@ test("Options: the Calls tab offers the deployed call desk to a wallet and expla
   // Both tabs are links, the Calls tab marked as the page shown.
   assert.match(html, /<nav class="grb-options-tabs" aria-label="Options desk"><a[^>]*href="\/options" aria-current="page"[^>]*>Covered calls<\/a><a[^>]*href="\/options\/puts"[^>]*>Cash-secured puts<\/a><\/nav>/);
   // The sidebar lists the options desk under Primitives, after the pools, and marks it as the page shown.
-  assert.match(sidebarOf(html), /Primitives<\/span>[\s\S]*?href="\/pools"[^>]*>[\s\S]*?Weekend-aware pools[\s\S]*?href="\/options" aria-current="page"[^>]*>[\s\S]*?Options desk[\s\S]*?Demo market/);
+  assert.match(sidebarOf(html), /Invest<\/span>[\s\S]*?href="\/pools"[^>]*>[\s\S]*?Pools[\s\S]*?href="\/options" aria-current="page"[^>]*>[\s\S]*?Options<[\s\S]*?Verify/);
 });
 
 test("Options: the Puts tab offers the deployed put desk to a wallet and explains a put's price and collateral, with no figure before the NAV is read", async () => {
@@ -724,14 +698,15 @@ test("the quick start walks the loop in order, marks no step done before it is c
   for (const href of ["/products/mag7#investment", "/portfolio", "/products/mag7/transparency", "/indexes", "/options", "/pools"]) assert.match(html, new RegExp(`href="${href}"`), href);
 });
 
-test("the home page, the story page and the sidebar lead to the quick start, and the phone menu lists every page", async () => {
+test("the sidebar and the story page lead to the quick start, the categories to the weekend story, and the phone menu lists every page", async () => {
   const html = visible(await (await render("/")).text());
-  assert.match(html, /<section class="grb-home-hero"[\s\S]*?href="\/start"[^>]*>[\s\S]*?Try it in 3 minutes[\s\S]*?href="\/weekend"[^>]*>[\s\S]*?What happens when the market closes[\s\S]*?<\/section>/, "the two ways in, beside the line");
+  assert.match(sidebarOf(html), /href="\/start"[^>]*>[\s\S]*?Try it in 3 minutes/, "the quick start in the sidebar");
+  assert.match(html, /aria-label="Product categories"[\s\S]*?href="\/weekend"[^>]*>When the market closes/, "the weekend story among the categories");
   assert.match(html, /Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet\./, "the seven constituents, no others");
   assert.doesNotMatch(html, /Oracle|Palantir/);
   const menu = html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(menu, "the phone menu is rendered");
-  for (const href of ["/start", "/weekend", "/primitives", "/", "/pools", "/borrow", "/options", "/portfolio", "/products/mag7", "/products/mag7/transparency", "/methodology", "/limitations", "/status", "/indexes", "/developers", "/issuers"]) assert.match(menu, new RegExp(`href="${href}"`), href);
+  for (const href of ["/start", "/weekend", "/primitives", "/", "/pools", "/borrow", "/options", "/portfolio", "/products/mag7/transparency", "/methodology", "/limitations", "/status", "/indexes", "/developers", "/issuers"]) assert.match(menu, new RegExp(`href="${href}"`), href);
   assert.match(html, /aria-controls="grb-mobile-menu-panel"/);
   assert.match(visible(await (await render("/weekend")).text()), /href="\/start"[^>]*>[\s\S]*?Try it in 3 minutes/);
   // The quick start opens with the same sentence.
