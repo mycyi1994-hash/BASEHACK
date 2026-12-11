@@ -17,9 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const { title, description } = POSITIONING;
 
   return {
+    // Relative URLs in metadata (each page's canonical) resolve against the origin serving the page.
+    metadataBase: new URL(origin),
     title,
     description,
-    icons: { icon: "/favicon.svg" },
+    // The mini app's 1024 px icon doubles as the home-screen icon on iOS.
+    icons: { icon: "/favicon.svg", apple: "/miniapp/icon.png" },
     openGraph: {
       title,
       description,
