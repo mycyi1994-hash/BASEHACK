@@ -1,4 +1,4 @@
-import { readSessionBody } from "@/lib/stocks/session-api";
+import { cachedSessionBody } from "@/lib/stocks/session-api";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods
  * that cannot be read is marked unavailable with a reason; the response itself is always 200.
  */
 export async function GET() {
-  const body = await readSessionBody();
+  const body = await cachedSessionBody();
   return new Response(JSON.stringify(body, null, 2), { status: 200, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "public, max-age=15" } });
 }
 

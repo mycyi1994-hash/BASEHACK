@@ -10,6 +10,7 @@ import { marketSession, type MarketSession, type SessionMode } from "./market-se
 import { guardAgrees, readSessionGuard, readSettlementGuard, type GuardStatus } from "./session-guard";
 import { fundRpc, type Rpc } from "./fund";
 import { rpcFetch } from "../rpc/transport";
+import { cachedRead } from "../read-cache";
 
 export type GuardReading = {
   id: "base-extended" | "base-feed-hours" | "base-sepolia-extended";
@@ -59,4 +60,11 @@ export async function readSessionBody(fetcher: typeof fetch = rpcFetch, rpc: Rpc
     reading({ id: "base-sepolia-extended", chain: "Base Sepolia", chainId: 84532, mode: "extended", address: deployment().sessionGuard }, () => readSettlementGuard(rpc)),
   ]);
   return { about: ABOUT, at: now.toISOString(), calendar: { extended: marketSession(now, "extended"), feed_hours: marketSession(now, "feed_hours") }, guards };
+}
+
+/** Each Worker isolate reuses a reading for 15 seconds, so a busy page or agent does not read the guards on every request. */
+export const SESSION_FRESH_MS = 15_000;
+/** The same body for up to 15 seconds per isolate (the API route and the MCP tool share it). */
+export async function cachedSessionBody(): Promise<SessionBody> {
+  return (await cachedRead("session", () => readSessionBody(), { freshMs: SESSION_FRESH_MS, staleMs: SESSION_FRESH_MS })).value;
 }
