@@ -105,6 +105,8 @@ test("the create transaction waits for the factory, and is the factory's createI
 });
 
 test("while the factory is not deployed, the APIs and the MCP tool say so, and the list API names the universe", async () => {
+  setTestMainnetDeployment({});
+  try {
   clearReadCache();
   const list = await listGET();
   assert.equal(list.status, 503);
@@ -122,6 +124,7 @@ test("while the factory is not deployed, the APIs and the MCP tool say so, and t
   assert.equal(invalid.status, 400);
   const tool = mag7Tools("https://grabit.test").find((entry) => entry.name === "get_index");
   await assert.rejects(tool.run({}), /GrabitIndexFactory: Not deployed on Base yet/);
+  } finally { setTestMainnetDeployment(null); }
 });
 
 /** Base mainnet with a factory holding one index of NVDAc 60% and MSFTc 40%, answering eth_call by selector. */

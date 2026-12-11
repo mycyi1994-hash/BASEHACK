@@ -144,6 +144,8 @@ export function setTestDeployment(pins: Partial<Deployment> | null): void {
  * Nothing that transacts with value is ever pinned here.
  */
 export type MainnetDeployment = {
+  /** GrabitFeedNav: the MAG7 NAV from the seven Coinbase feeds, served as a Chainlink feed (the guards wrap it). Absent in records pinned before it was. */
+  feedNav?: string | null;
   /** GrabitSessionGuard in SessionMode.Extended around GrabitFeedNav: US trading hours computed on chain. */
   sessionGuard: string | null;
   /** The same in SessionMode.FeedHours: open while the NAV feeds are live (Sunday 20:00 to Friday 20:00 New York). */
@@ -175,6 +177,8 @@ export const UNDEPLOYED_MAINNET: MainnetDeployment = { sessionGuard: null, sessi
 export const BASE_MAINNET_DEPLOYMENT: MainnetDeployment = GENERATED_BASE_MAINNET ?? UNDEPLOYED_MAINNET;
 
 let mainnetActive: MainnetDeployment = BASE_MAINNET_DEPLOYMENT;
+/** What `setTestMainnetDeployment(null)` returns to: the live pins, or the tests' baseline (tests/fixtures/deployment.mjs). */
+let mainnetBaseline: MainnetDeployment = BASE_MAINNET_DEPLOYMENT;
 
 /** The Base mainnet pins the app reads. */
 export const mainnetDeployment = (): MainnetDeployment => mainnetActive;
@@ -184,7 +188,17 @@ export const NOT_DEPLOYED_MAINNET = "Not deployed on Base yet";
 
 /** Tests only: the Base mainnet pins to run against (merged over the undeployed state, never the live record), or back with null. */
 export function setTestMainnetDeployment(pins: Partial<MainnetDeployment> | null): void {
-  mainnetActive = pins ? { ...UNDEPLOYED_MAINNET, ...pins } : BASE_MAINNET_DEPLOYMENT;
+  mainnetActive = pins ? { ...UNDEPLOYED_MAINNET, ...pins } : mainnetBaseline;
+}
+
+/**
+ * Tests only: the Base mainnet state the unit tests start from and return to, whatever the build
+ * pins. The fixture sets it to UNDEPLOYED_MAINNET, as it pins TEST_DEPLOYMENT for Base Sepolia, so a
+ * mainnet deploy does not change what a unit test sees; a test that needs pins sets them itself.
+ */
+export function setTestMainnetBaseline(pins: MainnetDeployment): void {
+  mainnetBaseline = pins;
+  mainnetActive = pins;
 }
 
 /** The body a public API serves while what it reads is not deployed. */
