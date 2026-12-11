@@ -26,6 +26,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_mag7_calls: "covered calls",
   get_mag7_puts: "cash-secured puts",
   get_index: "user-created indexes",
+  get_session_status: "US session",
 };
 
 type AskApi = { ask: (question: string) => void };

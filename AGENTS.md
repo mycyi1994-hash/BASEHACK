@@ -432,13 +432,14 @@ security control; the country is a network location a VPN changes.
   `GET /api/v1/mag7/calls` (the covered call desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/mag7/puts` (the cash-secured put desk; 503 `not_deployed` until it is pinned),
   `GET /api/v1/indexes` and `GET /api/v1/indexes/{address}` (user-created indexes on Base mainnet),
+  `GET /api/v1/session` (the US session by the calendar in both modes and by each pinned session guard, read live, with whether they agree),
   `GET /api/v1/permissions` (every contract's keys, what each can and cannot do, and the holders read from Base Sepolia once deployed).
   `GET /api/v1/status` (whether the system is alive now; see Status under Pages; always 200).
   `/llms.txt` (`public/llms.txt`) describes the site for agents.
 - MCP server at `/mcp` (`lib/mcp/server.ts`, tools in `app/mcp/tools.ts`), about 30 tool calls a
-  minute per address. Ten tools, none signs or sends (`get_index` reads user-created indexes, `get_mag7_calls` the covered call desk, `get_mag7_puts` the put desk): `get_mag7_nav`, `verify_mag7_nav`,
+  minute per address. Eleven tools, none signs or sends (`get_index` reads user-created indexes, `get_session_status` the session by the calendar and each guard on chain, `get_mag7_calls` the covered call desk, `get_mag7_puts` the put desk): `get_mag7_nav`, `verify_mag7_nav`,
   `get_mag7_holdings` (with `dexVsNav`, the gauge for the record's units), `quote_mag7_order`, `prepare_mag7_order` (unsigned transactions for the
-  user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`, `get_mag7_calls`, `get_mag7_puts`.
+  user's own wallet), `get_mag7_pools`, `get_mag7_market_activity`, `get_session_status`, `get_mag7_calls`, `get_mag7_puts`.
 - Internal JSON behind the pages: `/api/stocks` (records, history and the basket document),
   `/api/fund`, `/api/health`.
 

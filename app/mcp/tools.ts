@@ -24,6 +24,7 @@ import { GET as readCallsApi } from "../api/v1/mag7/calls/route";
 import { GET as readPutsApi } from "../api/v1/mag7/puts/route";
 import { indexDetailResponse, indexListResponse } from "@/lib/stocks/indexes-api";
 import { FactoryNotDeployedError } from "@/lib/stocks/index-builder";
+import { readSessionBody } from "@/lib/stocks/session-api";
 
 // The tools Grabit's MCP server offers (lib/mcp/server.ts): reads of MAG7 on Base Sepolia for AI
 // agents, built on the public APIs and the same checks the Transparency page runs. None signs or
@@ -366,6 +367,13 @@ export function mag7Tools(origin: string): McpTool[] {
         if (!response.ok) throw new Error(String(body.error ?? "Base could not be read."));
         return { ...body, page: page(args.address === undefined ? "/indexes" : `/indexes/${String(args.address).toLowerCase()}`), environment: "Base mainnet, read only. An index is a price feed, not a fund: nothing here holds or sells its stocks." };
       },
+    },
+    {
+      name: "get_session_status",
+      title: "US equity session, by the calendar and on chain",
+      description: "Whether the US equity session is open now, and when it next opens or closes: by Grabit's NYSE calendar (holidays and early closes included) in two modes, extended hours (Mon–Fri 04:00–20:00 New York) and feed hours (Sunday 20:00 to Friday 20:00 New York, while the Coinbase NAV feeds update), and by each GrabitSessionGuard contract pinned on Base and Base Sepolia, read live, with whether the contract agrees with the calendar. A guard that is not deployed says so; one that cannot be read says unavailable.",
+      inputSchema: NO_INPUT,
+      run: async () => ({ ...(await readSessionBody()), page: page("/status"), environment: "Read only: the calendar and public chain state. Nothing here transacts." }),
     },
     {
       name: "get_mag7_market_activity",

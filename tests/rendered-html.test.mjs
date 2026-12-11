@@ -562,7 +562,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /Trade MAG7 on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);
   assert.match(developers, /quotes the fund and the three pools for each order and routes it to the best price/);
-  assert.match(developers, /Its ten tools read and never sign/);
+  assert.match(developers, /Its eleven tools read and never sign/);
   assert.match(developers, /Use MAG7 as collateral/);
   assert.match(developers, /Provide liquidity/);
   assert.match(developers, /\/api\/v1\/mag7\/pools/);
