@@ -149,8 +149,10 @@ describe("Security review (docs/SECURITY_REVIEW.md)", () => {
       // A fund whose registry has no previousEffectiveAt (here the demo dollar stands in for one):
       // a desk on it could take deposits and sell options but never settle them.
       const fund = await hre.viem.deployContract("GrabitBasketFund", ["Grabit MAG7 Basket", "MAG7", dollar.address, dollar.address, MAG7, admin.account.address]);
+      // Each desk is deployed by its own literal name: deployContract's overloads take one contract name, not a union.
+      const deployments = { GrabitCallDesk: () => hre.viem.deployContract("GrabitCallDesk", [fund.address, STRIKE_BPS, VOL, RATE]), GrabitPutDesk: () => hre.viem.deployContract("GrabitPutDesk", [fund.address, STRIKE_BPS, VOL, RATE]) };
       for (const name of ["GrabitCallDesk", "GrabitPutDesk"] as const) {
-        const outcome = await hre.viem.deployContract(name, [fund.address, STRIKE_BPS, VOL, RATE]).then(() => "deployed", () => "refused");
+        const outcome = await deployments[name]().then(() => "deployed", () => "refused");
         expect(outcome, name).to.equal("refused");
       }
     });

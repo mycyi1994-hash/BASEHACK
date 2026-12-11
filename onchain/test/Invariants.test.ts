@@ -14,6 +14,9 @@ import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { getAddress, maxUint256, parseEventLogs, type Address, type Hash } from "viem";
 import { productKey, toBytes32 } from "../../relayer/src/ids";
 
+/** A MockAggregator with 8 decimals, named for its type. */
+const deployAggregator = (description: string) => hre.viem.deployContract("MockAggregator", [8, description]);
+
 const MAG7 = productKey("mag7");
 const USD = 1_000_000n;
 const SHARE = 1_000_000n;
@@ -345,11 +348,15 @@ describe("Invariants (docs/SECURITY_REVIEW.md)", () => {
       const base = await deployBase();
       const { actors, dollar, fund, publish } = base;
       const isCall = kind === "call";
-      const desk = isCall
+      const deployed = isCall
         ? await hre.viem.deployContract("GrabitCallDesk", [fund.address, 200n, 300_000_000_000_000_000n, 40_000_000_000_000_000n])
         : await hre.viem.deployContract("GrabitPutDesk", [fund.address, 200n, 300_000_000_000_000_000n, 40_000_000_000_000_000n]);
-      const callDesk = await hre.viem.getContractAt("GrabitCallDesk", desk.address);
-      const putDesk = await hre.viem.getContractAt("GrabitPutDesk", desk.address);
+      const callDesk = await hre.viem.getContractAt("GrabitCallDesk", deployed.address);
+      const putDesk = await hre.viem.getContractAt("GrabitPutDesk", deployed.address);
+      // The desks share deposit, withdrawDeposit, claim, claimable and the epoch views with the same
+      // signatures. A union of the two contract types is not callable in TypeScript, so the shared
+      // calls are typed as the call desk's; at run time they go through the deployed desk's own ABI.
+      const desk = deployed as unknown as typeof callDesk;
       for (const wallet of actors) {
         await fund.write.invest([5_000n * USD, 0n], { account: wallet.account });
         await fund.write.approve([desk.address, maxUint256], { account: wallet.account });
@@ -577,8 +584,8 @@ describe("Invariants (docs/SECURITY_REVIEW.md)", () => {
     const [creator] = await hre.viem.getWalletClients();
     const publicClient = await hre.viem.getPublicClient();
     const descriptions = Array.from({ length: 13 }, (_, index) => `Feed ${index}`);
-    const feeds = [];
-    for (const description of descriptions) feeds.push(await hre.viem.deployContract("MockAggregator", [8, description]));
+    const feeds: Awaited<ReturnType<typeof deployAggregator>>[] = [];
+    for (const description of descriptions) feeds.push(await deployAggregator(description));
     const factory = await hre.viem.deployContract("GrabitIndexFactory", [feeds.map(feed => feed.address), descriptions]);
     const rnd = lcg(0x1dec5);
     const runs = 120 * SCALE;

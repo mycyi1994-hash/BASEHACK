@@ -63,7 +63,7 @@ describe("GrabitIndexFactory", () => {
       expect(await u.factory.read.isAllowedFeed([u.feeds[0].address])).to.equal(true);
       expect(await u.factory.read.isAllowedFeed([u.factory.address])).to.equal(false);
       const writes = (await hre.artifacts.readArtifact("GrabitIndexFactory")).abi.filter((item: { type: string; stateMutability?: string }) => item.type === "function" && item.stateMutability !== "view" && item.stateMutability !== "pure");
-      expect(writes.map((item: { name?: string }) => item.name)).to.deep.equal(["createIndex"]);
+      expect(writes.map(item => ("name" in item ? item.name : undefined))).to.deep.equal(["createIndex"]);
     });
 
     it("refuses a feed with other decimals or another description, a duplicate, an address with no code and a bad list", async () => {

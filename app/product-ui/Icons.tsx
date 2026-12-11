@@ -47,9 +47,11 @@ export function assetStyle(symbol: string): CSSProperties { return { "--asset-co
 export const assetNames: Record<string, string> = { AAPLc: "Apple", MSFTc: "Microsoft", NVDAc: "NVIDIA", AMZNc: "Amazon", METAc: "Meta", TSLAc: "Tesla", GOOGLc: "Alphabet" };
 export const assetSymbols = Object.keys(assetNames);
 
+// A 24 px decorative SVG served as a static file: next/image would add a loader and an extra request
+// on a Worker without making the vector any smaller, so the plain <img> is deliberate.
 export function AssetMark({ symbol }: { symbol: string }) {
   const brand = ({ AAPLc: "apple", MSFTc: "microsoft", NVDAc: "nvidia", AMZNc: "amazon", METAc: "meta", TSLAc: "tesla", GOOGLc: "google" } as Record<string, string>)[symbol];
-  return <span className="grb-asset-mark" aria-hidden="true">{brand === "microsoft" ? <span className="grb-ms"><i /><i /><i /><i /></span> : brand ? <img src={`/brands/${brand}.svg`} alt="" width="24" height="24" /> : symbol.slice(0, 1)}</span>;
+  return <span className="grb-asset-mark" aria-hidden="true">{brand === "microsoft" ? <span className="grb-ms"><i /><i /><i /><i /></span> : brand ? <img src={`/brands/${brand}.svg`} alt="" width="24" height="24" /> : symbol.slice(0, 1)}</span>; // eslint-disable-line @next/next/no-img-element
 }
 
 /** A placeholder bar while the first read is on its way; never shown over data already on the page. */

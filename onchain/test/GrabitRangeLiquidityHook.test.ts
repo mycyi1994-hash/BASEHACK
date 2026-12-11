@@ -287,7 +287,7 @@ describe("GrabitRangeLiquidityHook", () => {
     await expectRevert(arbitrage.write.arbitrage([0n], { account: keeper.account }), "NothingToDo");
     // The NAV rises 2%: MAG7 is cheap in the pool, so the keeper buys it there and redeems it.
     await publish(102n * USD);
-    const { result: profit } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account });
+    const { result: profit } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account.address });
     expect(profit > 0n).to.equal(true);
     const before = await dollar.read.balanceOf([keeper.account.address]);
     await arbitrage.write.arbitrage([0n], { account: keeper.account });
@@ -298,7 +298,7 @@ describe("GrabitRangeLiquidityHook", () => {
     expect(Number(await poolNav()) / 1e6).to.be.closeTo(102 * (1 - fee), 0.05);
     // The NAV falls 4%: MAG7 is dear in the pool, so the keeper invests at the fund and sells there.
     await publish(98n * USD);
-    const { result: second } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account });
+    const { result: second } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account.address });
     expect(second > 0n).to.equal(true);
     const hash = await arbitrage.write.arbitrage([second * 98n / 100n], { account: keeper.account });
     expect((await publicClient.waitForTransactionReceipt({ hash })).status).to.equal("success");
@@ -311,7 +311,7 @@ describe("GrabitRangeLiquidityHook", () => {
     // No position at all, and the NAV moves 2%: a position cannot open until the price follows.
     await publish(102n * USD);
     await expectRevert(hook.write.open([SPOT, 20, 5, 5, 1n * SHARE, 100n * USD, ...ANY_TICK, BigInt(await time.latest()) + 3n * HOUR], { account: lp.account }), "PriceAwayFromNav(int24,int24)");
-    const { result } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account });
+    const { result } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account.address });
     expect(result).to.equal(0n);
     const before = await dollar.read.balanceOf([keeper.account.address]);
     await arbitrage.write.arbitrage([0n], { account: keeper.account });
@@ -321,7 +321,7 @@ describe("GrabitRangeLiquidityHook", () => {
     // Demo dollars below the price only, and the NAV rises 2%: nothing above the price to buy, so
     // the arbitrage crosses the empty stretch; the NAV falls back and it sells into the dollars.
     await publish(104n * USD);
-    expect(await arbitrage.simulate.arbitrage([0n], { account: keeper.account }).then(({ result }) => result >= 0n)).to.equal(true);
+    expect(await arbitrage.simulate.arbitrage([0n], { account: keeper.account.address }).then(({ result }) => result >= 0n)).to.equal(true);
     await arbitrage.write.arbitrage([0n], { account: keeper.account });
     expect(Number(await poolNav()) / 1e6).to.be.closeTo(104 * (1 - Number(await hook.read.currentFee()) / 1e6), 0.06);
   });
@@ -340,11 +340,11 @@ describe("GrabitRangeLiquidityHook", () => {
     // another account's approval is never drawn on, whoever calls (docs/SECURITY_REVIEW.md SR-06).
     await dollar.write.approve([arbitrage.address, maxUint256], { account: lp.account });
     const lpDollars = await dollar.read.balanceOf([lp.account.address]);
-    await expectRevert(arbitrage.simulate.arbitrage([0n], { account: keeper.account }), "InsufficientAllowance");
+    await expectRevert(arbitrage.simulate.arbitrage([0n], { account: keeper.account.address }), "InsufficientAllowance");
     await expectRevert(arbitrage.write.unlockCallback(["0x"], { account: keeper.account }), "NotPoolManager");
     await dollar.write.claim({ account: keeper.account });
     await dollar.write.approve([arbitrage.address, maxUint256], { account: keeper.account });
-    const { result } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account });
+    const { result } = await arbitrage.simulate.arbitrage([0n], { account: keeper.account.address });
     expect(result).to.equal(0n);
     const held = () => Promise.all([dollar.read.balanceOf([keeper.account.address]), fund.read.balanceOf([keeper.account.address])]);
     const [dollarsBefore, sharesBefore] = await held();

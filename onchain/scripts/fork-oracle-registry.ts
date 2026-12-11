@@ -30,7 +30,7 @@ import { base } from "viem/chains";
 import { BASE_MAINNET } from "./_deployment";
 import { providerFetch } from "./_mainnet";
 import { liveMultipliers, stubB20Multipliers } from "./_b20-stub";
-import { STOCKS_PRODUCT, basketNavMicros, constituentsWithAddresses, evaluateBasket } from "../../lib/stocks/basket";
+import { basketNavMicros, constituentsWithAddresses, evaluateBasket } from "../../lib/stocks/basket";
 import { FEED_MAX_AGE_MS, readChainlinkPrices } from "../../lib/stocks/chainlink-prices";
 import { COINBASE_STOCKS } from "../../lib/stocks/constituents";
 import { ORACLE_REGISTRY, oracleRegistryGate } from "../../lib/stocks/oracle-registry";

@@ -7,6 +7,7 @@
   "scripts": {
     "build": "hardhat compile",
     "test": "node scripts/test-each.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:one-process": "hardhat test",
     "deploy:sepolia": "node scripts/run.mjs deploy-sepolia.ts --network baseSepolia",
     "deploy:mainnet-readonly": "node scripts/run.mjs deploy-mainnet-readonly.ts --network base",
