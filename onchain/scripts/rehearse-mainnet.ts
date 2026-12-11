@@ -27,7 +27,7 @@ import { setTestMainnetDeployment } from "../../lib/deployment";
 import { createIndexCall, readIndex, readIndexList } from "../../lib/stocks/index-builder";
 import { BASE_MAINNET } from "./_deployment";
 import { pinsFromMainnet, type MainnetRecord } from "./_pins";
-import { newMainnetRecord, providerFetch, runMainnetReadonly, type IndicativeSummary, type PreflightSummary } from "./_mainnet";
+import { newMainnetRecord, providerFetch, runMainnetReadonly, type AdaptersSummary, type IndicativeSummary, type PreflightSummary } from "./_mainnet";
 import { readChainlinkPrices } from "../../lib/stocks/chainlink-prices";
 import { indicativeValue, readPoolTwaps } from "../../lib/stocks/indicative";
 import { StopAfterError } from "./_stack";
@@ -146,6 +146,29 @@ async function main() {
     return `${indicativeSummary?.pools.length} pools cover ${(indicativeSummary?.windowSeconds ?? 0) / 60} minutes (${indicativeSummary?.pools[0].observationCardinality} slots each); GrabitIndicativeNav ${address}: indicative ${value} against the frozen NAV ${frozenNav} (${deviationBps} bps), identical to the app's; sessionAwareValue() source IndicativeTwap; deployment ${record.steps.indicativeNav.gasUsed} gas`;
   });
 
+  let adaptersSummary: AdaptersSummary | null = null;
+  await check("--with-adapters adds the reference integrations around the real NVDA feed and the MAG7 guard, and on the fork's Saturday each refuses with MarketClosed", async () => {
+    const { runner } = await runMainnetReadonly({ ...options, withAdapters: true, confirmAdapters: async summary => { adaptersSummary = summary; } });
+    if (runner.sent.map(tx => tx.id).join() !== "adapterGuard,morphoOracle,guardedAggregator,consumer") throw new Error(`sent ${runner.sent.map(tx => tx.id).join(", ")}`);
+    const morpho = await hre.viem.getContractAt("GrabitMorphoOracle", getAddress(record.contracts.GrabitMorphoOracle!.address));
+    const aggregator = await hre.viem.getContractAt("GrabitGuardedAggregator", getAddress(record.contracts.GrabitGuardedAggregator!.address));
+    const consumer = await hre.viem.getContractAt("SessionAwareConsumer", getAddress(record.contracts.SessionAwareConsumer!.address));
+    const refused = async (read: () => Promise<unknown>) => {
+      try {
+        await read();
+        return false;
+      } catch (error) {
+        return /MarketClosed/.test(String((error as Error).message));
+      }
+    };
+    if (!(await refused(() => morpho.read.price()))) throw new Error("GrabitMorphoOracle.price() did not revert MarketClosed on the fork's Saturday");
+    if (!(await refused(() => aggregator.read.latestAnswer()))) throw new Error("GrabitGuardedAggregator.latestAnswer() did not revert MarketClosed on the fork's Saturday");
+    const [open, state, nextOpen] = await consumer.read.canSettle();
+    if (open || nextOpen === 0n) throw new Error(`SessionAwareConsumer.canSettle() answered open ${open}, state ${state}, next open ${nextOpen}`);
+    const used = ["adapterGuard", "morphoOracle", "guardedAggregator", "consumer"].map(id => `${id} ${record.steps[id].gasUsed}`).join(", ");
+    return `${adaptersSummary?.feed.description} ${adaptersSummary?.feed.address}; price() and latestAnswer() revert MarketClosed; canSettle() closed (state ${state}, next open ${new Date(Number(nextOpen) * 1000).toISOString()}); gas ${used}`;
+  });
+
   // What the deploy costs: the fork's measured gas at Base's fees now (read-only) and at the fork block.
   const steps = record.steps;
   const plan = ["feedNav", "sessionGuard", "sessionGuardFeedHours", "indexFactory"].map(id => ({ id, label: steps[id].label, gasLimit: BigInt(steps[id].gasUsed!), gasUsed: BigInt(steps[id].gasUsed!), inputBytes: steps[id].inputBytes! }));
@@ -171,6 +194,7 @@ async function main() {
     checks,
     contracts: { GrabitFeedNav: feedNav, GrabitSessionGuard: guard, GrabitSessionGuardFeedHours: pins.sessionGuardFeedHours, GrabitIndexFactory: pins.indexFactory },
     optional: { GrabitIndicativeNav: record.contracts.GrabitIndicativeNav?.address ?? null, gas: record.steps.indicativeNav?.gasUsed ?? null, note: "Deployed only with --with-indicative; not part of the default set or its gas and cost below." },
+    adapters: { contracts: { GrabitSessionGuardNvda: record.contracts.GrabitSessionGuardNvda?.address ?? null, GrabitMorphoOracle: record.contracts.GrabitMorphoOracle?.address ?? null, GrabitGuardedAggregator: record.contracts.GrabitGuardedAggregator?.address ?? null, SessionAwareConsumer: record.contracts.SessionAwareConsumer?.address ?? null }, gas: Object.fromEntries(["adapterGuard", "morphoOracle", "guardedAggregator", "consumer"].map(id => [id, record.steps[id]?.gasUsed ?? null])), note: "Deployed only with --with-adapters; not part of the default set or its gas and cost below." },
     fixing: record.fixing,
     gas: { deploy: gas.toString(), byStep: Object.fromEntries(plan.map(tx => [tx.id, tx.gasUsed.toString()])) },
     cost: {

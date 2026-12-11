@@ -229,11 +229,11 @@
     "pins": "onchain/rehearsal/pins.json"
   },
   "status": "passed",
-  "updatedAt": "2026-11-29T18:49:30.808Z",
+  "updatedAt": "2026-12-11T18:00:56.291Z",
   "mainnet": {
     "status": "passed",
-    "startedAt": "2026-11-29T18:48:37.492Z",
-    "finishedAt": "2026-11-29T18:48:53.775Z",
+    "startedAt": "2026-12-11T18:00:28.151Z",
+    "finishedAt": "2026-12-11T18:00:56.290Z",
     "fork": {
       "rpc": "https://mainnet.base.org",
       "block": 63287574,
@@ -245,13 +245,13 @@
         "step": "pre-flight passes on the fork: feeds, fixing, ETH/USD on chain, cost and balance",
         "ok": true,
         "detail": "13 feeds; fixing at block 63287575, NAV $99.999993; ETH/USD $1658.75 (description() = \"ETH / USD\"); eth_estimateGas 8829258 for the four deployments",
-        "ms": 560
+        "ms": 7228
       },
       {
         "step": "an interrupted run (stopped after GrabitFeedNav) resumes without deploying it again",
         "ok": true,
         "detail": "sessionGuard, sessionGuardFeedHours, indexFactory sent; GrabitFeedNav 0x261cfCF1831Fa5873a6910C769d4976D845508E3 kept",
-        "ms": 416
+        "ms": 380
       },
       {
         "step": "GrabitFeedNav answers the app's arithmetic, both guards wrap it, the factory allows the 13 feeds",
@@ -263,19 +263,25 @@
         "step": "the session guard reports the fork's Saturday as closed and reverts the strict read",
         "ok": true,
         "detail": "Weekend, next open 2026-11-30T09:00:00.000Z; latestRoundData() MarketClosed(1, 1796029200); latestRoundDataUnchecked() = GrabitFeedNav's 10000000005; the FeedHours guard: Weekend, next open 2026-11-30T01:00:00.000Z",
-        "ms": 1163
+        "ms": 1112
       },
       {
         "step": "the app creates an index through the pinned factory and reads it back",
         "ok": true,
         "detail": "AICLOUD at 0x46239aad760e494cf2a4a42f062b67bdb571740b: NAV 10000000024 on chain = 10000000024 recomputed by the app; createIndex gas 1411177",
-        "ms": 546
+        "ms": 598
       },
       {
         "step": "--with-indicative adds GrabitIndicativeNav to the finished set after its pools' pre-flight, and it gives the app's indicative value",
         "ok": true,
-        "detail": "7 pools cover 30 minutes (5401 slots each); GrabitIndicativeNav 0x800703a540e944E17305FA8dB1473eE5459f4d18: indicative 9977013953 against the frozen NAV 10000000005 (-22 bps), identical to the app's; sessionAwareValue() source IndicativeTwap; deployment 3039083 gas",
-        "ms": 10981
+        "detail": "7 pools cover 30 minutes (5401 slots each); GrabitIndicativeNav 0x800703a540e944E17305FA8dB1473eE5459f4d18: indicative 9977013953 against the frozen NAV 10000000005 (-22 bps), identical to the app's; sessionAwareValue() source IndicativeTwap; deployment 3038007 gas",
+        "ms": 11525
+      },
+      {
+        "step": "--with-adapters adds the reference integrations around the real NVDA feed and the MAG7 guard, and on the fork's Saturday each refuses with MarketClosed",
+        "ok": true,
+        "detail": "Coinbase NVDA 0x04689a41629776563E6822F76f2e57D148d28513; price() and latestAnswer() revert MarketClosed; canSettle() closed (state 1, next open 2026-11-30T09:00:00.000Z); gas adapterGuard 1254132, morphoOracle 549732, guardedAggregator 673513, consumer 303955",
+        "ms": 3202
       }
     ],
     "contracts": {
@@ -286,8 +292,23 @@
     },
     "optional": {
       "GrabitIndicativeNav": "0x800703a540e944E17305FA8dB1473eE5459f4d18",
-      "gas": "3039083",
+      "gas": "3038007",
       "note": "Deployed only with --with-indicative; not part of the default set or its gas and cost below."
+    },
+    "adapters": {
+      "contracts": {
+        "GrabitSessionGuardNvda": "0xd5E65761DB2Ce2A84D4a244b1c62c747ac2bd46b",
+        "GrabitMorphoOracle": "0x5D20f89B521116c66483d4FE5310f85446bedD44",
+        "GrabitGuardedAggregator": "0x67Cef7B111B3892EBFc335E8861ca6F918767bCb",
+        "SessionAwareConsumer": "0x7f9C61b6ea4A4c2c361bC4ad14ff0D6e28627D92"
+      },
+      "gas": {
+        "adapterGuard": "1254132",
+        "morphoOracle": "549732",
+        "guardedAggregator": "673513",
+        "consumer": "303955"
+      },
+      "note": "Deployed only with --with-adapters; not part of the default set or its gas and cost below."
     },
     "fixing": {
       "block": 63287575,
@@ -372,17 +393,17 @@
     },
     "cost": {
       "ethUsdAtForkBlock": 1658.75295891,
-      "ethUsdChecksAtForkBlock": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1658.75, updated 539 s before block 63287581",
+      "ethUsdChecksAtForkBlock": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1658.75, updated 552 s before block 63287585",
       "now": {
-        "readAt": "2026-11-29T18:48:53.775Z",
+        "readAt": "2026-12-11T18:00:56.290Z",
         "maxFeePerGasWei": "7000000",
         "l2": "0.00005969 ETH",
-        "l1DataFeeUpperBound": "0.00000026 ETH",
-        "total": "0.00005995 ETH",
-        "usd": 0.1001,
-        "withMarginUsd": 0.1502,
-        "ethUsd": 1670.16,
-        "ethUsdChecks": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1670.16, updated 522 s before block 63938791"
+        "l1DataFeeUpperBound": "0.00000054 ETH",
+        "total": "0.00006023 ETH",
+        "usd": 0.0869,
+        "withMarginUsd": 0.1304,
+        "ethUsd": 1442.87873622,
+        "ethUsdChecks": "description() = \"ETH / USD\"; decimals() = 8; aggregator() 0x05c84a58FE042275b37db038bAAcD15F410c7bB0 is \"DualAggregator 1.0.0\"; answer $1442.88, updated 131 s before block 69108404"
       },
       "note": "Hardhat's fork prices gas at its own local base fee (about 1 gwei), not Base's; the deploy's pre-flight on Base reads Base's live fee"
     },
@@ -404,7 +425,11 @@
       "sessionGuardFeedHours": "0x2376979c82fe4f724ecbc7468cd49c1227bf4fae",
       "indexFactory": "0x37bb0699e9810c66366358795d36d55480abaecf",
       "indexFactoryBlock": 63287579,
-      "indicativeNav": "0x800703a540e944e17305fa8db1473ee5459f4d18"
+      "indicativeNav": "0x800703a540e944e17305fa8db1473ee5459f4d18",
+      "adapterGuard": "0xd5e65761db2ce2a84d4a244b1c62c747ac2bd46b",
+      "morphoOracle": "0x5d20f89b521116c66483d4fe5310f85446bedd44",
+      "guardedAggregator": "0x67cef7b111b3892ebfc335e8861ca6f918767bcb",
+      "consumer": "0x7f9c61b6ea4a4c2c361bc4ad14ff0d6e28627d92"
     },
     "record": "onchain/rehearsal/base-mainnet.fork.json"
   },

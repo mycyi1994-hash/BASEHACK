@@ -157,6 +157,15 @@ export type MainnetDeployment = {
    * indicative value, not a NAV; optional (`npm run deploy:mainnet-readonly -- --with-indicative`).
    */
   indicativeNav: string | null;
+  /**
+   * The reference integrations, optional (`npm run deploy:mainnet-readonly -- --with-adapters`):
+   * GrabitSessionGuard around the Coinbase NVDA feed, GrabitMorphoOracle (NVDAc / USDC) and
+   * GrabitGuardedAggregator over it, and SessionAwareConsumer around the MAG7 guard. Absent: not deployed.
+   */
+  adapterGuard?: string | null;
+  morphoOracle?: string | null;
+  guardedAggregator?: string | null;
+  consumer?: string | null;
 };
 
 /** Base mainnet with nothing deployed. */

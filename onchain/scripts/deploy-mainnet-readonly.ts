@@ -22,7 +22,12 @@
  * none. It has its own cost line and its own typed confirmation, and can be added to a set deployed
  * earlier by running the command again with the flag.
  *
- * Run: npm run deploy:mainnet-readonly [-- --yes] [-- --with-indicative]
+ * `--with-adapters` adds the reference integrations (scripts/_adapters.ts): a GrabitSessionGuard
+ * around the Coinbase NVDA feed, GrabitMorphoOracle (NVDAc / USDC) and GrabitGuardedAggregator over
+ * it, and SessionAwareConsumer around the MAG7 guard. Four more transactions with their own cost line
+ * and typed confirmation; they hold nothing and have no owner.
+ *
+ * Run: npm run deploy:mainnet-readonly [-- --yes] [-- --with-indicative] [-- --with-adapters]
  */
 import hre from "hardhat";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -55,6 +60,11 @@ async function main() {
       console.log(`\nGrabitIndicativeNav (optional): one more transaction, about ${summary.estimate.eth} ETH ($${summary.estimate.usd.toFixed(4)}). It reads ${summary.pools.length} Aerodrome pools over ${summary.windowSeconds / 60} minutes and holds nothing. Its value is indicative, never a NAV.`);
       await confirmTyped("deploy indicative", "deploy it");
     },
+    withAdapters: flag("WITH_ADAPTERS"),
+    confirmAdapters: async summary => {
+      console.log(`\nReference integrations (optional): ${summary.contracts.join(", ")}, around ${summary.feed.description} (${summary.feed.address}) and Chainlink USDC / USD. At most ${summary.estimate.eth} ETH ($${summary.estimate.usd.toFixed(4)}). They hold nothing and have no owner.`);
+      await confirmTyped("deploy adapters", "deploy them");
+    },
     confirm: async summary => {
       console.log("\nMAG7 units of the fixing:");
       for (const holding of summary.fixing.holdings) console.log(`  ${holding.symbol.padEnd(7)} ${holding.feed}  answer ${holding.answer}  units ${holding.unitsWad}`);
@@ -76,6 +86,9 @@ GrabitSessionGuard  ${pins.sessionGuard} (Extended: US trading hours)
 GrabitSessionGuard  ${pins.sessionGuardFeedHours} (FeedHours: the feeds' live hours)
 GrabitIndexFactory  ${pins.indexFactory} (block ${pins.indexFactoryBlock})
 GrabitIndicativeNav ${pins.indicativeNav ?? "not deployed (optional: rerun with -- --with-indicative)"}
+GrabitMorphoOracle  ${pins.morphoOracle ?? "not deployed (optional: rerun with -- --with-adapters)"}
+GrabitGuardedAggregator ${pins.guardedAggregator ?? "not deployed"}
+SessionAwareConsumer ${pins.consumer ?? "not deployed"}
 ${preflight ? `pre-flight estimate ${preflight.estimate.eth} ETH ($${preflight.estimate.usd.toFixed(4)})` : "(resumed: no pre-flight)"}
 Wrote ${MAINNET_RECORD_PATH}, ${pinsPath} (BASE_MAINNET_DEPLOYMENT) and ${verification}.
 Commit them, rebuild and deploy the app: Indexes then offers "Create on Base", and the closed-market

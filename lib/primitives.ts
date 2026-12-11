@@ -184,7 +184,10 @@ export function primitiveStatus(id: PrimitiveId): PrimitiveStatus {
         ? { state: "live", text: "Deployed on Base.", links: [{ label: `GrabitIndexFactory ${short(mainnet.indexFactory)}`, href: mainnetLink(mainnet.indexFactory) }] }
         : none(`${NOT_DEPLOYED_MAINNET}. The builder still previews any index live from the feeds.`);
     case "guard-adapters":
-      // One per lending market, deployed by whoever runs that market: there is nothing of Grabit's to pin.
+      // One per lending market, deployed by whoever runs that market; Grabit's reference pair is optional (--with-adapters).
+      if (mainnet.morphoOracle && mainnet.guardedAggregator) {
+        return { state: "live", text: "Reference oracles deployed on Base around the Coinbase NVDA feed. Each lending market deploys its own.", links: [{ label: `GrabitMorphoOracle ${short(mainnet.morphoOracle)}`, href: mainnetLink(mainnet.morphoOracle) }, { label: `GrabitGuardedAggregator ${short(mainnet.guardedAggregator)}`, href: mainnetLink(mainnet.guardedAggregator) }] };
+      }
       return none(`${NOT_DEPLOYED_MAINNET}. Each lending market would deploy its own; both were run around the Coinbase NVDA feed on a Base mainnet fork, and the run is recorded.`);
     case "indicative-nav":
       return mainnet.indicativeNav

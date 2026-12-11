@@ -42,6 +42,14 @@ export interface MainnetRecord {
     GrabitIndexFactory?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
     /** Optional (`--with-indicative`): the weekend indicative value, a DEX TWAP and never a NAV. */
     GrabitIndicativeNav?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
+    /** Optional (`--with-adapters`): a GrabitSessionGuard (Extended) around the Coinbase NVDA feed, for the adapters below. */
+    GrabitSessionGuardNvda?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
+    /** Optional (`--with-adapters`): GrabitMorphoOracle for NVDAc against USDC over that guard, strict. */
+    GrabitMorphoOracle?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
+    /** Optional (`--with-adapters`): GrabitGuardedAggregator over that guard, strict. */
+    GrabitGuardedAggregator?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
+    /** Optional (`--with-adapters`): SessionAwareConsumer around the MAG7 GrabitSessionGuard (Extended). */
+    SessionAwareConsumer?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
   };
 }
 
@@ -104,7 +112,8 @@ export function pinsFromSepolia(record: SepoliaRecord): AppDeployment {
 export function pinsFromMainnet(record: MainnetRecord): MainnetDeployment {
   const { GrabitSessionGuard: guard, GrabitSessionGuardFeedHours: feedHoursGuard, GrabitIndexFactory: factory } = record.contracts;
   if (!record.completedAt || !guard || !feedHoursGuard || !factory || !record.contracts.GrabitFeedNav) throw new Error("The Base mainnet record is not complete: finish `npm run deploy:mainnet-readonly` first.");
-  return { sessionGuard: guard.address.toLowerCase(), sessionGuardFeedHours: feedHoursGuard.address.toLowerCase(), indexFactory: factory.address.toLowerCase(), indexFactoryBlock: factory.block, indicativeNav: lower(record.contracts.GrabitIndicativeNav?.address) };
+  return { sessionGuard: guard.address.toLowerCase(), sessionGuardFeedHours: feedHoursGuard.address.toLowerCase(), indexFactory: factory.address.toLowerCase(), indexFactoryBlock: factory.block, indicativeNav: lower(record.contracts.GrabitIndicativeNav?.address),
+    ...(record.contracts.GrabitMorphoOracle ? { adapterGuard: lower(record.contracts.GrabitSessionGuardNvda?.address), morphoOracle: lower(record.contracts.GrabitMorphoOracle.address), guardedAggregator: lower(record.contracts.GrabitGuardedAggregator?.address), consumer: lower(record.contracts.SessionAwareConsumer?.address) } : {}) };
 }
 
 const readJson = <T>(path: string): T | null => (existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : null);
