@@ -12,13 +12,14 @@ import {
 import { BASE_MAINNET_DEPLOYMENT, UNDEPLOYED_MAINNET, setTestMainnetDeployment } from "../lib/deployment.ts";
 import { GENERATED_BASE_MAINNET } from "../lib/deployment-generated.ts";
 import { clearReadCache } from "../lib/read-cache.ts";
+import { withCorporateActions } from "./fixtures/base-market.mjs";
 import { GET as listGET, OPTIONS as listOPTIONS } from "../app/api/v1/indexes/route.ts";
 import { GET as detailGET } from "../app/api/v1/indexes/[address]/route.ts";
 import { mag7Tools } from "../app/mcp/tools.ts";
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/base-tokenized-stocks/${name}`, import.meta.url), "utf8"));
 const NAV_FEEDS = fixture("nav-feeds.json").nav_feeds;
-const LIST = new Map(fixture("list.json").tokens.map((token) => [token.contract_address.toLowerCase(), token]));
+const LIST = new Map(withCorporateActions(fixture("list.json")).tokens.map((token) => [token.contract_address.toLowerCase(), token]));
 const READ = fixture("index-universe-feeds-read.json");
 const FACTORY = "0x" + "f".repeat(40);
 

@@ -7,7 +7,7 @@ import { MAX_COOLDOWN_MS } from "../lib/stocks/prices.ts";
 import { runStocksCycle, STATE_BASKET, STATE_CONFIRMED, STATE_DOCUMENT_PREFIX, STATE_HISTORY, STATE_LATEST, STATE_REBALANCE } from "../lib/stocks/cycle.ts";
 import { constituentsWithAddresses, fixBasket, serializeBasket } from "../lib/stocks/basket.ts";
 import { parseComposition } from "../lib/stocks/proof.ts";
-import { ANSWERS, baseMarket } from "./fixtures/base-market.mjs";
+import { ANSWERS, baseMarket, registryWithCorporateActions } from "./fixtures/base-market.mjs";
 import { COINBASE_STOCKS } from "../lib/stocks/constituents.ts";
 import { GET_ORACLE_PARAMS, ORACLE_REGISTRY, decodeOracleParams } from "../lib/stocks/oracle-registry.ts";
 
@@ -269,7 +269,7 @@ test("a cycle that loses its lease while waiting for prices stops before writing
 
 test("the oracle registry's answers decode as recorded on Base mainnet, and anything else is refused", async () => {
   const { readFileSync } = await import("node:fs");
-  const recorded = JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/oracle-registry-read.json", import.meta.url), "utf8"));
+  const recorded = registryWithCorporateActions(JSON.parse(readFileSync(new URL("../fixtures/base-tokenized-stocks/oracle-registry-read.json", import.meta.url), "utf8")));
   assert.equal(recorded.registry.toLowerCase(), ORACLE_REGISTRY);
   const params = recorded.calls.filter((call) => call.label.endsWith("registry.getOracleParams(token)"));
   assert.equal(params.length, 7);
