@@ -31,7 +31,7 @@ test("each page in the sitemap names its own canonical URL, and the product page
     assert.ok(description, `${path} has a description`);
     descriptions.set(path, description);
   }
-  for (const path of ["/products/mag7", "/products/mag7/transparency", "/options", "/options/puts", "/pools", "/borrow", "/portfolio", "/methodology", "/limitations"]) {
+  for (const path of ["/products/mag7", "/products/mag7/transparency", "/earn", "/options", "/options/puts", "/pools", "/borrow", "/portfolio", "/methodology", "/limitations"]) {
     const shared = [...descriptions].filter(([other, text]) => other !== path && text === descriptions.get(path)).map(([other]) => other);
     assert.deepEqual(shared, [], `${path} has a description of its own`);
   }

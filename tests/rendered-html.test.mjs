@@ -173,13 +173,14 @@ test("a tab from before a deploy loads the page it was opening again, once, when
 test("public product routes share navigation and select the right destination before hydration", async () => {
   // Four places, on the top bar and on a phone's bottom bar: Earn holds the options, pools and lending, Status the
   // verification pages. Every other page is in the More menu.
-  const expected = [["/", "Markets"], ["/options", "Earn"], ["/portfolio", "Portfolio"], ["/status", "Status"]];
+  const expected = [["/", "Markets"], ["/earn", "Earn"], ["/portfolio", "Portfolio"], ["/status", "Status"]];
   for (const [path, current, heading] of [
     ["/", "/", "Magnificent 7 Basket"],
     ["/weekend", "/status", "What happens when the market closes"],
     ["/primitives", null, "Primitives"],
-    ["/pools", "/options", "Provide liquidity to MAG7"],
-    ["/borrow", "/options", "MAG7 lending market"],
+    ["/earn", "/earn", "Earn"],
+    ["/pools", "/earn", "Provide liquidity to MAG7"],
+    ["/borrow", "/earn", "MAG7 lending market"],
     ["/products/mag7", "/", "Fund overview"],
     ["/products/mag7/transparency", "/status", "Transparency"],
     ["/portfolio", "/portfolio", "Your wallet"],
@@ -202,6 +203,26 @@ test("public product routes share navigation and select the right destination be
 const sidebarOf = html => html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
 const groupsOf = nav => [...nav.matchAll(/<div class="grb-sidebar-group"><span class="grb-sidebar-label">([^<]*)<\/span>([\s\S]*?)<\/div>/g)].map(([, label, body]) => [label, [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, text]) => [text.replace(/<svg\b[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, ""), attrs.match(/href="([^"]*)"/)?.[1]])]);
 
+test("Earn draws every product that pays as its curve, grouped by kind, each linked to its page with its state", async () => {
+  const response = await render("/earn");
+  assert.equal(response.status, 200);
+  const html = visible(await response.text());
+  assert.match(html, /<title>Earn · Basegate<\/title>/);
+  assert.deepEqual([...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map(([, text]) => text), ["Earn"]);
+  assert.deepEqual([...html.matchAll(/<h2 id="earn-[a-z]+">([^<]*)<\/h2>/g)].map(([, title]) => title), ["Options", "Liquidity", "Lending"]);
+  const cards = [...html.matchAll(/<a href="([^"]*)" class="bg-earn-card"[^>]*aria-label="([^"]*)"[\s\S]*?<\/a>/g)];
+  assert.deepEqual(cards.map(([, href]) => href), ["/options", "/options/puts", "/pools", "/pools", "/borrow"]);
+  // What each pays, in one word; the full name, chain and state are the card's accessible name.
+  assert.deepEqual(cards.map(([card]) => card.match(/<span class="bg-earn-chip">([^<]*)<\/span>/)?.[1]), ["Premium", "Premium", "Fees", "Fees", "Interest"]);
+  for (const [card, , label] of cards) {
+    assert.match(label, /\. Live$/, label);
+    assert.match(card, /<i class="bg-dot is-live" aria-hidden="true"><\/i>/);
+    assert.match(card, /class="bg-earn-dot"/, "a live product's curve carries its dot");
+  }
+  assert.match(html, /aria-label="Covered calls on MAG7\. Base Sepolia · weekly\. Earns premium\. Live"/);
+  assert.doesNotMatch(html, /\$\d|coming soon/i, "no figure is drawn or invented");
+});
+
 test("the More menu groups every page (invest, verify, build), and every link leads to a page", async () => {
   const html = visible(await (await render("/")).text());
   const menuOf = sidebarOf;
@@ -211,7 +232,7 @@ test("the More menu groups every page (invest, verify, build), and every link le
   const optional = [];
   for (const [label, href] of [["Status", "/status"], ["Permissions", "/permissions"]]) if ((await render(href)).status === 200) optional.push([label, href]);
   assert.deepEqual(groups, [
-    ["Invest", [["Markets", "/"], ["Pools", "/pools"], ["Options", "/options"], ["Index builder", "/indexes"], ["Borrow", "/borrow"], ["Portfolio", "/portfolio"]]],
+    ["Invest", [["Markets", "/"], ["Earn", "/earn"], ["Pools", "/pools"], ["Options", "/options"], ["Index builder", "/indexes"], ["Borrow", "/borrow"], ["Portfolio", "/portfolio"]]],
     ["Verify", [["Transparency", "/products/mag7/transparency"], ["Weekend record", "/weekend"], ["Methodology", "/methodology"], ["Risks", "/limitations"], ...optional]],
     ["Build", [["Primitives", "/primitives"], ["Try it in 3 minutes", "/start"], ["Integrations", "/developers"], ["For issuers", "/issuers"]]],
   ]);
@@ -224,7 +245,7 @@ test("the More menu groups every page (invest, verify, build), and every link le
     assert.equal(hrefs.has(absent), status === 200, `${absent} is linked exactly when its route exists (${status})`);
   }
   // Each page marks its own entry, and only that one.
-  for (const [path, current] of [["/", "/"], ["/weekend", "/weekend"], ["/primitives", "/primitives"], ["/pools", "/pools"], ["/options/puts", "/options"], ["/indexes", "/indexes"], ["/products/mag7", "/"], ["/products/mag7/transparency", "/products/mag7/transparency"], ["/borrow", "/borrow"], ["/developers", "/developers"]]) {
+  for (const [path, current] of [["/", "/"], ["/earn", "/earn"], ["/weekend", "/weekend"], ["/primitives", "/primitives"], ["/pools", "/pools"], ["/options/puts", "/options"], ["/indexes", "/indexes"], ["/products/mag7", "/"], ["/products/mag7/transparency", "/products/mag7/transparency"], ["/borrow", "/borrow"], ["/developers", "/developers"]]) {
     const marked = [...menuOf(visible(await (await render(path)).text())).matchAll(/<a\b[^>]*href="([^"]*)"[^>]*aria-current="page"|<a\b[^>]*aria-current="page"[^>]*href="([^"]*)"/g)].map(([, a, b]) => a ?? b);
     assert.deepEqual(marked, [current], path);
   }
