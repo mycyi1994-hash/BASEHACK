@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { formatUsdMicros, formatUsdRounded } from "@/lib/nav-display";
 import { shortTime, waitLabel } from "@/lib/product-market";
 import { parseUsd } from "@/lib/stocks/wallet";
-import { DEMO_ORDER_EVENT, formatShares, parseShares } from "@/lib/demo/format";
+import { DEMO_ORDER_EVENT, formatShares, formatSharesShort, parseShares } from "@/lib/demo/format";
 import {
   FUND_CLAIM_MICROS, FUND_DEPLOYMENT, FUND_MIN_INVESTMENT_MICROS, FUND_WALLET_CHAIN, POOL_ORDER_SECONDS, dollarsFor, fundCalls, fundErrorMessage, fundExplorer, fundFill,
   poolCalls, poolFill, pricePerShare, readChainTime, readFundAccount, routeOrder, simulateFundCall, waitForFundReceipt, withSlippage, type FundAccount, type TransactionCall, type Venue,
@@ -17,7 +17,7 @@ import type { Eip1193Provider } from "@/lib/wallet/providers";
 import { Icon } from "./Icons";
 import GasNotice from "./GasNotice";
 import { useMarket } from "./MarketProvider";
-import { BasketList, useRecordComposition } from "./Basket";
+import { useRecordComposition } from "./Basket";
 import { useWalletAccount } from "./WalletAccount";
 import { RegionNotice, TransactGate, useRegionBlocked } from "./Eligibility";
 import { currentBuilderSuffix, useTransactState, walletMayTransact } from "./ClientConfig";
@@ -136,11 +136,6 @@ export async function sendFromWalletOnBase(provider: Provider, from: string, req
   return sendOnBase(provider, from, attributed(request, isSmartWallet(provider) ? null : currentBuilderSuffix()));
 }
 
-/** Asks the wallet to list a token; wallets that do not support it simply decline. */
-function watchToken(provider: Provider, address: string, symbol: string) {
-  void provider.request({ method: "wallet_watchAsset", params: { type: "ERC20", options: { address, symbol, decimals: 6 } } } as unknown as { method: string; params?: unknown[] }).catch(() => {});
-}
-
 export function TxLink({ hash, children = "Basescan" }: { hash: string; children?: ReactNode }) {
   return <a className="grb-inline-tx" href={fundExplorer.tx(hash)} target="_blank" rel="noreferrer">{children}<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a>;
 }
@@ -156,7 +151,7 @@ export function WalletInvest() {
   const chain = useWalletChain(provider, connected ? address : "");
   const onTestnet = chain === FUND_WALLET_CHAIN.chainId;
   const ready = Boolean(provider) && connected && onTestnet;
-  const { composition, holdingsHash } = useRecordComposition();
+  const { composition } = useRecordComposition();
   const { now } = useMarket();
   // Whether the wallet sends an approval and its order as one confirmation (EIP-5792).
   const batches = useWalletBatching(ready ? provider : null, address);
@@ -350,31 +345,17 @@ export function WalletInvest() {
   if (phase === "filled" && filled) {
     const fill = filled;
     const { bought, hash, block } = fill;
-    return <>{head}<div className="grb-order-review" role="status">
-      <span>{bought ? "You bought" : fill.venue === "fund" ? "You redeemed" : "You sold"}</span>
-      <strong>{formatShares(fill.sharesMicros)}</strong><span>MAG7</span>
-      <dl className="grb-facts">
-        <div><dt>{bought ? "Paid" : "Received"}</dt><dd>{formatUsdMicros(fill.dollarsMicros, 2)} dUSD</dd></div>
-        {fill.navMicros !== null && fill.navEffectiveAt !== null ? <>
-          <div><dt>NAV per share</dt><dd>{formatUsdMicros(fill.navMicros, 4)}</dd></div>
-          <div><dt>Priced by</dt><dd>Coinbase Chainlink NAV feeds on Base</dd></div>
-          <div><dt>Recorded on Base Sepolia</dt><dd>{shortTime(fill.navEffectiveAt)}</dd></div>
-        </> : <>
-          <div><dt>Price per share</dt><dd>{formatUsdMicros(pricePerShare(fill.dollarsMicros, fill.sharesMicros), 4)}</dd></div>
-          <div><dt>Traded on</dt><dd>{fill.venue === "v4" ? "Uniswap v4 pool, held at the NAV" : fill.venue === "range" ? "Range pool, providers’ own positions" : "MAG7/dUSD pool, 0.3% fee"}</dd></div>
-        </>}
-        <div><dt>MAG7 in your wallet</dt><dd>{account.block >= block ? formatShares(account.sharesMicros) : "Updating…"}</dd></div>
-        <div><dt>Transaction</dt><dd><TxLink hash={hash} /></dd></div>
-      </dl>
-      {composition && <div className="grb-order-basket">
-        <h3>{bought ? "Added to your basket" : "Taken out of your basket"}</h3>
-        <BasketList composition={composition} sharesMicros={fill.sharesMicros} label={bought ? "Tokens this order added" : "Tokens this order removed"} />
-        <p className="grb-caption">{holdingsHash && fill.navMicros !== null && composition.navPerShareMicros === fill.navMicros.toString() ? "At the prices in the record your order filled at." : "Token amounts per share are fixed until the next rebalance; values use the latest Coinbase NAV feed prices."}</p>
-      </div>}
-      {bought && <button type="button" className="grb-text-button" onClick={() => watchToken(provider, FUND_DEPLOYMENT.fund, "MAG7")}>Show MAG7 in my wallet</button>}
+    // One card: what was filled, what it cost, the transaction, and the way to the portfolio. Nothing else.
+    return <>{head}<div className="grb-order-review bg-fill" role="status">
+      <span className="grb-sr-only">{bought ? "You bought" : fill.venue === "fund" ? "You redeemed" : "You sold"}</span>
+      <p className="bg-fill-amount"><strong>{formatSharesShort(fill.sharesMicros, 4)}</strong><span>MAG7</span></p>
+      <div className="bg-fill-chips">
+        <span><small>{bought ? "Paid" : "Received"}</small><b>{formatUsdMicros(fill.dollarsMicros, 2)}</b></span>
+        <span><small>Price</small><b>{formatUsdMicros(fill.navMicros ?? pricePerShare(fill.dollarsMicros, fill.sharesMicros), 2)}</b></span>
+        <span><small>Tx</small><b><TxLink hash={hash} /></b></span>
+      </div>
       <Link prefetch={false} className="grb-button" href="/portfolio">View portfolio <Icon name="arrow" size={16} /></Link>
-      {bought && <Link prefetch={false} className="grb-text-button" href="/pools#provide">Provide liquidity with your MAG7</Link>}
-      <button type="button" className="grb-text-button" onClick={() => { setFilled(null); setPhase("form"); }}>Place another order</button>
+      <span className="grb-sr-only">{account.block >= block ? `MAG7 in your wallet: ${formatShares(account.sharesMicros)}` : ""}</span>
     </div></>;
   }
 
