@@ -20,6 +20,7 @@ import { approveThenAct, batchedLabel, usesSendCalls } from "./WalletBatch";
 import { RegionNotice, TransactGate } from "./Eligibility";
 import { useTransactState } from "./ClientConfig";
 import { ChartHead, useWidth } from "./ChartParts";
+import { DeskFlow, PayoffScrubber } from "./PayoffParts";
 import { newYork, parseUsdInput, plain, useNavPreview } from "./CoveredCalls";
 
 // Cash-secured puts on MAG7 (contracts/GrabitPutDesk.sol): writers deposit demo dollars as collateral
@@ -30,7 +31,6 @@ import { newYork, parseUsdInput, plain, useNavPreview } from "./CoveredCalls";
 const usd = (micros: bigint) => formatUsdMicros(micros < 0n ? -micros : micros, 2);
 // A strike is fixed to the micro on chain: four decimals, so $102.6072 is not shown as $102.60.
 const strikeUsd = (micros: bigint) => formatUsdMicros(micros, 4);
-const signedUsd = (micros: bigint) => `${micros < 0n ? "−" : "+"}${usd(micros)}`;
 const premiumUsd = (micros: bigint) => formatUsdMicros(micros, 4);
 const percent = (fraction: number, digits = 2) => `${(fraction * 100).toFixed(digits)}%`;
 
@@ -48,12 +48,6 @@ export function PutPayoffChart({ startNavMicros, strikeMicros, premiumMicros }: 
   const values = points.flatMap(point => [point.holdMicros, point.writeMicros, point.putMicros]).map(Number);
   const low = Math.min(...values);
   const high = Math.max(...values);
-  const span = high - low || 1;
-  const first = Number(points[0].navMicros);
-  const last = Number(points[points.length - 1].navMicros);
-  const x = (nav: bigint | number) => left + (Number(nav) - first) / (last - first) * (W - left - 8);
-  const y = (value: bigint | number) => top + (high - Number(value)) / span * (H - top - bottom);
-  const path = (key: "holdMicros" | "writeMicros" | "putMicros") => points.map((point, index) => `${index ? "L" : "M"}${x(point.navMicros).toFixed(1)},${y(point[key]).toFixed(1)}`).join(" ");
   const ticks = [0.8, 0.9, 1, 1.1, 1.2].map(move => Number(startNavMicros) * move);
   const levels = [low, 0, high].filter((value, index, all) => all.indexOf(value) === index);
   return <figure className="grb-calls-chart" aria-labelledby="puts-payoff-title">
@@ -64,17 +58,16 @@ export function PutPayoffChart({ startNavMicros, strikeMicros, premiumMicros }: 
       <li><i className="grb-calls-legend-call" aria-hidden="true" />Buy one put</li>
     </ul>
     <div className="grb-lq-plot" ref={plotRef}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Profit or loss per share at expiry, by the settlement NAV from ${usd(points[0].navMicros)} to ${usd(points[points.length - 1].navMicros)}. A writer keeps the premium of ${premiumUsd(premiumMicros)} while the NAV ends at or above the strike of ${strikeUsd(strikeMicros)}, and pays what it ends below it; one put pays what the NAV ends below the strike, less its premium.`}>
-        {levels.map(level => <g key={level}><line className={level === 0 ? "grb-calls-zero" : "grb-lq-base"} x1={left} x2={W - 8} y1={y(level)} y2={y(level)} /><text className="grb-lq-tick" x={left - 6} y={y(level) + 4} textAnchor="end">{level === 0 ? "$0" : signedUsd(BigInt(Math.round(level)))}</text></g>)}
-        <line className="grb-income-strike" x1={x(strikeMicros)} x2={x(strikeMicros)} y1={top} y2={H - bottom} />
-        <text className="grb-lq-tick" x={x(strikeMicros) + 4} y={top + 10}>Strike {strikeUsd(strikeMicros)}</text>
-        <path className="grb-calls-hold" d={path("holdMicros")} />
-        <path className="grb-calls-deposit" d={path("writeMicros")} />
-        <path className="grb-calls-call" d={path("putMicros")} />
-        {ticks.map(tick => <text key={tick} className="grb-lq-tick" x={x(tick)} y={H - 9} textAnchor="middle">{usd(BigInt(Math.round(tick)))}</text>)}
-      </svg>
+      <PayoffScrubber navs={points.map(point => Number(point.navMicros))} strike={Number(strikeMicros)} start={Number(startNavMicros)}
+        series={[
+          { key: "hold", className: "grb-calls-hold", label: "Hold", values: points.map(point => Number(point.holdMicros)) },
+          { key: "write", className: "grb-calls-deposit", label: "Writer", values: points.map(point => Number(point.writeMicros)) },
+          { key: "put", className: "grb-calls-call", label: "Buyer", values: points.map(point => Number(point.putMicros)) },
+        ]}
+        width={W} height={H} top={top} bottom={bottom} left={left} levels={levels} ticks={ticks} tickLabel={tick => usd(BigInt(Math.round(tick)))}
+        ariaLabel={`Profit or loss per share at expiry, by the settlement NAV from ${usd(points[0].navMicros)} to ${usd(points[points.length - 1].navMicros)}. A writer keeps the premium of ${premiumUsd(premiumMicros)} while the NAV ends at or above the strike of ${strikeUsd(strikeMicros)}, and pays what it ends below it.`} />
     </div>
-    <p className="grb-caption grb-lq-note">At the settlement NAV on the axis, per MAG7 share, against the NAV the epoch started at. Below the strike the writer pays the buyer the difference in demo dollars, from the collateral; above it the writer keeps the premium and the collateral.</p>
+    <p className="grb-sr-only">At the settlement NAV on the axis, per MAG7 share, against the NAV the epoch started at. Below the strike the writer pays the buyer the difference in demo dollars, from the collateral; above it the writer keeps the premium and the collateral.</p>
   </figure>;
 }
 
@@ -83,31 +76,27 @@ export function PutPayoffChart({ startNavMicros, strikeMicros, premiumMicros }: 
 /** How a week's put is priced and what it pays, from the latest NAV (or one the reader types), recomputed in the browser. */
 function PutPricingExplainer({ terms, live }: { terms: PutDeskTerms; live: { startNavMicros: bigint; strikeMicros: bigint } | null }) {
   const preview = useNavPreview();
-  const [typed, setTyped] = useState("");
-  const typedNav = typed ? parseUsdInput(typed) : null;
   const previewNav = preview && preview.state !== "unavailable" ? preview.navMicros : null;
-  const nav = typed ? typedNav : live?.startNavMicros ?? previewNav;
-  const strike = nav && nav > 0n ? (live && !typed ? live.strikeMicros : putStrikeFor(nav, terms.strikeBps)) : null;
+  const nav = live?.startNavMicros ?? previewNav;
+  const strike = nav && nav > 0n ? (live ? live.strikeMicros : putStrikeFor(nav, terms.strikeBps)) : null;
   const premium = nav && strike ? putPremiumPerShareMicros(nav, strike, PUT_DESK_RULES.epochSeconds, terms) : null;
   const yieldNow = strike && premium !== null ? putPremiumYield(premium, strike) : null;
-  const status = typed ? null
-    : live ? <span className="grb-badge">Live epoch</span>
+  const status = live ? <span className="grb-badge">Live epoch</span>
     : !preview ? <span className="grb-badge">Loading…</span>
     : preview.state === "unavailable" ? <span className="grb-badge is-muted">UNAVAILABLE</span>
     : <span className="grb-badge">{preview.state === "live" ? "LIVE" : "STALE"}</span>;
   const wait = <Skeleton width={72} />;
-  const figure = (value: ReactNode) => (nav === null ? (preview === null && !typed ? wait : "—") : value);
+  const figure = (value: ReactNode) => (nav === null ? (preview === null ? wait : "—") : value);
 
   return <section className="grb-income-section grb-calls-explainer" aria-labelledby="puts-pricing-title">
     <header className="grb-section-heading"><div><h2 id="puts-pricing-title">How a week’s put is priced</h2><p>Black–Scholes at {percent(terms.volatility, 0)} volatility and a {percent(terms.rate, 0)} rate a year, the way the desk computes it on chain, recomputed here in your browser.</p></div>{status}</header>
     <div className="grb-calls-nav">
       <div>
-        <span>{typed ? "NAV you entered" : live ? "This epoch started at" : "MAG7 NAV"}</span>
+        <span>{live ? "This epoch started at" : "MAG7 NAV"}</span>
         <strong>{nav !== null ? usd(nav) : figure(null)}</strong>
-        <small>{typed ? "Your own figure, to see the arithmetic" : live ? "The NAV record the strike was set from"
+        <small>{live ? "The NAV record the strike was set from"
           : !preview ? "Reading the MAG7 NAV…" : preview.state === "unavailable" ? preview.reason : `${preview.source}, as of ${newYork(Math.floor(Date.parse(preview.asOf) / 1000))}${preview.state === "stale" ? ". The feeds hold their last answer outside the US session." : ""}`}</small>
       </div>
-      <label className="grb-calls-try"><span>Try another NAV</span><input inputMode="decimal" autoComplete="off" placeholder={nav !== null ? plain(nav) : "100.00"} value={typed} onChange={event => setTyped(event.target.value)} aria-invalid={Boolean(typed) && typedNav === null} />{typed && <button type="button" className="grb-text-button" onClick={() => setTyped("")}>Reset</button>}</label>
     </div>
     <div className="grb-fund-grid grb-income-tiles">
       <article><span>Strike</span><strong>{figure(strike !== null ? usd(strike) : "—")}</strong><small>{terms.strikeBps / 100}% below the starting NAV</small></article>
@@ -123,8 +112,16 @@ function PutPricingExplainer({ terms, live }: { terms: PutDeskTerms; live: { sta
 // ---- How it works ----
 
 function PutDeskTerms({ terms }: { terms: PutDeskTerms }) {
-  return <details className="grb-lending-market bg-fold">
-    <summary className="grb-section-heading"><div><h2 id="puts-terms-title">How the put desk works</h2><p>Every rule is in the contract, and nobody can change it after deployment.</p></div></summary>
+  return <section className="grb-income-section bg-flow-section" aria-labelledby="puts-terms-title">
+    <header className="grb-section-heading"><div><h2 id="puts-terms-title">How the put desk works</h2></div></header>
+    <DeskFlow label="Steps of a weekly epoch" steps={[
+      { icon: "coins", label: "Deposit", note: "dUSD collateral" },
+      { icon: "flag", label: "Start", note: `Strike −${terms.strikeBps / 100}%` },
+      { icon: "spark", label: "Sell puts", note: "Premium to writers" },
+      { icon: "lock", label: "Expiry", note: "7 days" },
+      { icon: "check", label: "Claim", note: "Collateral + premium" },
+    ]} />
+    <details className="bg-fold bg-fold-inline bg-terms"><summary>All rules</summary>
     <ol className="grb-calls-steps">
       <li><b>Deposit demo dollars</b><span>Deposits are collateral for the next epoch and can be taken back until it starts.</span></li>
       <li><b>The epoch starts</b><span>Anyone can start it once the last one has settled. The strike is set {terms.strikeBps / 100}% below the latest NAV record, which must be under an hour old; the puts expire 7 days later. The desk sells puts on as many MAG7 shares as the collateral pays for at the strike, never more.</span></li>
@@ -142,7 +139,8 @@ function PutDeskTerms({ terms }: { terms: PutDeskTerms }) {
       <div><dt>If no record comes</dt><dd>After 14 days anyone can void the epoch: premiums go back to buyers, collateral to writers</dd></div>
       <div><dt>Administrator</dt><dd>None. No owner, no pause, no setter</dd></div>
     </dl>
-  </details>;
+    </details>
+  </section>;
 }
 
 // ---- The live desk ----

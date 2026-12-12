@@ -20,6 +20,7 @@ import { approveThenAct, batchedLabel, usesSendCalls } from "./WalletBatch";
 import { RegionNotice, TransactGate } from "./Eligibility";
 import { useTransactState } from "./ClientConfig";
 import { ChartHead, useWidth } from "./ChartParts";
+import { DeskFlow, PayoffScrubber } from "./PayoffParts";
 
 // Covered calls on MAG7 (contracts/GrabitCallDesk.sol): MAG7 holders deposit shares for a weekly
 // epoch and receive the premiums of the calls the desk sells on them; anyone buys those calls with
@@ -86,12 +87,6 @@ export function PayoffChart({ startNavMicros, strikeMicros, premiumMicros }: { s
   const values = pnl.flatMap(point => [point.hold, point.deposit, point.call]).map(Number);
   const low = Math.min(...values);
   const high = Math.max(...values);
-  const span = high - low || 1;
-  const first = Number(points[0].navMicros);
-  const last = Number(points[points.length - 1].navMicros);
-  const x = (nav: bigint | number) => left + (Number(nav) - first) / (last - first) * (W - left - 8);
-  const y = (value: bigint | number) => top + (high - Number(value)) / span * (H - top - bottom);
-  const path = (key: "hold" | "deposit" | "call") => pnl.map((point, index) => `${index ? "L" : "M"}${x(point.nav).toFixed(1)},${y(point[key]).toFixed(1)}`).join(" ");
   const ticks = [0.8, 0.9, 1, 1.1, 1.2].map(move => Number(startNavMicros) * move);
   const levels = [low, 0, high].filter((value, index, all) => all.indexOf(value) === index);
   const depositCap = premiumMicros + strikeMicros - startNavMicros;
@@ -103,17 +98,16 @@ export function PayoffChart({ startNavMicros, strikeMicros, premiumMicros }: { s
       <li><i className="grb-calls-legend-call" aria-hidden="true" />Buy one call</li>
     </ul>
     <div className="grb-lq-plot" ref={plotRef}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Profit or loss per share at expiry, by the settlement NAV from ${usd(points[0].navMicros)} to ${usd(points[points.length - 1].navMicros)}. A deposit keeps the premium and gains up to the strike of ${strikeUsd(strikeMicros)}, at most ${signedUsd(depositCap)} a share; one call costs ${premiumUsd(premiumMicros)} and pays what the NAV ends above the strike.`}>
-        {levels.map(level => <g key={level}><line className={level === 0 ? "grb-calls-zero" : "grb-lq-base"} x1={left} x2={W - 8} y1={y(level)} y2={y(level)} /><text className="grb-lq-tick" x={left - 6} y={y(level) + 4} textAnchor="end">{level === 0 ? "$0" : signedUsd(BigInt(Math.round(level)))}</text></g>)}
-        <line className="grb-income-strike" x1={x(strikeMicros)} x2={x(strikeMicros)} y1={top} y2={H - bottom} />
-        <text className="grb-lq-tick" x={x(strikeMicros) + 4} y={top + 10}>Strike {strikeUsd(strikeMicros)}</text>
-        <path className="grb-calls-hold" d={path("hold")} />
-        <path className="grb-calls-deposit" d={path("deposit")} />
-        <path className="grb-calls-call" d={path("call")} />
-        {ticks.map(tick => <text key={tick} className="grb-lq-tick" x={x(tick)} y={H - 9} textAnchor="middle">{usd(BigInt(Math.round(tick)))}</text>)}
-      </svg>
+      <PayoffScrubber navs={pnl.map(point => Number(point.nav))} strike={Number(strikeMicros)} start={Number(startNavMicros)}
+        series={[
+          { key: "hold", className: "grb-calls-hold", label: "Hold", values: pnl.map(point => Number(point.hold)) },
+          { key: "deposit", className: "grb-calls-deposit", label: "Depositor", values: pnl.map(point => Number(point.deposit)) },
+          { key: "call", className: "grb-calls-call", label: "Buyer", values: pnl.map(point => Number(point.call)) },
+        ]}
+        width={W} height={H} top={top} bottom={bottom} left={left} levels={levels} ticks={ticks} tickLabel={tick => usd(BigInt(Math.round(tick)))}
+        ariaLabel={`Profit or loss per share at expiry, by the settlement NAV from ${usd(points[0].navMicros)} to ${usd(points[points.length - 1].navMicros)}. A deposit keeps the premium and gains up to the strike of ${strikeUsd(strikeMicros)}, at most ${signedUsd(depositCap)} a share.`} />
     </div>
-    <p className="grb-caption grb-lq-note">At the settlement NAV on the axis, per MAG7 share, against the NAV the epoch started at. Above the strike a deposit stops gaining: the call’s buyer takes MAG7 worth the rest.</p>
+    <p className="grb-sr-only">At the settlement NAV on the axis, per MAG7 share, against the NAV the epoch started at. Above the strike a deposit stops gaining: the call’s buyer takes MAG7 worth the rest.</p>
   </figure>;
 }
 
@@ -122,31 +116,27 @@ export function PayoffChart({ startNavMicros, strikeMicros, premiumMicros }: { s
 /** How a week's call is priced and what it pays, from the latest NAV (or one the reader types), recomputed in the browser. */
 function PricingExplainer({ terms, live }: { terms: CallDeskTerms; live: { startNavMicros: bigint; strikeMicros: bigint } | null }) {
   const preview = useNavPreview();
-  const [typed, setTyped] = useState("");
-  const typedNav = typed ? parseUsdInput(typed) : null;
   const previewNav = preview && preview.state !== "unavailable" ? preview.navMicros : null;
-  const nav = typed ? typedNav : live?.startNavMicros ?? previewNav;
-  const strike = nav && nav > 0n ? (live && !typed ? live.strikeMicros : strikeFor(nav, terms.strikeBps)) : null;
+  const nav = live?.startNavMicros ?? previewNav;
+  const strike = nav && nav > 0n ? (live ? live.strikeMicros : strikeFor(nav, terms.strikeBps)) : null;
   const premium = nav && strike ? premiumPerShareMicros(nav, strike, CALL_DESK_RULES.epochSeconds, terms) : null;
   const yieldNow = nav && premium !== null ? premiumYield(premium, nav) : null;
-  const status = typed ? null
-    : live ? <span className="grb-badge">Live epoch</span>
+  const status = live ? <span className="grb-badge">Live epoch</span>
     : !preview ? <span className="grb-badge">Loading…</span>
     : preview.state === "unavailable" ? <span className="grb-badge is-muted">UNAVAILABLE</span>
     : <span className="grb-badge">{preview.state === "live" ? "LIVE" : "STALE"}</span>;
   const wait = <Skeleton width={72} />;
-  const figure = (value: ReactNode) => (nav === null ? (preview === null && !typed ? wait : "—") : value);
+  const figure = (value: ReactNode) => (nav === null ? (preview === null ? wait : "—") : value);
 
   return <section className="grb-income-section grb-calls-explainer" aria-labelledby="calls-pricing-title">
     <header className="grb-section-heading"><div><h2 id="calls-pricing-title">How a week’s call is priced</h2><p>Black–Scholes at {percent(terms.volatility, 0)} volatility and a {percent(terms.rate, 0)} rate a year, the way the desk computes it on chain, recomputed here in your browser.</p></div>{status}</header>
     <div className="grb-calls-nav">
       <div>
-        <span>{typed ? "NAV you entered" : live ? "This epoch started at" : "MAG7 NAV"}</span>
+        <span>{live ? "This epoch started at" : "MAG7 NAV"}</span>
         <strong>{nav !== null ? usd(nav) : figure(null)}</strong>
-        <small>{typed ? "Your own figure, to see the arithmetic" : live ? "The NAV record the strike was set from"
+        <small>{live ? "The NAV record the strike was set from"
           : !preview ? "Reading the MAG7 NAV…" : preview.state === "unavailable" ? preview.reason : `${preview.source}, as of ${newYork(Math.floor(Date.parse(preview.asOf) / 1000))}${preview.state === "stale" ? ". The feeds hold their last answer outside the US session." : ""}`}</small>
       </div>
-      <label className="grb-calls-try"><span>Try another NAV</span><input inputMode="decimal" autoComplete="off" placeholder={nav !== null ? plain(nav) : "100.00"} value={typed} onChange={event => setTyped(event.target.value)} aria-invalid={Boolean(typed) && typedNav === null} />{typed && <button type="button" className="grb-text-button" onClick={() => setTyped("")}>Reset</button>}</label>
     </div>
     <div className="grb-fund-grid grb-income-tiles">
       <article><span>Strike</span><strong>{figure(strike !== null ? usd(strike) : "—")}</strong><small>{terms.strikeBps / 100}% above the starting NAV</small></article>
@@ -162,8 +152,16 @@ function PricingExplainer({ terms, live }: { terms: CallDeskTerms; live: { start
 // ---- How it works ----
 
 function DeskTerms({ terms }: { terms: CallDeskTerms }) {
-  return <details className="grb-lending-market bg-fold">
-    <summary className="grb-section-heading"><div><h2 id="calls-terms-title">How the desk works</h2><p>Every rule is in the contract, and nobody can change it after deployment.</p></div></summary>
+  return <section className="grb-income-section bg-flow-section" aria-labelledby="calls-terms-title">
+    <header className="grb-section-heading"><div><h2 id="calls-terms-title">How the desk works</h2></div></header>
+    <DeskFlow label="Steps of a weekly epoch" steps={[
+      { icon: "coins", label: "Deposit", note: "MAG7" },
+      { icon: "flag", label: "Start", note: `Strike +${terms.strikeBps / 100}%` },
+      { icon: "spark", label: "Sell calls", note: "Premium to depositors" },
+      { icon: "lock", label: "Expiry", note: "7 days" },
+      { icon: "check", label: "Claim", note: "MAG7 + premium" },
+    ]} />
+    <details className="bg-fold bg-fold-inline bg-terms"><summary>All rules</summary>
     <ol className="grb-calls-steps">
       <li><b>Deposit MAG7</b><span>Deposits wait for the next epoch and can be taken back until it starts.</span></li>
       <li><b>The epoch starts</b><span>Anyone can start it once the last one has settled. The strike is set {terms.strikeBps / 100}% above the latest NAV record, which must be under an hour old; the calls expire 7 days later.</span></li>
@@ -180,7 +178,8 @@ function DeskTerms({ terms }: { terms: CallDeskTerms }) {
       <div><dt>If no record comes</dt><dd>After 14 days anyone can void the epoch: premiums go back to buyers, MAG7 to depositors</dd></div>
       <div><dt>Administrator</dt><dd>None. No owner, no pause, no setter</dd></div>
     </dl>
-  </details>;
+    </details>
+  </section>;
 }
 
 // ---- The live desk ----

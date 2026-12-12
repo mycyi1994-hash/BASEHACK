@@ -678,3 +678,45 @@
 .bg-fill-chips small { color: var(--grb-copy); font-size: 12px; }
 .bg-fill-chips b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-fill-chips b a { color: inherit; }
+
+/* ---- Option desks: epoch flow and payoff scrubber ---- */
+.bg-flow { --bg-flow-cycle: 7.5s; position: relative; display: grid; grid-template-columns: repeat(var(--bg-flow-n), minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; padding: 0; list-style: none; }
+.bg-flow::before { content: ""; position: absolute; left: 10%; right: 10%; top: 26px; height: 2px; background: var(--grb-line, #e5e7eb); }
+.bg-flow::after { content: ""; position: absolute; left: 10%; top: 22px; width: 10px; height: 10px; border-radius: 50%; background: var(--grb-mag7, #f0b90b); box-shadow: 0 0 0 6px color-mix(in srgb, var(--grb-mag7, #f0b90b) 25%, transparent); animation: bg-flow-run var(--bg-flow-cycle) linear infinite; }
+@keyframes bg-flow-run { 0% { left: 10%; opacity: 0; } 4% { opacity: 1; } 86% { left: calc(90% - 10px); opacity: 1; } 92%, 100% { left: calc(90% - 10px); opacity: 0; } }
+.bg-flow li { position: relative; z-index: 1; display: grid; justify-items: center; gap: 4px; text-align: center; }
+.bg-flow li i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--grb-surface, #fff); border: 2px solid var(--grb-line, #e5e7eb); color: var(--grb-copy, #6b7280); animation: bg-flow-lit var(--bg-flow-cycle) calc(var(--bg-flow-i) * var(--bg-flow-cycle) * 0.2) infinite; }
+@keyframes bg-flow-lit { 0% { border-color: var(--grb-mag7, #f0b90b); color: var(--grb-ink, #111); transform: scale(1.12); box-shadow: 0 0 0 8px color-mix(in srgb, var(--grb-mag7, #f0b90b) 18%, transparent); } 16%, 100% { border-color: var(--grb-line, #e5e7eb); color: var(--grb-copy, #6b7280); transform: scale(1); box-shadow: none; } }
+.bg-flow li b { font-size: 14px; font-weight: 650; }
+.bg-flow li small { font-size: 12px; color: var(--grb-copy, #6b7280); }
+.bg-flow-section .grb-section-heading { margin-bottom: 4px; }
+@media (max-width: 560px) { .bg-flow li i { width: 40px; height: 40px; } .bg-flow::before { top: 20px; } .bg-flow::after { top: 16px; } .bg-flow li small { display: none; } }
+
+.bg-scrub-read { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.bg-scrub-read > span { display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--grb-soft, #f4f4f5); min-width: 96px; }
+.bg-scrub-read small { font-size: 12px; color: var(--grb-copy, #6b7280); }
+.bg-scrub-read b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bg-scrub-nav { background: var(--grb-ink, #111) !important; color: #fff; }
+.bg-scrub-nav small { color: rgba(255,255,255,.7) !important; }
+.bg-scrub-nav em { font-style: normal; font-size: 12px; font-weight: 600; }
+.bg-scrub-read .is-up { color: #0f9d58; }
+.bg-scrub-read .is-down { color: #d93025; }
+.bg-scrub-nav em.is-up { color: #7ee2a8; } .bg-scrub-nav em.is-down { color: #ff9b91; }
+.bg-scrub-chip { border-left: 4px solid transparent; }
+.bg-scrub-chip.grb-calls-hold { border-left-color: #6b7c85; }
+.bg-scrub-chip.grb-calls-deposit { border-left-color: var(--grb-mag7); }
+.bg-scrub-chip.grb-calls-call { border-left-color: var(--grb-dusd); }
+.bg-scrub-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bg-scrub-zone.is-gain { fill: #0f9d58; opacity: .05; }
+.bg-scrub-zone.is-loss { fill: #d93025; opacity: .05; }
+.bg-scrub-reveal { transform-origin: 0 0; animation: bg-scrub-draw 1.4s cubic-bezier(.3,.7,.2,1) both; }
+@keyframes bg-scrub-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.bg-scrub-marker { transition: transform .12s ease-out; }
+.bg-scrub-marker line { stroke: var(--grb-ink, #111); stroke-width: 1.5; stroke-dasharray: 3 3; }
+circle.bg-scrub-dot { stroke: var(--grb-surface, #fff); stroke-width: 2.5; stroke-dasharray: none; transition: cx .12s ease-out, cy .12s ease-out; animation: bg-earn-fade .4s 1.2s both; }
+circle.bg-scrub-dot.grb-calls-hold { fill: #6b7c85; }
+circle.bg-scrub-dot.grb-calls-deposit { fill: var(--grb-mag7); }
+circle.bg-scrub-dot.grb-calls-call { fill: var(--grb-dusd); }
+.bg-scrub-range { display: block; padding: 6px 0 2px; }
+.bg-scrub-range input { width: 100%; height: 28px; accent-color: var(--grb-ink, #111); cursor: ew-resize; }
+@media (prefers-reduced-motion: reduce) { .bg-flow::after, .bg-flow li i, .bg-scrub-reveal, circle.bg-scrub-dot { animation: none !important; } .bg-flow::after { display: none; } }
