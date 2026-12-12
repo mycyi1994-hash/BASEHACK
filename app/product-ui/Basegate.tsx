@@ -18,26 +18,15 @@ export function useSession(): MarketSession | null {
   return session;
 }
 
-/** One sine line across twice the band's width, so sliding it by half its width loops without a seam. */
-function wave(amplitude: number, period: number, phase: number): string {
-  let d = "";
-  for (let x = 0; x <= 2400; x += 12) d += `${x ? " L" : "M"}${x} ${(32 + amplitude * Math.sin((x / period) * 2 * Math.PI + phase)).toFixed(1)}`;
-  return d;
-}
-const OPEN_WAVES = [wave(14, 400, 0), wave(9, 300, 1.4)];
-const CLOSED_WAVES = [wave(1.5, 400, 0), wave(1, 300, 1.4)];
-
 /**
  * The session band: the wave runs while the US market is open and lies flat while it is closed, so the
  * state of every order on the page reads at a glance. Still for visitors who ask for reduced motion.
  */
 export function SessionWave({ session }: { session: MarketSession | null }) {
   const open = session?.open ?? false;
-  const [front, back] = open ? OPEN_WAVES : CLOSED_WAVES;
-  const label = !session ? "Reading the US session…" : open ? "US market open" : session.nextOpenAt ? `Market closed · opens ${shortTime(session.nextOpenAt)}` : "Market closed";
+  const label = !session ? "Reading the US session…" : open ? "US market open" : session.nextOpenAt ? `US market closed · opens ${shortTime(session.nextOpenAt)}` : "US market closed";
+  // One quiet pill. The weekend story stays one link away for screen readers and keyboards.
   return <div className={`bg-wave${open ? " is-open" : session ? " is-closed" : ""}`}>
-    <svg className="bg-wave-line" viewBox="0 0 2400 64" preserveAspectRatio="none" aria-hidden="true"><path d={front} /></svg>
-    <svg className="bg-wave-line is-back" viewBox="0 0 2400 64" preserveAspectRatio="none" aria-hidden="true"><path d={back} /></svg>
     <span className="bg-wave-chip" role="status"><i aria-hidden="true" />{label}</span>
     <Link prefetch={false} href="/weekend" className="bg-wave-more">When the market closes</Link>
   </div>;
@@ -45,7 +34,7 @@ export function SessionWave({ session }: { session: MarketSession | null }) {
 
 type Glyph = { line: string; guide?: string };
 /** Each product drawn as its shape: the basket's seven bars, an index's lines joining, an option's payoff, a pool's liquidity, a loan's path to its limit. */
-const GLYPHS: Record<string, Glyph> = {
+export const GLYPHS: Record<string, Glyph> = {
   mag7: { line: "M16 54V34 M30 54V22 M44 54V28 M58 54V14 M72 54V30 M86 54V24 M100 54V36" },
   indexes: { line: "M12 14 C52 14 62 32 108 32 M12 32 H108 M12 50 C52 50 62 32 108 32" },
   calls: { line: "M12 54 L62 18 L108 18", guide: "M62 8 V58" },
