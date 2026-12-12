@@ -18,6 +18,8 @@ const REFRESH_MS = 30_000;
 
 const dollars = (micros: string | null) => micros === null ? "—" : `$${(Number(BigInt(micros) / 100n) / 10_000).toFixed(4)}`;
 const short = (hash: string) => `${hash.slice(0, 10)}…${hash.slice(-6)}`;
+/** Server sentences carry machine timestamps; shown as the page's own date format. */
+const plain = (text: string) => text.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, stamp => utc(stamp));
 
 function Badge({ state }: { state: State }) {
   return <span className={`grb-badge${state === "live" ? "" : " is-muted"}`}>{LABEL[state]}</span>;
@@ -29,6 +31,9 @@ function Tile({ title, state, children }: { title: string; state: State; childre
 
 export function StatusPanels({ report, refreshFailedAt }: { report: StatusReport; refreshFailedAt: string | null }) {
   const { nav, cycle, session, version, settlement, deployment } = report;
+  const passed = report.gates.filter(gate => gate.state === "pass").length;
+  const liveJobs = report.crons.filter(cron => cron.state === "live").length;
+  const pins = deployment.baseSepolia.filled + deployment.baseMainnet.filled, pinTotal = deployment.baseSepolia.total + deployment.baseMainnet.total;
   const explorer = (chain: "sepolia" | "mainnet", path: string) => `${chain === "sepolia" ? DEFAULT_SETTLEMENT_CHAIN.explorerUrl : BASE_MAINNET.explorerUrl}/${path}`;
   return <>
     <p className="grb-base-state" role="status">{refreshFailedAt
@@ -47,8 +52,8 @@ export function StatusPanels({ report, refreshFailedAt }: { report: StatusReport
         <Tile title="Last record attempt" state={cycle.state}>
           {cycle.evaluatedAt
             ? <><p className="grb-base-state">{cycle.outcomeText} Attempted at {utc(cycle.evaluatedAt)}, {span(cycle.ageSeconds)} ago.</p>
-              {cycle.blockers.length > 0 && <ul>{cycle.blockers.map(text => <li key={text}>{text}</li>)}</ul>}
-              {cycle.warnings.length > 0 && <p>Warnings: {cycle.warnings.join(" ")}</p>}
+              {cycle.blockers.length > 0 && <ul>{cycle.blockers.map(text => <li key={text}>{plain(text)}</li>)}</ul>}
+              {cycle.warnings.length > 0 && <p>Warnings: {plain(cycle.warnings.join(" "))}</p>}
               {cycle.retryAt && <p>Pricing is paused until {utc(cycle.retryAt)}.</p>}
               {cycle.publication && <p>Record for {utc(cycle.publication.asOf)}: {cycle.publication.status}{cycle.publication.error ? ` (${cycle.publication.error})` : ""}.</p>}
               {cycle.coinbaseApi && <p>Coinbase API payload of this attempt: {cycle.coinbaseApi.bytes.toLocaleString("en-US")} bytes; token list {cycle.coinbaseApi.tokenList === "cache" ? `reused from the read at ${utc(cycle.coinbaseApi.tokenListReadAt)}` : cycle.coinbaseApi.tokenList === "api" ? "read from the API" : "not read"}.</p>}</>
@@ -66,21 +71,21 @@ export function StatusPanels({ report, refreshFailedAt }: { report: StatusReport
       </div>
     </section>
 
-    <section id="gates" aria-labelledby="status-gates"><h2 id="status-gates">Pricing gates</h2>
+    <details id="gates" className="bg-fold bg-ops"><summary><h2 id="status-gates">Pricing gates</h2><span className="bg-fold-tag">{session.open ? `${passed} of ${report.gates.length} pass` : "Paused · market closed"}</span></summary>
       <p>A NAV is recorded only when every gate passes. The session is computed now; the others are as the last record attempt found them.</p>
       <div className="grb-data-table-scroll"><table className="grb-table grb-status-table" aria-label="Pricing gates"><thead><tr><th>Gate</th><th>State</th><th>Detail</th><th>As of</th></tr></thead><tbody>
         {report.gates.map(gate => <tr key={gate.id}><td><b>{gate.name}</b><br /><small>{gate.what}</small></td><td><span className={`grb-badge${gate.state === "pass" ? "" : " is-muted"}`}>{GATE_LABEL[gate.state]}</span></td><td>{gate.detail ?? "—"}</td><td>{utc(gate.asOf)}{gate.current ? "" : gate.asOf ? " (stale)" : ""}</td></tr>)}
       </tbody></table></div>
-    </section>
+    </details>
 
-    <section id="jobs" aria-labelledby="status-jobs"><h2 id="status-jobs">Scheduled jobs</h2>
+    <details id="jobs" className="bg-fold bg-ops"><summary><h2 id="status-jobs">Scheduled jobs</h2><span className="bg-fold-tag">{liveJobs} of {report.crons.length} live</span></summary>
       <p>Each scheduled run leaves a heartbeat: when it finished and what it did.</p>
       <div className="grb-data-table-scroll"><table className="grb-table grb-status-table" aria-label="Scheduled jobs"><thead><tr><th>Job</th><th>State</th><th>Last run</th><th>What it did</th></tr></thead><tbody>
         {report.crons.map(cron => <tr key={cron.job}><td><b>{cron.job}</b> <code>{cron.cron}</code><br /><small>{cron.what}</small></td><td><Badge state={cron.state} /></td><td>{cron.lastRunAt ? <>{utc(cron.lastRunAt)}, {span(cron.ageSeconds)} ago</> : "—"}</td><td>{cron.outcome ?? cron.reason}{cron.outcome && cron.reason ? ` ${cron.reason}` : ""}</td></tr>)}
       </tbody></table></div>
-    </section>
+    </details>
 
-    <section id="settlement" aria-labelledby="status-settlement"><h2 id="status-settlement">Settlement on {settlement.chain.name}</h2>
+    <details id="settlement" className="bg-fold bg-ops"><summary><h2 id="status-settlement">Settlement on {settlement.chain.name}</h2><span className="bg-fold-tag">{LABEL[settlement.rpc.state]}</span></summary>
       <div className="grb-data-table-scroll"><table className="grb-table grb-status-table" aria-label="Settlement connectivity"><thead><tr><th>Part</th><th>State</th><th>Detail</th></tr></thead><tbody>
         <tr><td><b>{settlement.chain.name} RPC</b><br /><small>Chain {settlement.chain.chainId}; {settlement.rpc.custom ? "a configured private RPC first, then public RPCs" : "public RPCs"}.</small></td><td><Badge state={settlement.rpc.state} /></td><td>{settlement.rpc.state === "live" ? <>Block {Number(settlement.rpc.blockNumber).toLocaleString("en-US")}{settlement.rpc.host ? <>, answered by {settlement.rpc.host}</> : null}, checked {utc(settlement.rpc.checkedAt)}.</> : settlement.rpc.reason}</td></tr>
         <tr><td><b>Settlement relayer</b><br /><small>The only component that signs NAV records.</small></td><td><Badge state={settlement.relayer.state} /></td><td>{settlement.relayer.state === "live" ? <>Ready{settlement.relayer.signerConfigured === false ? ", but it reports no signing key" : ""}, checked {utc(settlement.relayer.checkedAt)}.</> : settlement.relayer.reason}</td></tr>
@@ -88,9 +93,9 @@ export function StatusPanels({ report, refreshFailedAt }: { report: StatusReport
         <tr><td><b>Engine database</b></td><td><Badge state={report.database.state} /></td><td>{report.database.reason ?? "Read for this page."}</td></tr>
       </tbody></table></div>
       <p>Prices are read from {report.pricing.chain.name} (chain {report.pricing.chain.chainId}) over {report.pricing.rpc}.{report.pricing.feedSource ? <> The last attempt’s feeds were served by {report.pricing.feedSource.hosts.join(" and ")}{report.pricing.feedSource.fallback ? " (a fallback)" : ""}{report.pricing.feedSource.crossCheck ? `, read again from ${report.pricing.feedSource.crossCheck.host}: ${report.pricing.feedSource.crossCheck.agrees ? "the same" : "different"}` : ""}.</> : null}</p>
-    </section>
+    </details>
 
-    <section id="deployment" aria-labelledby="status-deployment"><h2 id="status-deployment">Deployed contracts</h2>
+    <details id="deployment" className="bg-fold bg-ops"><summary><h2 id="status-deployment">Deployed contracts</h2><span className="bg-fold-tag">{pins} of {pinTotal} pinned</span></summary>
       {([["Base Sepolia", "sepolia", deployment.baseSepolia], ["Base mainnet (read-only price contracts)", "mainnet", deployment.baseMainnet]] as const).map(([title, chain, set]) => <div key={chain}>
         <h3>{title}: {set.filled} of {set.total} pinned <Badge state={set.state} /></h3>
         {set.reason && <p className="grb-base-state">{set.reason}</p>}
@@ -99,7 +104,7 @@ export function StatusPanels({ report, refreshFailedAt }: { report: StatusReport
         </tbody></table></div>
       </div>)}
       <p>Switches of this build: one-click basket buy {report.features.oneClickBuy ? "enabled" : "not enabled"}; gas sponsorship {report.features.gasSponsorship ? "configured" : "not configured"}; Builder Code {report.features.builderCode ? "set" : "not set"}.</p>
-    </section>
+    </details>
 
     <section id="api" aria-labelledby="status-api"><h2 id="status-api">The same as JSON</h2>
       <p><a className="grb-inline-link" href="/api/v1/status" target="_blank" rel="noreferrer">GET /api/v1/status</a> serves everything on this page: no key, no cookies, CORS open to every origin. It names no key, token or RPC address.</p>
@@ -139,7 +144,12 @@ function Signals({ report }: { report: StatusReport }) {
   return <section className="bg-signals-bar">
     <p className="bg-signals-head" role="status"><i className={`bg-signal is-${down ? "block" : waiting && session.open ? "stale" : "live"}`} aria-hidden="true" /><b>{headline}</b><span>{lights.length - down - waiting} live{waiting ? ` · ${waiting} ${session.open ? "stale" : "paused until the market opens"}` : ""}</span></p>
     <ul className="bg-signals is-compact" aria-label="Signals">{lights.map((light, index) => <li key={light.id} style={{ animationDelay: `${(0.04 * index).toFixed(2)}s` }}>
-    <a href={light.href} onClick={() => { const details = document.getElementById("status-details"); if (details instanceof HTMLDetailsElement) details.open = true; }} aria-label={`${light.name}: ${word[light.tone]}. ${light.value}`}><i className={`bg-signal is-${light.tone}`} aria-hidden="true" /><b>{light.name}</b><span>{light.value}</span></a>
+    <a href={light.href} onClick={event => {
+      // Opens the details and the part this signal is about, then scrolls there without a navigation.
+      for (const id of ["status-details", light.href.slice(1)]) { const details = document.getElementById(id); if (details instanceof HTMLDetailsElement) details.open = true; }
+      const target = document.getElementById(light.href.slice(1));
+      if (target) { event.preventDefault(); target.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    }} aria-label={`${light.name}: ${word[light.tone]}. ${light.value}`}><i className={`bg-signal is-${light.tone}`} aria-hidden="true" /><b>{light.name}</b><span>{light.value}</span></a>
   </li>)}</ul>
   </section>;
 }

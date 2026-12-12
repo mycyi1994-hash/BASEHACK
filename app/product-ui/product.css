@@ -3,7 +3,7 @@
   --grb-bg: #f3f5f6; --grb-surface: #fff; --grb-ink: #172b35; --grb-copy: #526570;
   --grb-line: #d5dee2; --grb-accent: #0b625b; --grb-soft: #e9eeef; --grb-warn: #825c23;
   --grb-ease-out: cubic-bezier(.23,1,.32,1); --grb-ease-move: cubic-bezier(.77,0,.175,1);
-  min-height: 100dvh; background: var(--grb-bg); color: var(--grb-ink);
+  min-height: var(--bg-vh, 100dvh); background: var(--grb-bg); color: var(--grb-ink);
   font: 400 16px/1.5 "Source Sans 3", Arial, sans-serif; isolation: isolate;
 }
 .grb-app *, .grb-app *::before, .grb-app *::after { box-sizing: border-box; }
@@ -44,14 +44,14 @@
 .grb-account summary,.grb-example-account { display: flex; align-items: center; gap: 9px; list-style: none; cursor: pointer; border: 1px solid #526570; border-radius: 8px; min-height: 40px; padding: 8px 14px; color: white; }
 .grb-account summary::-webkit-details-marker { display: none; }
 .grb-account[open] summary { background: #2c454f; }
-.grb-account-popover { position: absolute; z-index: 30; inset-inline-end: 0; top: calc(100% + 12px); width: min(320px,calc(100vw - 32px)); padding: 22px; color: var(--grb-ink); background: white; border: 1px solid var(--grb-line); border-radius: 12px; box-shadow: 0 12px 30px #172b3520; }
+.grb-account-popover { position: absolute; z-index: 30; inset-inline-end: 0; top: calc(100% + 12px); width: min(320px,calc(var(--bg-vw, 100vw) - 32px)); padding: 22px; color: var(--grb-ink); background: white; border: 1px solid var(--grb-line); border-radius: 12px; box-shadow: 0 12px 30px #172b3520; }
 .grb-account-popover p { margin-block: 10px; overflow-wrap: anywhere; }
 .grb-account-popover a { display: inline-flex; align-items: center; gap: 8px; color: var(--grb-accent); }
 .grb-watch-form { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--grb-line); }
 .grb-watch-form label { display: block; font-size: 15px; margin-bottom: 7px; }
 .grb-watch-form input,.grb-public-address input { min-width: 0; width: 100%; min-height: 44px; padding: 10px; border: 1px solid var(--grb-line); background: #fff; border-radius: 6px; }
 .grb-watch-form button { margin-top: 8px; width: 100%; }
-.grb-account-popover { max-height: min(650px,calc(100dvh - 140px)); overflow: auto; }
+.grb-account-popover { max-height: min(650px,calc(var(--bg-vh, 100dvh) - 140px)); overflow: auto; }
 .grb-document-layout { display: grid; grid-template-columns: 220px minmax(0,780px); gap: 72px; align-items: start; }
 .grb-document-menu { position: sticky; top: 24px; }
 .grb-document-menu > span { display: block; color: var(--grb-copy); font-size: 15px; margin-bottom: 12px; }
@@ -103,7 +103,7 @@
 .grb-ledger-transfer-detail > strong { display: block; font-size: 30px; margin-block: 12px 22px; overflow-wrap: anywhere; }
 .grb-ledger-transfer-detail small { font-size: 14px; color: var(--grb-copy); }
 .grb-ledger-receipt > a { margin-top: 28px; }
-.grb-main { max-width: 1536px; margin-inline: auto; padding: 42px 48px 72px; min-height: calc(100dvh - 200px); }
+.grb-main { max-width: 1536px; margin-inline: auto; padding: 42px 48px 72px; min-height: calc(var(--bg-vh, 100dvh) - 200px); }
 .grb-page-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 30px; }
 .grb-page-heading h1 + p { margin-top: 8px; font-size: 20px; }
 .grb-page-context { font-size: 16px; color: var(--grb-copy); }
@@ -970,7 +970,7 @@
 }
 
 html:has(.grb-drawer[open]) { overflow: hidden; }
-.grb-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(440px, 100vw); max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; border-inline-start: 1px solid var(--grb-line); background: #fff; color: var(--grb-ink); box-shadow: -18px 0 48px #172b3526; overflow: hidden auto; overscroll-behavior: contain; }
+.grb-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(440px, var(--bg-vw, 100vw)); max-width: none; height: var(--bg-vh, 100dvh); max-height: none; padding: 0; border: 0; border-inline-start: 1px solid var(--grb-line); background: #fff; color: var(--grb-ink); box-shadow: -18px 0 48px #172b3526; overflow: hidden auto; overscroll-behavior: contain; }
 .grb-drawer::backdrop { background: #172b3552; }
 .grb-drawer[open] { animation: grb-drawer-in 260ms var(--grb-ease-out); }
 .grb-drawer[open]::backdrop { animation: grb-fade-in 220ms var(--grb-ease-out); }
@@ -1177,7 +1177,7 @@ html:has(.grb-drawer[open]) { overflow: hidden; }
 .grb-pools-layout { margin-top: 2px; }
 .grb-pools-layout .grb-detail-content > .grb-fund:first-child { margin-top: 30px; }
 /* The panel comes first in the page; on a wide screen it sits in the right-hand column, scrolling within the window. */
-.grb-pools-layout > .grb-detail-aside { grid-column: 2; grid-row: 1; margin-top: 30px; max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain; }
+.grb-pools-layout > .grb-detail-aside { grid-column: 2; grid-row: 1; margin-top: 30px; max-height: calc(var(--bg-vh, 100dvh) - 48px); overflow-y: auto; overscroll-behavior: contain; }
 .grb-pools-layout > .grb-detail-content { grid-column: 1; grid-row: 1; }
 a.grb-pool-pair { color: inherit; }
 a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px; }
@@ -1283,7 +1283,7 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
   .grb-ask-guide-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
   .grb-ask-guide-actions > * { flex: 0 0 auto; white-space: nowrap; }
 }
-.grb-ask { position: fixed; z-index: 40; inset-inline-end: 24px; bottom: 24px; width: min(420px, calc(100vw - 32px)); height: min(620px, calc(100dvh - 48px)); display: flex; flex-direction: column; background: var(--grb-surface); border: 1px solid var(--grb-line); border-radius: 14px; box-shadow: 0 18px 48px #172b3533; overflow: hidden; }
+.grb-ask { position: fixed; z-index: 40; inset-inline-end: 24px; bottom: 24px; width: min(420px, calc(var(--bg-vw, 100vw) - 32px)); height: min(620px, calc(var(--bg-vh, 100dvh) - 48px)); display: flex; flex-direction: column; background: var(--grb-surface); border: 1px solid var(--grb-line); border-radius: 14px; box-shadow: 0 18px 48px #172b3533; overflow: hidden; }
 .grb-ask > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--grb-ink); color: #fff; }
 .grb-ask > header strong { display: inline-flex; align-items: center; gap: 7px; font-family: "Instrument Sans", Arial, sans-serif; }
 .grb-ask > header strong svg { color: #8cd3c7; }
@@ -2080,7 +2080,7 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 
 /* The header's connect button without a wallet in the browser: how to get one, in place. */
 .grb-wallet-connect-box { position: relative; }
-.grb-wallet-help { position: absolute; right: 0; top: calc(100% + 10px); z-index: 70; display: grid; gap: 10px; width: min(320px, calc(100vw - 32px)); padding: 16px; border-radius: 12px; background: #fff; color: var(--grb-ink); box-shadow: 0 18px 40px rgba(6, 28, 33, 0.22); text-align: left; }
+.grb-wallet-help { position: absolute; right: 0; top: calc(100% + 10px); z-index: 70; display: grid; gap: 10px; width: min(320px, calc(var(--bg-vw, 100vw) - 32px)); padding: 16px; border-radius: 12px; background: #fff; color: var(--grb-ink); box-shadow: 0 18px 40px rgba(6, 28, 33, 0.22); text-align: left; }
 .grb-wallet-help p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--grb-ink); }
 .grb-wallet-help .grb-button { justify-content: center; }
 .grb-wallet-help .grb-inline-link { justify-self: start; }
@@ -2104,7 +2104,7 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
 
 /* Wallet picker (app/product-ui/WalletAccount.tsx): EIP-6963 wallets and Base Account. */
 .grb-app.grb-wallet-picker-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; min-height: 0; padding: 16px; background: rgba(6, 28, 33, 0.42); }
-.grb-wallet-picker { display: grid; gap: 12px; width: min(420px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border-radius: 12px; background: #fff; color: var(--grb-ink); box-shadow: 0 18px 40px rgba(6, 28, 33, 0.22); }
+.grb-wallet-picker { display: grid; gap: 12px; width: min(420px, 100%); max-height: calc(var(--bg-vh, 100vh) - 32px); overflow: auto; padding: 20px; border-radius: 12px; background: #fff; color: var(--grb-ink); box-shadow: 0 18px 40px rgba(6, 28, 33, 0.22); }
 .grb-app .grb-wallet-picker > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; }
 .grb-app .grb-wallet-picker > header h2 { white-space: nowrap; }
 .grb-app .grb-wallet-picker h2 { font-size: 20px; margin: 0; }

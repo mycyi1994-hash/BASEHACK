@@ -44,7 +44,7 @@
 
 /* Below the bar: the sidebar on the canvas, and the page in a white panel. */
 .grb-frame { display: grid; grid-template-columns: 244px minmax(0,1fr); align-items: start; }
-.grb-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; gap: 20px; min-height: calc(100dvh - 94px); padding: 6px 12px 20px 14px; font-size: 16px; }
+.grb-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; gap: 20px; min-height: calc(var(--bg-vh, 100dvh) - 94px); padding: 6px 12px 20px 14px; font-size: 16px; }
 .grb-sidebar-group { display: grid; gap: 1px; }
 .grb-sidebar-label { padding: 4px 12px; font-size: 14px; font-weight: 500; color: #6b6b6b; }
 .grb-app .grb-sidebar a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: 10px; color: #303030; }
@@ -54,7 +54,7 @@
 .grb-app .grb-sidebar-note { margin-top: auto; padding: 12px 14px; border: 1px solid var(--grb-line); border-radius: 12px; background: #fff; font-size: 14px; line-height: 1.5; color: var(--grb-copy); }
 .grb-sidebar-note b { display: block; margin-bottom: 2px; color: var(--grb-ink); }
 @media (hover:hover) and (pointer:fine) { .grb-app .grb-sidebar a:not([aria-current]):hover { background: #eaeaea; } }
-.grb-workspace { --grb-pad: 32px; min-width: 0; min-height: calc(100dvh - 94px); background: #fff; border: 1px solid #e2e2e2; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+.grb-workspace { --grb-pad: 32px; min-width: 0; min-height: calc(var(--bg-vh, 100dvh) - 94px); background: #fff; border: 1px solid #e2e2e2; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
 /* The page spans the panel; --grb-pad is its side margin, which the edge-to-edge regions step back over. */
 .grb-main { max-width: none; padding: 0 var(--grb-pad) 56px; min-height: 0; }
 /* The footer's last line ends above the corner chat button, so nothing at the page's end sits under it. */
@@ -272,7 +272,7 @@
 .grb-app .grb-main > .grb-detail-layout > .grb-detail-content { padding: 20px var(--grb-pad) 28px; }
 .grb-app .grb-main > .grb-detail-layout > .grb-detail-aside { top: 0; margin: 0; }
 .grb-app .grb-main > .grb-detail-layout > .grb-detail-aside > .grb-order-panel { border: 0; border-radius: 0; padding: 20px 22px 24px; background: transparent; }
-.grb-app .grb-main > .grb-pools-layout > .grb-detail-aside { max-height: 100dvh; }
+.grb-app .grb-main > .grb-pools-layout > .grb-detail-aside { max-height: var(--bg-vh, 100dvh); }
 .grb-app .grb-main > .grb-detail-layout .grb-price-surface { padding: 0 0 4px; border: 0; border-radius: 0; background: transparent; }
 .grb-app .grb-main > .grb-detail-layout .grb-price-surface .grb-value { font-size: 46px; letter-spacing: -.02em; }
 .grb-app .grb-main > .grb-detail-layout .grb-composition-surface { margin-top: 20px; }
@@ -372,8 +372,8 @@
 /* The order and liquidity columns stay in the window as the page scrolls. One taller than the window
    (the order panel is, with a wallet connected) scrolls on its own, so Review order stays in reach,
    and its end clears the corner chat button. */
-@media (min-width: 931px) { .grb-app .grb-main > .grb-detail-layout > .grb-detail-aside { max-height: 100dvh; overflow-y: auto; scrollbar-width: thin; padding-bottom: 96px; } }
-@media (min-width: 961px) { .grb-app .grb-main > .grb-fund-layout > .grb-fund-order { max-height: 100dvh; overflow-y: auto; scrollbar-width: thin; padding-bottom: 96px; } }
+@media (min-width: 931px) { .grb-app .grb-main > .grb-detail-layout > .grb-detail-aside { max-height: var(--bg-vh, 100dvh); overflow-y: auto; scrollbar-width: thin; padding-bottom: 96px; } }
+@media (min-width: 961px) { .grb-app .grb-main > .grb-fund-layout > .grb-fund-order { max-height: var(--bg-vh, 100dvh); overflow-y: auto; scrollbar-width: thin; padding-bottom: 96px; } }
 
 /* A document's title bar: where it sits, as the console's breadcrumb, over the side menu and the text. */
 .grb-crumbs { display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--grb-copy); }
@@ -468,7 +468,7 @@
 .grb-loan-health.is-safe .grb-loan-health-track > i { background: #0b7350; }
 /* The dialog an action opens, centred; on a phone it rises from the bottom. */
 .grb-lending-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: #0d0d0d6b; }
-.grb-app .grb-lending-dialog { width: min(500px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 16px 20px 20px; border-radius: 16px; background: #fff; box-shadow: 0 24px 60px #00000040; }
+.grb-app .grb-lending-dialog { width: min(500px, 100%); max-height: calc(var(--bg-vh, 100dvh) - 32px); overflow-y: auto; padding: 16px 20px 20px; border-radius: 16px; background: #fff; box-shadow: 0 24px 60px #00000040; }
 .grb-lending-dialog:focus { outline: none; }
 .grb-lending-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .grb-app .grb-lending-dialog h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; }
@@ -552,7 +552,7 @@
   .grb-header { position: relative; }
   .grb-mobile-menu { display: block; }
   .grb-app .grb-mobile-menu-button { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--grb-line); border-radius: 999px; background: #fff; color: var(--grb-ink); cursor: pointer; }
-  .grb-mobile-menu-panel { position: absolute; inset-inline: 0; top: 100%; z-index: 60; display: grid; gap: 14px; max-height: calc(100dvh - 210px); overflow-y: auto; padding: 12px 16px 20px; background: #fff; border-bottom: 1px solid var(--grb-line); box-shadow: 0 18px 30px #0000001a; }
+  .grb-mobile-menu-panel { position: absolute; inset-inline: 0; top: 100%; z-index: 60; display: grid; gap: 14px; max-height: calc(var(--bg-vh, 100dvh) - 210px); overflow-y: auto; padding: 12px 16px 20px; background: #fff; border-bottom: 1px solid var(--grb-line); box-shadow: 0 18px 30px #0000001a; }
   .grb-mobile-menu-panel[hidden] { display: none; }
   .grb-app .grb-mobile-menu-panel a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: 10px; color: #303030; }
   .grb-app .grb-mobile-menu-panel a[aria-current] { background: #e4e4e4; color: var(--grb-ink); font-weight: 500; }
