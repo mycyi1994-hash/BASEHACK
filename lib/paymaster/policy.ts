@@ -1,5 +1,5 @@
 /**
- * Which user operations Grabit asks the Coinbase Developer Platform paymaster to sponsor on Base
+ * Which user operations Basegate asks the Coinbase Developer Platform paymaster to sponsor on Base
  * Sepolia, checked by our own proxy (app/api/paymaster/[ticket]/route.ts) before anything is
  * forwarded. CDP's own contract allowlist (set in the CDP Portal, Paymaster → Configuration) is the
  * second line; this one is ours, in code, and stricter:

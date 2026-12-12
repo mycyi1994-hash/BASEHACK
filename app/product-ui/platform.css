@@ -118,7 +118,7 @@
   .grb-page-actions { width: 100%; flex-wrap: wrap; flex-shrink: 1; }
   .grb-page-actions .grb-button { margin-inline-start: auto; }
 }
-/* Below the bar: the notice when the NAV record is late, then Ask Grabit. */
+/* Below the bar: the notice when the NAV record is late, then Ask Basegate. */
 .grb-app .grb-delay-notice { margin: 0 0 16px; border-radius: 10px; }
 
 /* Type: copy at 14px, captions at 12px. */
@@ -195,7 +195,7 @@
 .grb-premium { background: var(--grb-soft); }
 .grb-premium-band { background: color-mix(in srgb, var(--grb-mag7) 22%, transparent); }
 
-/* Ask Grabit is the one thing in the AI colours, a violet running into blue, wherever it shows: the guide
+/* Ask Basegate is the one thing in the AI colours, a violet running into blue, wherever it shows: the guide
    under the title (its figures, three questions and a next step), the chat button in the corner, the
    chat itself and the explain buttons on Pools. */
 .grb-app { --grb-ai: #6d4aff; --grb-ai-2: #2f6bff; --grb-ai-ink: #2d1b84; --grb-ai-line: #d8ccff; --grb-ai-wash: linear-gradient(110deg, #f5f1ff 0%, #eef2ff 55%, #ecf7ff 100%); --grb-ai-fill: linear-gradient(135deg, var(--grb-ai), var(--grb-ai-2)); }
@@ -389,7 +389,7 @@
 .grb-main > .grb-page-heading > div > .grb-ticker span { margin-inline-start: 4px; color: var(--grb-copy); }
 .grb-app .grb-main > .grb-page-heading > div:has(> .grb-ticker) p { order: 3; flex-basis: 100%; }
 
-/* The Ask Grabit chat: its header in the AI colours, the question in an AI bubble, the answer on a pale one. */
+/* The Ask Basegate chat: its header in the AI colours, the question in an AI bubble, the answer on a pale one. */
 .grb-app .grb-ask { border-color: var(--grb-ai-line); border-radius: 16px; box-shadow: 0 18px 48px #2d1b8433; }
 .grb-app .grb-ask > header { background: var(--grb-ai-fill); color: #fff; border-bottom: 0; }
 .grb-app .grb-ask > header strong svg { color: #fff; }
@@ -410,7 +410,7 @@
 
 /* Rows of a table at the console's density where a mouse points; a touch screen keeps its taller targets. */
 @media (pointer: fine) { .grb-app .grb-asset-open { min-height: 0; } }
-/* Ask Grabit's mark keeps its square where it sits in a grid rather than a row. */
+/* Ask Basegate's mark keeps its square where it sits in a grid rather than a row. */
 .grb-app :is(.grb-strategy-ask, .grb-pool-ask) .grb-ask-guide-mark { width: 30px; height: 30px; flex: 0 0 30px; }
 
 /* Borrow, as Aave's and Venus's dashboards: the wallet's position in a band across the panel, what it

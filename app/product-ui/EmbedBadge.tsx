@@ -18,12 +18,12 @@ function Badge({ site }: { site: string }) {
   const late = Boolean(record?.effectiveAt && now && now - Date.parse(record.effectiveAt) > 3_600_000);
   const label = { matched: "NAV checked", failed: "Record needs attention", unavailable: "Not verified", waiting: "Checking the record…", loading: "Checking the record…" }[state];
   return <div className="grb-embed-card">
-    <header><span className="grb-embed-brand"><BrandMark />Grabit</span><span className="grb-embed-network">Base Sepolia</span></header>
+    <header><span className="grb-embed-brand"><BrandMark />Basegate</span><span className="grb-embed-network">Base Sepolia</span></header>
     <div className="grb-embed-product"><div className="grb-product-monogram" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><div><h1>MAG7 · Magnificent 7 Basket</h1><small>Seven US technology tokenized stocks</small></div></div>
     <div className="grb-embed-nav"><span>NAV per share</span><strong>{record ? formatUsdMicros(record.navPerShareMicros, 4) : "—"}</strong><small>{record ? `Recorded on Base Sepolia · ${shortTime(record.effectiveAt)}${late ? " · delayed: orders wait for the next record" : ""}` : "Reading the record on Base Sepolia…"}</small></div>
     <footer>
       <a className={`grb-check-chip is-${state}`} href={`${site}/products/mag7/transparency`} target="_blank" rel="noreferrer" aria-live="polite">{state === "matched" ? <Icon name="check" size={15} /> : <i aria-hidden="true" />}<span>{label}</span></a>
-      <a className="grb-embed-invest" href={`${site}/products/mag7`} target="_blank" rel="noreferrer">{late ? "Details" : "Invest"} <Icon name="arrow" size={15} /><span className="grb-sr-only"> (opens Grabit in a new tab)</span></a>
+      <a className="grb-embed-invest" href={`${site}/products/mag7`} target="_blank" rel="noreferrer">{late ? "Details" : "Invest"} <Icon name="arrow" size={15} /><span className="grb-sr-only"> (opens Basegate in a new tab)</span></a>
     </footer>
     {/* The badge is framed on other sites, away from the app's footer: it carries its own short notice. */}
     <p className="grb-embed-note">Testnet demo: MAG7 and demo dollars have no value. Not an offer; not for U.S. persons.</p>

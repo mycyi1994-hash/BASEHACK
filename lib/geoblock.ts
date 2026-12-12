@@ -22,7 +22,7 @@ export const UNKNOWN_COUNTRY_POLICY: "attestation" | "block" = "attestation";
 /** The header the Worker sets from Cloudflare's country, replacing any a client sent. */
 export const COUNTRY_HEADER = "x-grabit-country";
 
-export const GEOBLOCK_MESSAGE = "This is not available in the United States or its territories. Grabit does not offer trading, test ETH or order transactions to visitors there. Prices, holdings and the NAV checks stay open to everyone.";
+export const GEOBLOCK_MESSAGE = "This is not available in the United States or its territories. Basegate does not offer trading, test ETH or order transactions to visitors there. Prices, holdings and the NAV checks stay open to everyone.";
 export const ATTESTATION_TEXT = "I am not a U.S. person and I am not in the United States.";
 
 export type Eligibility = { status: "allowed" | "blocked" | "unknown"; country: string | null; canTransact: boolean; attestationRequired: boolean; message: string | null };

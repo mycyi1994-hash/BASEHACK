@@ -185,7 +185,7 @@ function WalletPicker({ options, onPick, onClose }: { options: WalletOption[]; o
         {options.map((option, index) => <li key={option.id}><button type="button" ref={index === 0 ? first : undefined} onClick={() => onPick(option)}>
           <span className="grb-wallet-picker-icon" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element -- the wallet's own data: URI icon (EIP-6963) */}
           {option.icon ? <img src={option.icon} alt="" width={28} height={28} /> : <Icon name="wallet" size={20} />}</span>
-          <span><b>{option.name}</b><small>{option.kind === "base-account" ? "Coinbase’s smart wallet. Opens in a window; no extension needed." : option.kind === "miniapp" ? "The wallet of the app you opened Grabit in" : option.id === "injected" ? "The wallet in this browser" : "Installed in this browser"}</small></span>
+          <span><b>{option.name}</b><small>{option.kind === "base-account" ? "Coinbase’s smart wallet. Opens in a window; no extension needed." : option.kind === "miniapp" ? "The wallet of the app you opened Basegate in" : option.id === "injected" ? "The wallet in this browser" : "Installed in this browser"}</small></span>
         </button></li>)}
       </ul>
       {!injected.length && <p className="grb-caption">No wallet extension was found in this browser. On a phone, you can also open this page in your wallet app’s browser. <a className="grb-inline-link" href="https://ethereum.org/en/wallets/find-wallet/" target="_blank" rel="noreferrer">Find a wallet <Icon name="external" size={14} /><span className="grb-sr-only"> (opens in a new tab)</span></a></p>}

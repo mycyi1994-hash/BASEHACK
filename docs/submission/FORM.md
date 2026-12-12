@@ -9,7 +9,7 @@ with the X post (video, @buildonbase) the same day (`CHECKLIST.md`).
 
 ## Project name
 
-Grabit
+Basegate
 
 ## One-liner
 
@@ -25,7 +25,7 @@ Programmable Stock Markets
 
 Programmable stock markets on Base, built to stay correct when the oracle sleeps. Coinbase's NAV
 feeds for tokenized stocks on Base update only during US market hours and hold their last value the
-rest of the week, while the same stocks' pools trade around the clock. Grabit is a set of contracts
+rest of the week, while the same stocks' pools trade around the clock. Basegate is a set of contracts
 built for that gap. `GrabitSessionGuard` computes the US session on chain and refuses a frozen price.
 `GrabitFeedNav` computes a basket's NAV from the feeds as a standard Chainlink feed, with no owner.
 Two Uniswap v4 hooks keep pools trading on weekends and charge more to swaps away from the last NAV.
@@ -41,7 +41,7 @@ Coinbase tokenized stocks on Base (`AAPLc`, `NVDAc` and others) have Chainlink N
 mainnet for 14 tokens. The feeds update on a 0.5% move or a 24-hour heartbeat, during US market
 hours only. Off-hours they hold the last value, while the tokens' Aerodrome pools trade around the
 clock. On the weekend of 27 to 30 November 2026 we recorded NVDAc's pool 0.90% below its frozen feed
-on Saturday and 1.30% above it on Sunday (`/weekend`). Grabit is a set of contracts built for that
+on Saturday and 1.30% above it on Sunday (`/weekend`). Basegate is a set of contracts built for that
 gap:
 
 - `GrabitSessionGuard` computes the US equity session on chain, NYSE holidays included. Its strict
@@ -107,7 +107,7 @@ app 501, contracts 302, relayer 46, all passing; CI runs them and a Slither High
   `CDP_PAYMASTER_URL` is configured (it is not): `6e0bef6`.
 - **One-click basket buy, enabled 29 Nov 2026.** Buying the seven Coinbase tokenized stocks on Base
   mainnet with the wallet's own USDC through the Aerodrome pools, from the visitor's own wallet
-  (Grabit holds nothing and issues nothing). Enabled by the owner's decision of 29 Nov 2026
+  (Basegate holds nothing and issues nothing). Enabled by the owner's decision of 29 Nov 2026
   (`ONE_CLICK_BUY_ENABLED` is `"true"`), with caps of $25 an order and $50 a wallet a day, the US
   geoblock and attestation, and refusals while the US session is closed, a feed is stale, a token is
   paused or a pool is more than 1% from its feed. The server's quote, which sets each swap's
@@ -125,7 +125,7 @@ app 501, contracts 302, relayer 46, all passing; CI runs them and a Slither High
   High gate: `66a855d`, `c2f36d3`, `34af392`, `ae8e260`.
 - **Weekend-aware v4 hooks.** Both Uniswap v4 hooks take an optional session guard and apply the
   closed-market rule: `93ec83e`.
-- **Renames, cleanup and absence tests.** Contracts, product, CSS and Workers renamed for Grabit on
+- **Renames, cleanup and absence tests.** Contracts, product, CSS and Workers renamed for Basegate on
   Base; the retired paper engine and share ledger removed; tests that the public pages name no
   earlier network: `b560f41`, `2d906f5`, `2c36697`, `ffbea1f`, `dd91a8f`, `c667a53`, `8d97c0e`,
   `ce2fa15`, `073c09b`, `ae58bd3`, `6d2110d`, `12603d2`, `7ec04ac`, `99a251e`, `d9bac11`.
@@ -167,7 +167,7 @@ app 501, contracts 302, relayer 46, all passing; CI runs them and a Slither High
 
 ## What existed before
 
-The pre-existing Grabit codebase, built before the quest period, is the first commit (`399c530`).
+The pre-existing Basegate codebase, built before the quest period, is the first commit (`399c530`).
 It was a demo basket fund on another testnet, priced from another price source. It already had the
 NAV registry, a Chainlink-shaped NAV feed of the registry, the basket fund and its demo dollar, an
 in-kind vault, a lending market, a constant-product pool and its arbitrage contract, two Uniswap v4
@@ -220,16 +220,16 @@ wallets is 0. <!-- FILL AT SUBMISSION: the usage figures outside the team's wall
 
 ## Compliance note
 
-- Grabit does not enable trading for US users. Transacting paths (the faucet, the MCP tool that
+- Basegate does not enable trading for US users. Transacting paths (the faucet, the MCP tool that
   prepares orders and the server check every one-click order needs) answer HTTP 451 to the US, PR, GU, VI, AS, MP and UM, the order, lending and
   liquidity controls become a notice there, and every visitor confirms "I am not a U.S. person and I
   am not in the United States" before a wallet's first transaction.
 - Every fund, pool, lending and option desk contract runs on Base Sepolia with demo dollars (dUSD)
-  that have no value. Grabit takes no real deposits or withdrawals and has no custody or payment
+  that have no value. Basegate takes no real deposits or withdrawals and has no custody or payment
   destination.
 - One path uses real funds, enabled by the owner's decision of 29 Nov 2026: the one-click basket
   buy. From their own wallet a visitor buys Coinbase tokenized stocks with their own USDC on
-  Aerodrome's pools on Base mainnet, and the tokens go straight to that wallet. Grabit never holds
+  Aerodrome's pools on Base mainnet, and the tokens go straight to that wallet. Basegate never holds
   the funds, issues nothing, takes no fee and gives no advice. It is closed to the US and its
   territories (HTTP 451 on the server check, plus the attestation), capped at $25 an order and $50 a
   wallet a day, and refused while the US session is closed, a feed is stale, a token is paused or a
@@ -243,7 +243,7 @@ wallets is 0. <!-- FILL AT SUBMISSION: the usage figures outside the team's wall
   factory is deployed, and for the visitor's own one-click basket buy.
 - MAG7 and user-created indexes give no shareholder rights in any company: no claim on the
   underlying shares, no voting and no dividends.
-- Grabit is independent. It reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
+- Basegate is independent. It reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
   Aerodrome pools as public data, and is not affiliated with or endorsed by Coinbase, Base,
   Chainlink, Aerodrome, Uniswap or any listed company.
 - Nothing is an offer of a security or a fund, and no return is promised.

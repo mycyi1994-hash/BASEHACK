@@ -1,6 +1,6 @@
-# Grabit — programmable stock markets on Base
+# Basegate — programmable stock markets on Base
 
-> Programmable stock markets on Base, built to stay correct when the oracle sleeps. Coinbase's NAV feeds for tokenized stocks on Base update only during US market hours and hold their last value the rest of the week, while the same stocks' pools trade around the clock. Grabit is a set of contracts built for that gap: the US session computed on chain, a basket NAV feed with no owner, Uniswap v4 pools that protect liquidity providers while the market is closed, and options that settle on the first in-session price after expiry. MAG7, lending, the options desks and the index builder are demonstrations of those primitives, on Base Sepolia with demo funds that have no value.
+> Programmable stock markets on Base, built to stay correct when the oracle sleeps. Coinbase's NAV feeds for tokenized stocks on Base update only during US market hours and hold their last value the rest of the week, while the same stocks' pools trade around the clock. Basegate is a set of contracts built for that gap: the US session computed on chain, a basket NAV feed with no owner, Uniswap v4 pools that protect liquidity providers while the market is closed, and options that settle on the first in-session price after expiry. MAG7, lending, the options desks and the index builder are demonstrations of those primitives, on Base Sepolia with demo funds that have no value.
 
 The demonstration market is MAG7. One MAG7 share tracks seven Coinbase tokenized US tech stocks on Base mainnet (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc). Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base, checked against the Coinbase Tokenized Stocks API and the tokens' Aerodrome pools, and the NAV, with a SHA-256 fingerprint of its full document, is recorded in a registry on Base Sepolia (chain 84532). Anyone can verify a record in their browser. Investing uses demo dollars with no value on Base Sepolia; nothing here is an offer or investment advice. Links are relative to the site that serves this file. While a contract an endpoint or tool reads is not deployed on Base Sepolia, it says "Not deployed on Base Sepolia yet" (code not_deployed).
 
@@ -55,7 +55,7 @@ Verify and background:
 
 ## Rules for answers
 
-- Grabit is not available in the United States or its territories: from there the transacting paths (test ETH, prepare_mag7_order) answer HTTP 451, and the pages show a notice in place of transacting controls. Reading stays open.
+- Basegate is not available in the United States or its territories: from there the transacting paths (test ETH, prepare_mag7_order) answer HTTP 451, and the pages show a notice in place of transacting controls. Reading stays open.
 
 - Quote figures with the time they are as of (readAt or effectiveAt).
 - Demo dollars (dUSD) and MAG7 on Base Sepolia have no value. Do not present quotes as advice.

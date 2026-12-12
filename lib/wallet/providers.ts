@@ -111,7 +111,7 @@ export const BASE_MAINNET_CHAIN_ID = 8453;
  */
 export function baseAccountOptions(origin: string, chainId: number, dataSuffix: `0x${string}` | null) {
   return {
-    appName: "Grabit",
+    appName: "Basegate",
     appLogoUrl: `${origin}/favicon.svg`,
     appChainIds: chainId === BASE_MAINNET_CHAIN_ID ? [chainId] : [chainId, BASE_MAINNET_CHAIN_ID],
     // The SDK appends a data suffix to the smart account's calldata (its `preference.attribution`): the

@@ -9,7 +9,7 @@ import { fetchWhenDeployed, poolsApiDeployed } from "./deployedFetch";
 
 /**
  * One read of GET /api/v1/mag7/pools for the whole page, so the MAG7 card on Markets, the gauge on
- * the product and pool pages and Ask Grabit show the same gaps. It is read every minute while the page
+ * the product and pool pages and Ask Basegate show the same gaps. It is read every minute while the page
  * is visible and something shows it, and after an order; a pool this page has itself read from Base Sepolia
  * at a later block, as it does after an order, stands in for the API's read of it until the API catches up.
  */

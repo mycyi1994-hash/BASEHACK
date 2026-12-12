@@ -1,11 +1,11 @@
-# Grabit: programmable stock markets on Base
+# Basegate: programmable stock markets on Base
 
 [![CI](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml/badge.svg)](https://github.com/mycyi1994-hash/BASEHACK/actions/workflows/ci.yml)
 
 **Programmable stock markets on Base, built to stay correct when the oracle sleeps.**
 
 Coinbase's NAV feeds for tokenized stocks on Base update only during US market hours and hold their
-last value the rest of the week, while the same stocks' pools trade around the clock. Grabit is a set
+last value the rest of the week, while the same stocks' pools trade around the clock. Basegate is a set
 of contracts built for that gap: the US session computed on chain, a basket NAV feed with no owner,
 Uniswap v4 pools that protect liquidity providers while the market is closed, and options that settle
 on the first in-session price after expiry. MAG7, lending, the options desks and the index builder
@@ -49,15 +49,15 @@ apart from usage, and any demo activity by the team is labelled as such (Rules Â
 > on Base Sepolia since 30 Nov 2026 ([Deployments](#deployments)); the read-only price contracts meant
 > for Base mainnet are not deployed. Not available to US persons.
 > One part is not a demo: the one-click basket buy, where a visitor buys Coinbase tokenized stocks on
-> Aerodrome with their own USDC from their own wallet on Base mainnet (Grabit holds nothing and issues
+> Aerodrome with their own USDC from their own wallet on Base mainnet (Basegate holds nothing and issues
 > nothing).
-> Not an offer of any security or fund and not investment advice; no return is promised. Grabit is an
+> Not an offer of any security or fund and not investment advice; no return is promised. Basegate is an
 > independent project, not affiliated with or endorsed by Coinbase, Base, Chainlink, Aerodrome, Uniswap
 > or any company whose stock is named here.
 
 ## Where this code comes from
 
-- The first commit (`399c530`, the baseline import) is the pre-existing Grabit
+- The first commit (`399c530`, the baseline import) is the pre-existing Basegate
   codebase, built before the quest period. Nothing in it was built during the quest period.
 - Every commit after it is quest-period work. `git log --date=short 399c530..HEAD` lists them.
 - The pre-existing codebase already had the NAV registry, the NAV feed, the basket fund, the demo
@@ -85,7 +85,7 @@ apart from usage, and any demo activity by the team is labelled as such (Rules Â
 | MCP tools | Eleven read-only tools at `/mcp`, including `get_index`, `get_session_status`, `get_mag7_calls` and `get_mag7_puts`. None signs or sends. | [`app/mcp/tools.ts`](app/mcp/tools.ts) |
 | One confirmation (EIP-5792) | Where the wallet batches (Base Account does), an exact approval and the action it allows go as one `wallet_sendCalls`, simulated first with `eth_simulateV1`, behind the same geoblock and attestation checks. Untested with a real wallet. | [`lib/wallet/batch.ts`](lib/wallet/batch.ts), [`app/product-ui/WalletBatch.ts`](app/product-ui/WalletBatch.ts) |
 | Gas sponsorship (off) | A policed proxy to a CDP paymaster on Base Sepolia for the app's own contracts. **Off until `CDP_PAYMASTER_URL` is configured**, which it is not. | [`lib/paymaster/`](lib/paymaster/) |
-| One-click basket buy (enabled 29 Nov 2026) | Buying MAG7's seven Coinbase tokenized stocks (or a created index's stocks) on Base mainnet with the wallet's own USDC through the Aerodrome pools, in one batch where the wallet batches. **Enabled by the owner's decision of 29 Nov 2026** (`ONE_CLICK_BUY_ENABLED` is `"true"`), from the visitor's own wallet; Grabit holds nothing and issues nothing. Caps: $25 an order, $50 a wallet a day. US geoblock and attestation. Refused when the US session is closed, a feed is stale, a token is paused (Coinbase API or OracleRegistry) or a pool is more than 1% from its feed. The server's quote, which sets each swap's minimum, reads Base through the operator's own endpoint or Base's RPC, and otherwise only when two public endpoints on different networks return the same block hash and byte-identical answers (decided 1 Dec 2026). Still untested with a real wallet and real USDC until the owner's own first small order. To switch it off, set the var to `"false"` in `vite.config.ts` and redeploy. | [`lib/oneclick/`](lib/oneclick/), [`lib/rpc/agreement.ts`](lib/rpc/agreement.ts), [`app/product-ui/OneClickBuy.tsx`](app/product-ui/OneClickBuy.tsx) |
+| One-click basket buy (enabled 29 Nov 2026) | Buying MAG7's seven Coinbase tokenized stocks (or a created index's stocks) on Base mainnet with the wallet's own USDC through the Aerodrome pools, in one batch where the wallet batches. **Enabled by the owner's decision of 29 Nov 2026** (`ONE_CLICK_BUY_ENABLED` is `"true"`), from the visitor's own wallet; Basegate holds nothing and issues nothing. Caps: $25 an order, $50 a wallet a day. US geoblock and attestation. Refused when the US session is closed, a feed is stale, a token is paused (Coinbase API or OracleRegistry) or a pool is more than 1% from its feed. The server's quote, which sets each swap's minimum, reads Base through the operator's own endpoint or Base's RPC, and otherwise only when two public endpoints on different networks return the same block hash and byte-identical answers (decided 1 Dec 2026). Still untested with a real wallet and real USDC until the owner's own first small order. To switch it off, set the var to `"false"` in `vite.config.ts` and redeploy. | [`lib/oneclick/`](lib/oneclick/), [`lib/rpc/agreement.ts`](lib/rpc/agreement.ts), [`app/product-ui/OneClickBuy.tsx`](app/product-ui/OneClickBuy.tsx) |
 | Farcaster mini app | A mini app manifest at `/.well-known/farcaster.json` and embed tags; the host's wallet is offered first inside a mini app host. | [`lib/miniapp.ts`](lib/miniapp.ts) |
 
 Hardening, operations and proof, also built during the quest period (29 Nov â€“ 1 Dec 2026), by commit:
@@ -444,9 +444,9 @@ and needs the owner's approval.
   and every visitor confirms "I am not a U.S. person and I am not in the United States" before a
   wallet's first transaction. The country check is a network location; a VPN changes it.
 - Demo funds, with one exception. MAG7, dUSD and the call and put desks run on Base Sepolia with demo
-  dollars that have no value. Grabit takes no real deposits or withdrawals and has no custody. The
+  dollars that have no value. Basegate takes no real deposits or withdrawals and has no custody. The
   exception is the one-click basket buy below, where the funds are the visitor's own and never pass
-  through Grabit.
+  through Basegate.
 - No shareholder rights. Neither MAG7 nor a user-created index is a share of any company, and neither
   gives voting, dividend or other shareholder rights. A user-created index is a price, not a token.
 - On Base mainnet the app itself only reads (Coinbase's feeds and the Aerodrome pools) and holds no
@@ -454,19 +454,19 @@ and needs the owner's approval.
   deployed, and the one-click basket buy.
 - The one-click basket buy is a real-funds path, enabled by the owner's decision of 29 Nov 2026
   (`ONE_CLICK_BUY_ENABLED` is `"true"`). From their own wallet a visitor buys Coinbase tokenized
-  stocks with their own USDC on Aerodrome's pools, and the tokens go straight to that wallet. Grabit
+  stocks with their own USDC on Aerodrome's pools, and the tokens go straight to that wallet. Basegate
   never holds the funds, issues nothing, takes no fee and gives no advice. It is not available to U.S.
   persons: the server check every order needs answers 451 to the US and its territories, and the
   wallet's attestation is required. At most $25 an order and $50 a wallet a day; refused while the US
   session is closed, a feed is stale, a token is paused or a pool is more than 1% from its feed. It
   is still untested with a real wallet and real USDC until the owner's own first small order. To
   switch it off, set the var to `"false"` in `vite.config.ts` and redeploy.
-- No affiliation. Grabit reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
+- No affiliation. Basegate reads Coinbase's NAV feeds, the Coinbase Tokenized Stocks API and the
   Aerodrome pools as public data. It has no partnership with, endorsement by or sponsorship from
   Coinbase, Base, Chainlink, Aerodrome, Uniswap or any listed company.
 - No offer and no promised return. Nothing here is an offer to buy or sell a security or a fund.
   Pool fees, lending interest and call and put premiums are paid in demo dollars with no value. In
-  the one-click basket buy Grabit is not a party to the purchase: the visitor's wallet trades with
+  the one-click basket buy Basegate is not a party to the purchase: the visitor's wallet trades with
   Aerodrome's pools.
 - Not investment advice. The audit of the public copy is in [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md),
   and `tests/compliance.test.mjs` scans the rendered pages, llms.txt, OpenAPI, MCP and these docs.
@@ -492,5 +492,5 @@ Configuration is documented in `.env.example`. Never commit a `.env` file or a k
 
 ## License
 
-[MIT](LICENSE), copyright 2026 Grabit contributors. The Solidity contracts carry
+[MIT](LICENSE), copyright 2026 Basegate contributors. The Solidity contracts carry
 `SPDX-License-Identifier: MIT`.

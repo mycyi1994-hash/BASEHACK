@@ -24,7 +24,7 @@ The contracts are unaudited and the Base Sepolia stack holds demo funds only.
   `GrabitFeedNav` and of every index on Base, which another protocol may read.
 - The keys above, and the Workers' secrets.
 - One real asset: a visitor's own USDC in the one-click basket buy on Base mainnet. It never
-  passes through Grabit; that path is outside this document and the review.
+  passes through Basegate; that path is outside this document and the review.
 
 ## Trust boundaries
 

@@ -208,6 +208,6 @@ export function closedSessionText(session: MarketSession, formatTime: (iso: stri
     : session.reason === "before_open" ? "it opens at 04:00 New York time"
     : session.reason === "after_close" ? "it closed at 20:00 New York time"
     : session.reason === "early_close" ? "it closed early at 17:00 New York time (an NYSE early close)"
-    : "this date is past the market calendar Grabit carries";
+    : "this date is past the market calendar Basegate carries";
   return `The US stock market session is closed: ${why}. ${session.nextOpenAt ? `It reopens ${formatTime(session.nextOpenAt)}.` : "No reopening time is known."}`;
 }

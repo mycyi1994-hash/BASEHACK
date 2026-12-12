@@ -1,5 +1,5 @@
 /**
- * Grabit's primitives: the contracts and rules built for the hours the Coinbase NAV feeds are frozen.
+ * Basegate's primitives: the contracts and rules built for the hours the Coinbase NAV feeds are frozen.
  * One list for the home page (the first four), the Primitives page (all eight) and the story page, so
  * each is named, described and linked the same way everywhere. MAG7, Borrow, the options desks and
  * the index builder are the demonstrations built with them.
@@ -184,7 +184,7 @@ export function primitiveStatus(id: PrimitiveId): PrimitiveStatus {
         ? { state: "live", text: "Deployed on Base.", links: [{ label: `GrabitIndexFactory ${short(mainnet.indexFactory)}`, href: mainnetLink(mainnet.indexFactory) }] }
         : none(`${NOT_DEPLOYED_MAINNET}. The builder still previews any index live from the feeds.`);
     case "guard-adapters":
-      // One per lending market, deployed by whoever runs that market; Grabit's reference pair is optional (--with-adapters).
+      // One per lending market, deployed by whoever runs that market; Basegate's reference pair is optional (--with-adapters).
       if (mainnet.morphoOracle && mainnet.guardedAggregator) {
         return { state: "live", text: "Reference oracles deployed on Base around the Coinbase NVDA feed. Each lending market deploys its own.", links: [{ label: `GrabitMorphoOracle ${short(mainnet.morphoOracle)}`, href: mainnetLink(mainnet.morphoOracle) }, { label: `GrabitGuardedAggregator ${short(mainnet.guardedAggregator)}`, href: mainnetLink(mainnet.guardedAggregator) }] };
       }

@@ -1,4 +1,4 @@
-# Grabit development and release
+# Basegate development and release
 
 ## Product and scope
 
@@ -143,7 +143,7 @@ So every **server-side** read of Base (8453) and Base Sepolia (84532) goes throu
 
 **The one sentence** (`lib/positioning.ts`): "Programmable stock markets on Base, built to stay
 correct when the oracle sleeps." Coinbase's NAV feeds freeze outside US market hours while the pools
-trade around the clock; Grabit is the set of primitives built for that gap (`lib/primitives.ts`: the
+trade around the clock; Basegate is the set of primitives built for that gap (`lib/primitives.ts`: the
 session guard, the basket NAV feed, the weekend-aware pools, the session-settled options, the
 publisher's gates, the index factory), and MAG7, Borrow, the options desks and the index builder are
 the demonstrations of them, not separate products. The line and its three-sentence explanation are
@@ -260,7 +260,7 @@ Portfolio. The styles of the home, story and primitives pages are `app/product-u
 Keep pitch and developer material off the customer screens; it belongs on `/developers`.
 Public pages show US dollars only (tested in `tests/rendered-html.test.mjs`).
 
-Ask Grabit (`app/product-ui/AskGrabit.tsx`, `POST /api/assistant`, `lib/assistant/ask.ts`) answers on
+Ask Basegate (`app/product-ui/AskGrabit.tsx`, `POST /api/assistant`, `lib/assistant/ask.ts`) answers on
 every product screen with an OpenAI model (Worker secret `OPENAI_API_KEY`, optional
 `OPENAI_MODEL`), reads only through the MCP tools except `prepare_mag7_order`, gives no investment
 advice, and is limited to 30 questions per visitor and 400 per site a day.
@@ -343,7 +343,7 @@ Coinbase Smart Wallet `execute` / `executeBatch` and every inner call goes to a 
 for less than the unlimited amount (`lib/paymaster/policy.ts`); 30 requests per visitor a minute;
 `PAYMASTER_DAILY_PER_WALLET` (20) operations per wallet and `PAYMASTER_DAILY_SITE` (500) per site per
 UTC day, counted on the stub request in D1 `engine_state`. A refusal or a paymaster error resends the
-batch with the wallet paying. The review says "gas sponsored by Grabit (no test ETH needed)" only
+batch with the wallet paying. The review says "gas sponsored by Basegate (no test ETH needed)" only
 when both sides support it, and "gas paid by your wallet in test ETH" otherwise.
 
 **What the user must create (none of it exists yet):**
@@ -501,7 +501,7 @@ the fee, or what is left rounds to no MAG7). Deployed with the keeper on 1 Dec 2
 
 Real money stays out of scope: no real deposits, withdrawals, custody or payment destinations, no
 value for dUSD or MAG7, and no US users. The one exception is the non-custodial one-click basket
-buy on Base mainnet (the visitor's own USDC from the visitor's own wallet to that same wallet; Grabit
+buy on Base mainnet (the visitor's own USDC from the visitor's own wallet to that same wallet; Basegate
 holds nothing and issues nothing), enabled by the owner's decision of 29 Nov 2026 with its caps and
 gates (below). Its caps and gates are not to be raised or loosened without the owner's explicit
 approval. The only contracts meant for Base mainnet are read-only price contracts (the basket NAV, the
@@ -601,7 +601,7 @@ small order: so far only mocked providers, the unit tests and the recorded `eth_
 Non-custodial: from the visitor's own wallet, USDC buys each stock of MAG7
 (equal weights) or of a created index (its current value weights; every stock needs a pinned pool, so
 an index holding ANTc, CRCLc, INTCc, MSTRc, SNDKc or SPCXc cannot be bought) through the pinned
-Aerodrome Slipstream pools, recipient the buyer; Grabit never holds funds, issues nothing and takes no
+Aerodrome Slipstream pools, recipient the buyer; Basegate never holds funds, issues nothing and takes no
 fee. Shown on the MAG7 page ("Buy the seven stocks directly", `#one-click`), on `/indexes/<address>`
 ("Buy this index") and as an option in `/start` step 6.
 
@@ -635,7 +635,7 @@ fee. Shown on the MAG7 page ("Buy the seven stocks directly", `#one-click`), on 
   (per stock: USDC in, what you would receive, the minimum, price paid, the pool's fee, price impact
   against the pool's mid price, the pool against its NAV feed; totals) is always shown, with a first
   line "Real USDC on Base mainnet, at most $25 an order" and the panel's own terms (not an offer, no
-  advice, Grabit holds and issues nothing, no affiliation, not for U.S. persons). A control that sends
+  advice, Basegate holds and issues nothing, no affiliation, not for U.S. persons). A control that sends
   exists in one state only, `review`. Before it, in order: a geoblocked visitor gets the region notice;
   a live quote with any gate against it lists the reasons ("Buying would be refused now") and offers
   nothing to send; no wallet gives "Connect wallet"; a connected wallet gives the attestation once

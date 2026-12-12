@@ -30,7 +30,7 @@ export function TransactGate({ address, children = null }: { address: string; ch
     <p>Before this wallet’s first transaction here, please confirm:</p>
     <label className="grb-attestation-check"><input type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)} /><span>{ATTESTATION_TEXT}</span></label>
     <button type="button" className="grb-button" disabled={!checked} onClick={() => attest(address)}>Continue</button>
-    <p className="grb-caption">Remembered in this browser for this wallet. Grabit is not available to U.S. persons or in the United States and its territories.</p>
+    <p className="grb-caption">Remembered in this browser for this wallet. Basegate is not available to U.S. persons or in the United States and its territories.</p>
   </div>;
   return <>{children}</>;
 }

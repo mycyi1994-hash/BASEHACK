@@ -54,25 +54,25 @@ Each string was checked for:
 | Pools heading (`Pools.tsx`, `app/pools/page.tsx`) | "Provide liquidity to MAG7 and earn a fee on every trade" | "Provide liquidity to MAG7 with demo dollars; providers receive a share of the fee on every trade" | 4 |
 | Covered calls heading (`CoveredCalls.tsx`, now the Options page's Calls tab, `Options.tsx`) | "earn the premium of a call" | "receive the premium of a call … Neither has any value." (the Puts tab says the same of a put) | 4 |
 | Borrow heading (`Lending.tsx`, `app/borrow/page.tsx`) | "lend them and earn what borrowers pay" | "lend them and receive the interest borrowers pay, in demo dollars" | 4 |
-| Ask Grabit action (`AskGrabit.tsx`) | "Earn fees in a pool" | "Provide liquidity in a pool" | 4 |
+| Ask Basegate action (`AskGrabit.tsx`) | "Earn fees in a pool" | "Provide liquidity in a pool" | 4 |
 | Covered calls tiles (`CoveredCalls.tsx`) | "Premium for a week … N% a year if every week paid the same"; "Most a deposit makes" | "Of the starting NAV, for this week only, in demo dollars"; "Cap on a deposit’s gain" | 4: an annualised premium reads as a yield |
 | Cash-secured puts tile (`CashSecuredPuts.tsx`) | "Of the collateral; N% a year if every week paid the same" | "Of the collateral, for this week only, in demo dollars" | 4: the same, for a put |
 | Pools figures (`Pools.tsx`) | "Fee APR" (annualised) in the summary, the pool list and the pool card; "Over the last 7 days, annualized"; "Fees over 30 days: +$x at the current fee APR" | "Fees per LP token" / "Fees, last 7 days": the fees' growth over that window, not annualised; "… in demo dollars; past fees, not a forecast"; "Past fees on $1,000: +$x over the fee window above" | 4: an annualised or projected fee reads as income |
-| Ask Grabit on Pools (`AskGrabit.tsx`) | "The classic pool's fee APR is N% over 7 days" | "Over the last 7 days the classic pool's fees added N% to each LP token (a past figure in demo dollars, not a forecast)" | 4 |
+| Ask Basegate on Pools (`AskGrabit.tsx`) | "The classic pool's fee APR is N% over 7 days" | "Over the last 7 days the classic pool's fees added N% to each LP token (a past figure in demo dollars, not a forecast)" | 4 |
 | OpenAPI, Integrations page, pools API rule | "fee APR" | "the fees of the last 7 days … past demo-dollar fees, not a forecast or a return"; the `feeApr` field keeps its name and its annualised value for API compatibility, described as for comparison only | 4 |
 | MCP `get_mag7_holdings` | "The Coinbase tokenized stocks behind one MAG7 share" | "… one MAG7 share tracks … (the demo fund on Base Sepolia holds none of them)" | 2 |
 | MCP `get_mag7_calls`, `llms.txt` | "earn the premiums" | "receive the premiums" | 4 |
 | `README.md` | "a MAG7 basket fund", "issued by Coinbase" | "a demo MAG7 basket", "issued by Coinbase Onchain SPV Ltd"; the notice adds not an offer, no promised return, not affiliated; the compliance section adds "No affiliation" and "No offer and no promised return" | 1, 3, 4 |
 | `docs/submission/FORM.md` | the Base Sepolia contracts "run with demo dollars" | "Built for Base Sepolia with demo dollars and not yet deployed"; compliance note adds no claim, no voting, no dividends, no affiliation, no offer | 2, 5 |
-| Footer note (`ProductShell.tsx`), while the one-click buy is on (29 Nov 2026) | "A testnet demo: MAG7, dUSD and every balance here have no value …" with no exception | the same, plus "The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome’s pools with their own funds from their own wallet on Base mainnet. Grabit never holds those funds, issues nothing and gives no advice." | 3, 5: the note may not call everything a demo while one path uses real funds |
+| Footer note (`ProductShell.tsx`), while the one-click buy is on (29 Nov 2026) | "A testnet demo: MAG7, dUSD and every balance here have no value …" with no exception | the same, plus "The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome’s pools with their own funds from their own wallet on Base mainnet. Basegate never holds those funds, issues nothing and gives no advice." | 3, 5: the note may not call everything a demo while one path uses real funds |
 | `/start` heading and step 6 (`Start.tsx`), while it is on | "Nothing here is real money."; "… with USDC, in one wallet confirmation." | "Steps 1 to 5 use demo funds only; step 6 has one optional action with real funds, marked as such."; "Real funds, optional: buy the real Coinbase tokenized stocks on Base mainnet … with your own USDC, within small limits per order and per day." | 3, 5 |
-| Risks (`ProductGuide.tsx`, `/limitations`), while it is on | "No real money moves … Orders run only on Base Sepolia" | "Apart from buying the stocks directly, described next, no real money moves …", and a new section "Buying the stocks directly uses real funds" (what it buys, that it cannot be undone, pool prices and failed swaps, other parties’ unaudited contracts, not yet used with a real wallet, Grabit holds and issues nothing, not for U.S. persons) | 3, 5 |
+| Risks (`ProductGuide.tsx`, `/limitations`), while it is on | "No real money moves … Orders run only on Base Sepolia" | "Apart from buying the stocks directly, described next, no real money moves …", and a new section "Buying the stocks directly uses real funds" (what it buys, that it cannot be undone, pool prices and failed swaps, other parties’ unaudited contracts, not yet used with a real wallet, Basegate holds and issues nothing, not for U.S. persons) | 3, 5 |
 | `README.md`, `docs/submission/FORM.md` (29 Nov 2026) | "Demo funds only"; "Base mainnet use is read-only … built but disabled"; "No US users, no real money." | the demo with one named exception, the one-click basket buy, with who holds what, the caps, the gates, the geoblock and that it is untested with a real wallet | 3, 5 |
 
 Added 29 Nov 2026 (session guard adapters and the weekend indicative value), checked against the same six points:
 
 - `/developers#base`, "Session guard adapters": names Morpho Blue's oracle interface and Chainlink's
-  `latestAnswer()` as the interfaces the two contracts implement, says "Grabit is not affiliated with
+  `latestAnswer()` as the interfaces the two contracts implement, says "Basegate is not affiliated with
   those protocols", shows no address (nothing is deployed) and links the guide in the public source.
 - `docs/INTEGRATING_SESSION_GUARD.md`: opens with "not affiliated with, endorsed by or sponsored by
   Coinbase, Base, Chainlink, Morpho, Aave or NYSE", "unaudited" and "nothing here is deployed yet";
@@ -150,9 +150,9 @@ What it is, and what the copy must and does say:
 | Fact | Where the visitor reads it |
 | --- | --- |
 | Real USDC on Base mainnet, unlike the rest of the page; at most $25 an order and $50 a wallet a day | the panel's first line ("Real USDC on Base mainnet, at most $25 an order.") and the line under the amount |
-| Grabit never holds the funds and issues nothing; the visitor buys Coinbase tokenized stocks on Aerodrome's pools from their own wallet and the tokens go straight to it | the panel's terms ("Not an offer and not advice."), "Where the tokens go" in the totals, the footer note's exception, Risks |
-| Grabit takes no fee; pool fees and gas are the visitor's | the review ("Fees") |
-| No investment advice, no promised return; what the tokens are and any rights they carry are their issuer's terms, not Grabit's | the panel's terms |
+| Basegate never holds the funds and issues nothing; the visitor buys Coinbase tokenized stocks on Aerodrome's pools from their own wallet and the tokens go straight to it | the panel's terms ("Not an offer and not advice."), "Where the tokens go" in the totals, the footer note's exception, Risks |
+| Basegate takes no fee; pool fees and gas are the visitor's | the review ("Fees") |
+| No investment advice, no promised return; what the tokens are and any rights they carry are their issuer's terms, not Basegate's | the panel's terms |
 | No affiliation with Coinbase, Aerodrome, Base or any company named | the panel's terms and the footer note |
 | Not available to U.S. persons or in the United States and its territories | the panel's terms, the caption above them, the footer note, the region notice, the attestation |
 | What the wallet will be asked to do | the review: the exact USDC approval to the router (with its Basescan link, never unlimited), the minimum received for each stock, the slippage limit, the deadline; then the server's own minimums before the wallet opens |
@@ -190,7 +190,7 @@ buy on, and the banned-phrase scan runs again with it off):
   contracts are deployed;
 - checks that every product page carries the Not an offer note with each of its parts, and, while the
   one-click buy is on, the note's exception and the panel's own terms (real funds, nothing held or
-  issued by Grabit, no fee, no advice, no affiliation, not for U.S. persons);
+  issued by Basegate, no fee, no advice, no affiliation, not for U.S. persons);
 - scans the mini app manifest copy and embeds and the text of the one-click, paymaster and batch code
   (`lib/oneclick/`, `lib/paymaster/`, `lib/wallet/batch.ts`, their routes, `WalletBatch.ts`);
 - checks that no file in `app/product-ui/` but `WalletInvest.tsx` reaches a single-transaction send

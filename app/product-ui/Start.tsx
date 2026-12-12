@@ -44,7 +44,7 @@ function Step({ n, title, state, children }: { n: number; title: string; state: 
 /** A plain reason line under a step. */
 const Why = ({ children }: { children: ReactNode }) => <p className="grb-start-why"><Icon name="info" size={15} /><span>{children}</span></p>;
 
-/** The connected wallet's test ETH on Base Sepolia, read now; it needs no Grabit contract. */
+/** The connected wallet's test ETH on Base Sepolia, read now; it needs no Basegate contract. */
 function useGas(address: string | null) {
   const [read, setRead] = useState<{ owner: string; wei: bigint | null; error: string | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -125,7 +125,7 @@ export function StartScreen() {
   }
 
   return <>
-    <div className="grb-page-heading"><div><h1>Try Grabit in 3 minutes</h1><p>{POSITIONING.line} Six steps through it, each checked live against your wallet and the chain. {oneClick.enabled ? "Steps 1 to 5 use demo funds only; step 6 has one optional action with real funds, marked as such." : "Nothing here is real money."}</p></div></div>
+    <div className="grb-page-heading"><div><h1>Try Basegate in 3 minutes</h1><p>{POSITIONING.line} Six steps through it, each checked live against your wallet and the chain. {oneClick.enabled ? "Steps 1 to 5 use demo funds only; step 6 has one optional action with real funds, marked as such." : "Nothing here is real money."}</p></div></div>
     <PageGuide />
     <ol className="grb-start-steps">
       <Step n={1} title="See what MAG7 is, and why its price is checkable" state={step1}>
@@ -139,7 +139,7 @@ export function StartScreen() {
       </Step>
 
       <Step n={2} title="Connect a wallet on Base Sepolia" state={step2}>
-        <p>Use Base Account (Coinbase’s smart wallet, no extension needed) or a browser wallet. Grabit settles on Base Sepolia, a test network.</p>
+        <p>Use Base Account (Coinbase’s smart wallet, no extension needed) or a browser wallet. Basegate settles on Base Sepolia, a test network.</p>
         {!address ? <div className="grb-start-actions"><button type="button" className="grb-button" disabled={busy} onClick={() => void connect()}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button></div>
           : onSepolia ? <p className="grb-start-fact"><b>Connected</b> <code>{address.slice(0, 6)}…{address.slice(-4)}</code> on {FUND_DEPLOYMENT.name}</p>
           : chain !== null && <div className="grb-start-actions"><button type="button" className="grb-button" onClick={() => void switchChain()}>Switch to Base Sepolia</button>{switching && <span role="status" className="grb-caption">{switching}</span>}</div>}

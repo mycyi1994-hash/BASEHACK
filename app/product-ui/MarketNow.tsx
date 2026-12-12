@@ -87,13 +87,13 @@ export function NowTiles({ market, retry }: { market: MarketNow | null; retry: (
   const read = market && market.state !== "unavailable" ? market : null;
   const widest = read ? widestGap(read.rows) : null;
   const marketTone: Tone = !market ? "checking" : market.state;
-  const readLine = read ? `${read.state === "stale" ? "Base could not be read again; this is the reading from" : read.source === "api" ? "Read from Base by Grabit’s server at" : "Read from Base by this browser at"} ${shortTime(read.readAt)}, block ${read.feedsBlock.toLocaleString("en-US")}.` : null;
+  const readLine = read ? `${read.state === "stale" ? "Base could not be read again; this is the reading from" : read.source === "api" ? "Read from Base by Basegate’s server at" : "Read from Base by this browser at"} ${shortTime(read.readAt)}, block ${read.feedsBlock.toLocaleString("en-US")}.` : null;
   const failed = market?.state === "unavailable" ? <p className="grb-now-note">{market.reason} <button type="button" className="grb-inline-link" onClick={retry}>Try again</button></p> : null;
 
   return <div className="grb-now-grid">
     <Tile label="US stock session" tone={session ? "live" : "checking"} value={session ? sessionWord(session) : "Checking the session…"}>
       {countdown && <p className="grb-now-detail"><b>{countdown.label} {countdown.text}</b> · {shortTime(countdown.at)}</p>}
-      {session && !countdown && <p className="grb-now-detail">No reopening time is known: this date is past the calendar Grabit carries.</p>}
+      {session && !countdown && <p className="grb-now-detail">No reopening time is known: this date is past the calendar Basegate carries.</p>}
       {session && now ? <p className="grb-now-note">{feedHoursLine(now, shortTime)}. The NAV feeds also update overnight, from Sunday 20:00 to Friday 20:00 New York.</p> : null}
       {guardPinned
         ? <p className="grb-now-note">{guard ?? "Reading the session guard on Base…"}</p>

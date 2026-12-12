@@ -1,0 +1,144 @@
+/*
+ * Basegate: white, black type and one blue. The content stops at 1440px and sits in the middle of a wide
+ * screen; numbers and shapes carry the page, a line of words at most. Motion means something: the session
+ * wave runs only while the US market is open. Loaded last, after platform.css and story.css.
+ */
+@font-face { font-family: "Geist"; src: url("/fonts/geist-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+.grb-app {
+  --grb-bg: #fff; --grb-ink: #0a0b0d; --grb-copy: #5b616e; --grb-line: #e6e8eb; --grb-soft: #f5f6f8;
+  --grb-accent: #0b5cff; --grb-mag7: #0b5cff; --grb-chart: #0b5cff; --grb-tint: #eef3ff; --grb-tint-line: #c9d8ff;
+  --bg-blue: #0b5cff; --bg-blue-ink: #0841b8; --bg-live: #12a06a; --bg-live-ink: #0b6e50; --bg-amber: #d98a1c; --bg-amber-ink: #8a4b00;
+  --bg-max: 1440px;
+  background: #fff;
+  font-family: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.grb-app :is(h1, h2, h3) { letter-spacing: -0.02em; }
+
+/* The top bar: brand, four tabs, the wallet and More, across the width but its contents capped. */
+.grb-app .grb-testnet-bar { background: var(--grb-soft); color: var(--grb-copy); font-size: 13px; text-align: center; padding: 6px 16px; }
+.grb-app .grb-header { position: relative; z-index: 30; background: #fff; border-bottom: 1px solid var(--grb-line); }
+.grb-app .grb-header-inner { max-width: var(--bg-max); margin-inline: auto; box-sizing: border-box; min-height: 68px; padding: 10px 24px; gap: 28px; }
+.grb-app .grb-brand { font-family: inherit; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; gap: 10px; color: var(--grb-ink); }
+.grb-app .grb-brand svg { width: 30px; height: 30px; }
+.grb-app .grb-header .grb-navigation { display: flex; align-self: center; gap: 2px; flex: 1 1 auto; }
+.grb-app .grb-header .grb-navigation a { border: 0; padding: 10px 16px; border-radius: 999px; color: var(--grb-copy); font-size: 15px; font-weight: 500; }
+.grb-app .grb-header .grb-navigation a[aria-current] { color: var(--grb-ink); background: var(--grb-tint); font-weight: 600; }
+.grb-app .grb-header .grb-navigation svg { display: none; }
+.grb-app .grb-network { display: none; }
+.grb-app .grb-wallet-connect { background: var(--bg-blue); color: #fff; border-radius: 999px; min-height: 44px; padding: 10px 20px; }
+.grb-app .grb-wallet-chip { border-radius: 999px; }
+.grb-app .grb-mobile-menu { display: block; position: relative; }
+.grb-app .grb-mobile-menu-button { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border: 1px solid var(--grb-line); border-radius: 999px; background: #fff; color: var(--grb-ink); font: 500 15px/1 inherit; }
+.grb-app .grb-mobile-menu-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; display: grid; gap: 14px; width: 300px; max-height: calc(100dvh - 120px); overflow-y: auto; padding: 14px; background: #fff; border: 1px solid var(--grb-line); border-radius: 18px; box-shadow: 0 18px 40px -20px rgba(10, 11, 13, .35); }
+.grb-app .grb-mobile-menu-panel[hidden] { display: none; }
+.grb-app .grb-mobile-menu-panel a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 10px; color: var(--grb-ink); }
+.grb-app .grb-mobile-menu-panel a[aria-current] { background: var(--grb-tint); }
+
+/* The page: no sidebar, no panel; the content is capped and centred. */
+.grb-app .grb-frame { display: block; }
+.grb-app .grb-workspace { --grb-pad: 24px; border: 0; border-radius: 0; background: transparent; min-height: 0; }
+.grb-app .grb-main { max-width: var(--bg-max); margin-inline: auto; box-sizing: border-box; padding: 24px var(--grb-pad) 56px; }
+.grb-app .grb-footer { max-width: var(--bg-max); margin-inline: auto; box-sizing: border-box; border-top: 1px solid var(--grb-line); }
+
+/* Buttons and pills: round, the primary one blue. */
+.grb-app .grb-button { background: var(--bg-blue); color: #fff; border-color: var(--bg-blue); border-radius: 999px; }
+.grb-app .grb-pill { border-radius: 999px; }
+@media (hover: hover) and (pointer: fine) {
+  .grb-app .grb-button:hover, .grb-app .grb-wallet-connect:hover { background: var(--bg-blue-ink); border-color: var(--bg-blue-ink); }
+}
+
+/* Home: the basket beside its order panel, then the products as tiles. */
+.bg-home { display: grid; gap: 24px; }
+.bg-top { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: stretch; }
+.bg-card { background: #fff; border: 1px solid var(--grb-line); border-radius: 22px; overflow: hidden; }
+.bg-feature { animation: bg-rise .6s cubic-bezier(.2, .7, .2, 1) both; }
+.bg-feature-body { display: grid; gap: 18px; padding: 24px; }
+.bg-identity { display: flex; align-items: center; gap: 14px; color: var(--grb-ink); text-decoration: none !important; }
+.bg-identity b { display: block; font-size: 18px; font-weight: 600; }
+.bg-identity small { display: block; color: var(--grb-copy); font-size: 14px; }
+.bg-monogram { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--grb-ink); color: #fff; font-weight: 700; font-size: 14px; }
+.bg-feature .grb-nav-summary { display: grid; gap: 8px; border: 0; padding: 0; }
+.bg-feature .grb-value { font-size: 52px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+.bg-feature .grb-nav-meta { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 0; font-size: 13px; color: var(--grb-copy); }
+.bg-feature .grb-nav-meta > :first-child { order: 9; }
+.bg-side { display: grid; align-content: start; min-width: 0; animation: bg-rise .6s .12s cubic-bezier(.2, .7, .2, 1) both; }
+.bg-side > * { border: 1px solid var(--grb-line); border-radius: 22px; background: #fff; }
+
+/* The session wave: two lines slide while the market is open; flat and amber while it is closed. */
+.bg-wave { position: relative; height: 64px; overflow: hidden; background: var(--grb-soft); border-bottom: 1px solid var(--grb-line); }
+.bg-wave.is-open { background: #f3f7ff; }
+.bg-wave.is-closed { background: #fbf7f1; }
+.bg-wave-line { position: absolute; inset: 0 auto 0 0; width: 200%; height: 64px; fill: none; stroke: #b9bec7; stroke-width: 2; }
+.bg-wave-line path { vector-effect: non-scaling-stroke; }
+.bg-wave-line.is-back { stroke-width: 1.5; opacity: .4; }
+.bg-wave.is-open .bg-wave-line { stroke: var(--bg-blue); animation: bg-drift 9s linear infinite; }
+.bg-wave.is-open .bg-wave-line.is-back { animation-duration: 15s; }
+.bg-wave.is-closed .bg-wave-line { stroke: var(--bg-amber); }
+.bg-wave-chip { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(10, 11, 13, .08); font-size: 13px; font-weight: 600; color: var(--grb-copy); }
+.bg-wave-chip i { width: 7px; height: 7px; border-radius: 50%; background: #b9bec7; }
+.bg-wave.is-open .bg-wave-chip { color: var(--bg-live-ink); }
+.bg-wave.is-open .bg-wave-chip i { background: var(--bg-live); }
+.bg-wave.is-closed .bg-wave-chip { color: var(--bg-amber-ink); }
+.bg-wave.is-closed .bg-wave-chip i { background: var(--bg-amber); }
+
+/* Product tiles: a shape, a short name, a dot. */
+.bg-products { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+.bg-group { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.bg-group.is-markets { flex: 3 1 420px; }
+.bg-group.is-earn { flex: 5 1 680px; }
+.bg-group h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); gap: 12px; }
+.bg-tile { display: grid; gap: 12px; padding: 12px 12px 14px; border: 1px solid var(--grb-line); border-radius: 18px; background: #fff; color: var(--grb-ink); text-decoration: none !important; animation: bg-rise .6s cubic-bezier(.2, .7, .2, 1) both; transition: transform .2s, border-color .2s, box-shadow .2s; }
+.bg-tile svg { width: 100%; height: 76px; border-radius: 12px; background: #f4f7ff; fill: none; }
+.bg-tile-line { stroke: var(--bg-blue); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: bg-draw 1.6s cubic-bezier(.2, .7, .2, 1) both; }
+.bg-tile-guide { stroke: #e0a458; stroke-width: 1.2; stroke-dasharray: 3 3; }
+.bg-tile-name { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: 15px; font-weight: 600; justify-content: space-between; }
+.bg-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #c4c8cf; }
+.bg-dot.is-live { background: var(--bg-live); }
+.bg-dot.is-closed { background: var(--bg-amber); }
+@media (hover: hover) and (pointer: fine) {
+  .bg-tile:hover { transform: translateY(-3px); border-color: var(--grb-tint-line); box-shadow: 0 12px 24px -18px rgba(11, 92, 255, .5); }
+}
+
+@keyframes bg-drift { to { transform: translateX(-50%); } }
+@keyframes bg-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bg-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bg-wave-line, .bg-tile, .bg-tile-line, .bg-feature, .bg-side { animation: none !important; }
+}
+
+@media (max-width: 1100px) { .bg-top { grid-template-columns: minmax(0, 1fr) 340px; } }
+@media (max-width: 930px) {
+  .bg-top { grid-template-columns: minmax(0, 1fr); }
+  .grb-app .grb-header-inner { gap: 12px; }
+}
+@media (max-width: 600px) {
+  .grb-app .grb-main { padding: 16px 16px 40px; }
+  .grb-app .grb-header-inner { padding: 8px 16px; }
+  .grb-app .grb-more-label { display: none; }
+  .grb-app .grb-mobile-menu-button { width: 44px; padding: 0; justify-content: center; }
+  .grb-app .grb-mobile-menu-panel { position: fixed; inset: 64px 12px auto; width: auto; }
+  .bg-feature-body { padding: 18px; }
+  .bg-feature .grb-value { font-size: 40px; }
+  .bg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .bg-tile { padding: 8px 8px 10px; gap: 8px; border-radius: 14px; }
+  .bg-tile svg { height: 52px; }
+  .bg-tile-name { font-size: 13px; padding: 0 2px; }
+  .grb-app .grb-navigation a[aria-current] { color: var(--bg-blue); background: var(--grb-tint); }
+}
+
+/* The project's one line, once, quietly, above the basket. */
+.bg-line { margin: 0; color: var(--grb-copy); font-size: 15px; }
+.bg-wave-more { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); padding: 7px 13px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(10, 11, 13, .08); font-size: 13px; font-weight: 500; color: var(--grb-ink); text-decoration: none !important; }
+@media (hover: hover) and (pointer: fine) { .bg-wave-more:hover { color: var(--bg-blue); } }
+@media (max-width: 600px) { .bg-wave-more { display: none; } }
+
+/* One colour: the assistant is ink, not a second brand. */
+.grb-app { --grb-ai-fill: #0a0b0d; --grb-ai-ink: #0a0b0d; }
+.grb-app .grb-ask-launcher { box-shadow: 0 10px 28px rgba(10, 11, 13, .28), 0 2px 6px rgba(0, 0, 0, .12); font-size: 15px; min-height: 48px; }
+@media (hover: hover) and (pointer: fine) { .grb-app .grb-ask-launcher:hover { box-shadow: 0 14px 34px rgba(10, 11, 13, .34), 0 2px 6px rgba(0, 0, 0, .12); } }
+/* The NAV's source, state and time on one line under the figure. */
+.bg-side > * { position: sticky; top: 16px; }

@@ -3,7 +3,7 @@ import { ProductShell, type DesignScreen } from "../product-ui/ProductShell";
 import { MarketScreen } from "../product-ui/ProductScreens";
 import { ActivityDesignPreview, HoldingDesignPreview, PortfolioDesignPreview, ProductDesignPreview, TransactionDesignPreview } from "../product-ui/DesignPreview";
 
-export const metadata = { title: "Local design preview · Grabit", robots: { index: false, follow: false } };
+export const metadata = { title: "Local design preview · Basegate", robots: { index: false, follow: false } };
 export default async function DesignPreviewPage({ searchParams }: { searchParams: Promise<{ screen?: string; scenario?: string; amount?: string }> }) {
   if (process.env.NODE_ENV !== "development") notFound();
   const params = await searchParams;

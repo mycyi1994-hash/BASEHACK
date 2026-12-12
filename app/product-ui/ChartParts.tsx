@@ -5,7 +5,7 @@ import { Icon } from "./Icons";
 import { useAsk } from "./AskGrabit";
 
 // Shared pieces of the charts on Pools and the income pages: a plot that draws at its real width,
-// and a heading whose button asks Ask Grabit to explain the chart with the figures on screen.
+// and a heading whose button asks Ask Basegate to explain the chart with the figures on screen.
 
 /**
  * The plot's width in CSS pixels, so the chart draws at its real size and its text stays 12px on a
@@ -24,7 +24,7 @@ export function useWidth(initial: number) {
   return [setElement, width] as const;
 }
 
-/** A chart's heading, with the button that asks Ask Grabit to explain it with the figures on screen. */
+/** A chart's heading, with the button that asks Ask Basegate to explain it with the figures on screen. */
 export function ChartHead({ id, title, question, children }: { id: string; title: string; question: string; children?: ReactNode }) {
   const assistant = useAsk();
   return <div className="grb-lq-head">

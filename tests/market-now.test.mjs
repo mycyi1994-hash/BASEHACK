@@ -120,7 +120,7 @@ test("the feed tile is truthful on a weeknight: the US session is closed, the fe
   assert.equal(marketSession(night).open, false);
   assert.equal(feedsLiveNow(night), true);
   assert.equal(feedsHeadline(marketSession(night), "2026-12-01T02:10:00.000Z", night), "US session closed; feeds live (24/5)");
-  assert.equal(text(feedsDetail(marketSession(night), "2026-12-01T02:10:00.000Z", night)), " Last update 20 min ago: the feeds keep updating overnight, and Grabit records a NAV only in the US session.");
+  assert.equal(text(feedsDetail(marketSession(night), "2026-12-01T02:10:00.000Z", night)), " Last update 20 min ago: the feeds keep updating overnight, and Basegate records a NAV only in the US session.");
   assert.match(primitivesNow(marketSession(night), night, "2026-12-01T01:00:00.000Z").find((item) => item.id === "session-guard").text, /a guard in feed-hours mode stays open tonight, while the feeds update/);
   assert.doesNotMatch(primitivesNow(marketSession(night), night, "2026-12-01T01:00:00.000Z").map((item) => item.text).join(" "), /frozen/);
   // Saturday: the feeds' own hours are closed, and frozen is the word.
@@ -134,7 +134,7 @@ test("the feed tile is truthful on a weeknight: the US session is closed, the fe
   assert.equal(feedsLiveNow(earlyClose), false);
   assert.match(feedsHeadline(marketSession(earlyClose), "2026-11-27T19:27:40.000Z", earlyClose), /^Frozen for/);
   // The notice on every screen says the same of the feeds.
-  assert.equal(closedFeedsSentence(night), "Grabit records a NAV only in the US session; the Coinbase NAV feeds still update tonight.");
+  assert.equal(closedFeedsSentence(night), "Basegate records a NAV only in the US session; the Coinbase NAV feeds still update tonight.");
   assert.equal(closedFeedsSentence(saturday), "The Coinbase NAV feeds are frozen until 2026-11-30T01:00:00.000Z, and no NAV is recorded until the session reopens.");
   // In session the tile says how old the newest update is, and adds nothing.
   const open = Date.parse("2026-11-30T15:30:00.000Z");

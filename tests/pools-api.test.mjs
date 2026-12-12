@@ -216,7 +216,7 @@ test("the Worker's once-a-minute cron runs the pools and NAV snapshots apart, an
   const results = await Promise.allSettled(pending);
   assert.deepEqual(results.map(result => result.status), ["rejected", "rejected"]);
   assert.ok(fetched.mock.callCount() > 0, "the chain was asked");
-  assert.deepEqual(errors.mock.calls.map(call => call.arguments[0]).sort(), ["Grabit NAV snapshot failed", "Grabit pools snapshot failed"]);
+  assert.deepEqual(errors.mock.calls.map(call => call.arguments[0]).sort(), ["Basegate NAV snapshot failed", "Basegate pools snapshot failed"]);
   // Nothing is written but each job's heartbeat, which says it failed (lib/engine/heartbeat.ts): no snapshot of a chain nobody read.
   const rows = sql.prepare("SELECT key, value FROM engine_state ORDER BY key").all();
   assert.deepEqual(rows.map(row => row.key), ["heartbeat:nav-snapshot", "heartbeat:pools-snapshot"]);

@@ -8,7 +8,7 @@ settle, lend or liquidate against a frozen price. Base's tokenized-stocks docs: 
 `block.timestamp`, whether the US equity session is open. It has no owner, no setters and no pause.
 Two small adapters put it under existing lending protocols without changing them.
 
-Grabit is not affiliated with, endorsed by or sponsored by Coinbase, Base, Chainlink, Morpho, Aave or
+Basegate is not affiliated with, endorsed by or sponsored by Coinbase, Base, Chainlink, Morpho, Aave or
 NYSE. The contracts are unaudited. Nothing here is deployed yet.
 
 ## Addresses
@@ -38,7 +38,7 @@ closes for 2026, 2027 and 2028.
 | Weekend | closed Friday 20:00 to Monday 04:00 | closed Friday 20:00 to Sunday 20:00 |
 | Full-day holiday | closed all day | closed from 20:00 the evening before to 20:00 on the holiday |
 | Early-close day | closed from 17:00 | closed from 17:00 |
-| Choose it when | your rule is about the US market's own hours: a publisher that records "in session", a pool that widens its fee when New York is closed (Grabit's own pools and publisher use this one) | your rule is "never use a frozen feed": a lending market that should keep liquidating whenever the price is moving, and stop only when it is not |
+| Choose it when | your rule is about the US market's own hours: a publisher that records "in session", a pool that widens its fee when New York is closed (Basegate's own pools and publisher use this one) | your rule is "never use a frozen feed": a lending market that should keep liquidating whenever the price is moving, and stop only when it is not |
 
 Why two. The Coinbase NAV feeds are 24/5 feeds. Chainlink publishes the schedule of its 24/5 US
 equities data (docs.chain.link/data-streams/market-hours): weekly open "20:00 Sun", weekly close

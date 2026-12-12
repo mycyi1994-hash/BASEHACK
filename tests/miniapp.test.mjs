@@ -56,7 +56,7 @@ test("GET /.well-known/farcaster.json is served as JSON; other paths are left to
   assert.equal(response.status, 200);
   assert.match(response.headers.get("Content-Type"), /application\/json/);
   const body = await response.json();
-  assert.equal(body.miniapp.name, "Grabit");
+  assert.equal(body.miniapp.name, "Basegate");
   assert.equal(miniappManifestResponse(new Request("https://grabit.example/start"), {}), null);
   assert.equal(miniappManifestResponse(new Request("https://grabit.example/.well-known/farcaster.json", { method: "POST" }), {}).status, 405);
   // The Worker serves it before the app.
@@ -72,7 +72,7 @@ test("the embed meta tags: fc:miniapp with launch_miniapp and the legacy fc:fram
   assert.ok(miniapp.button.title.length <= 32);
   assert.equal(miniapp.button.action.type, "launch_miniapp");
   assert.equal(frame.button.action.type, "launch_frame");
-  assert.equal(miniapp.button.action.name, "Grabit");
+  assert.equal(miniapp.button.action.name, "Basegate");
   assert.equal(miniapp.button.action.url, undefined, "the shared page opens itself");
   assert.equal(miniapp.button.action.splashImageUrl, "https://grabit.example/miniapp/splash.png");
 });

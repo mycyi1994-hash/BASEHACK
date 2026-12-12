@@ -129,10 +129,10 @@ test("the scheduled jobs log that the contracts are not deployed and do nothing 
     assert.equal(await runPoolsSnapshot({ DB: db }), null);
     assert.equal(await runNavSnapshot({ DB: db, NAV_REGISTRY_ADDRESS: TEST_DEPLOYMENT.registry }), null);
     assert.deepEqual(logs.mock.calls.map(call => call.arguments[0]), [
-      "Grabit market activity skipped: Not deployed on Base Sepolia yet",
-      "Grabit pool results skipped: Not deployed on Base Sepolia yet",
-      "Grabit pools snapshot skipped: Not deployed on Base Sepolia yet",
-      "Grabit NAV snapshot skipped: Not deployed on Base Sepolia yet",
+      "Basegate market activity skipped: Not deployed on Base Sepolia yet",
+      "Basegate pool results skipped: Not deployed on Base Sepolia yet",
+      "Basegate pools snapshot skipped: Not deployed on Base Sepolia yet",
+      "Basegate NAV snapshot skipped: Not deployed on Base Sepolia yet",
     ]);
     assert.deepEqual(sql.prepare("SELECT key FROM engine_state").all(), []);
   });

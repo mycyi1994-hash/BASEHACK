@@ -15,7 +15,7 @@ export const TEAM_TEST_WALLETS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Wallets run by the Grabit team, left out of the usage figures (lib/stocks/usage.ts) so they
+ * Wallets run by the Basegate team, left out of the usage figures (lib/stocks/usage.ts) so they
  * show only what other wallets did: the operator wallets lib/deployment.ts pins (the
  * administrator, the relayer, the keeper and the faucet, once deployed) and the team's test
  * wallets above. Addresses only; no key is kept here.
@@ -23,7 +23,7 @@ export const TEAM_TEST_WALLETS: Readonly<Record<string, string>> = {
 export function teamWallets(): Record<string, string> {
   const pins = deployment();
   const named: Array<[string | null, string]> = [
-    [pins.administrator, "Grabit administrator"],
+    [pins.administrator, "Basegate administrator"],
     [pins.relayer, "Settlement relayer"],
     [pins.keeper, "Arbitrage keeper"],
     [pins.faucet, "Test ETH faucet"],

@@ -1,7 +1,7 @@
 /**
  * The one-click basket buy on Base mainnet: from the visitor's own wallet, USDC buys each constituent
  * of MAG7 (or of an index a user created) in its weight through the pinned Aerodrome Slipstream pools,
- * and the tokens go straight to that wallet. Grabit never holds the funds and issues nothing. This
+ * and the tokens go straight to that wallet. Basegate never holds the funds and issues nothing. This
  * is a real-money path. It is ENABLED by the owner's decision of 29 Nov 2026: `ONE_CLICK_BUY_ENABLED`
  * (a Worker var) is pinned to "true" in vite.config.ts, behind the caps and gates below. It is still
  * untested with a real wallet and real USDC until the owner's own first small order. To switch it off,

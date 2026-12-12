@@ -8,7 +8,7 @@ import { Icon } from "./Icons";
 import { usePools } from "./PoolGaps";
 import { fetchWhenDeployed, navApiDeployed } from "./deployedFetch";
 
-// Ask Grabit: an AI guide at the top of every product screen, with what is happening now and the next
+// Ask Basegate: an AI guide at the top of every product screen, with what is happening now and the next
 // questions and steps for that screen, and a chat in the bottom-right corner, opened from its button
 // there or from a question in the guide, that offers the same questions. Answers come from
 // POST /api/assistant, which reads the chain through the same read-only tools as the MCP server; each
@@ -32,7 +32,7 @@ const TOOL_LABELS: Record<string, string> = {
 type AskApi = { ask: (question: string) => void };
 const AskContext = createContext<AskApi | null>(null);
 
-/** Asks Ask Grabit a question from anywhere on a product screen, opening the conversation; null outside the shell. */
+/** Asks Ask Basegate a question from anywhere on a product screen, opening the conversation; null outside the shell. */
 export function useAsk(): AskApi | null { return useContext(AskContext); }
 
 /** Holds the conversation for the whole page, so the guide on any screen can start or continue it; `launcher` puts its button in the corner. */
@@ -80,7 +80,7 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
       if (!response.ok || !response.body) {
         const body = await response.json().catch(() => ({})) as { error?: string; code?: string };
         const customerMessage = response.status === 429 || body.code === "too_long";
-        throw new Error(customerMessage && body.error ? body.error : "Ask Grabit is unavailable right now. Please try again.");
+        throw new Error(customerMessage && body.error ? body.error : "Ask Basegate is unavailable right now. Please try again.");
       }
       // One event per line: a tool being read, a piece of the answer, the end or an error.
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -113,7 +113,7 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
       }
       if (!finished) throw new Error("The answer was cut off. Try again.");
     } catch (failure) {
-      setError(failure instanceof Error && !(failure instanceof TypeError) ? failure.message : "Ask Grabit could not connect. Please try again.");
+      setError(failure instanceof Error && !(failure instanceof TypeError) ? failure.message : "Ask Basegate could not connect. Please try again.");
       if (!answer) { setTurns(before); setDraft(text); }
     } finally {
       setReading(null);
@@ -123,9 +123,9 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
 
   return <AskContext.Provider value={{ ask: question => void ask(question) }}>
     {children}
-    {open && <section className="grb-ask" role="dialog" aria-label="Ask Grabit">
-      <header><div><strong><Icon name="spark" size={17} />Ask Grabit</strong><span>Prices, holdings and your next step</span></div>
-        <div>{turns.length > 0 && <button type="button" className="grb-ask-reset" onClick={() => { setTurns([]); setError(null); input.current?.focus(); }}>New chat</button>}<button type="button" aria-label="Close Ask Grabit" onClick={() => { setOpen(false); window.setTimeout(() => launcherRef.current?.focus(), 0); }}><Icon name="close" size={18} /></button></div>
+    {open && <section className="grb-ask" role="dialog" aria-label="Ask Basegate">
+      <header><div><strong><Icon name="spark" size={17} />Ask Basegate</strong><span>Prices, holdings and your next step</span></div>
+        <div>{turns.length > 0 && <button type="button" className="grb-ask-reset" onClick={() => { setTurns([]); setError(null); input.current?.focus(); }}>New chat</button>}<button type="button" aria-label="Close Ask Basegate" onClick={() => { setOpen(false); window.setTimeout(() => launcherRef.current?.focus(), 0); }}><Icon name="close" size={18} /></button></div>
       </header>
       <div className="grb-ask-log" ref={log} aria-live="polite">
         {turns.length === 0 && <div className="grb-ask-intro"><p>Ask about MAG7&rsquo;s NAV, what a share holds, quotes at the fund and the pools, or how the record is checked.</p>
@@ -145,7 +145,7 @@ export function AskProvider({ children, launcher = true }: { children: ReactNode
       </form>
       <p className="grb-ask-note">Demo dollars and MAG7 have no value. Answers are not investment advice and can be wrong; check figures on <Link prefetch={false} href="/products/mag7/transparency">Transparency</Link>.</p>
     </section>}
-    {launcher && !open && <button ref={launcherRef} type="button" className="grb-ask-launcher" aria-haspopup="dialog" aria-label="Ask Grabit, AI chat" onClick={() => setOpen(true)}><Icon name="spark" size={18} /><span>Ask Grabit</span><small>AI</small></button>}
+    {launcher && !open && <button ref={launcherRef} type="button" className="grb-ask-launcher" aria-haspopup="dialog" aria-label="Ask Basegate, AI chat" onClick={() => setOpen(true)}><Icon name="spark" size={18} /><span>Ask Basegate</span><small>AI</small></button>}
   </AskContext.Provider>;
 }
 
@@ -286,7 +286,7 @@ export function AskGuide() {
   return <section className="grb-ask-guide" aria-labelledby="grb-ask-guide-title">
     <div className="grb-ask-guide-head">
       <span className="grb-ask-guide-mark" aria-hidden="true"><Icon name="spark" size={18} /></span>
-      <div><h2 id="grb-ask-guide-title">Ask Grabit <small>AI</small></h2><p ref={intro} className={full ? "is-open" : undefined} aria-live="polite">{text}</p>
+      <div><h2 id="grb-ask-guide-title">Ask Basegate <small>AI</small></h2><p ref={intro} className={full ? "is-open" : undefined} aria-live="polite">{text}</p>
         {(cut || full) && <button type="button" className="grb-text-button grb-ask-guide-more" aria-expanded={full} onClick={() => setFull(value => !value)}>{full ? "Less" : "More"}</button>}</div>
     </div>
     <div className="grb-ask-guide-actions">

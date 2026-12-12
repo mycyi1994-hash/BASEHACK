@@ -64,7 +64,7 @@ function assertClean(label, value) {
 
 test("the banned-phrase scan catches each kind of claim it exists for", () => {
   for (const phrase of [
-    "Grabit is partnered with Coinbase", "Powered by Chainlink", "endorsed by Base", "an official Coinbase product",
+    "Basegate is partnered with Coinbase", "Powered by Chainlink", "endorsed by Base", "an official Coinbase product",
     "holders get voting rights", "earn dividends every quarter", "you own the underlying shares", "a guaranteed return",
     "a risk-free yield", "a real money fund", "4.1% a year if every week paid the same", "Fee APR 6.62%", "+$5.44 at the current fee APR",
     "earn the premiums of puts sold against it", "earn a fee on every trade",
@@ -96,16 +96,16 @@ test("rendered pages imply no partnership, shareholder rights, real-money produc
   });
 });
 
-test("the one-click panel, on, says what it is: real funds, the visitor's own wallet, nothing held or issued by Grabit, no advice, no affiliation, not for U.S. persons", async () => {
+test("the one-click panel, on, says what it is: real funds, the visitor's own wallet, nothing held or issued by Basegate, no advice, no affiliation, not for U.S. persons", async () => {
   const page = text(await (await render("/products/mag7")).text());
   assert.match(page, /Real USDC on Base mainnet, at most \$ ?25 an order\./);
-  assert.match(page, /Not an offer and not advice\. Grabit never holds your funds and issues nothing: you buy Coinbase tokenized stocks on Aerodrome's pools from your own wallet, and the tokens go straight to it\./);
-  assert.match(page, /Grabit takes no fee, gives no investment advice and promises no return\./);
-  assert.match(page, /What the tokens are, and any rights they carry, are set by their issuer's terms, not by Grabit\./);
+  assert.match(page, /Not an offer and not advice\. Basegate never holds your funds and issues nothing: you buy Coinbase tokenized stocks on Aerodrome's pools from your own wallet, and the tokens go straight to it\./);
+  assert.match(page, /Basegate takes no fee, gives no investment advice and promises no return\./);
+  assert.match(page, /What the tokens are, and any rights they carry, are set by their issuer's terms, not by Basegate\./);
   assert.match(page, /not affiliated with, endorsed by or sponsored by Coinbase, Aerodrome, Base or any company named here\. Not available to U\.S\. persons or in the United States and its territories\./);
   assert.match(page, /Coinbase tokenized stocks are not available to U\.S\. persons\./);
   // The page's Not an offer note no longer calls everything a demo without naming the exception.
-  for (const path of PAGES) assert.match(text(await (await render(path)).text()), /The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome's pools with their own funds from their own wallet on Base mainnet\. Grabit never holds those funds, issues nothing and gives no advice\./, path);
+  for (const path of PAGES) assert.match(text(await (await render(path)).text()), /The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome's pools with their own funds from their own wallet on Base mainnet\. Basegate never holds those funds, issues nothing and gives no advice\./, path);
   // Off, the note is the demo's alone and the panel names no real-funds purchase.
   await withVar("ONE_CLICK_BUY_ENABLED", "false", async () => {
     const off = text(await (await render("/products/mag7")).text());

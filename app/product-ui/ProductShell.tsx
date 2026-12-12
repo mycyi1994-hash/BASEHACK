@@ -26,10 +26,14 @@ function HeaderWallet() {
   </div>;
 }
 
+/** Which of the four tabs a page sits under. */
+const NAV_SECTION: Record<ProductSection, "markets" | "earn" | "portfolio" | "verify" | null> = { markets: "markets", mag7: "markets", indexes: "markets", start: "markets", options: "earn", pools: "earn", borrow: "earn", portfolio: "portfolio", activity: "portfolio", verify: "verify", weekend: "verify", primitives: null };
+
 export function ProductHeader({ section = "markets", preview }: { section?: ProductSection | null; preview?: DesignScreen }) {
-  // Five places for a phone's bottom bar; every other page is in the menu beside the wallet.
-  const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "pools", label: "Pools", href: "/pools", icon: "pool" }, { section: "options", label: "Options", href: "/options", icon: "activity" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Transparency", href: "/products/mag7/transparency", icon: "check" }] as const;
-  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Grabit home"><BrandMark /><span>Grabit</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={section === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /><MobileMenu /></>}</div></div></header>;
+  // Four places, on the top bar and on a phone's bottom bar; every other page is in the More menu.
+  const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "earn", label: "Earn", href: "/options", icon: "coins" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Status", href: "/status", icon: "check" }] as const;
+  const current = section ? NAV_SECTION[section] : null;
+  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Basegate home"><BrandMark /><span>Basegate</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={current === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /><MobileMenu /></>}</div></div></header>;
 }
 
 type SidebarLink = { href: string; label: string; icon: IconName };
@@ -60,7 +64,7 @@ function MobileMenu() {
     return () => window.removeEventListener("keydown", close);
   }, [isOpen]);
   return <div className="grb-mobile-menu">
-    <button type="button" className="grb-mobile-menu-button" aria-expanded={isOpen} aria-controls="grb-mobile-menu-panel" onClick={() => setOpen(isOpen ? null : path)}><Icon name={isOpen ? "close" : "menu"} size={20} /><span className="grb-sr-only">{isOpen ? "Close menu" : "All pages"}</span></button>
+    <button type="button" className="grb-mobile-menu-button" aria-expanded={isOpen} aria-controls="grb-mobile-menu-panel" onClick={() => setOpen(isOpen ? null : path)}><Icon name={isOpen ? "close" : "menu"} size={20} /><span className="grb-more-label">{isOpen ? "Close" : "More"}</span></button>
     <nav id="grb-mobile-menu-panel" className="grb-mobile-menu-panel" aria-label="All pages" hidden={!isOpen}>
       {groups.map(group => <div key={group.label} className="grb-sidebar-group"><span className="grb-sidebar-label">{group.label}</span>
         {group.links.map(link => <Link prefetch={false} key={link.href} href={link.href} onClick={() => setOpen(null)} aria-current={sidebarCurrent(path, link.href) ? "page" : undefined}><Icon name={link.icon} size={16} /><span>{link.label}</span></Link>)}
@@ -73,7 +77,7 @@ function MobileMenu() {
 const sidebarCurrent = (path: string, href: string) => href === "/" ? path === "/" || path === "/products/mag7" : path === href || path.startsWith(`${href}/`);
 
 /** The workspace's sidebar on a wide screen, grouped as a console groups its pages; on a phone the bottom bar stands in. */
-function ProductSidebar({ preview }: { preview?: DesignScreen }) {
+export function ProductSidebar({ preview }: { preview?: DesignScreen }) {
   const path = usePathname() ?? "/";
   const current = (href: string) => sidebarCurrent(path, href);
   const groups = sidebarGroups(useOptionalRoutes());
@@ -92,10 +96,10 @@ function ProductSidebar({ preview }: { preview?: DesignScreen }) {
  */
 function RealFundsException() {
   const { oneClick } = useClientConfig();
-  return oneClick.enabled ? <> The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome’s pools with their own funds from their own wallet on Base mainnet. Grabit never holds those funds, issues nothing and gives no advice.</> : null;
+  return oneClick.enabled ? <> The one exception to the demo is the one-click basket buy on the MAG7 and index pages: there a visitor buys Coinbase tokenized stocks on Aerodrome’s pools with their own funds from their own wallet on Base mainnet. Basegate never holds those funds, issues nothing and gives no advice.</> : null;
 }
 
-/** Under a page's title bar: the notice while the NAV record is late, then Ask Grabit for that page. */
+/** Under a page's title bar: the notice while the NAV record is late, then Ask Basegate for that page. */
 export function PageGuide() { return <><NavDelayNotice /><AskGuide /></>; }
 
 export function ProductShell({ children, section = "markets", preview }: { children: ReactNode; section?: ProductSection; preview?: DesignScreen }) {
@@ -103,9 +107,9 @@ export function ProductShell({ children, section = "markets", preview }: { child
     <a className="grb-skip" href="#product-main">Skip to content</a>
     {preview && <div className="grb-design-toolbar"><span><b>Design preview</b> Example account data. No transactions.</span><nav aria-label="Design screens">{(["markets", "product", "order", "portfolio", "transaction"] as const).map(screen => <Link prefetch={false} key={screen} href={designLink(screen)} aria-current={preview === screen ? "page" : undefined}>{({ markets: "Markets", product: "Product", order: "Order", portfolio: "Portfolio", transaction: "Transaction" })[screen]}</Link>)}</nav></div>}
     <ProductHeader section={section} preview={preview} />
-    <div className="grb-frame"><ProductSidebar preview={preview} /><div className="grb-workspace">
+    <div className="grb-frame"><div className="grb-workspace">
     <main id="product-main" className="grb-main">{children}</main>
-    <footer className="grb-footer"><div><b>Grabit</b><span>Programmable stock markets on Base · Reads Coinbase’s Chainlink NAV feeds on Base · Not investment advice</span></div><nav aria-label="Resources"><Link prefetch={false} href="/weekend">When the market closes</Link><Link prefetch={false} href="/primitives">Primitives</Link><Link prefetch={false} href="/products/mag7/transparency">Transparency</Link><Link prefetch={false} href="/methodology">Methodology</Link><Link prefetch={false} href="/limitations">Risks</Link><Link prefetch={false} href="/permissions">Who can do what</Link><Link prefetch={false} href="/developers">Integrations</Link><Link prefetch={false} href="/issuers">For issuers</Link></nav><p className="grb-disclaimer" role="note"><b>Not an offer.</b> A testnet demo: MAG7, dUSD and every balance here have no value, and nothing here is an offer or solicitation to buy or sell any security, a fund, or investment advice. No return is promised.<RealFundsException /> MAG7 and user-created indexes give no claim on any company’s shares and no shareholder, voting or dividend rights. Grabit is independent: it is not affiliated with, endorsed by or sponsored by Coinbase, Base, Chainlink, Aerodrome, Uniswap or any company named here. Not available to U.S. persons or in the United States and its territories.</p></footer>
+    <footer className="grb-footer"><div><b>Basegate</b><span>Programmable stock markets on Base · Reads Coinbase’s Chainlink NAV feeds on Base · Not investment advice</span></div><nav aria-label="Resources"><Link prefetch={false} href="/weekend">When the market closes</Link><Link prefetch={false} href="/primitives">Primitives</Link><Link prefetch={false} href="/products/mag7/transparency">Transparency</Link><Link prefetch={false} href="/methodology">Methodology</Link><Link prefetch={false} href="/limitations">Risks</Link><Link prefetch={false} href="/permissions">Who can do what</Link><Link prefetch={false} href="/developers">Integrations</Link><Link prefetch={false} href="/issuers">For issuers</Link></nav><p className="grb-disclaimer" role="note"><b>Not an offer.</b> A testnet demo: MAG7, dUSD and every balance here have no value, and nothing here is an offer or solicitation to buy or sell any security, a fund, or investment advice. No return is promised.<RealFundsException /> MAG7 and user-created indexes give no claim on any company’s shares and no shareholder, voting or dividend rights. Basegate is independent: it is not affiliated with, endorsed by or sponsored by Coinbase, Base, Chainlink, Aerodrome, Uniswap or any company named here. Not available to U.S. persons or in the United States and its territories.</p></footer>
     </div></div>
   </AskProvider></div></MarketProvider></WalletAccountProvider></ClientConfigProvider>;
 }

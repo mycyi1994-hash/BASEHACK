@@ -5,4 +5,4 @@
 - `fonts/instrument-sans-latin.woff2` and `fonts/source-sans-3-latin.woff2`: Google Fonts, self-hosted variable Latin fonts. OFL license files are included alongside each family.
 - `brands/apple.svg`, `brands/nvidia.svg`: Simple Icons, https://github.com/simple-icons/simple-icons (develop snapshot downloaded 2026-09-23).
 - `brands/amazon.svg`, `brands/meta.svg`, `brands/tesla.svg`: Simple Icons v11.15.0, https://github.com/simple-icons/simple-icons/tree/11.15.0/icons. Simple Icons is distributed under CC0-1.0; see https://github.com/simple-icons/simple-icons/blob/11.15.0/LICENSE.md. Brand marks identify the underlying companies and do not imply affiliation.
-- Grabit mark and layered strategy glyphs are project-native SVG/CSS artwork.
+- Basegate mark and layered strategy glyphs are project-native SVG/CSS artwork.
