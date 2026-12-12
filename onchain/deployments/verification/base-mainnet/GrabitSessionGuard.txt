@@ -1,0 +1,9 @@
+network               Base (chain 8453)
+address               0xAe75B2f87a5fDB24CD84362Deb317C98433b74C1
+explorer              https://basescan.org/address/0xAe75B2f87a5fDB24CD84362Deb317C98433b74C1
+contract name         contracts/GrabitSessionGuard.sol:GrabitSessionGuard
+compiler              v0.8.28+commit.7893614a
+optimizer             enabled, 200 runs
+evm version           paris
+license               MIT
+constructor args      000000000000000000000000518d831f168e0abbc208e42bf37d7399c216eba90000000000000000000000000000000000000000000000000000000000000000

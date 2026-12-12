@@ -53,4 +53,16 @@ export const GENERATED_BASE_SEPOLIA: Deployment | null = {
   }
 };
 
-export const GENERATED_BASE_MAINNET: MainnetDeployment | null = null;
+export const GENERATED_BASE_MAINNET: MainnetDeployment | null = {
+  "feedNav": "0x518d831f168e0abbc208e42bf37d7399c216eba9",
+  "sessionGuard": "0xae75b2f87a5fdb24cd84362deb317c98433b74c1",
+  "sessionGuardFeedHours": "0xef1f238675b89786c9ad5eb4ebb2faf7d4885169",
+  "indexFactory": "0xe3e09615d6e14f4c43b655cdc6b9a176791d3240",
+  "indexFactoryBlock": 69295164,
+  "indicativeNav": "0xd3f9e407cca864e0db6bad7b70f387939282e092",
+  "adapterGuard": "0xc2d1c702d274b3fc8e3ae7b1b54798dac050b25c",
+  "morphoOracle": "0xef0ebb6b49e9e123f0a400203c640dae617d0cd5",
+  "guardedAggregator": "0x95df83963e4140551cf3f322934777c16662f50c",
+  "consumer": "0x816f06f06c6f1c37679cca4a079e12b1a7ec5e3b",
+  "morphoMarket": "0x10b26951946e4bc84041ee4d20d1e4e93671dfcad30bdcb56a5da24c9d0c0ecd"
+};

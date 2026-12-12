@@ -1,0 +1,107 @@
+{
+  "network": "base-mainnet",
+  "chainId": 8453,
+  "server": "https://sourcify.dev/server",
+  "checkedAt": "2026-12-12T04:24:25.189Z",
+  "contracts": [
+    {
+      "contract": "GrabitFeedNav",
+      "address": "0x518D831F168E0Abbc208E42BF37d7399c216Eba9",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitFeedNav.sol:GrabitFeedNav",
+      "url": "https://repo.sourcify.dev/8453/0x518D831F168E0Abbc208E42BF37d7399c216Eba9",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:23:51Z"
+    },
+    {
+      "contract": "GrabitSessionGuard",
+      "address": "0xAe75B2f87a5fDB24CD84362Deb317C98433b74C1",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitSessionGuard.sol:GrabitSessionGuard",
+      "url": "https://repo.sourcify.dev/8453/0xAe75B2f87a5fDB24CD84362Deb317C98433b74C1",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:23:55Z"
+    },
+    {
+      "contract": "GrabitSessionGuardFeedHours",
+      "address": "0xEf1F238675B89786c9AD5Eb4EBb2fAf7D4885169",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitSessionGuard.sol:GrabitSessionGuard",
+      "url": "https://repo.sourcify.dev/8453/0xEf1F238675B89786c9AD5Eb4EBb2fAf7D4885169",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:23:59Z"
+    },
+    {
+      "contract": "GrabitIndexFactory",
+      "address": "0xE3E09615D6e14f4C43b655CDC6b9A176791D3240",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitIndexFactory.sol:GrabitIndexFactory",
+      "url": "https://repo.sourcify.dev/8453/0xE3E09615D6e14f4C43b655CDC6b9A176791D3240",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:24:05Z"
+    },
+    {
+      "contract": "GrabitIndicativeNav",
+      "address": "0xD3F9E407ccA864E0Db6bAd7b70F387939282E092",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitIndicativeNav.sol:GrabitIndicativeNav",
+      "url": "https://repo.sourcify.dev/8453/0xD3F9E407ccA864E0Db6bAd7b70F387939282E092",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:24:07Z"
+    },
+    {
+      "contract": "GrabitSessionGuardNvda",
+      "address": "0xc2d1C702d274B3Fc8E3Ae7b1B54798DAC050B25c",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/GrabitSessionGuard.sol:GrabitSessionGuard",
+      "url": "https://repo.sourcify.dev/8453/0xc2d1C702d274B3Fc8E3Ae7b1B54798DAC050B25c",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:24:11Z"
+    },
+    {
+      "contract": "GrabitMorphoOracle",
+      "address": "0xef0EBB6b49E9e123f0a400203c640DAE617D0cd5",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/adapters/GrabitMorphoOracle.sol:GrabitMorphoOracle",
+      "url": "https://repo.sourcify.dev/8453/0xef0EBB6b49E9e123f0a400203c640DAE617D0cd5",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:24:14Z"
+    },
+    {
+      "contract": "GrabitGuardedAggregator",
+      "address": "0x95dF83963E4140551cF3F322934777C16662f50c",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/adapters/GrabitGuardedAggregator.sol:GrabitGuardedAggregator",
+      "url": "https://repo.sourcify.dev/8453/0x95dF83963E4140551cF3F322934777C16662f50c",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:24:18Z"
+    },
+    {
+      "contract": "SessionAwareConsumer",
+      "address": "0x816f06f06C6f1c37679Cca4a079e12b1a7EC5e3b",
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "name": "contracts/examples/SessionAwareConsumer.sol:SessionAwareConsumer",
+      "url": "https://repo.sourcify.dev/8453/0x816f06f06C6f1c37679Cca4a079e12b1a7EC5e3b",
+      "error": null,
+      "verifiedAt": "2026-12-12T04:24:22Z"
+    }
+  ]
+}
