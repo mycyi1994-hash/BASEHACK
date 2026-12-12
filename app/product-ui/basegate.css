@@ -400,3 +400,23 @@
 .grb-app .grb-one-click [id$="-help"]:not(.is-problem),
 .grb-app .grb-main td > small,
 .grb-app .grb-activity-list a > span:not([class]) > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Options: the epoch as one picture — strike, how much is sold, premiums */
+.grb-app .bg-epoch { display: grid; gap: 10px; margin-top: 6px; }
+.grb-app .bg-epoch-strike { display: flex; align-items: baseline; gap: 8px; }
+.grb-app .bg-epoch-strike strong { font-size: 40px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.grb-app .bg-epoch-strike span { font-size: 13px; color: var(--grb-copy); }
+.grb-app .bg-epoch-bar { height: 10px; border-radius: 999px; background: #eef1f6; overflow: hidden; }
+.grb-app .bg-epoch-bar i { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: #0B5CFF; }
+.grb-app .bg-epoch-sold { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--grb-copy); font-variant-numeric: tabular-nums; }
+.grb-app .bg-epoch-sold b { color: var(--grb-ink); font-weight: 600; }
+.grb-app .bg-epoch-meta { margin: 0; font-size: 13px; color: var(--grb-copy); }
+/* Your position: three numbers side by side */
+.grb-app .grb-fund-facts.bg-mine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 14px; }
+.grb-app .grb-fund-facts.bg-mine > div { display: flex; flex-direction: column-reverse; gap: 2px; padding: 10px 12px; border: 0; border-radius: 12px; background: #f4f6f9; }
+.grb-app .grb-fund-facts.bg-mine dt { font-size: 12px; color: var(--grb-copy); }
+.grb-app .grb-fund-facts.bg-mine dd { font-size: 15px; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; }
+/* Keeper steps: a single quiet row, no heading */
+.grb-app .grb-calls-claims:not(:has(.is-primary)) > h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.grb-app .grb-calls-claims:not(:has(.is-primary)) li { font-size: 13px; color: var(--grb-copy); padding: 8px 0 0; }
+.grb-app .grb-calls-grid { align-items: start; }

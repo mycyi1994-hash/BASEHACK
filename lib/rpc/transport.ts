@@ -47,5 +47,35 @@ export function installRpcTransport(transport: RpcTransport | null): void {
 
 export const installedRpcTransport = (): RpcTransport | null => holder[SLOT] ?? null;
 
-/** What every reader uses by default: the installed transport, or plain fetch when there is none. */
-export const rpcFetch: typeof fetch = (input, init) => (holder[SLOT]?.fetch ?? fetch)(input, init);
+/**
+ * In the browser, a chain's public RPC rate-limits a visitor's address quickly on a page that reads
+ * a lot: it answers 429, a 5xx, or 200 with every call refused (-32007, -32016, -32005). The same
+ * request is then sent again to the same endpoint after a short pause, twice at most.
+ */
+const BROWSER_RETRY_MS = [700, 1_800] as const;
+const RATE_LIMITED_BODY = /"code":\s*-320(07|16|05)\b/;
+const pause = (ms: number, signal?: AbortSignal | null) => new Promise<void>(resolve => {
+  const timer = setTimeout(resolve, ms);
+  signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
+});
+
+async function browserFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (!/^https:\/\/(mainnet|sepolia)\.base\.org\/?$/.test(url)) return fetch(input, init);
+  for (let attempt = 0; ; attempt++) {
+    const last = attempt >= BROWSER_RETRY_MS.length;
+    try {
+      const response = await fetch(input, init);
+      if (last) return response;
+      if (response.ok && !RATE_LIMITED_BODY.test(await response.clone().text().catch(() => ""))) return response;
+      if (!response.ok && response.status !== 429 && response.status < 500) return response;
+    } catch (error) {
+      if (last || init?.signal?.aborted) throw error;
+    }
+    await pause(BROWSER_RETRY_MS[attempt], init?.signal);
+    if (init?.signal?.aborted) return fetch(input, init);
+  }
+}
+
+/** What every reader uses by default: the installed transport, or plain fetch with short retries on a rate limit. */
+export const rpcFetch: typeof fetch = (input, init) => holder[SLOT]?.fetch ? holder[SLOT]!.fetch(input, init) : browserFetch(input, init);

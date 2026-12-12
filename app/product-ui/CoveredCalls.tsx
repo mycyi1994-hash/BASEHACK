@@ -198,14 +198,20 @@ function EpochCard({ desk }: { desk: CallDeskState }) {
   const status = epoch.status === "live" ? (left > 0 ? "Live" : epoch.settlementSubmittedAt ? "Settling" : "Expired, waiting for a record") : epoch.status === "settled" ? "Settled" : "Voided";
   return <article className="grb-calls-epoch">
     <header><h3>Epoch {epoch.id}</h3><span className="grb-badge">{status}</span></header>
-    <dl className="grb-fund-facts">
+    <div className="bg-epoch">
+      <div className="bg-epoch-strike"><strong>{strikeUsd(epoch.strikeMicros)}</strong><span>strike</span></div>
+      <div className="bg-epoch-bar" role="img" aria-label={`Calls sold: ${formatShares(epoch.soldShares)} of ${formatShares(epoch.depositedShares)} MAG7`}><i style={{ width: `${epoch.depositedShares > 0n ? Number(epoch.soldShares * 1000n / epoch.depositedShares) / 10 : 0}%` }} /></div>
+      <div className="bg-epoch-sold"><span>{formatShares(epoch.soldShares)} / {formatShares(epoch.depositedShares)} MAG7 sold</span><b>{usd(epoch.premiumsMicros)} premiums</b></div>
+      <p className="bg-epoch-meta">{newYork(epoch.expiry)}</p>
+    </div>
+    <details className="bg-fold bg-fold-inline bg-terms"><summary>Epoch terms</summary><dl className="grb-fund-facts">
       <div><dt>Strike</dt><dd>{strikeUsd(epoch.strikeMicros)}<small> from a NAV of {usd(epoch.startNavMicros)}</small></dd></div>
       <div><dt>Expiry</dt><dd>{newYork(epoch.expiry)}</dd></div>
       <div><dt>Deposited</dt><dd>{formatShares(epoch.depositedShares)} MAG7</dd></div>
       <div><dt>Calls sold</dt><dd>{formatShares(epoch.soldShares)} MAG7 · {formatShares(epoch.depositedShares - epoch.soldShares)} left</dd></div>
       <div><dt>Premiums</dt><dd>{usd(epoch.premiumsMicros)}</dd></div>
       <div><dt>Premium at the start</dt><dd>{premiumUsd(epoch.startPremiumMicros)} a share</dd></div>
-    </dl>
+    </dl></details>
     {epoch.status === "live" && left > 0 && <div className="grb-calls-quote" role="status">
       {quote && quote.perShareMicros !== null && check ? <>
         <p><b>One call now: {premiumUsd(quote.perShareMicros)}</b> at a NAV of {usd(quote.navMicros)} ({newYork(quote.navEffectiveAt)}), {Math.floor(left / 3600)} hours to expiry, as the contract computes it.</p>
@@ -376,10 +382,10 @@ function CallDeskSection() {
       {desk ? <EpochCard desk={desk} /> : <article className="grb-calls-epoch"><Skeleton width="60%" /><Skeleton width="80%" /></article>}
       <section className="grb-lending-card grb-calls-panel" aria-labelledby="calls-panel-title">
         <header><h3 id="calls-panel-title">Your covered calls</h3>{desk && <span>Next epoch: {desk.pendingEpoch}</span>}</header>
-        {account && <dl className="grb-fund-facts">
-          <div><dt>For the next epoch</dt><dd>{formatShares(account.pendingDeposit)} MAG7</dd></div>
-          <div><dt>In the current epoch</dt><dd>{formatShares(account.currentDeposit)} MAG7</dd></div>
-          <div><dt>Calls you hold</dt><dd>{formatShares(account.currentCalls)} MAG7{live && quote && account.currentCalls > 0n ? ` · paying ${formatShares(payoutFor(account.currentCalls, live.strikeMicros, quote.navMicros))} MAG7 at today’s NAV` : ""}</dd></div>
+        {account && <dl className="grb-fund-facts bg-mine">
+          <div><dt>Next epoch</dt><dd>{formatShares(account.pendingDeposit)} MAG7</dd></div>
+          <div><dt>Locked now</dt><dd>{formatShares(account.currentDeposit)} MAG7</dd></div>
+          <div><dt>Calls held</dt><dd>{formatShares(account.currentCalls)} MAG7{live && quote && account.currentCalls > 0n ? ` · paying ${formatShares(payoutFor(account.currentCalls, live.strikeMicros, quote.navMicros))} MAG7 at today’s NAV` : ""}</dd></div>
         </dl>}
         {gate ? <div className="grb-lending-gate">{gate}</div> : working ? <ol className="grb-tx-steps" aria-live="polite">{steps.map((step, index) => <li key={step.key} className={`is-${step.state}`}>
             <span aria-hidden="true">{step.state === "done" ? <Icon name="check" size={14} /> : index + 1}</span>
@@ -388,7 +394,7 @@ function CallDeskSection() {
           : account && <>
             <div className="grb-segmented grb-lending-tabs" role="group" aria-label="Action">{PANELS.map(item => <button type="button" key={item.key} aria-pressed={panel === item.key} onClick={() => { setPanel(item.key); setAmount(""); setFailure(null); }}>{item.label}</button>)}</div>
             <div className="grb-lending-amount">
-              <label htmlFor="calls-amount">{panel === "buyCalls" ? "Calls on (MAG7)" : "Amount"}</label>
+              <label htmlFor="calls-amount" className="grb-sr-only">{panel === "buyCalls" ? "Calls on (MAG7)" : "Amount"}</label>
               <div className="grb-lending-amount-box"><input id="calls-amount" inputMode="decimal" autoComplete="off" value={amount} placeholder="0.00" onChange={event => { setAmount(event.target.value); setFailure(null); }} aria-invalid={Boolean(amount) && Boolean(problem)} aria-describedby="calls-help" /><span className="grb-token-chip">MAG7</span></div>
               <p id="calls-help" className={amount && problem ? "is-problem" : undefined}>{amount && problem ? problem : max === null ? "—" : <>{panel === "deposit" ? "Wallet balance" : panel === "withdrawDeposit" ? "Deposited for the next epoch" : "Left to sell"} <b>{formatShares(max)} MAG7</b></>}{max !== null && max > 0n && <button type="button" className="grb-lending-max" onClick={() => setAmount(plain(max))}>Max</button>}</p>
             </div>
