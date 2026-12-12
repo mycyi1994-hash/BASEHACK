@@ -60,8 +60,9 @@ test("the home page is Markets, as in Ganymede: the title with the one sentence,
   // Under All, every product as a card linked to its page, each with its state from the pins, then the MAG7 market.
   const products = html.match(/<section id="market-products"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
   assert.deepEqual([...products.matchAll(/<a href="([^"]*)" class="grb-product-card" data-category="([a-z]+)"/g)].map(([, href, category]) => `${category} ${href}`),
-    ["baskets /products/mag7", "options /options", "options /options/puts", "indexes /indexes", "pools /pools", "pools /pools", "lending /borrow"]);
-  assert.equal(products.match(/<span class="grb-badge">Live<\/span>/g)?.length, MAINNET?.indexFactory ? 7 : 6, "every Base Sepolia product is deployed");
+    // The Morpho Blue market on Base mainnet joins Lending once onchain/deployments/base-mainnet.json records it.
+    ["baskets /products/mag7", "options /options", "options /options/puts", "indexes /indexes", "pools /pools", "pools /pools", ...(MAINNET?.morphoMarket ? [`lending https://app.morpho.org/base/market/${MAINNET.morphoMarket}`] : []), "lending /borrow"]);
+  assert.equal(products.match(/<span class="grb-badge">Live<\/span>/g)?.length, 6 + (MAINNET?.indexFactory ? 1 : 0) + (MAINNET?.morphoMarket ? 1 : 0), "every deployed product is Live");
   if (!MAINNET?.indexFactory) assert.match(products, /<span class="grb-badge is-muted">Preview<\/span><small>Preview in your browser\. Index factory: Not deployed on Base yet<\/small>/);
   assert.ok(html.indexOf('id="market-products"') < html.indexOf('id="market-fund-preview"'), "the cards, then the MAG7 market");
   // The MAG7 market, as in Ganymede.

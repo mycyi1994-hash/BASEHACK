@@ -31,6 +31,7 @@ const MORPHO_ABI = parseAbi([
   "function createMarket((address loanToken, address collateralToken, address oracle, address irm, uint256 lltv) marketParams)",
   "function market(bytes32 id) view returns (uint128 totalSupplyAssets, uint128 totalSupplyShares, uint128 totalBorrowAssets, uint128 totalBorrowShares, uint128 lastUpdate, uint128 fee)",
   "function idToMarketParams(bytes32 id) view returns (address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)",
+  "event CreateMarket(bytes32 indexed id, (address loanToken, address collateralToken, address oracle, address irm, uint256 lltv) marketParams)",
 ]);
 const PARAMS_TYPE = [{ type: "tuple", components: [{ name: "loanToken", type: "address" }, { name: "collateralToken", type: "address" }, { name: "oracle", type: "address" }, { name: "irm", type: "address" }, { name: "lltv", type: "uint256" }] }] as const;
 
@@ -58,7 +59,8 @@ async function createMarket(publicClient: PublicClient, wallet: WalletClient, or
   const hash = await wallet.writeContract({ address: MORPHO_BLUE, abi: MORPHO_ABI, functionName: "createMarket", args: [params], account: wallet.account!, chain: wallet.chain });
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success") throw new Error(`createMarket reverted: ${hash}`);
-  const stored = await publicClient.readContract({ address: MORPHO_BLUE, abi: MORPHO_ABI, functionName: "idToMarketParams", args: [id] });
+  // Read at the receipt's block: a load-balanced public RPC can answer "latest" from a node a block behind.
+  const stored = await publicClient.readContract({ address: MORPHO_BLUE, abi: MORPHO_ABI, functionName: "idToMarketParams", args: [id], blockNumber: receipt.blockNumber });
   if (getAddress(stored[2]) !== params.oracle || stored[4] !== MARKET_LLTV) throw new Error("Morpho stored other parameters than the ones sent.");
   console.log(`created ${id} in block ${receipt.blockNumber} (${hash}), gas ${receipt.gasUsed}; Morpho reads it back with GrabitMorphoOracle ${params.oracle}.`);
   return { id, params, hash, block: Number(receipt.blockNumber) };
@@ -88,8 +90,15 @@ async function main() {
   if (!deployerAddress) throw new Error("Set DEPLOYER_PRIVATE_KEY in onchain/.env (the Base mainnet deployer).");
   const wallet = (await hre.viem.getWalletClient(deployerAddress)) as unknown as WalletClient;
   const result = await createMarket(publicClient, wallet, getAddress(oracle), async summary => { console.log(summary); await confirmTyped("create market", "create the market"); });
-  if (result.hash) {
-    record.morphoMarket = { id: result.id, morpho: MORPHO_BLUE, loanToken: result.params.loanToken, collateralToken: result.params.collateralToken, oracle: result.params.oracle, irm: result.params.irm, lltv: MARKET_LLTV.toString(), transaction: result.hash, block: result.block! };
+  let hash: Hex | null = result.hash, block: number | null = result.block;
+  if (!hash && !record.morphoMarket) {
+    // Created by an earlier run that stopped before recording it: find the CreateMarket event from the oracle's deploy on.
+    const [log] = await publicClient.getContractEvents({ address: MORPHO_BLUE, abi: MORPHO_ABI, eventName: "CreateMarket", args: { id: result.id }, fromBlock: BigInt(record.contracts.GrabitMorphoOracle!.block) });
+    if (!log) throw new Error(`The market ${result.id} exists but its CreateMarket event was not found from block ${record.contracts.GrabitMorphoOracle!.block}.`);
+    hash = log.transactionHash; block = Number(log.blockNumber);
+  }
+  if (hash && block !== null) {
+    record.morphoMarket = { id: result.id, morpho: MORPHO_BLUE, loanToken: result.params.loanToken, collateralToken: result.params.collateralToken, oracle: result.params.oracle, irm: result.params.irm, lltv: MARKET_LLTV.toString(), transaction: hash, block };
     writeFileSync(MAINNET_RECORD_PATH, `${JSON.stringify(record, null, 2)}\n`);
     console.log(`recorded in ${MAINNET_RECORD_PATH} (morphoMarket). Morpho's app lists it at https://app.morpho.org/base/market/${result.id}`);
   }
