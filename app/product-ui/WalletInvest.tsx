@@ -328,7 +328,7 @@ export function WalletInvest() {
   const head = <div className="grb-order-heading"><h2 id="invest-title">{heading}</h2><Icon name="wallet" /></div>;
   // Before a wallet is connected, the panel already says when orders at the fund are waiting for a record.
   const closed = closedSessionNotice(session, delay);
-  const paused = delay ? <p className="grb-inline-error" role="status">{closed && session && !session.open ? `The US stock market session is closed, so orders at the fund are closed until it reopens${session.nextOpenAt ? ` ${shortTime(session.nextOpenAt)}` : ""}; only the constant-product pool trades meanwhile.` : `The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</p> : null;
+  const paused = delay ? <p className="bg-ord-pill" role="status"><i aria-hidden="true" /><b>{closed && session && !session.open ? "Market closed" : "NAV paused"}</b><span className="grb-sr-only">{closed && session && !session.open ? `The US stock market session is closed, so orders at the fund are closed until it reopens${session.nextOpenAt ? ` ${shortTime(session.nextOpenAt)}` : ""}; only the constant-product pool trades meanwhile.` : `The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</span></p> : null;
 
   if (blocked) return <>{head}<RegionNotice /></>;
   if (!connected || !provider) return <>{head}{paused}<div className="grb-wallet-gate">
@@ -410,32 +410,35 @@ export function WalletInvest() {
 
   const unavailable = account.nav.navMicros === null ? account.nav.reason : null;
   return <>{head}
-    <div className="grb-wallet-balances">
-      <div><span>Demo dollars</span><b>{formatUsdMicros(dollars, 2)}</b><small>dUSD, no value</small></div>
-      <div><span>MAG7 in wallet</span><b>{formatShares(held)}</b><small>{nav !== null && held > 0n ? formatUsdRounded(dollarsFor(held, nav)) : "Base Sepolia"}</small></div>
+    <div className="grb-wallet-balances bg-ord-bal">
+      <div><b>{formatUsdMicros(dollars, 2)}</b><span>dUSD</span><small className="grb-sr-only">Demo dollars, no value</small></div>
+      <div><b>{formatShares(held)}</b><span>MAG7</span>{nav !== null && held > 0n && <small>{formatUsdRounded(dollarsFor(held, nav))}</small>}</div>
     </div>
-    <div className="grb-wallet-claim">{claim?.state === "wallet" ? <span role="status">Confirm in your wallet…</span>
-      : claim?.state === "chain" ? <span role="status">Sending demo dollars on Base Sepolia…</span>
-      : claimable ? <button type="button" className="grb-small-button" disabled={!fresh} onClick={() => void claimDollars()}>Get {formatUsdRounded(FUND_CLAIM_MICROS)} demo dollars</button>
-      : <span>More demo dollars in {waitLabel(account.nextClaimAt, now)}</span>}
-      {claim?.state === "failed" && <p className="grb-inline-error" role="alert">{claim.message}</p>}</div>
-    <GasNotice address={address} gasWei={account.gasWei} onFunded={() => setReload(value => value + 1)} />
-    {unavailable && <p className="grb-inline-error" role="status">{unavailable}</p>}
+    <div className="bg-ord-setup">
+      <div className="grb-wallet-claim">{claim?.state === "wallet" ? <span role="status">Confirm in wallet…</span>
+        : claim?.state === "chain" ? <span role="status">Sending…</span>
+        : claimable ? <button type="button" className="bg-ord-chip" disabled={!fresh} onClick={() => void claimDollars()}>+ {formatUsdRounded(FUND_CLAIM_MICROS)} dUSD<span className="grb-sr-only"> demo dollars</span></button>
+        : <span className="bg-ord-wait">More dUSD in {waitLabel(account.nextClaimAt, now)}</span>}
+        {claim?.state === "failed" && <p className="grb-inline-error" role="alert">{claim.message}</p>}</div>
+      <GasNotice address={address} gasWei={account.gasWei} onFunded={() => setReload(value => value + 1)} />
+    </div>
+    {unavailable && <p className="bg-ord-pill" role="status" title={unavailable}><i aria-hidden="true" />NAV paused<span className="grb-sr-only">: {unavailable}</span></p>}
     <div className="grb-segmented" role="group" aria-label="Order type">
       <button type="button" aria-pressed={side === "buy"} onClick={() => choose("buy")}>Buy</button>
       <button type="button" aria-pressed={side === "sell"} onClick={() => choose("sell")}>Sell</button>
     </div>
     <div className="grb-order-input">
-      <label htmlFor="wallet-amount">{side === "buy" ? "You pay" : "Shares to sell"}</label>
+      <label htmlFor="wallet-amount" className="grb-sr-only">{side === "buy" ? "You pay" : "Shares to sell"}</label>
       <div><input id="wallet-amount" inputMode="decimal" autoComplete="off" value={amount} onChange={event => { setAmount(event.target.value); setFailure(null); }} aria-invalid={Boolean(problem)} aria-describedby="wallet-help" /><span>{side === "buy" ? "dUSD" : "MAG7"}</span></div>
-      <p id="wallet-help">{problem ?? (side === "buy" ? `In your wallet: ${formatUsdMicros(dollars, 2)} dUSD` : `In your wallet: ${formatShares(held)} MAG7`)}</p>
+      <p id="wallet-help" className={problem ? "bg-ord-problem" : "grb-sr-only"}>{problem ?? (side === "buy" ? `In your wallet: ${formatUsdMicros(dollars, 2)} dUSD` : `In your wallet: ${formatShares(held)} MAG7`)}</p>
     </div>
     <div className="grb-order-presets" aria-label={side === "buy" ? "Investment amounts" : "Amounts to sell"}>
       {side === "buy"
         ? [["$250", "250"], ["$1,000", "1,000"], ["Max", (dollars / 1_000_000n).toLocaleString("en-US")]].map(([label, value]) => <button type="button" key={label} aria-pressed={amount === value} onClick={() => setAmount(value)}>{label}</button>)
         : [["Half", held / 2n], ["All", held]].map(([label, value]) => <button type="button" key={String(label)} disabled={held === 0n} aria-pressed={amount === formatShares(value as bigint).replace(/,/g, "")} onClick={() => setAmount(formatShares(value as bigint).replace(/,/g, ""))}>{String(label)}</button>)}
     </div>
-    <div className="grb-order-estimate"><span>{side === "buy" ? "Estimated shares" : "Estimated proceeds"}</span><strong>{quote === null ? "—" : outText(quote)}</strong></div>
+    <div className="grb-order-estimate bg-ord-est"><span className="grb-sr-only">{side === "buy" ? "Estimated shares" : "Estimated proceeds"}</span><strong>≈ {quote === null ? "—" : outText(quote)}</strong>
+      <a className="bg-ord-nav" href={fundExplorer.address(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer" title={navAt ? `Recorded on Base Sepolia ${shortTime(navAt)}` : undefined}>NAV {nav === null ? "—" : formatUsdMicros(nav, 2)}<Icon name="external" size={11} /><span className="grb-sr-only"> MAG7 contract (opens in a new tab)</span></a></div>
     {route && <fieldset className="grb-route">
       <legend>Where the order fills</legend>
       {PLACES.map(at => {
@@ -450,12 +453,7 @@ export function WalletInvest() {
       })}
     </fieldset>}
     {route?.best && drift !== null && Math.abs(drift) > 2 && lastNav !== null && <p className="grb-inline-error" role="status">{`${VENUE_NAMES[side][route.best]}: ${Math.abs(drift).toFixed(1)}% ${drift > 0 ? "above" : "below"} the last NAV of ${formatUsdMicros(lastNav, 2)}. Prices drift while the fund waits for the next record.`}</p>}
-    <dl className="grb-facts">
-      <div><dt>NAV per share</dt><dd>{nav === null ? "—" : formatUsdMicros(nav, 4)}</dd></div>
-      <div><dt>Recorded on Base Sepolia</dt><dd>{navAt ? shortTime(navAt) : "—"}</dd></div>
-      <div><dt>Shares issued by</dt><dd><a className="grb-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">MAG7 contract<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a></dd></div>
-    </dl>
     <button type="button" className="grb-button" disabled={Boolean(problem) || quote === null} onClick={() => { setFailure(null); setPhase("review"); }}>Review order <Icon name="arrow" size={17} /></button>
-    <p className="grb-caption">On Base Sepolia with demo dollars, which have no value. Network fees are paid in test ETH.</p>
+    <p className="grb-sr-only">On Base Sepolia with demo dollars, which have no value. Network fees are paid in test ETH.</p>
   </>;
 }
