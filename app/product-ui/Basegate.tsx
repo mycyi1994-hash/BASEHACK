@@ -32,6 +32,17 @@ export function SessionWave({ session }: { session: MarketSession | null }) {
   </div>;
 }
 
+/** Slow contour lines behind the price: each period divides half the width, so sliding by half loops without a seam. */
+const CONTOURS = Array.from({ length: 11 }, (_, i) => {
+  const period = [480, 720, 1440][i % 3], amplitude = 5 + (i * 7) % 9, phase = i * 0.9, base = 24 + i * 46;
+  let d = "";
+  for (let x = 0; x <= 2880; x += 24) d += `${x ? " L" : "M"}${x} ${(base + amplitude * Math.sin((x / period) * 2 * Math.PI + phase)).toFixed(1)}`;
+  return d;
+});
+export function Contour() {
+  return <svg className="bg-contour" viewBox="0 0 2880 520" preserveAspectRatio="none" aria-hidden="true">{CONTOURS.map((d, i) => <path key={i} d={d} />)}</svg>;
+}
+
 type Glyph = { line: string; guide?: string };
 /** Each product drawn as its shape: the basket's seven bars, an index's lines joining, an option's payoff, a pool's liquidity, a loan's path to its limit. */
 export const GLYPHS: Record<string, Glyph> = {

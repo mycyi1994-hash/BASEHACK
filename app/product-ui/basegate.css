@@ -56,9 +56,8 @@
 .bg-card { background: #fff; border: 1px solid var(--grb-line); border-radius: 22px; overflow: hidden; }
 .bg-feature { animation: bg-rise .6s cubic-bezier(.2, .7, .2, 1) both; }
 .bg-feature-body { display: grid; gap: 18px; padding: 24px; }
-.bg-identity { display: flex; align-items: center; gap: 14px; color: var(--grb-ink); text-decoration: none !important; }
-.bg-identity b { display: block; font-size: 18px; font-weight: 600; }
-.bg-identity small { display: block; color: var(--grb-copy); font-size: 14px; }
+.bg-identity { justify-self: start; color: var(--grb-copy); font-size: 15px; font-weight: 500; text-decoration: none !important; }
+@media (hover: hover) and (pointer: fine) { .bg-identity:hover { color: var(--grb-ink); } }
 .bg-monogram { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--grb-ink); color: #fff; font-weight: 700; font-size: 14px; }
 .bg-feature .grb-nav-summary { display: grid; gap: 8px; border: 0; padding: 0; }
 .bg-feature .grb-value { font-size: 52px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
@@ -432,3 +431,25 @@
 @keyframes bg-menu-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (max-width: 930px) { .bg-menu { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .bg-menu { animation: none; } }
+
+/* The home's MAG7 card, as simple as a quote: price, one caption, the line, four small figures. */
+.bg-feature { position: relative; overflow: hidden; }
+.bg-feature > :not(.bg-contour) { position: relative; z-index: 1; }
+.bg-contour { position: absolute; inset: 0 auto 0 0; width: 200%; max-width: none; height: 100%; z-index: 0; pointer-events: none; animation: bg-drift 90s linear infinite; }
+.bg-contour path { fill: none; stroke: #edf0f6; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.bg-feature-body { gap: 14px; padding-top: 18px; }
+.bg-feature .grb-nav-summary .grb-label, .bg-feature .grb-nav-meta > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.bg-feature .grb-value { font-size: 72px; letter-spacing: -0.05em; margin: 0; }
+.bg-feature .grb-nav-summary { margin: -4px 0 0; }
+.bg-feature .grb-nav-meta { font-size: 14px; gap: 6px; }
+.bg-feature .grb-nav-meta .grb-status { color: var(--grb-copy); background: none; padding: 0; font-weight: 400; font-size: 14px; }
+.bg-feature .grb-nav-meta time:not(:empty)::before { content: "· "; }
+.bg-feature .grb-chart-heading, .bg-feature .grb-chart-axis, .bg-feature .grb-chart-legend, .bg-feature .grb-chart-event, .bg-feature .grb-chart text, .bg-feature .grb-chart line[stroke="#e4eaed"], .bg-feature .grb-chart path[fill^="url"] { display: none; }
+.bg-feature .grb-chart path[fill="none"] { stroke: var(--grb-ink) !important; stroke-width: 2.2; }
+.bg-feature .grb-chart-block { gap: 0; margin-top: 8px; }
+.bg-feature .grb-fund-stats { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 6px 0 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--grb-line); }
+.bg-feature .grb-fund-stats > div { display: grid; gap: 4px; padding: 0; border: 0; }
+.bg-feature .grb-fund-stats dt { font-size: 13px; color: var(--grb-copy); }
+.bg-feature .grb-fund-stats dd { margin: 0; font-size: 15px; font-weight: 600; }
+@media (max-width: 600px) { .bg-feature .grb-value { font-size: 52px; } .bg-wave-chip { font-size: 12px; white-space: nowrap; } .bg-wave { padding: 16px 18px 0; } .bg-feature .grb-fund-stats { gap: 12px 28px; } }
+@media (prefers-reduced-motion: reduce) { .bg-contour { animation: none; } }

@@ -17,10 +17,11 @@ type Range = typeof RANGES[number]["id"];
 const H = 205, LEFT = 8, TOP = 22, BOTTOM = 172;
 const top = (y: number) => `${y / H * 100}%`;
 
-export default function MarketChart({ points: all, loading, showActivity = true, historyLabel = "Since launch" }: { points: HistoryPoint[]; loading: boolean; showActivity?: boolean; historyLabel?: string }) {
+export default function MarketChart({ points: all, loading, showActivity = true, historyLabel = "Since launch", bare = false }: { points: HistoryPoint[]; loading: boolean; showActivity?: boolean; historyLabel?: string; bare?: boolean }) {
   const gradient = useId().replaceAll(":", "");
   const [plotRef, W] = useWidth(760);
-  const RIGHT = W - 92;
+  // Bare, as on the home card, the line runs the full width: no price labels on the right.
+  const RIGHT = W - (bare ? 8 : 92);
   const left = (x: number) => `${x / W * 100}%`;
   const events = useChartEvents();
   const [range, setRange] = useState<Range>("all");

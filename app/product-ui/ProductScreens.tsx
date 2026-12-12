@@ -24,7 +24,7 @@ import { PriceSource } from "./PriceSource";
 import PriceConfidence from "./PriceConfidence";
 import { DexNavGaugeView } from "./DexNavGauge";
 import { OneClickBuy } from "./OneClickBuy";
-import { ProductTiles, SessionWave, useSession } from "./Basegate";
+import { Contour, ProductTiles, SessionWave, useSession } from "./Basegate";
 
 const MAG7_TARGET = { kind: "mag7" } as const;
 import { UsageSinceLaunch } from "./Usage";
@@ -62,7 +62,7 @@ function useNextRecord(effectiveAt: string | null) {
   return clock < due + 180_000 ? "Recording the next NAV…" : null;
 }
 
-function NavValue() {
+function NavValue({ hero = false }: { hero?: boolean }) {
   const delay = useNavDelay();
   const { data, now, error, loading } = useMarket();
   const { checks } = useRecordCheck(data, error);
@@ -85,7 +85,9 @@ function NavValue() {
   }
   // Customers see when the price was recorded; an older record reads "last recorded", not an error.
   const state = !isDeployed("registry") ? `NAV record: ${NOT_DEPLOYED}` : !data && loading ? "Loading…" : !record ? "Confirming the price…" : record === unconfirmed ? "Price confirmation unavailable" : status.tone === "ready" ? `Recorded on ${PROOF_DEPLOYMENT.name}` : delay ? `Delayed ${delayText(delay.lateMs)}: last recorded on ${PROOF_DEPLOYMENT.name}` : `Last recorded on ${PROOF_DEPLOYMENT.name}`;
-  return <div className="grb-nav-summary"><div><span className="grb-label"><abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV</abbr> per share <span>/ USD</span></span>{!data && loading ? <strong className="grb-value"><i className="grb-skeleton is-hero" aria-hidden="true" /><span className="grb-sr-only">Loading</span></strong> : <strong key={flash?.at ?? "value"} className={`grb-value${flash ? ` is-${flash.tone}` : ""}`}>{record ? formatUsdMicros(record.navPerShareMicros, 4) : "—"}</strong>}</div><div className="grb-nav-meta"><PriceSource>Priced from Coinbase’s Chainlink NAV feeds on Base</PriceSource><span className={`grb-status ${status.tone === "ready" && record !== unconfirmed ? "is-neutral" : "is-waiting"}`}><i />{state}</span><time dateTime={record?.effectiveAt ?? undefined}>{record ? shortTime(record.effectiveAt) : ""}</time>{next && <span className="grb-live"><i aria-hidden="true" />{next}</span>}</div></div>;
+  // On the home page the caption is one line under the price: what it is, and when it was recorded.
+  const caption = hero && isDeployed("registry") && record && record !== unconfirmed ? `NAV per share, ${status.tone === "ready" ? "recorded" : "last recorded"} on ${PROOF_DEPLOYMENT.name}` : state;
+  return <div className="grb-nav-summary"><div><span className="grb-label"><abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV</abbr> per share <span>/ USD</span></span>{!data && loading ? <strong className="grb-value"><i className="grb-skeleton is-hero" aria-hidden="true" /><span className="grb-sr-only">Loading</span></strong> : <strong key={flash?.at ?? "value"} className={`grb-value${flash ? ` is-${flash.tone}` : ""}`}>{record ? formatUsdMicros(record.navPerShareMicros, hero ? 2 : 4) : "—"}</strong>}</div><div className="grb-nav-meta"><PriceSource>Priced from Coinbase’s Chainlink NAV feeds on Base</PriceSource><span className={`grb-status ${status.tone === "ready" && record !== unconfirmed ? "is-neutral" : "is-waiting"}`}><i />{caption}</span><time dateTime={record?.effectiveAt ?? undefined}>{record ? shortTime(record.effectiveAt) : ""}</time>{next && <span className="grb-live"><i aria-hidden="true" />{next}</span>}</div></div>;
 }
 
 function ProductIdentity({ compact = false }: { compact?: boolean }) {
@@ -128,15 +130,16 @@ function HomeScreen() {
   const points = data ? publicationHistory(data) : [];
   return <div className="bg-home">
     <h1 className="grb-sr-only">Markets</h1>
-    <p className="bg-line">{POSITIONING.line}</p>
+    <p className="bg-line grb-sr-only">{POSITIONING.line}</p>
     <DataState />
     <div className="bg-top">
       <section id="market-fund-preview" className="bg-card bg-feature" aria-label="Magnificent 7 Basket">
+        <Contour />
         <SessionWave session={session} />
         <div className="bg-feature-body">
-          <Link prefetch={false} href="/products/mag7" className="bg-identity"><span className="bg-monogram" aria-hidden="true">M7</span><span><b>Magnificent 7 Basket</b><small>MAG7 · Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla, Alphabet</small></span></Link>
-          <NavValue />
-          <MarketChart points={points} loading={loading} />
+          <Link prefetch={false} href="/products/mag7" className="bg-identity">Magnificent 7 Basket · MAG7<small className="grb-sr-only">MAG7 · Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla, Alphabet</small></Link>
+          <NavValue hero />
+          <MarketChart points={points} loading={loading} bare />
           <FundStats />
         </div>
       </section>
