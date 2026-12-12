@@ -11,9 +11,60 @@ Uniswap v4 pools that protect liquidity providers while the market is closed, an
 on the first in-session price after expiry. MAG7, lending, the options desks and the index builder
 are demonstrations of those primitives, on Base Sepolia with demo funds that have no value.
 
-Live: <https://grabit-base.gana003.workers.dev> · the story of one recorded weekend:
-[`/weekend`](https://grabit-base.gana003.workers.dev/weekend) · the three-minute tour:
-[`/start`](https://grabit-base.gana003.workers.dev/start)
+[Home](https://grabit-base.gana003.workers.dev/) · [When the market closes](https://grabit-base.gana003.workers.dev/weekend) · [Try it in 3 minutes](https://grabit-base.gana003.workers.dev/start) · [Primitives](https://grabit-base.gana003.workers.dev/primitives) · [Pools](https://grabit-base.gana003.workers.dev/pools) · [Options](https://grabit-base.gana003.workers.dev/options) · [Index builder](https://grabit-base.gana003.workers.dev/indexes) · [MAG7](https://grabit-base.gana003.workers.dev/products/mag7) · [Transparency](https://grabit-base.gana003.workers.dev/products/mag7/transparency) · [Status](https://grabit-base.gana003.workers.dev/status) · [Integrations](https://grabit-base.gana003.workers.dev/developers)
+
+![Home: the US session, the Coinbase NAV feeds and the widest pool-to-feed gap read live, then the four primitives and what was built with them](docs/submission/screenshots/home-right-now.png)
+
+> Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. The contracts are deployed
+> on Base Sepolia since 30 Nov 2026 ([Deployments](#deployments)); the read-only price contracts meant
+> for Base mainnet are not deployed. Not available to US persons.
+> One part is not a demo: the one-click basket buy, where a visitor buys Coinbase tokenized stocks on
+> Aerodrome with their own USDC from their own wallet on Base mainnet (Grabit holds nothing and issues
+> nothing).
+> Not an offer of any security or fund and not investment advice; no return is promised. Grabit is an
+> independent project, not affiliated with or endorsed by Coinbase, Base, Chainlink, Aerodrome, Uniswap
+> or any company whose stock is named here.
+
+**Built for Base Builder Quest: Stocks Maxxing Season (Programmable Stock Markets).** Grabit existed before the quest: the first commit (`399c530`) imports the earlier codebase. The quest-period work is listed with its commits in [`docs/BUILD_PERIOD.md`](docs/BUILD_PERIOD.md) and summarized below.
+
+Quest period: 5 November – 12 December 2026; the submission form is due by 23:59 UTC on 12 Dec 2026. Judging weights as reported by Base's official X rules post: 50% traction (real
+on-chain usage), 25% product, 25% build in public; the [web rules](https://www.base.org/stocksmaxxing/rules)
+weight criteria equally unless the quest page says otherwise, and it does not. Team wallets are counted
+apart from usage, and any demo activity by the team is labelled as such (Rules §13).
+
+<table>
+<tr>
+<td width="50%"><img src="docs/submission/screenshots/weekend.png" alt="When the market closes: the recorded weekend of 27 to 30 November 2026, stop by stop, with each feed's last update"><br><sub>When the market closes: one recorded weekend, stop by stop, every figure from a fixture.</sub></td>
+<td width="50%"><img src="docs/submission/screenshots/primitives.png" alt="Primitives: each contract with its state, what goes wrong without it, its source and the tests that prove it"><br><sub>Primitives: each contract's state now, what goes wrong without it, its source and its tests.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/submission/screenshots/pools-closed.png" alt="Pools while the US market is closed: the session guard's answer and the closed-market fee rising from 1% to 5%"><br><sub>Pools while the market is closed: the guard's answer and the fee rising from 1% to 5%.</sub></td>
+<td width="50%"><img src="docs/submission/screenshots/options.png" alt="Options: a weekly covered call on MAG7 priced on chain, settled on the first NAV record after expiry"><br><sub>Options: a weekly epoch priced on chain, settled on the first in-session record after expiry.</sub></td>
+</tr>
+</table>
+
+<sub>The live site on 30 November and 1 December 2026: Base Sepolia, demo funds with no value.</sub>
+
+## Try it in 3 minutes
+
+Open **`/start`**, the judge quick start, on the live app:
+<https://grabit-base.gana003.workers.dev/start>
+
+1. See MAG7's NAV and where each price comes from (the demo market on the home page, `/`).
+2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
+   says "NAV feed frozen since <time> (US market closed)" and adds the "Weekend indicative value":
+   the basket at the pools' 30-minute average, labelled indicative and not a NAV. On a weeknight the
+   US session is closed too, but the feeds still update, and the label says that instead.
+3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.
+4. Build an index (`/indexes`): pick stocks and weights, and see units per share and the value from
+   live Base mainnet feeds.
+5. Open Options (`/options`) to see the live weekly epoch (the first ones started on 1 Dec 2026 and expire
+   on 8 Dec) and how a call, and on the Puts tab a put, is priced from the latest NAV.
+6. Open Transparency (`/products/mag7/transparency`) and let the browser re-check the latest record.
+
+No wallet is needed for any of these. A wallet on Base Sepolia, and test ETH from the in-app faucet,
+are needed only to invest with demo dollars (steps 2 to 4 of `/start`: connect, get test ETH and
+demo dollars, invest in MAG7 on Base Sepolia).
 
 ## Why it matters on Base
 
@@ -38,32 +89,26 @@ piece a protocol on Base needs to avoid that, and each product page is a demonst
 | Publisher gates (`lib/stocks/cycle.ts`) | Record a NAV only in session, with fresh feeds, no paused stock and the pools within 1% | MAG7 (`/products/mag7`), Borrow (`/borrow`), Transparency |
 | Index factory (`GrabitIndexFactory`) | Anyone creates an index; each is its own basket NAV feed | Build your own index (`/indexes`) |
 
-Entry for **Base Builder Quest: Stocks Maxxing Season**, Programmable Stock Markets track.
-Quest period: 5 November – 12 December 2026; the submission form is due by 23:59 UTC on 12 Dec 2026
-(we target 10 Dec). Judging weights as reported by Base's official X rules post: 50% traction (real
-on-chain usage), 25% product, 25% build in public; the [web rules](https://www.base.org/stocksmaxxing/rules)
-weight criteria equally unless the quest page says otherwise, and it does not. Team wallets are counted
-apart from usage, and any demo activity by the team is labelled as such (Rules §13).
+## Reading the frozen feed, or building on Grabit
 
-> Testnet demo. MAG7 and dUSD on Base Sepolia are demo tokens with no value. The contracts are deployed
-> on Base Sepolia since 30 Nov 2026 ([Deployments](#deployments)); the read-only price contracts meant
-> for Base mainnet are not deployed. Not available to US persons.
-> One part is not a demo: the one-click basket buy, where a visitor buys Coinbase tokenized stocks on
-> Aerodrome with their own USDC from their own wallet on Base mainnet (Grabit holds nothing and issues
-> nothing).
-> Not an offer of any security or fund and not investment advice; no return is promised. Grabit is an
-> independent project, not affiliated with or endorsed by Coinbase, Base, Chainlink, Aerodrome, Uniswap
-> or any company whose stock is named here.
+The same weekend, read two ways. The left column is what a contract that reads Coinbase's NAV feed as
+it is does; the right is what each Grabit primitive does instead. Figures are from the recorded weekend
+of 27 to 30 November 2026 (`/weekend`).
+
+| | Reading the NAV feed as it is | With Grabit's primitives |
+| --- | --- | --- |
+| Saturday's price | Friday's NAV, while NVDAc's pool moved from 0.90% below it to 1.30% above | `GrabitSessionGuard`'s strict read reverts `MarketClosed(state, nextOpen)`; `GrabitIndicativeNav` gives the pools' 30-minute average, labelled indicative, never a NAV |
+| A lending market | New loans and liquidations against Friday's price | The Morpho Blue and Aave-style adapters revert while closed; Borrow stops new loans and liquidations once the last NAV record is an hour old |
+| An option expiring on a weekend | Settles on the frozen feed | Settles on the first NAV record at or after expiry |
+| A pool's liquidity on a weekend | Traded against at a stale price by anyone who has the news | Swaps away from the last NAV pay 1%, rising to 5%; swaps back toward it pay 0.30% |
+| A basket's price on chain | Computed off chain and posted by a trusted publisher | `GrabitFeedNav` computes it on chain from the seven feeds, with no owner; it refuses a stale or paused feed |
 
 ## Where this code comes from
 
-- The first commit (`399c530`, the baseline import) is the pre-existing Grabit
-  codebase, built before the quest period. Nothing in it was built during the quest period.
-- Every commit after it is quest-period work. `git log --date=short 399c530..HEAD` lists them.
-- The pre-existing codebase already had the NAV registry, the NAV feed, the basket fund, the demo
-  dollar, the in-kind vault, the lending market, the constant-product pool and its arbitrage, the two
-  Uniswap v4 hooks (without session awareness) and their router, browser verification, the MCP
-  server and the public API. It ran on another testnet with another price source and other tokens.
+The first commit (`399c530`, the baseline import) is the pre-existing Grabit codebase; every commit
+after it is quest-period work (`git log --date=short 399c530..HEAD`). What it already had, what was
+built during the quest, the hardening that followed and the later settlement of the first option
+epochs are in [`docs/BUILD_PERIOD.md`](docs/BUILD_PERIOD.md), each with its commits.
 
 ## Built during the quest period
 
@@ -88,26 +133,24 @@ apart from usage, and any demo activity by the team is labelled as such (Rules �
 | One-click basket buy (enabled 29 Nov 2026) | Buying MAG7's seven Coinbase tokenized stocks (or a created index's stocks) on Base mainnet with the wallet's own USDC through the Aerodrome pools, in one batch where the wallet batches. **Enabled by the owner's decision of 29 Nov 2026** (`ONE_CLICK_BUY_ENABLED` is `"true"`), from the visitor's own wallet; Grabit holds nothing and issues nothing. Caps: $25 an order, $50 a wallet a day. US geoblock and attestation. Refused when the US session is closed, a feed is stale, a token is paused (Coinbase API or OracleRegistry) or a pool is more than 1% from its feed. The server's quote, which sets each swap's minimum, reads Base through the operator's own endpoint or Base's RPC, and otherwise only when two public endpoints on different networks return the same block hash and byte-identical answers (decided 1 Dec 2026). Still untested with a real wallet and real USDC until the owner's own first small order. To switch it off, set the var to `"false"` in `vite.config.ts` and redeploy. | [`lib/oneclick/`](lib/oneclick/), [`lib/rpc/agreement.ts`](lib/rpc/agreement.ts), [`app/product-ui/OneClickBuy.tsx`](app/product-ui/OneClickBuy.tsx) |
 | Farcaster mini app | A mini app manifest at `/.well-known/farcaster.json` and embed tags; the host's wallet is offered first inside a mini app host. | [`lib/miniapp.ts`](lib/miniapp.ts) |
 
-Hardening, operations and proof, also built during the quest period (29 Nov – 1 Dec 2026), by commit:
+The hardening, operations and proof that followed (29 Nov – 1 Dec 2026), and the Base port itself, are listed by commit in [`docs/BUILD_PERIOD.md`](docs/BUILD_PERIOD.md).
 
-| What | Where | Commits |
-| --- | --- | --- |
-| Session guard: two modes fixed at deployment (US trading hours, or the hours the feeds are live), the calendar through 2028, early closes at 17:00 New York. Every one of 1,941 recorded feed rounds falls inside the feed-hours mode. | [`contracts/GrabitSessionGuard.sol`](contracts/GrabitSessionGuard.sol), [`tests/market-session.test.mjs`](tests/market-session.test.mjs) | [`3b35b74`](https://github.com/mycyi1994-hash/BASEHACK/commit/3b35b74), [`98a13fe`](https://github.com/mycyi1994-hash/BASEHACK/commit/98a13fe) ([#6](https://github.com/mycyi1994-hash/BASEHACK/pull/6)) |
-| Session guard adapters for Morpho Blue and Aave-style oracles, with the integrator guide | [`contracts/adapters/`](contracts/adapters/), [`docs/INTEGRATING_SESSION_GUARD.md`](docs/INTEGRATING_SESSION_GUARD.md) | [`26c34dc`](https://github.com/mycyi1994-hash/BASEHACK/commit/26c34dc) |
-| Weekend indicative value: the basket at the pools' 30-minute TWAP, on chain and in the app, never a NAV | [`contracts/GrabitIndicativeNav.sol`](contracts/GrabitIndicativeNav.sol) | [`3118a38`](https://github.com/mycyi1994-hash/BASEHACK/commit/3118a38) |
-| Security review (internal, not an audit): three Medium findings fixed, each with a test that failed first; seeded property tests | [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md), [`onchain/test/SecurityReview.test.ts`](onchain/test/SecurityReview.test.ts) | [`3703cd3`](https://github.com/mycyi1994-hash/BASEHACK/commit/3703cd3), [`7cd52b9`](https://github.com/mycyi1994-hash/BASEHACK/commit/7cd52b9), [`0a094de`](https://github.com/mycyi1994-hash/BASEHACK/commit/0a094de), [`c71d1fe`](https://github.com/mycyi1994-hash/BASEHACK/commit/c71d1fe), [`c25c741`](https://github.com/mycyi1994-hash/BASEHACK/commit/c25c741), [`43caebd`](https://github.com/mycyi1994-hash/BASEHACK/commit/43caebd) |
-| Status: whether the system is alive now (`/status`, `GET /api/v1/status`), with cron heartbeats | [`lib/status.ts`](lib/status.ts) | [`5247bd3`](https://github.com/mycyi1994-hash/BASEHACK/commit/5247bd3) |
-| Who can do what: every contract's keys and what nobody can do (`/permissions`) | [`lib/stocks/permissions.ts`](lib/stocks/permissions.ts) | [`1924630`](https://github.com/mycyi1994-hash/BASEHACK/commit/1924630) |
-| The in-kind vault against the real c-tokens, by `eth_simulateV1` on the live Base node | [`lib/vault/simulate.ts`](lib/vault/simulate.ts) | [`49ce1bd`](https://github.com/mycyi1994-hash/BASEHACK/commit/49ce1bd), [`1e28725`](https://github.com/mycyi1994-hash/BASEHACK/commit/1e28725) |
-| Server-side RPC failover for Base and Base Sepolia, with the two-endpoint rule for records and, for the one-click quote, two networks that must agree | [`lib/rpc/`](lib/rpc/) | [`0f46520`](https://github.com/mycyi1994-hash/BASEHACK/commit/0f46520), [`c3eeb71`](https://github.com/mycyi1994-hash/BASEHACK/commit/c3eeb71), [`4789620`](https://github.com/mycyi1994-hash/BASEHACK/commit/4789620) |
-| The story of one recorded weekend, and the primitives page (`/weekend`, `/primitives`) | [`lib/story/weekend-record.ts`](lib/story/weekend-record.ts), [`lib/primitives.ts`](lib/primitives.ts) | [`e2a4355`](https://github.com/mycyi1994-hash/BASEHACK/commit/e2a4355), [`e7e6406`](https://github.com/mycyi1994-hash/BASEHACK/commit/e7e6406), [`74ac884`](https://github.com/mycyi1994-hash/BASEHACK/commit/74ac884) |
-| One-command, resumable, rehearsed deploys; the Base Sepolia deployment; keyless source verification (Sourcify and Blockscout) | [`onchain/README.md`](onchain/README.md), [`onchain/deployments/`](onchain/deployments/) | [`8dce346`](https://github.com/mycyi1994-hash/BASEHACK/commit/8dce346), [`f2478f7`](https://github.com/mycyi1994-hash/BASEHACK/commit/f2478f7), [`9e0d546`](https://github.com/mycyi1994-hash/BASEHACK/commit/9e0d546) |
-| End-to-end harness with a real test wallet: API-only on the live deployment, and the pages in a browser | [`scripts/e2e-sepolia.mjs`](scripts/e2e-sepolia.mjs), [`onchain/rehearsal/`](onchain/rehearsal/) | [`c2d5aca`](https://github.com/mycyi1994-hash/BASEHACK/commit/c2d5aca), [`34a6a3c`](https://github.com/mycyi1994-hash/BASEHACK/commit/34a6a3c), [`394c101`](https://github.com/mycyi1994-hash/BASEHACK/commit/394c101) |
-| The desks' first epochs, and the script that starts and settles them (`npm run desk:status`) | [`scripts/desk-epochs.mjs`](scripts/desk-epochs.mjs), [`onchain/rehearsal/first-epochs.json`](onchain/rehearsal/first-epochs.json) | [`a80cce4`](https://github.com/mycyi1994-hash/BASEHACK/commit/a80cce4), [`b9a21c0`](https://github.com/mycyi1994-hash/BASEHACK/commit/b9a21c0) |
+## Base integrations used
 
-The Base port itself is also quest-period work: Base Sepolia as the settlement rail, the Coinbase
-NAV feeds as the price source, the seven c-token constituents, and the removal of the previous price
-source, products and testnet. `docs/submission/FORM.md` lists each item with its commits.
+- Coinbase Tokenized Stocks on Base mainnet (seven MAG7 constituents; 13 in the index universe).
+- Coinbase's Chainlink NAV feeds on Base mainnet (`latestRoundData`, `description`, `decimals`).
+- Coinbase Tokenized Stocks API (`/v1/tokenized-stocks`, `/v1/tokenized-stocks/nav-feeds`), public,
+  no key.
+- Aerodrome Slipstream c-token/USDC pools on Base mainnet (`slot0`, as the second price check).
+- Base Sepolia (84532) as the settlement rail; Base mainnet (8453) for reads and the read-only
+  contracts.
+- Base Account (`@base-org/account` 2.6.0) and EIP-6963 injected wallets.
+- Base Builder Codes (ERC-8021 suffix; Base Account through `attribution.dataSuffix`).
+- Uniswap v4 hooks on Base Sepolia (Uniswap's own PoolManager, `0x05E7…3408`).
+- `eth_simulateV1` on the public Base node, for the vault against the real B20 tokens and before
+  every batch a wallet is asked to send.
+- Source verification without an explorer key: Sourcify (`npm run verify:sourcify` in `onchain/`,
+  every contract an exact match) and the Basescan files (`npm run verify:export`).
 
 ## Real tokens: the in-kind vault on Base mainnet, by simulation
 
@@ -151,27 +194,6 @@ recorded in [`fixtures/base-tokenized-stocks/vault-simulation.json`](fixtures/ba
 and `tests/vault-simulation.test.mjs` rebuilds every call from the record and reads the answers again
 without the network. What it does not show: a real transaction, a real wallet, or how the vault would
 behave under a pause of a token's transfers (not simulated).
-
-## Try it in 3 minutes
-
-Open **`/start`**, the judge quick start, on the live app:
-<https://grabit-base.gana003.workers.dev/start>
-
-1. See MAG7's NAV and where each price comes from (the demo market on the home page, `/`).
-2. Compare each stock's Aerodrome price with its NAV feed in the DEX-vs-NAV gauge. On a weekend it
-   says "NAV feed frozen since <time> (US market closed)" and adds the "Weekend indicative value":
-   the basket at the pools' 30-minute average, labelled indicative and not a NAV. On a weeknight the
-   US session is closed too, but the feeds still update, and the label says that instead.
-3. Open Pools (`/pools`) to see the US session now and the closed-market fee each direction pays.
-4. Build an index (`/indexes`): pick stocks and weights, and see units per share and the value from
-   live Base mainnet feeds.
-5. Open Options (`/options`) to see the live weekly epoch (the first ones started on 1 Dec 2026 and expire
-   on 8 Dec) and how a call, and on the Puts tab a put, is priced from the latest NAV.
-6. Open Transparency (`/products/mag7/transparency`) and let the browser re-check the latest record.
-
-No wallet is needed for any of these. A wallet on Base Sepolia, and test ETH from the in-app faucet,
-are needed only to invest with demo dollars (steps 2 to 4 of `/start`: connect, get test ETH and
-demo dollars, invest in MAG7 on Base Sepolia).
 
 ## Verify it yourself
 
@@ -470,6 +492,35 @@ and needs the owner's approval.
   Aerodrome's pools.
 - Not investment advice. The audit of the public copy is in [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md),
   and `tests/compliance.test.mjs` scans the rendered pages, llms.txt, OpenAPI, MCP and these docs.
+
+## Prior work and what is different
+
+The pre-existing Grabit codebase, built before the quest period, is the first commit (`399c530`).
+It was a demo basket fund on another testnet, priced from another price source. It already had the
+NAV registry, a Chainlink-shaped NAV feed of the registry, the basket fund and its demo dollar, an
+in-kind vault, a lending market, a constant-product pool and its arbitrage contract, two Uniswap v4
+hooks without session awareness and their router, browser verification of NAV records, the evidence
+file, the MCP server, the public REST API and the Cloudflare Workers and D1 stack. None of the Base
+price source, the Base contracts listed above, the session rules, the wallets, Builder Codes or the
+geoblock existed in it.
+
+## Next steps and how it could be paid for (not built)
+
+None of this is built or decided. The next steps are the ones the repository already names:
+
+- **Base mainnet, read-only contracts.** `GrabitFeedNav` for MAG7, its two `GrabitSessionGuard`s and
+  `GrabitIndexFactory` are tested on a Base mainnet fork and not deployed (Deployments, above). Each
+  deployment needs the owner's approval.
+- **The in-kind vault.** `GrabitBasketVault` has run against the real c-tokens only by `eth_simulateV1`;
+  it is not deployed.
+- **The one-click basket buy** is enabled behind its caps and gates, and is still untested with a real
+  wallet and real USDC until the owner's own first small order.
+- **Gas sponsorship** is built and off until a paymaster is configured.
+
+How it could be paid for: the primitives are MIT-licensed and free to read, and none of them charges
+Grabit a fee. The one direction considered is the For issuers page's: pricing and verification for an
+issuer's own basket on Base, agreed individually, where any real-money launch needs a licensed issuer,
+custody arrangements and appropriate reviews. No paid service is offered.
 
 ## Reproduce locally
 
