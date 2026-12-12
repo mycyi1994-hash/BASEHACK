@@ -411,14 +411,14 @@ export function LendingSection() {
         <article><span>Borrow rate</span><strong>{market ? formatWadPercent(market.borrowRateWad) : wait(56)}</strong><small>A year, rising with use</small></article>
         <article><span>Lending rate</span><strong>{market ? formatWadPercent(market.supplyRateWad) : wait(56)}</strong><small>A year, paid by borrowers</small></article>
       </div>
-      <dl className="grb-fund-facts grb-lending-terms">
+      <details className="bg-fold bg-fold-inline bg-terms"><summary>Market terms</summary><dl className="grb-fund-facts grb-lending-terms">
         <div><dt>Borrow up to</dt><dd>50% of the MAG7 value</dd></div>
         <div><dt>Collateral priced at</dt><dd>The NAV recorded on Base Sepolia</dd></div>
         <div><dt>Liquidation</dt><dd>When the loan passes 65%</dd></div>
         <div><dt>Liquidator bonus</dt><dd>8%, paid in MAG7</dd></div>
         <div><dt>Smallest loan</dt><dd>$10</dd></div>
         <div><dt>View lending market</dt><dd><a className="grb-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.lending)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a></dd></div>
-      </dl>
+      </dl></details>
       <p className="grb-caption">If the NAV falls far enough that a loan passes 65% of its collateral, anyone can repay up to half of it and take MAG7 worth 8% more, which the fund redeems at the NAV. Demo dollars and MAG7 have no value.</p>
     </section>
     {open && <div className="grb-lending-overlay" onPointerDown={event => { if (event.target === event.currentTarget) close(); }}>

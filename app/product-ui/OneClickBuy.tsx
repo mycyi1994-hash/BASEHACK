@@ -125,7 +125,7 @@ export function OneClickBuy({ target, title, intro, id }: { target: LegTarget; t
       {quote && quote.blockers.length > 0 && <div className="grb-inline-error" role="status"><b>Buying would be refused now:</b><ul>{quote.blockers.map(blocker => <li key={blocker}>{blocker}</li>)}</ul></div>}
       {quote && <details className="bg-fold bg-fold-inline"><summary>Per stock</summary><div className="grb-data-table-scroll"><table className="grb-table"><thead><tr><th>Stock</th><th>Weight</th><th>USDC in</th><th>You would receive</th><th>Minimum accepted</th><th>Price paid</th><th>Pool fee</th><th>Price impact</th><th>Pool vs NAV</th></tr></thead>
         <tbody>{quote.legs.map(leg => <tr key={leg.symbol}><th scope="row">{leg.symbol}</th><td>{percent(leg.weightBps)}</td><td>{formatUsdMicros(leg.amountIn, 2)}</td><td>{tokens(leg.amountOut)}</td><td>{tokens(leg.minOut)}</td><td>{formatUsdMicros(paidPerToken(leg.amountIn, leg.amountOut), 2)}</td><td><a className="grb-inline-tx" href={addressExplorerUrl(leg.pool)} target="_blank" rel="noreferrer">{feePercentText(leg.feePips)}<Icon name="external" size={12} /><span className="grb-sr-only"> {leg.symbol} pool on Basescan (opens in a new tab)</span></a></td><td>{percent(leg.impactBps)}</td><td>{formatDifference(leg.gapBps)}</td></tr>)}</tbody></table></div></details>}
-      {quote && totals && <dl className="grb-facts">
+      {quote && totals && <details className="bg-fold bg-fold-inline bg-terms"><summary>Quote · {formatUsdMicros(totals.paidMicros, 2)} USDC</summary><dl className="grb-facts">
         <div><dt>You pay</dt><dd>{formatUsdMicros(totals.paidMicros, 2)} USDC</dd></div>
         <div><dt>Worth at the NAV feeds</dt><dd>{formatUsdMicros(totals.navValueMicros, 2)}</dd></div>
         <div><dt>Largest price impact</dt><dd>{percent(totals.worstImpactBps)} (fee included)</dd></div>
@@ -133,7 +133,7 @@ export function OneClickBuy({ target, title, intro, id }: { target: LegTarget; t
         <div><dt>Network</dt><dd>Base, gas paid by your wallet in ETH</dd></div>
         <div><dt>Wallet confirmations</dt><dd>1 with a wallet that batches; otherwise {quote.legs.length + 1}: approve USDC, then each stock</dd></div>
         <div><dt>Quoted</dt><dd>Base block {quote.blockNumber.toLocaleString("en-US")}, {shortTime(quote.blockTime)}</dd></div>
-      </dl>}
+      </dl></details>}
       {step === "region" && <RegionNotice />}
       {step === "gated" && <p className="grb-caption" role="status">Nothing can be sent while {quote!.blockers.length === 1 ? "that reason holds" : "those reasons hold"}. The quote is read again every 30 seconds.</p>}
       {step === "connect" && <div className="grb-one-click-connect"><p>Connect a wallet that holds USDC on Base to buy.</p><button type="button" className="grb-button" disabled={busy} onClick={() => void connect()}><Icon name="wallet" size={17} />{busy ? "Connecting…" : "Connect wallet"}</button></div>}
