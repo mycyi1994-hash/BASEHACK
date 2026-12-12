@@ -36,7 +36,7 @@ function Primitive({ id, name, chain, state, link, children, code }: { id: strin
     <header><div><h3 id={`base-${id}`}>{name}</h3><span className="grb-base-chain">{chain}</span></div><span className={`grb-badge${state.tone === "unavailable" ? " is-muted" : ""}`}>{LABEL[state.tone]}</span></header>
     <p className="grb-base-state" role="status">{state.text}</p>
     <p>{children}</p>
-    <figure className="grb-code"><figcaption>How another contract or app reads it</figcaption><pre tabIndex={0} role="region" aria-label={`${name} code`}><code>{code}</code></pre></figure>
+    <details className="grb-code bg-code"><summary>How another contract or app reads it</summary><pre tabIndex={0} role="region" aria-label={`${name} code`}><code>{code}</code></pre></details>
     {link && <a className="grb-inline-link" href={link.href} target="_blank" rel="noreferrer">{link.label} <Icon name="external" size={14} /><span className="grb-sr-only"> (opens in a new tab)</span></a>}
   </article>;
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DocFolds } from "./DocFolds";
 import { getAddress } from "viem";
 import { PROOF_DEPLOYMENT } from "@/lib/stocks/proof";
 import { STOCKS_PRODUCT_KEY } from "@/lib/stocks/onchain";
@@ -152,7 +153,7 @@ function PinLink({ name, kind = "address", children }: { name: DeploymentName; k
 
 function Code({ label, children }: { label: string; children: string }) {
   // Wide code scrolls sideways, so keyboard users can focus it to scroll.
-  return <figure className="grb-code"><figcaption>{label}</figcaption><pre tabIndex={0} role="region" aria-label={`${label} code`}><code>{children}</code></pre></figure>;
+  return <details className="grb-code bg-code"><summary>{label}</summary><pre tabIndex={0} role="region" aria-label={`${label} code`}><code>{children}</code></pre></details>;
 }
 
 /** `site` is this deployment's own origin, which the page reads from the request. */
@@ -160,7 +161,7 @@ export function DevelopersPage({ site }: { site: string }) {
   const v4 = v4PoolDeployment();
   return <ProductShell><DocumentBar current="developers" parent={{ href: "/", label: "Markets" }} /><PageGuide />
     <div className="grb-document-layout"><DocumentMenu current="developers" />
-      <article className="grb-document"><header><h1>Build with a NAV anyone can verify.</h1><p>Every MAG7 NAV is priced from Coinbase Chainlink NAV feeds on Base and recorded on {CHAIN.name} with a fingerprint of its composition. Read it from our API, read it straight from the chain, or embed a badge that checks it in your visitor’s browser.</p></header>
+      <article className="grb-document"><DocFolds /><header><h1>Build with a NAV anyone can verify.</h1><p>Every MAG7 NAV is priced from Coinbase Chainlink NAV feeds on Base and recorded on {CHAIN.name} with a fingerprint of its composition. Read it from our API, read it straight from the chain, or embed a badge that checks it in your visitor’s browser.</p></header>
         <BasePrimitives />
         <section id="api"><h2>Public NAV API</h2><p>The latest MAG7 record, read from the registry on {CHAIN.name} within the last 90 seconds (<code>readAt</code> says when). No key, no cookies, CORS open to every origin, cacheable for 30 seconds.</p>
           <Code label="Request">{`curl ${site}/api/v1/mag7`}</Code>
@@ -228,7 +229,7 @@ const issuerServices = [
 export function IssuersPage() {
   return <ProductShell><DocumentBar current="issuers" parent={{ href: "/", label: "Markets" }} /><PageGuide />
     <div className="grb-document-layout"><DocumentMenu current="issuers" />
-      <article className="grb-document"><header><h1>Give your basket a clear price.</h1><p>Explore pricing and verification for a stock basket on Base. Start with a testnet evaluation before discussing a wider launch.</p></header>
+      <article className="grb-document"><DocFolds /><header><h1>Give your basket a clear price.</h1><p>Explore pricing and verification for a stock basket on Base. Start with a testnet evaluation before discussing a wider launch.</p></header>
         <section><h2>Built around your customers</h2><ul className="grb-stack-list">{issuerServices.map(([title, copy]) => <li key={title}><b>{title}</b><span>{copy}</span></li>)}</ul></section>
         <section><h2>See the investor experience</h2><p>MAG7 brings prices, holdings, orders and a portfolio together. Its Transparency page compares two market sources and checks the published price in the customer’s browser.</p><Link prefetch={false} className="grb-button" href="/products/mag7">Explore MAG7 <Icon name="arrow" size={16} /></Link></section>
         <section><h2>Start on Testnet</h2><p>Basket pricing, published records and a verification badge can be evaluated on Base Sepolia. A custom basket does not automatically include MAG7’s trading, lending or scheduled updates; scope these services as part of an evaluation. No paid issuer service or real-money fund is currently offered.</p></section>
