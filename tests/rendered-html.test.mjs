@@ -511,7 +511,8 @@ test("Portfolio reads real tokenized stocks read-only and offers the basket calc
   assert.match(html, /Connect wallet/);
   assert.match(html, /Or view any public address/);
   assert.match(html, /does not request a payment or signature/);
-  assert.match(html, /<h2>Your wallet<\/h2>/);
+  assert.match(html, /<h2 id="wallet-title">Your wallet<\/h2>/);
+  assert.match(html, /<h1[^>]*>Portfolio<\/h1>/);
   assert.doesNotMatch(html, /Size a MAG7-weighted basket/);
   assert.doesNotMatch(html, /GRBCORE|testnet share records|Invest in MAG7/);
 });
