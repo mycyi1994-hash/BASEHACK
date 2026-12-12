@@ -1,5 +1,6 @@
 "use client";
 
+import { DocFolds } from "./DocFolds";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fundRpc } from "@/lib/stocks/fund";
@@ -53,7 +54,7 @@ export default function PermissionsPage() {
   const paused = states.filter(state => state.paused).map(state => state.name);
   return <ProductShell><DocumentBar current="permissions" parent={{ href: "/limitations", label: "Risks & limitations" }} /><PageGuide />
     <div className="grb-document-layout"><DocumentMenu current="permissions" />
-      <article className="grb-document grb-permissions"><header><h1>Who can do what.</h1><p>Every contract, the keys that exist for it, and what each key can and cannot do. Where a contract is deployed, the holders of its keys and its pause state are read from the chain by your browser.</p></header>
+      <article className="grb-document grb-permissions"><DocFolds /><header><h1>Who can do what.</h1><p>Every contract, the keys that exist for it, and what each key can and cannot do. Where a contract is deployed, the holders of its keys and its pause state are read from the chain by your browser.</p></header>
         <section><h2>In short</h2>
           <p>The project holds two keys on Base Sepolia. The <b>administrator</b> can pause the fund, the lending market and the NAV registry, name the registry’s publisher and name the demo dollar’s minter. The <b>publisher</b>, the settlement relayer, records the NAV that the fund, the lending market, the options desks and the Uniswap v4 pools price from. The demo dollar’s minter is the MAG7 fund contract, not a key, and Uniswap’s PoolManager has an owner of Uniswap’s own. No key can move anyone’s MAG7 or dUSD, and MAG7 is issued only by investing at the recorded NAV. A wrong NAV record would still be used by every contract that reads it until the registry was paused: these are unaudited demo contracts with demo funds.</p>
           <p>No key exists for {keyless.map((contract, index) => <span key={contract}>{index > 0 && (index === keyless.length - 1 ? " or " : ", ")}<code>{contract}</code></span>)}: no owner, administrator, pause or setter.</p>

@@ -18,9 +18,10 @@ export function PrimitiveCard({ id, detailed = false }: { id: PrimitiveId; detai
   return <article className="grb-primitive" id={detailed ? id : undefined} aria-labelledby={`primitive-${id}`}>
     <header><div><h3 id={`primitive-${id}`}>{item.name}</h3><span className="grb-base-chain">{item.contract} · {item.chain}</span></div><span className={`grb-state is-${status.state}`}>{status.state === "live" ? "LIVE" : "UNAVAILABLE"}</span></header>
     <p>{item.summary}</p>
-    {detailed && <p className="grb-primitive-without"><b>Without it:</b> {item.without}</p>}
+    {detailed ? <details className="bg-fold bg-fold-inline grb-primitive-more"><summary>Contracts and tests</summary><p className="grb-primitive-without"><b>Without it:</b> {item.without}</p>
     <p className="grb-primitive-status">{status.text}{status.links.map(link => <a key={link.href} className="grb-inline-link" href={link.href} target="_blank" rel="noreferrer">{link.label} <Icon name="external" size={12} /><span className="grb-sr-only"> on Basescan (opens in a new tab)</span></a>)}</p>
-    {detailed && <dl className="grb-primitive-files"><Files label="Source" paths={item.source} /><Files label="Proved by" paths={item.tests} /></dl>}
+    <dl className="grb-primitive-files"><Files label="Source" paths={item.source} /><Files label="Proved by" paths={item.tests} /></dl></details>
+    : <p className="grb-primitive-status">{status.text}{status.links.map(link => <a key={link.href} className="grb-inline-link" href={link.href} target="_blank" rel="noreferrer">{link.label} <Icon name="external" size={12} /><span className="grb-sr-only"> on Basescan (opens in a new tab)</span></a>)}</p>}
     <Link prefetch={false} className="grb-inline-link" href={item.tryIt.href}>{item.tryIt.label} <Icon name="arrow" size={14} /></Link>
   </article>;
 }
