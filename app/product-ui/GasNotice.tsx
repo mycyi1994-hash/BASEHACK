@@ -18,7 +18,6 @@ export default function GasNotice({ address, gasWei, onFunded }: { address: stri
   const blocked = useRegionBlocked();
   if (blocked) return null;
   if (gasWei >= FAUCET_TERMS.lowWei && drip?.state !== "sent") return null;
-  const faucet = <a href={FUND_DEPLOYMENT.faucetUrl} target="_blank" rel="noreferrer">Base Sepolia faucet<span className="grb-sr-only"> (opens in a new tab)</span></a>;
   async function ask() {
     setDrip({ state: "sending" });
     try {
@@ -33,12 +32,10 @@ export default function GasNotice({ address, gasWei, onFunded }: { address: stri
     }
   }
   if (drip?.state === "sent") return <p className="grb-wallet-gas is-done" role="status"><Icon name="check" size={16} /><span>{formatTestEth(FAUCET_TERMS.dripWei)} is on its way for network fees. <a href={fundExplorer.tx(drip.hash)} target="_blank" rel="noreferrer">View transaction<span className="grb-sr-only"> (opens in a new tab)</span></a></span></p>;
-  return <div className="grb-wallet-gas" role="status"><Icon name="info" size={16} /><div>
-    <span>{gasWei === 0n ? "You need test ETH to pay network fees." : "Your test ETH for network fees is running low."}</span>
-    <div className="grb-wallet-gas-actions">
-      <button type="button" className="grb-small-button" disabled={drip?.state === "sending"} onClick={() => void ask()}>{drip?.state === "sending" ? "Sending test ETH…" : "Get free test ETH"}</button>
-      <span>or use the {faucet}</span>
-    </div>
+  return <div className="grb-wallet-gas bg-gas" role="status">
+    <span className="grb-sr-only">{gasWei === 0n ? "You need test ETH to pay network fees." : "Your test ETH for network fees is running low."}</span>
+    <button type="button" className="bg-ord-chip" disabled={drip?.state === "sending"} onClick={() => void ask()}>{drip?.state === "sending" ? "Sending…" : "+ Test ETH"}<span className="grb-sr-only"> for network fees</span></button>
+    <a className="bg-gas-faucet" href={FUND_DEPLOYMENT.faucetUrl} target="_blank" rel="noreferrer" title="Base Sepolia faucet"><Icon name="external" size={12} /><span className="grb-sr-only">Base Sepolia faucet (opens in a new tab)</span></a>
     {drip?.state === "failed" && <p className="grb-inline-error" role="alert">{drip.message}</p>}
-  </div></div>;
+  </div>;
 }
