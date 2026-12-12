@@ -57,3 +57,11 @@ onchain/rehearsal/sepolia-fork/verification/
 
 # The local stack the end-to-end harness is proved against (npm run e2e:local); its report, onchain/rehearsal/e2e-local.json, is kept.
 onchain/rehearsal/e2e-local/
+
+# Local deploy helpers and their logs (kept out of the build's dirty check)
+/deploy-grabit.cmd
+/deploy-grabit.sh
+/deploy-mainnet.cmd
+/deploy-mainnet.sh
+/install.log
+/build.log

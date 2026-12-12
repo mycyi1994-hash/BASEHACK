@@ -416,7 +416,7 @@
 /* Borrow, as Aave's and Venus's dashboards: the wallet's position in a band across the panel, what it
    supplied and borrowed and what it can supply and borrow in four tables, the market's terms under
    them, and each action in a dialog with its amount and a transaction overview. */
-.grb-lending { display: grid; gap: 20px; }
+.grb-lending { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .grb-app .grb-lending-summary { margin: 0 calc(-1 * var(--grb-pad)); padding: 14px var(--grb-pad) 18px; border-block: 1px solid var(--grb-line); background: #fafafa; }
 .grb-app .grb-lending-summary h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #6b6b6b; }
 .grb-lending-summary dl { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); margin: 0; }
@@ -508,7 +508,7 @@
   .grb-lending-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 600px) {
-  .grb-lending-summary dl { grid-template-columns: 1fr 1fr; }
+  .grb-lending-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grb-lending-summary dl > div:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
   .grb-lending-summary dl > div:nth-child(even) { padding-inline: 12px 0; border-inline-start: 1px solid var(--grb-line); }
   .grb-app .grb-lending-summary strong { font-size: 20px; }
@@ -665,5 +665,34 @@
   .grb-primitive > header, .grb-base-item > header { flex-wrap: wrap; }
   .grb-app .grb-check-chip { white-space: normal; }
   /* The phone bar's five labels fit at 320 px. */
-  .grb-app .grb-navigation a { font-size: 11px; overflow-wrap: anywhere; }
+  .grb-app .grb-navigation a { font-size: 10.5px; letter-spacing: -.01em; overflow-wrap: normal; word-break: keep-all; }
+}
+/* Phones: a fact's value wraps under its label instead of widening the page (the share-token link and
+   the lending meter are wider than a 320 px column once the live values are in). */
+@media (max-width: 520px) {
+  .grb-fund-facts { grid-template-columns: minmax(0, 1fr); }
+  .grb-fund-facts > div { min-width: 0; flex-wrap: wrap; }
+  .grb-fund-facts dd { min-width: 0; overflow-wrap: anywhere; }
+  .grb-fund-facts a { white-space: normal; }
+  .grb-lending-summary dl > div, .grb-lending-summary dd { min-width: 0; }
+  .grb-lending-summary small { overflow-wrap: anywhere; }
+  .grb-badge { max-width: 100%; white-space: normal; }
+}
+/* Markets: the products as one list of rows (name and network, what it is, state, arrow), as in Ganymede's
+   market list, instead of a wall of narrow cards. Phones stack each row. */
+.grb-app .grb-product-list { display: flex; flex-direction: column; gap: 0; margin: 0 0 24px; border: 1px solid var(--grb-line); border-radius: 12px; overflow: hidden; background: var(--grb-surface, #fff); }
+.grb-app .grb-product-card { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) 96px 16px; grid-template-areas: "name line badge arrow" "chain line badge arrow" ". state . ."; column-gap: 28px; row-gap: 2px; align-items: center; padding: 16px 20px; border: 0; border-bottom: 1px solid var(--grb-line); border-radius: 0; background: transparent; }
+.grb-app .grb-product-card:last-child { border-bottom: 0; }
+.grb-app .grb-product-card b { grid-area: name; align-self: end; font-size: 16px; line-height: 1.35; }
+.grb-app .grb-product-card .grb-product-card-chain { grid-area: chain; align-self: start; font-size: 13px; text-transform: none; letter-spacing: 0; }
+.grb-app .grb-product-card > span:not(.grb-badge):not(.grb-product-card-chain) { grid-area: line; color: var(--grb-copy); }
+.grb-app .grb-product-card .grb-badge { grid-area: badge; justify-self: start; align-self: center; margin: 0; }
+.grb-app .grb-product-card small { grid-area: state; }
+.grb-app .grb-product-card > svg { grid-area: arrow; position: static; }
+@media (hover:hover) and (pointer:fine) { .grb-app .grb-product-card:hover { background: #fafafa; } }
+.grb-app .grb-product-card:focus-visible { outline-offset: -2px; }
+@media (max-width: 720px) {
+  .grb-app .grb-product-card { grid-template-columns: minmax(0, 1fr) 16px; grid-template-areas: "name arrow" "chain arrow" "line line" "badge badge" "state state"; row-gap: 4px; padding: 14px 16px; }
+  .grb-app .grb-product-card > span:not(.grb-badge):not(.grb-product-card-chain) { margin-top: 4px; }
+  .grb-app .grb-product-card .grb-badge { margin-top: 6px; }
 }

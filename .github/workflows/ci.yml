@@ -1,5 +1,5 @@
 # Checks every push and pull request: the app, the contracts, the relayer and Slither.
-# Nothing here deploys, holds a key or sends a transaction; the tests read recorded fixtures,
+# Nothing here deploys (deploy.yml does, on main), holds a key or sends a transaction; the tests read recorded fixtures,
 # not Base RPC. Actions are pinned to the commit of a release at least two weeks old.
 name: CI
 

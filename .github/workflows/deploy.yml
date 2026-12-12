@@ -1,0 +1,58 @@
+# Deploys the app to the Cloudflare Worker grabit-base on every push to main, after the app's tests
+# pass on that commit. Owner's decision of 12 Dec 2026: merging to main is the approval to deploy.
+# Needs one repository secret, CLOUDFLARE_API_TOKEN (a Cloudflare API token with the "Edit Cloudflare
+# Workers" template, for the account below). Nothing here holds a key or sends a transaction.
+# The Worker's own secrets and dashboard vars are kept (--keep-vars). Can also be run by hand
+# (Actions → Deploy → Run workflow).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-grabit-base
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Test and deploy grabit-base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 0265efbfec205e5298966e227bd79a9c
+      CLOUDFLARE_WORKER_NAME: grabit-base
+      CLOUDFLARE_D1_DATABASE_NAME: grabit-base
+      CLOUDFLARE_D1_DATABASE_ID: 0ce824ab-7ae5-4f5a-b895-f0496fa8cd76
+      # Non-secret build settings; repository variables of the same name override them.
+      BASE_BUILDER_CODE: ${{ vars.BASE_BUILDER_CODE || 'bc_vemoiplp' }}
+      MINIAPP_ACCOUNT_ASSOCIATION_HEADER: ${{ vars.MINIAPP_ACCOUNT_ASSOCIATION_HEADER }}
+      MINIAPP_ACCOUNT_ASSOCIATION_PAYLOAD: ${{ vars.MINIAPP_ACCOUNT_ASSOCIATION_PAYLOAD }}
+      MINIAPP_ACCOUNT_ASSOCIATION_SIGNATURE: ${{ vars.MINIAPP_ACCOUNT_ASSOCIATION_SIGNATURE }}
+      APP_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      # Typecheck, build (with the settings above) and every app test; a failure stops the deploy.
+      - run: npm test
+      - name: Check the token is set
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add the repository secret CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions)."; exit 1; }
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy -c dist/server/wrangler.json --keep-vars --message "source ${GITHUB_SHA::7}, GitHub Actions run ${GITHUB_RUN_ID}"
+      - name: Smoke the live app
+        run: |
+          sleep 20
+          curl -fsS https://grabit-base.gana003.workers.dev/api/v1/status | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s).version;console.log("serving",v.commit,"dirty",v.dirty);if(v.commit!==process.env.GITHUB_SHA){console.error("::error::the live app does not serve this commit yet");process.exit(1)}})'
