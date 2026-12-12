@@ -100,6 +100,14 @@ export default function WalletPortfolio() {
       {failure ? <div className="grb-data-notice" role="status"><Icon name="info" /><span>{failure}</span><button onClick={() => setAttempt(value => value + 1)}>Try again</button></div>
         : !current ? <p className="grb-caption">Reading the {STOCK_TOKENS.length} token balances on Base mainnet at the latest block…</p>
         : !valuation ? <p className="grb-caption">{priceNote}</p>
+        : valuation.rows.every(row => row.units === "0") ? <>
+          <p className="bg-pf-none"><b>None in this wallet.</b> These are the seven stocks MAG7 holds. {priceNote}.</p>
+          <ul className="bg-pf-stocks is-reference">{valuation.rows.map((row, index) => <li key={row.symbol} style={{ animationDelay: `${(0.04 * index).toFixed(2)}s` }}>
+            <a href={tokenExplorerUrl(row.address)} target="_blank" rel="noreferrer" className="bg-pf-symbol">{row.symbol}<span className="grb-sr-only"> (opens in a new tab)</span></a>
+            <strong>{formatUsdMicros(row.priceMicros, 2)}</strong>
+            <span className="bg-pf-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, row.modelWeightBps / 20).toFixed(2)}%` }} /></span>
+            <small>{percent(row.modelWeightBps)} <span>of MAG7</span></small>
+          </li>)}</ul></>
         : <>
           <div className="bg-pf-total"><div><span>Value of the {STOCK_TOKENS.length} tokenized stocks</span><strong>{formatUsdMicros(valuation.totalMicros, 2)}</strong><small>{priceNote}</small></div><button type="button" className="grb-small-button" onClick={downloadStatement}><Icon name="download" size={16} />Download statement</button></div>
           <ul className="bg-pf-stocks">{valuation.rows.map(row => {
@@ -112,7 +120,7 @@ export default function WalletPortfolio() {
             </li>;
           })}</ul>
           <details className="bg-pf-table"><summary>Table</summary><div className="grb-data-table-scroll"><table className="grb-table"><thead><tr><th>Asset</th><th>Balance</th><th>Price</th><th>Value</th><th>Weight</th><th>MAG7 weight</th></tr></thead><tbody>{valuation.rows.map(row => <tr key={row.symbol}><th scope="row"><a href={tokenExplorerUrl(row.address)} target="_blank" rel="noreferrer">{row.symbol} <Icon name="external" size={12} /></a></th><td>{formatUnits(row.units, 6, CTOKEN_DECIMALS)}</td><td>{formatUsdMicros(row.priceMicros, 2)}</td><td>{formatUsdMicros(row.valueMicros, 2)}</td><td>{BigInt(valuation.totalMicros) === 0n ? "—" : percent(row.weightBps)}</td><td>{percent(row.modelWeightBps)}</td></tr>)}</tbody></table></div></details>
-          {BigInt(valuation.totalMicros) === 0n && <p className="grb-caption">{valuation.rows.some(row => row.units !== "0") ? "This address holds only amounts too small to value to the cent." : `This address holds none of the ${STOCK_TOKENS.length} tokenized stocks in MAG7.`}</p>}</>}
+          {BigInt(valuation.totalMicros) === 0n && <p className="grb-caption">This address holds only amounts too small to value to the cent.</p>}</>}
     </section>}
   </div>;
 }

@@ -106,7 +106,7 @@
 
 /* With five groups the sidebar can be taller than a short screen: it scrolls on its own. */
 @media (min-width: 931px) {
-  .grb-sidebar { max-height: 100dvh; overflow-y: auto; scrollbar-width: thin; gap: 14px; font-size: 15px; }
+  .grb-sidebar { max-height: var(--bg-vh, 100dvh); overflow-y: auto; scrollbar-width: thin; gap: 14px; font-size: 15px; }
   .grb-app .grb-sidebar a { min-height: 40px; padding-block: 8px; }
   .grb-app .grb-sidebar-note { margin-top: 6px; }
 }

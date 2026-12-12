@@ -17,6 +17,13 @@ import { LoanHealth } from "./Lending";
  * posted as collateral in the lending market and the loan against it, and its liquidity in the
  * MAG7/dUSD pool. Read-only.
  */
+/** What a wallet with no MAG7 does next, as three tiles: demo dollars, the basket, then putting it to work. */
+const START_TILES = [
+  { href: "/start", name: "Get demo dollars", line: "M60 12 a20 20 0 1 0 0.01 0 M60 22 V42 M50 32 H70", guide: "M20 56 H100" },
+  { href: "/products/mag7#investment", name: "Buy MAG7", line: "M16 48 L42 36 L62 42 L104 14", guide: "M16 54 H104" },
+  { href: "/earn", name: "Put it to work", line: "M14 50 L58 22 H106", guide: "M58 10 V56" },
+];
+
 export function WalletFundPosition({ address }: { address: string }) {
   const { composition } = useRecordComposition();
   const [snapshot, setSnapshot] = useState<{
@@ -58,10 +65,18 @@ export function WalletFundPosition({ address }: { address: string }) {
     <header className="grb-section-heading"><h2 id="wallet-mag7-title">MAG7 in this wallet</h2><span>{account ? `Block ${account.block.toLocaleString("en-US")} · Base Sepolia` : error ? "Not read" : "Reading…"}</span></header>
     {error ? <div className="grb-data-notice" role="status"><Icon name="info" /><span>{error}</span><button onClick={() => setAttempt(count => count + 1)}>Try again</button></div>
       : !account ? <div className="grb-position-table is-loading" role="status"><span className="grb-sr-only">Reading MAG7 and demo dollars on Base Sepolia…</span><div className="grb-position-row" aria-hidden="true"><div className="grb-position-name"><Skeleton className="is-symbol" /><div><Skeleton width={120} /><Skeleton width={90} /></div></div>{[0, 1, 2].map(item => <div key={item}><Skeleton width={80} /><Skeleton width={60} /></div>)}</div></div>
+      : owned === 0n ? <div className="bg-pf-start">
+        <p className="bg-pf-start-line"><b>No MAG7 in this wallet yet</b><span>{account.dollarsMicros > 0n ? `${formatUsdMicros(account.dollarsMicros, 2)} in demo dollars, ready to invest` : "Three steps on Base Sepolia, with demo dollars"}</span></p>
+        <div className="bg-tiles">{START_TILES.map((tile, index) => <Link prefetch={false} key={tile.href} href={tile.href} className={`bg-tile${index === 0 && account.dollarsMicros > 0n ? " is-done" : ""}`} style={{ animationDelay: `${(0.05 * index).toFixed(2)}s` }}>
+          <svg viewBox="0 0 120 64" aria-hidden="true"><path className="bg-tile-guide" d={tile.guide} /><path className="bg-tile-line" pathLength={1} d={tile.line} /></svg>
+          <span className="bg-tile-name"><i aria-hidden="true">{index + 1}</i>{tile.name}</span>
+        </Link>)}</div>
+        {loan && loan.suppliedMicros > 0n && lending && <p className="grb-caption">This wallet lends {formatUsdMicros(loan.suppliedMicros, 2)} of demo dollars in the lending market, at a supply rate of {formatWadPercent(lending.market.supplyRateWad)} a year now. <Link prefetch={false} href="/borrow">Manage lending</Link></p>}
+      </div>
       : <>
         <div className="grb-position-table">
           <div className="grb-position-row is-head"><span>Basket</span><span>Shares</span><span>Value</span><span>Demo dollars</span><span>Actions</span></div>
-          {owned === 0n ? <p className="grb-empty-note">This wallet holds no MAG7 yet{account.dollarsMicros > 0n ? `, and has ${formatUsdMicros(account.dollarsMicros, 2)} in demo dollars to invest` : ""}.</p> : (shares > 0n || account.dollarsMicros > 0n) && <div className="grb-position-row">
+          {(shares > 0n || account.dollarsMicros > 0n) && <div className="grb-position-row">
             <div className="grb-position-name"><span className="grb-mini-monogram">G</span><div><b>Magnificent 7 Basket</b><small>MAG7 · in your wallet</small></div></div>
             <div><span className="grb-mobile-label">Shares</span><b>{formatShares(shares)}</b><small>{nav !== null ? `${formatUsdMicros(nav, 4)} / share` : ""}</small></div>
             <div><span className="grb-mobile-label">Value</span><b>{value === null ? "—" : formatUsdRounded(value)}</b><small>{account.nav.navMicros !== null ? `NAV of ${shortTime(account.nav.effectiveAt)}` : account.nav.reason}</small></div>
@@ -87,7 +102,7 @@ export function WalletFundPosition({ address }: { address: string }) {
         {owned > 0n && composition && <div className="grb-inside-table">
           <BasketTable composition={composition} sharesMicros={owned} label={`The MAG7 ${places.length > 1 ? `${places.slice(0, -1).join(", ")} and ${places.at(-1)}` : places[0] ?? "in this wallet"}, looked through to each tokenized stock`} chart />
         </div>}
-        <p className="grb-caption">{owned === 0n ? <>Invest from your wallet on the <Link prefetch={false} href="/products/mag7#investment">MAG7 page</Link>. </> : null}Every order is a transaction on Base Sepolia. <a href={fundExplorer.address(address)} target="_blank" rel="noreferrer">See this wallet’s transactions on Basescan<span className="grb-sr-only"> (opens in a new tab)</span></a>, or the <a href={fundExplorer.token(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">MAG7 token<span className="grb-sr-only"> (opens in a new tab)</span></a>.</p>
+        <p className="grb-caption">Every order is a transaction on Base Sepolia. <a href={fundExplorer.address(address)} target="_blank" rel="noreferrer">See this wallet’s transactions on Basescan<span className="grb-sr-only"> (opens in a new tab)</span></a>, or the <a href={fundExplorer.token(FUND_DEPLOYMENT.fund)} target="_blank" rel="noreferrer">MAG7 token<span className="grb-sr-only"> (opens in a new tab)</span></a>.</p>
       </>}
   </section>;
 }
