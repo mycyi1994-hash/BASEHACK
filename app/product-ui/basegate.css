@@ -269,3 +269,14 @@
   .bg-signals a span { grid-column: 1; }
   .bg-signal { grid-row: auto; margin-bottom: 8px; }
 }
+
+/* The footer: the name, the links, and the legal note as one line that opens. */
+.grb-app .grb-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 24px; }
+.grb-app .grb-footer > div { margin: 0; }
+.grb-app .grb-footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; }
+.grb-app .grb-footer nav a { font-size: 14px; }
+.bg-legal { flex: 1 1 100%; color: var(--grb-copy); font-size: 13px; }
+.bg-legal summary { cursor: pointer; width: max-content; max-width: 100%; }
+.bg-legal .grb-disclaimer { margin: 10px 0 0; max-width: 960px; }
+.grb-app .grb-footer { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+@media (max-width: 600px) { .grb-app .grb-footer { padding: 20px 16px 96px; } }
