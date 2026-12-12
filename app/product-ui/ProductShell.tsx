@@ -12,7 +12,7 @@ import { ClientConfigProvider, useClientConfig, useOptionalRoutes, type Optional
 import { NavDelayNotice } from "./NavDelay";
 
 /** "markets" is the home page (/), which ends with the MAG7 market; "mag7" is the MAG7 page itself. */
-export type ProductSection = "markets" | "mag7" | "weekend" | "primitives" | "pools" | "borrow" | "options" | "verify" | "portfolio" | "activity" | "indexes" | "start";
+export type ProductSection = "markets" | "mag7" | "weekend" | "primitives" | "pools" | "borrow" | "options" | "verify" | "portfolio" | "activity" | "indexes" | "start" | "earn";
 export type DesignScreen = "markets" | "product" | "order" | "portfolio" | "holding" | "activity" | "transaction";
 export function designLink(screen: DesignScreen, scenario?: string) { return `/design-preview?screen=${screen}${scenario ? `&scenario=${scenario}` : ""}`; }
 
@@ -27,11 +27,11 @@ function HeaderWallet() {
 }
 
 /** Which of the four tabs a page sits under. */
-const NAV_SECTION: Record<ProductSection, "markets" | "earn" | "portfolio" | "verify" | null> = { markets: "markets", mag7: "markets", indexes: "markets", start: "markets", options: "earn", pools: "earn", borrow: "earn", portfolio: "portfolio", activity: "portfolio", verify: "verify", weekend: "verify", primitives: null };
+const NAV_SECTION: Record<ProductSection, "markets" | "earn" | "portfolio" | "verify" | null> = { markets: "markets", mag7: "markets", indexes: "markets", start: "markets", earn: "earn", options: "earn", pools: "earn", borrow: "earn", portfolio: "portfolio", activity: "portfolio", verify: "verify", weekend: "verify", primitives: null };
 
 export function ProductHeader({ section = "markets", preview }: { section?: ProductSection | null; preview?: DesignScreen }) {
   // Four places, on the top bar and on a phone's bottom bar; every other page is in the More menu.
-  const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "earn", label: "Earn", href: "/options", icon: "coins" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Status", href: "/status", icon: "check" }] as const;
+  const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "earn", label: "Earn", href: "/earn", icon: "coins" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Status", href: "/status", icon: "check" }] as const;
   const current = section ? NAV_SECTION[section] : null;
   return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Basegate home"><BrandMark /><span>Basegate</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={current === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /><MobileMenu /></>}</div></div></header>;
 }
@@ -45,7 +45,7 @@ type SidebarLink = { href: string; label: string; icon: IconName };
 function sidebarGroups(routes: OptionalRoutes): { label: string; links: SidebarLink[] }[] {
   const optional: SidebarLink[] = [...(routes.status ? [{ href: "/status", label: "Status", icon: "info" } as const] : []), ...(routes.permissions ? [{ href: "/permissions", label: "Permissions", icon: "lock" } as const] : [])];
   return [
-    { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/options", label: "Options", icon: "activity" }, { href: "/indexes", label: "Index builder", icon: "spark" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
+    { label: "Invest", links: [{ href: "/", label: "Markets", icon: "market" }, { href: "/earn", label: "Earn", icon: "coins" }, { href: "/pools", label: "Pools", icon: "pool" }, { href: "/options", label: "Options", icon: "activity" }, { href: "/indexes", label: "Index builder", icon: "spark" }, { href: "/borrow", label: "Borrow", icon: "coins" }, { href: "/portfolio", label: "Portfolio", icon: "portfolio" }] },
     { label: "Verify", links: [{ href: "/products/mag7/transparency", label: "Transparency", icon: "check" }, { href: "/weekend", label: "Weekend record", icon: "moon" }, { href: "/methodology", label: "Methodology", icon: "book" }, { href: "/limitations", label: "Risks", icon: "shield" }, ...optional] },
     { label: "Build", links: [{ href: "/primitives", label: "Primitives", icon: "layers" }, { href: "/start", label: "Try it in 3 minutes", icon: "flag" }, { href: "/developers", label: "Integrations", icon: "code" }, { href: "/issuers", label: "For issuers", icon: "building" }] },
   ];

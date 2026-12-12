@@ -142,3 +142,35 @@
 @media (hover: hover) and (pointer: fine) { .grb-app .grb-ask-launcher:hover { box-shadow: 0 14px 34px rgba(10, 11, 13, .34), 0 2px 6px rgba(0, 0, 0, .12); } }
 /* The NAV's source, state and time on one line under the figure. */
 .bg-side > * { position: sticky; top: 16px; }
+
+/* Earn: what each product pays, drawn; a dot rides the curve while the product is live. */
+.bg-earn { display: grid; gap: 20px; }
+.bg-earn-title { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
+.bg-earn-wave .bg-wave { border-bottom: 0; }
+.bg-earn-groups { display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px 24px; }
+.bg-earn-group { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 2 1 460px; }
+.bg-earn-group.is-lending { flex: 1 1 240px; }
+.bg-earn-group h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.bg-earn-cards { display: grid; flex: 1; align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+.bg-earn-card { display: grid; gap: 14px; padding: 14px 14px 16px; border: 1px solid var(--grb-line); border-radius: 22px; background: #fff; color: var(--grb-ink); text-decoration: none !important; animation: bg-rise .6s cubic-bezier(.2, .7, .2, 1) both; transition: transform .2s, border-color .2s, box-shadow .2s; }
+.bg-earn-card svg { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 14px; background: #f4f7ff; fill: none; }
+.bg-earn-card .bg-tile-line { stroke-width: 3; }
+.bg-earn-dot { fill: var(--bg-blue); stroke: #fff; stroke-width: 2.5; offset-distance: 0%; offset-rotate: 0deg; opacity: 0; animation: bg-ride 5s ease-in-out infinite alternate both; }
+.bg-earn-foot { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.bg-earn-foot b { font-size: 16px; font-weight: 600; margin-right: auto; }
+.bg-earn-chip { padding: 4px 10px; border-radius: 999px; background: var(--grb-tint); color: var(--bg-blue-ink); font-size: 12px; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .bg-earn-card:hover { transform: translateY(-3px); border-color: var(--grb-tint-line); box-shadow: 0 12px 24px -18px rgba(11, 92, 255, .5); }
+}
+@keyframes bg-ride { 0% { offset-distance: 0%; opacity: 1; } 100% { offset-distance: 100%; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bg-earn-card, .bg-earn-dot { animation: none !important; } .bg-earn-dot { opacity: 1; offset-distance: 100%; } }
+@media (max-width: 600px) {
+  .bg-earn-title { font-size: 26px; }
+  .bg-earn-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .bg-earn-card { padding: 8px 8px 10px; gap: 8px; border-radius: 16px; }
+  .bg-earn-foot { flex-wrap: wrap; gap: 6px; }
+  .bg-earn-foot b { font-size: 13px; width: 100%; }
+  .bg-earn-chip { font-size: 11px; padding: 3px 8px; }
+  .bg-earn-group.is-lending .bg-earn-cards { grid-template-columns: 1fr; }
+  .bg-earn-group.is-lending svg { aspect-ratio: 3 / 1; }
+}
