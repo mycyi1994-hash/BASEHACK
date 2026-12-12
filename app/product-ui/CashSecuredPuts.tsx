@@ -123,8 +123,8 @@ function PutPricingExplainer({ terms, live }: { terms: PutDeskTerms; live: { sta
 // ---- How it works ----
 
 function PutDeskTerms({ terms }: { terms: PutDeskTerms }) {
-  return <section className="grb-lending-market" aria-labelledby="puts-terms-title">
-    <header className="grb-section-heading"><div><h2 id="puts-terms-title">How the put desk works</h2><p>Every rule is in the contract, and nobody can change it after deployment.</p></div></header>
+  return <details className="grb-lending-market bg-fold">
+    <summary className="grb-section-heading"><div><h2 id="puts-terms-title">How the put desk works</h2><p>Every rule is in the contract, and nobody can change it after deployment.</p></div></summary>
     <ol className="grb-calls-steps">
       <li><b>Deposit demo dollars</b><span>Deposits are collateral for the next epoch and can be taken back until it starts.</span></li>
       <li><b>The epoch starts</b><span>Anyone can start it once the last one has settled. The strike is set {terms.strikeBps / 100}% below the latest NAV record, which must be under an hour old; the puts expire 7 days later. The desk sells puts on as many MAG7 shares as the collateral pays for at the strike, never more.</span></li>
@@ -142,7 +142,7 @@ function PutDeskTerms({ terms }: { terms: PutDeskTerms }) {
       <div><dt>If no record comes</dt><dd>After 14 days anyone can void the epoch: premiums go back to buyers, collateral to writers</dd></div>
       <div><dt>Administrator</dt><dd>None. No owner, no pause, no setter</dd></div>
     </dl>
-  </section>;
+  </details>;
 }
 
 // ---- The live desk ----

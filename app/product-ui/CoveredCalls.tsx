@@ -162,8 +162,8 @@ function PricingExplainer({ terms, live }: { terms: CallDeskTerms; live: { start
 // ---- How it works ----
 
 function DeskTerms({ terms }: { terms: CallDeskTerms }) {
-  return <section className="grb-lending-market" aria-labelledby="calls-terms-title">
-    <header className="grb-section-heading"><div><h2 id="calls-terms-title">How the desk works</h2><p>Every rule is in the contract, and nobody can change it after deployment.</p></div></header>
+  return <details className="grb-lending-market bg-fold">
+    <summary className="grb-section-heading"><div><h2 id="calls-terms-title">How the desk works</h2><p>Every rule is in the contract, and nobody can change it after deployment.</p></div></summary>
     <ol className="grb-calls-steps">
       <li><b>Deposit MAG7</b><span>Deposits wait for the next epoch and can be taken back until it starts.</span></li>
       <li><b>The epoch starts</b><span>Anyone can start it once the last one has settled. The strike is set {terms.strikeBps / 100}% above the latest NAV record, which must be under an hour old; the calls expire 7 days later.</span></li>
@@ -180,7 +180,7 @@ function DeskTerms({ terms }: { terms: CallDeskTerms }) {
       <div><dt>If no record comes</dt><dd>After 14 days anyone can void the epoch: premiums go back to buyers, MAG7 to depositors</dd></div>
       <div><dt>Administrator</dt><dd>None. No owner, no pause, no setter</dd></div>
     </dl>
-  </section>;
+  </details>;
 }
 
 // ---- The live desk ----

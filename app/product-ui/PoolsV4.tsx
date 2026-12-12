@@ -331,8 +331,8 @@ export function V4LiquidityPanel({ deployment, provider, chain, owner, reader, o
 
 /** How the v4 pool works, in a provider's terms. */
 export function V4PoolGuide() {
-  return <section id="how-v4" className="grb-terms" aria-labelledby="how-v4-title">
-    <h2 id="how-v4-title">How this pool works</h2>
+  return <details id="how-v4" className="grb-terms bg-fold">
+    <summary><h2 id="how-v4-title">How this pool works</h2></summary>
     <p>This pool adjusts its trading range to each new NAV before accepting trades. It aims to reduce losses from trading at an outdated price; returns still depend on trading activity and fees.</p>
     <dl>
       <div><dt>Deposit</dt><dd>MAG7 and demo dollars at the ratio of what the pool holds. Your deposit waits for the pool to move to the next NAV record (at the next trade or deposit, or when you choose Convert now) and becomes LP tokens at that NAV, valued with everything in the pool. Until then you can cancel it.</dd></div>
@@ -342,5 +342,5 @@ export function V4PoolGuide() {
       <div><dt>Withdraw</dt><dd>At any time, for your share of both tokens, whatever the record’s age.</dd></div>
       <div><dt>Network</dt><dd>Base Sepolia, on Uniswap v4. Demo dollars and MAG7 have no value, and network fees are paid in test ETH.</dd></div>
     </dl>
-  </section>;
+  </details>;
 }

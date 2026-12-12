@@ -359,10 +359,10 @@ test("Pools offers liquidity from a wallet on Base Sepolia, and shows no pool fi
   assert.match(html, /Demo dollars and MAG7 have no value\. Every figure here is read from the pools on Base Sepolia\./);
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
   assert.doesNotMatch(html, /Example account|\$12,454|Try to break it|npm run|viem|parseAbi|addLiquidity\(|coming soon/i, "no pitch, code or promise");
-  // Before the browser reads the pools, the only dollar amounts are the worked example of a $1,000
-  // deposit (labelled as such) in the question and under "If the NAV moves": no pool value, price or volume.
+  // Before the browser reads the pools, the only dollar amount is the worked example of a $1,000
+  // deposit under "If the NAV moves": no pool value, price or volume.
   const beforeExample = html.slice(0, html.indexOf("If the NAV moves"));
-  assert.deepEqual(beforeExample.match(/\$\d[\d,.]*/g), ["$1,000"], "no pool figure before a read");
+  assert.equal(beforeExample.match(/\$\d[\d,.]*/g), null, "no pool figure before a read");
   assert.match(html, /A deposit worth \$1,000 in demo dollars at the NAV, half of it in MAG7/);
   assert.match(html, /Reading market activity from Base Sepolia…/);
   for (const address of basescanAddresses(html)) assert.ok(PINNED.has(address), `${address} is a pinned contract`);
