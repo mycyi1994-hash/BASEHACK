@@ -666,6 +666,18 @@
 .bg-earn-big { animation: bg-rise .5s cubic-bezier(.2, .7, .2, 1) both; }
 .bg-earn-mark { animation: bg-earn-fade .6s .8s ease both; }
 @media (prefers-reduced-motion: reduce) { .bg-earn-reveal, .bg-earn-glow, .bg-earn-flow, .bg-earn-shine, .bg-earn-grid, .bg-earn-big, .bg-earn-mark { animation: none !important; } .bg-earn-shine { display: none; } }
+/* The home card keeps its own height: a tall order panel beside it no longer stretches it into empty space. */
+.bg-top { align-items: start; }
+/* A filled order as one small card: amount, three chips, one button. */
+.grb-order-review.bg-fill { display: grid; gap: 16px; }
+.bg-fill-amount { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 0; }
+.grb-app .bg-fill-amount strong { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.bg-fill-amount span { color: var(--grb-copy); font-size: 16px; font-weight: 600; }
+.bg-fill-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bg-fill-chips > span { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--grb-soft); min-width: 0; }
+.bg-fill-chips small { color: var(--grb-copy); font-size: 12px; }
+.bg-fill-chips b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-fill-chips b a { color: inherit; }
 
 /* ---- Option desks: epoch flow and payoff scrubber ---- */
 .bg-flow { --bg-flow-cycle: 7.5s; position: relative; display: grid; grid-template-columns: repeat(var(--bg-flow-n), minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; padding: 0; list-style: none; }
