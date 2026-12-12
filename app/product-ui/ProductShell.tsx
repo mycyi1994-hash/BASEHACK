@@ -10,6 +10,7 @@ import { MarketProvider } from "./MarketProvider";
 import { WalletAccountProvider, useWalletAccount } from "./WalletAccount";
 import { ClientConfigProvider, useClientConfig, useOptionalRoutes, type OptionalRoutes } from "./ClientConfig";
 import { NavDelayNotice } from "./NavDelay";
+import { GLYPHS } from "./Basegate";
 
 /** "markets" is the home page (/), which ends with the MAG7 market; "mag7" is the MAG7 page itself. */
 export type ProductSection = "markets" | "mag7" | "weekend" | "primitives" | "pools" | "borrow" | "options" | "verify" | "portfolio" | "activity" | "indexes" | "start" | "earn";
@@ -29,11 +30,34 @@ function HeaderWallet() {
 /** Which of the four tabs a page sits under. */
 const NAV_SECTION: Record<ProductSection, "markets" | "earn" | "portfolio" | "verify" | null> = { markets: "markets", mag7: "markets", indexes: "markets", start: "markets", earn: "earn", options: "earn", pools: "earn", borrow: "earn", portfolio: "portfolio", activity: "portfolio", verify: "verify", weekend: "verify", primitives: null };
 
+/** What opens under Markets and Earn: every product as its shape and a name, one click from any page. */
+const NAV_MENUS = {
+  markets: [{ href: "/products/mag7", label: "MAG7", sub: "7 stocks, 1 token", glyph: "mag7" }, { href: "/indexes", label: "Your index", sub: "Pick your stocks", glyph: "indexes" }],
+  earn: [{ href: "/options", label: "Covered calls", sub: "Sell weekly calls", glyph: "calls" }, { href: "/options/puts", label: "Puts", sub: "Sell weekly puts", glyph: "puts" }, { href: "/pools", label: "Pools", sub: "Provide liquidity", glyph: "v4-pool" }, { href: "/borrow", label: "Borrow", sub: "Against MAG7", glyph: "borrow" }],
+} as const;
+type MenuKey = keyof typeof NAV_MENUS;
+
 export function ProductHeader({ section = "markets", preview }: { section?: ProductSection | null; preview?: DesignScreen }) {
-  // Four places, on the top bar and on a phone's bottom bar; every other page is in the More menu.
+  // Four places, on the top bar and on a phone's bottom bar; Markets and Earn open their products on hover or focus.
   const links = [{ section: "markets", label: "Markets", href: "/", icon: "market" }, { section: "earn", label: "Earn", href: "/earn", icon: "coins" }, { section: "portfolio", label: "Portfolio", href: "/portfolio", icon: "portfolio" }, { section: "verify", label: "Status", href: "/status", icon: "check" }] as const;
   const current = section ? NAV_SECTION[section] : null;
-  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner"><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Basegate home"><BrandMark /><span>Basegate</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={current === link.section ? "page" : undefined}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav><div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /><MobileMenu /></>}</div></div></header>;
+  const path = usePathname() ?? "/";
+  // A menu belongs to the page it opened on, so moving to another page closes it.
+  const [opened, setOpened] = useState<{ key: MenuKey; path: string } | null>(null);
+  const menu = opened?.path === path ? opened.key : null;
+  const setMenu = (key: MenuKey | null) => setOpened(key ? { key, path } : null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setOpened(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [menu]);
+  const opener = (key: string) => key in NAV_MENUS && !preview ? { onMouseEnter: () => setMenu(key as MenuKey), onFocus: () => setMenu(key as MenuKey), "aria-haspopup": "true" as const, "aria-expanded": menu === key } : { onMouseEnter: () => setMenu(null), onFocus: () => setMenu(null) };
+  return <header className="grb-header">{!preview && <p className="grb-testnet-bar">You are on Base Sepolia. Balances are demo funds with no real value.</p>}<div className="grb-header-inner" onMouseLeave={() => setMenu(null)}><Link href={preview ? designLink("markets") : "/"} prefetch={false} className="grb-brand" aria-label="Basegate home"><BrandMark /><span>Basegate</span></Link><nav className="grb-navigation" aria-label="Primary navigation">{links.map(link => <Link prefetch={false} key={link.section} href={preview && (link.section === "markets" || link.section === "portfolio") ? designLink(link.section) : link.href} aria-current={current === link.section ? "page" : undefined} data-menu={link.section} {...opener(link.section)}><Icon name={link.icon} size={18} /><span>{link.label}</span></Link>)}</nav>
+    {(Object.keys(NAV_MENUS) as MenuKey[]).map(key => <div key={key} className={`bg-menu is-${key}`} hidden={menu !== key} aria-label={key === "markets" ? "Markets products" : "Earn products"} role="group">
+      {NAV_MENUS[key].map(item => { const glyph = GLYPHS[item.glyph]; return <Link prefetch={false} key={item.href} href={item.href} className="bg-menu-item" aria-current={path === item.href ? "page" : undefined} onClick={() => setMenu(null)}><svg viewBox="0 0 120 64" aria-hidden="true">{glyph.guide && <path className="bg-tile-guide" d={glyph.guide} />}<path className="bg-menu-line" d={glyph.line} /></svg><span><b>{item.label}</b><small>{item.sub}</small></span></Link>; })}
+    </div>)}
+    <div className="grb-header-end">{preview ? <span className="grb-example-account"><Icon name="wallet" size={17} />Example account</span> : <><span className="grb-network"><i aria-hidden="true" />Base Sepolia</span><HeaderWallet /><MobileMenu /></>}</div></div></header>;
 }
 
 type SidebarLink = { href: string; label: string; icon: IconName };

@@ -68,21 +68,15 @@
 .bg-side > * { border: 1px solid var(--grb-line); border-radius: 22px; background: #fff; }
 
 /* The session wave: two lines slide while the market is open; flat and amber while it is closed. */
-.bg-wave { position: relative; height: 64px; overflow: hidden; background: var(--grb-soft); border-bottom: 1px solid var(--grb-line); }
-.bg-wave.is-open { background: #f3f7ff; }
-.bg-wave.is-closed { background: #fbf7f1; }
-.bg-wave-line { position: absolute; inset: 0 auto 0 0; width: 200%; height: 64px; fill: none; stroke: #b9bec7; stroke-width: 2; }
-.bg-wave-line path { vector-effect: non-scaling-stroke; }
-.bg-wave-line.is-back { stroke-width: 1.5; opacity: .4; }
-.bg-wave.is-open .bg-wave-line { stroke: var(--bg-blue); animation: bg-drift 9s linear infinite; }
-.bg-wave.is-open .bg-wave-line.is-back { animation-duration: 15s; }
-.bg-wave.is-closed .bg-wave-line { stroke: var(--bg-amber); }
-.bg-wave-chip { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(10, 11, 13, .08); font-size: 13px; font-weight: 600; color: var(--grb-copy); }
+.bg-wave { padding: 20px 24px 0; }
+.bg-wave-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--grb-soft); font-size: 13px; font-weight: 600; color: var(--grb-copy); }
 .bg-wave-chip i { width: 7px; height: 7px; border-radius: 50%; background: #b9bec7; }
-.bg-wave.is-open .bg-wave-chip { color: var(--bg-live-ink); }
-.bg-wave.is-open .bg-wave-chip i { background: var(--bg-live); }
-.bg-wave.is-closed .bg-wave-chip { color: var(--bg-amber-ink); }
+.bg-wave.is-open .bg-wave-chip { color: var(--bg-live-ink); background: #eefaf3; }
+.bg-wave.is-open .bg-wave-chip i { background: var(--bg-live); box-shadow: 0 0 0 4px rgba(16, 185, 129, .15); }
+.bg-wave.is-closed .bg-wave-chip { color: var(--bg-amber-ink); background: #fdf6ec; }
 .bg-wave.is-closed .bg-wave-chip i { background: var(--bg-amber); }
+.bg-wave-more:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.bg-wave-more:focus-visible { margin-left: 8px; font-size: 13px; }
 
 /* Product tiles: a shape, a short name, a dot. */
 .bg-products { display: flex; flex-wrap: wrap; gap: 16px 24px; }
@@ -132,9 +126,7 @@
 
 /* The project's one line, once, quietly, above the basket. */
 .bg-line { margin: 0; color: var(--grb-copy); font-size: 15px; }
-.bg-wave-more { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); padding: 7px 13px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(10, 11, 13, .08); font-size: 13px; font-weight: 500; color: var(--grb-ink); text-decoration: none !important; }
-@media (hover: hover) and (pointer: fine) { .bg-wave-more:hover { color: var(--bg-blue); } }
-@media (max-width: 600px) { .bg-wave-more { display: none; } }
+
 
 /* One colour: the assistant is ink, not a second brand. */
 .grb-app { --grb-ai-fill: #0a0b0d; --grb-ai-ink: #0a0b0d; }
@@ -146,7 +138,8 @@
 /* Earn: what each product pays, drawn; a dot rides the curve while the product is live. */
 .bg-earn { display: grid; gap: 20px; }
 .bg-earn-title { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
-.bg-earn-wave .bg-wave { border-bottom: 0; }
+.bg-earn-wave { background: none !important; border: 0 !important; box-shadow: none !important; }
+.bg-earn-wave .bg-wave { padding: 0; }
 .bg-earn-groups { display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px 24px; }
 .bg-earn-group { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 2 1 460px; }
 .bg-earn-group.is-lending { flex: 1 1 240px; }
@@ -420,3 +413,22 @@
 .grb-app .grb-calls-claims:not(:has(.is-primary)) > h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .grb-app .grb-calls-claims:not(:has(.is-primary)) li { font-size: 13px; color: var(--grb-copy); padding: 8px 0 0; }
 .grb-app .grb-calls-grid { align-items: start; }
+
+/* Markets and Earn open their products under the top bar: each product as its shape and a name. */
+.grb-app .grb-header-inner { position: relative; }
+.bg-menu { position: absolute; top: calc(100% - 6px); z-index: 60; display: grid; grid-auto-flow: column; grid-auto-columns: 190px; gap: 4px; padding: 8px; border-radius: 20px; background: #fff; border: 1px solid var(--grb-line); box-shadow: 0 18px 48px rgba(10, 11, 13, .12), 0 2px 6px rgba(10, 11, 13, .05); animation: bg-menu-in .16s ease-out; }
+.bg-menu[hidden] { display: none; }
+.bg-menu.is-markets { left: 168px; }
+.bg-menu.is-earn { left: 262px; }
+.bg-menu::before { content: ""; position: absolute; inset: -14px 0 auto; height: 14px; }
+.bg-menu-item { display: grid; gap: 10px; padding: 8px; border-radius: 14px; color: var(--grb-ink); text-decoration: none !important; }
+.bg-menu-item svg { width: 100%; height: 64px; padding: 6px 10px; box-sizing: border-box; border-radius: 12px; background: var(--grb-tint); overflow: visible; }
+.bg-menu-line { fill: none; stroke: var(--bg-blue); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.bg-menu-item span { display: grid; gap: 2px; padding: 0 4px 2px; }
+.bg-menu-item b { font-size: 15px; font-weight: 600; }
+.bg-menu-item small { font-size: 13px; color: var(--grb-copy); }
+.bg-menu-item[aria-current], .bg-menu-item:focus-visible { background: var(--grb-soft); }
+@media (hover: hover) and (pointer: fine) { .bg-menu-item:hover { background: var(--grb-soft); } .bg-menu-item:hover svg { background: #e3ecff; } }
+@keyframes bg-menu-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 930px) { .bg-menu { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .bg-menu { animation: none; } }
