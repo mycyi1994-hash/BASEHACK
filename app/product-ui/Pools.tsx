@@ -270,7 +270,7 @@ function PoolOverview({ snapshot, failure, retry, growth }: { snapshot: Snapshot
       <div className="grb-pool-mix-legend"><span><i aria-hidden="true" />MAG7 {mix.percent.toFixed(1)}% · {formatSharesShort(mix.pool.sharesMicros, 4)}</span><span><i aria-hidden="true" />dUSD {(100 - mix.percent).toFixed(1)}% · {formatUsdRounded(mix.pool.dollarsMicros)}</span></div>
     </div>}
     {(market || failure) && <PremiumGauge market={market} />}
-    <dl className="grb-fund-facts">
+    <details className="bg-fold bg-fold-inline bg-terms"><summary>Pool terms</summary><dl className="grb-fund-facts">
       <div><dt>Pool price</dt><dd>{price !== null ? `${formatUsdMicros(price, 2)} per MAG7` : "—"}</dd></div>
       <div><dt>NAV per share</dt><dd>{nav !== null ? formatUsdMicros(nav, 4) : pool?.nav.navMicros === null ? "Waiting for the next record" : "—"}</dd></div>
       <div><dt>Value per LP token</dt><dd>{pool && pool.supply > 0n && (nav !== null || price !== null) ? `${formatUsdMicros(lpTokenValueMicros(pool, nav ?? price!), 4)} at the ${nav !== null ? "NAV" : "pool’s price, the NAV record being over an hour old"}` : "—"}</dd></div>
@@ -280,7 +280,7 @@ function PoolOverview({ snapshot, failure, retry, growth }: { snapshot: Snapshot
       <div><dt>LP token, {growth.value ? windowLabel(growth.value) : "7 days"}</dt><dd>{performance(growth.value, pool !== null && nav === null)}</dd></div>
       <div><dt>Opened</dt><dd>{day(POOL_LAUNCHED_AT)}</dd></div>
       <div><dt>View pool</dt><dd><a className="grb-inline-tx" href={fundExplorer.address(FUND_DEPLOYMENT.pool)} target="_blank" rel="noreferrer">Base Sepolia<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a></dd></div>
-    </dl>
+    </dl></details>
   </section>;
 }
 
@@ -774,7 +774,7 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
   const feeShare = activity && position && pool.supply > 0n ? activity.poolFeesMicros * account.lpMicros / pool.supply : null;
   const claimRow = <div className="grb-wallet-claim">{claim?.state === "wallet" ? <span role="status">Confirm in your wallet…</span>
     : claim?.state === "chain" ? <span role="status">Sending demo dollars on Base Sepolia…</span>
-    : claimable ? <button type="button" className="grb-small-button" disabled={!fresh} onClick={() => void claimDollars()}>Get {formatUsdRounded(FUND_CLAIM_MICROS)} demo dollars</button>
+    : claimable ? <button type="button" className="bg-ord-chip" disabled={!fresh} onClick={() => void claimDollars()}>+ {formatUsdRounded(FUND_CLAIM_MICROS)} dUSD<span className="grb-sr-only"> demo dollars</span></button>
     : <span>More demo dollars in {waitLabel(account.nextClaimAt, now)}</span>}
     {claim?.state === "failed" && <p className="grb-inline-error" role="alert">{claim.message}</p>}</div>;
   const v4Block = !expert && v4Mine && (v4Mine.lp > 0n || v4Account?.waiting) ? <div className="grb-liquidity-position">
@@ -805,15 +805,15 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
       {positionBlock}
       {v4Block}
       {rangePool && <RangePositions positions={ownPositions} pool={rangePool} disabled={!rangeFresh} onClose={position => { setFailure(null); void run(false, position); }} />}
-      <div className="grb-wallet-balances">
-        <div><span>Demo dollars</span><b>{usd(account.dollarsMicros)}</b><small>dUSD, no value</small></div>
-        <div><span>MAG7 in wallet</span><b>{formatShares(account.sharesMicros)}</b><small>{nav !== null && account.sharesMicros > 0n ? formatUsdRounded(dollarsFor(account.sharesMicros, nav)) : "Base Sepolia"}</small></div>
+      <div className="grb-wallet-balances bg-ord-bal">
+        <div><b>{usd(account.dollarsMicros)}</b><span>dUSD</span><small className="grb-sr-only">Demo dollars, no value</small></div>
+        <div><b>{formatShares(account.sharesMicros)}</b><span>MAG7</span>{nav !== null && account.sharesMicros > 0n && <small>{formatUsdRounded(dollarsFor(account.sharesMicros, nav))}</small>}</div>
       </div>
       {account.dollarsMicros < 20n * ONE && claimRow}
       <GasNotice address={address} gasWei={account.gasWei} onFunded={reader.retry} />
       {v4 && <StrategyPicker value={strategy} onChange={next => { onStrategy(next); setFailure(null); }} range={Boolean(range)} priceUsd={usdOf(rangePool?.priceMicros ?? nav)} />}
       <div className="grb-order-input">
-        <label htmlFor="liquidity-simple">Demo dollars to add</label>
+        <label htmlFor="liquidity-simple" className="grb-sr-only">Demo dollars to add</label>
         <div><input id="liquidity-simple" inputMode="decimal" autoComplete="off" placeholder="0" value={tab === "add" ? dollarsText : ""} onChange={event => { setTab("add"); setMode("dollars"); setDollarsText(event.target.value); setFailure(null); }} aria-invalid={fresh && Boolean(dollarsText) && Boolean(addProblem)} aria-describedby="liquidity-simple-help" /><span>dUSD</span></div>
         <p id="liquidity-simple-help">{dollarsText && addProblem ? addProblem : receipt ?? `In your wallet: ${usd(account.dollarsMicros)}`}</p>
       </div>
@@ -834,9 +834,9 @@ function LiquidityPanel({ provider, chain, owner, reader, v4, range, onBusy, amo
     {tabs}
     {!fresh && <p className="grb-caption" role="status">Updating your balances from Base Sepolia…</p>}
     {positionBlock}
-    <div className="grb-wallet-balances">
-      <div><span>Demo dollars</span><b>{usd(account.dollarsMicros)}</b><small>dUSD, no value</small></div>
-      <div><span>MAG7 in wallet</span><b>{formatShares(account.sharesMicros)}</b><small>{nav !== null && account.sharesMicros > 0n ? formatUsdRounded(dollarsFor(account.sharesMicros, nav)) : "Base Sepolia"}</small></div>
+    <div className="grb-wallet-balances bg-ord-bal">
+      <div><b>{usd(account.dollarsMicros)}</b><span>dUSD</span><small className="grb-sr-only">Demo dollars, no value</small></div>
+      <div><b>{formatShares(account.sharesMicros)}</b><span>MAG7</span>{nav !== null && account.sharesMicros > 0n && <small>{formatUsdRounded(dollarsFor(account.sharesMicros, nav))}</small>}</div>
     </div>
     {claimRow}
     <GasNotice address={address} gasWei={account.gasWei} onFunded={reader.retry} />

@@ -169,7 +169,7 @@ export function FundOverview() {
       <article><span>Since launch</span><strong className={tone(since?.percent)}>{since ? signedPercent(since.percent) : figures.marketPending ? <Skeleton width={72} /> : "—"}</strong><small>{since ? `From ${formatUsdRounded(since.first.micros)} on ${day(since.first.at)}` : figures.marketPending ? <Skeleton width="60%" /> : "Unavailable"}</small></article>
     </div>
     {(pool.market || pool.failed) && <PremiumGauge market={pool.market} />}
-    <dl className="grb-fund-facts">
+    <details className="bg-fold bg-fold-inline bg-terms"><summary>Fund terms</summary><dl className="grb-fund-facts">
       <div><dt>Launch date</dt><dd>{since ? day(since.first.at) : "—"}</dd></div>
       <div><dt>Minimum order</dt><dd>$10 in demo dollars</dd></div>
       <div><dt>Management fee</dt><dd>0.00%</dd></div>
@@ -178,7 +178,7 @@ export function FundOverview() {
       <div><dt>Share token</dt><dd>{explorerUrlOf("fund", "token") ? <a className="grb-inline-tx" href={explorerUrlOf("fund", "token")!} target="_blank" rel="noreferrer">MAG7 on Base Sepolia<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a> : NOT_DEPLOYED}</dd></div>
       <div><dt>Holds</dt><dd>No real stocks or money: a demo basket priced from Coinbase tokenized stocks</dd></div>
       <div><dt>Last NAV record</dt><dd>{record ? <a className="grb-inline-tx" href={tx ? `${PROOF_DEPLOYMENT.explorerUrl}/tx/${tx}` : explorerUrlOf("registry") ?? PROOF_DEPLOYMENT.explorerUrl} target="_blank" rel="noreferrer">{shortTime(record.effectiveAt)} · Basescan<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a> : "—"}</dd></div>
-    </dl>
+    </dl></details>
   </section>;
 }
 

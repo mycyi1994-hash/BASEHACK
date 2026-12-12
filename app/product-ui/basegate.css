@@ -354,3 +354,49 @@
 .grb-app .grb-order-panel .grb-wallet-gate > p:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .grb-app .grb-order-panel .grb-wallet-gate > .grb-button { width: 100%; }
 .grb-app .grb-wallet-balances.bg-ord-bal > div > :is(b, span) { display: inline; margin: 0; }
+
+/* ---- Words sweep: captions, stat sub-lines, AI chips, sentence notices ---- */
+.grb-app .grb-main .grb-caption:not([role]),
+.grb-app .grb-main :is(dd, .grb-fund-grid > article, .grb-pools-summary-stats > div, .grb-calls-nav > div) > small,
+.grb-app .grb-main .grb-lq-note {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.grb-app .grb-main :is(.grb-strategy-ask, .grb-lq-explain) { display: none; }
+/* Top bar: one short line instead of a sentence */
+.grb-app .grb-testnet-bar { font-size: 0; padding-block: 4px; }
+.grb-app .grb-testnet-bar::after { content: "Testnet · demo funds"; font-size: 12px; letter-spacing: .02em; }
+/* Sentence-long red/amber boxes inside sections become one amber line */
+.grb-app .grb-main section > p.grb-inline-error[role=status],
+.grb-app .grb-main section > div.grb-inline-error[role=status] {
+  display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; margin: 8px 0;
+  color: #8a5a00; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.grb-app .grb-main section > :is(p, div).grb-inline-error[role=status]::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f0a000; }
+.grb-app .grb-main section > div.grb-inline-error[role=status] ul { display: inline; margin: 0; padding: 0; list-style: none; overflow: hidden; text-overflow: ellipsis; }
+.grb-app .grb-main section > div.grb-inline-error[role=status] li { display: inline; }
+/* One-click off: keep the bold verdict only */
+.grb-app .grb-one-click-off > span { font-size: 0; }
+.grb-app .grb-one-click-off > span > b { font-size: 14px; }
+/* Terms folds */
+.grb-app .bg-terms { margin-top: 12px; }
+.grb-app .bg-terms > summary { font-size: 14px; }
+/* Desk panel helper sentences */
+.grb-app .grb-main .grb-calls-claims > h4 { font-size: 13px; color: var(--grb-copy); font-weight: 500; }
+/* Pools: strategy cards show the picture and name only; no instructions */
+.grb-app .grb-strategy-options button > small,
+.grb-app .grb-strategy-draw-head > span,
+.grb-app .grb-pools-more > summary small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grb-app .grb-shape-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.grb-app .grb-shape-tools .grb-small-button { margin: 0; }
+/* Lending: empty position cards collapse to their heading; token sub-names go */
+.grb-app .grb-lending-card:has(> .grb-lending-empty) { padding-block: 14px; }
+.grb-app .grb-lending-card:has(> .grb-lending-empty) > header { border: 0; padding: 0; margin: 0; }
+.grb-app .grb-lending-card > .grb-lending-empty { display: none; }
+.grb-app .grb-lending-card > header:has(+ .grb-lending-empty) h3::after { content: " · none"; color: var(--grb-copy); font-weight: 400; }
+.grb-app .grb-main .grb-token small, .grb-app .grb-lending-market .grb-section-heading .grb-badge { display: none; }
+/* AI launcher: a round icon, not a banner over the content */
+.grb-app .grb-ask-launcher { width: 48px; height: 48px; padding: 0; justify-content: center; border-radius: 50%; }
+.grb-app .grb-ask-launcher > :is(span, small) { display: none; }
+.grb-app .grb-one-click [id$="-help"]:not(.is-problem),
+.grb-app .grb-main td > small,
+.grb-app .grb-activity-list a > span:not([class]) > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
