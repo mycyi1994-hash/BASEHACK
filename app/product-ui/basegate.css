@@ -174,3 +174,64 @@
   .bg-earn-group.is-lending .bg-earn-cards { grid-template-columns: 1fr; }
   .bg-earn-group.is-lending svg { aspect-ratio: 3 / 1; }
 }
+
+/* Portfolio: an empty ring until there is an address; then each holding as a card, each stock as a tile. */
+.bg-pf { display: grid; gap: 20px; }
+.bg-pf-empty { display: grid; justify-items: center; gap: 16px; padding: 40px 24px 32px; text-align: center; }
+.bg-pf-empty h2 { margin: 0; font-size: 24px; }
+.bg-pf-empty .grb-wallet-form { display: grid; gap: 8px; width: min(420px, 100%); text-align: left; }
+.bg-pf-empty .grb-wallet-form div { display: flex; gap: 8px; }
+.bg-pf-empty .grb-wallet-form input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--grb-line); border-radius: 12px; font: inherit; }
+.bg-pf-empty .grb-wallet-message:empty { display: none; }
+.bg-pf-art { width: 132px; height: 132px; fill: none; }
+.bg-pf-arc { stroke: var(--bg-blue); stroke-width: 14; stroke-linecap: butt; opacity: .18; stroke-dasharray: 1; animation: bg-draw 1.2s cubic-bezier(.2, .7, .2, 1) both, bg-glow 3.5s 1.4s ease-in-out infinite; }
+.bg-pf-arc:nth-child(2n) { animation-delay: .1s, 1.8s; }
+@keyframes bg-glow { 50% { opacity: .5; } }
+.bg-pf-address { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 8px 8px 14px; border: 1px solid var(--grb-line); border-radius: 999px; justify-self: start; }
+.bg-pf-address i { width: 8px; height: 8px; border-radius: 50%; background: var(--bg-live); }
+.bg-pf > .grb-wallet-holdings { margin: 0; padding: 20px 24px 24px; background: #fff; border: 1px solid var(--grb-line); border-radius: 22px; }
+.bg-pf .grb-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.bg-pf .grb-section-heading h2 { margin: 0; font-size: 18px; }
+.bg-pf .grb-section-heading span { color: var(--grb-copy); font-size: 13px; }
+.bg-pf-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 16px 0 20px; }
+.bg-pf-total span, .bg-pf-total small { display: block; color: var(--grb-copy); font-size: 13px; }
+.bg-pf-total strong { display: block; font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.bg-pf-stocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.bg-pf-stocks li { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--grb-line); border-radius: 18px; background: #fff; animation: bg-rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.bg-pf-stocks li.is-empty { background: var(--grb-soft); }
+.bg-pf-symbol { justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--grb-ink); color: #fff !important; font-size: 13px; font-weight: 700; text-decoration: none !important; }
+.bg-pf-stocks strong { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.bg-pf-stocks small { color: var(--grb-ink); font-size: 13px; font-weight: 600; }
+.bg-pf-stocks small span { color: var(--grb-copy); font-weight: 500; }
+.bg-pf-bar { position: relative; display: block; height: 8px; border-radius: 4px; background: #eef0f3; }
+.bg-pf-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--bg-blue); transition: width .6s cubic-bezier(.2, .7, .2, 1); }
+.bg-pf-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--grb-ink); }
+.bg-pf-table { margin-top: 16px; }
+.bg-pf-table summary { cursor: pointer; color: var(--grb-copy); font-size: 14px; font-weight: 500; }
+.bg-pf .grb-position-row.is-head { display: none; }
+@media (prefers-reduced-motion: reduce) { .bg-pf-arc, .bg-pf-stocks li { animation: none !important; } }
+@media (max-width: 600px) {
+  .bg-pf-stocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .bg-pf-total strong { font-size: 32px; }
+  .bg-pf > .grb-wallet-holdings { padding: 16px; }
+}
+
+/* The closed-market notice: one amber line; the details open on demand. */
+.grb-app .bg-notice { margin: 0; padding: 0; border: 1px solid #f0dcc0; border-radius: 14px; background: #fbf7f1; color: var(--bg-amber-ink); font-size: 14px; }
+.grb-app .bg-notice summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.grb-app .bg-notice summary::-webkit-details-marker { display: none; }
+.grb-app .bg-notice summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
+.grb-app .bg-notice[open] summary::after { transform: rotate(-135deg); }
+.grb-app .bg-notice summary i { width: 7px; height: 7px; border-radius: 50%; background: var(--bg-amber); }
+.grb-app .bg-notice summary span { font-weight: 500; }
+.grb-app .bg-notice p { margin: 0; padding: 0 14px 12px 29px; line-height: 1.5; }
+/* The assistant's guide: a quiet white strip, one line, then its questions as chips. */
+.grb-app .grb-ask-guide { background: #fff; border: 1px solid var(--grb-line); border-radius: 18px; box-shadow: none; padding: 14px 16px; }
+.grb-app .grb-ask-guide-mark { background: var(--grb-ink); }
+.grb-app .grb-ask-guide-head h2 { font-size: 15px; }
+.grb-app .grb-ask-guide-head p:not(.is-open) { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.grb-app .grb-ask-guide-actions button { border-radius: 999px; }
+.grb-app .grb-ask-guide-step { background: var(--bg-blue); }
+.grb-app .bg-pf-address { display: inline-flex; flex-wrap: nowrap; width: auto; margin: 0; font-size: 14px; }
+.grb-app .bg-pf-address button { width: auto; min-height: 0; margin: 0 0 0 4px; padding: 6px 12px; border-radius: 999px; background: var(--grb-soft); text-decoration: none; }
+.bg-pf .grb-ask-guide { margin: 0; }
