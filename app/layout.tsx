@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title,
       description,
-      images: [{ url: imageUrl, width: 1254, height: 1254, alt: "Six transparent layers, the Grabit mark" }],
+      images: [{ url: imageUrl, width: 1254, height: 1254, alt: "Six transparent layers, the Basegate mark" }],
     },
     twitter: { card: "summary_large_image", title, description, images: [imageUrl] },
     // A shared link opens as a Farcaster mini app (lib/miniapp.ts).

@@ -363,7 +363,7 @@ test("the Worker runs market activity on its own cron, apart from the NAV cycle:
   const results = await Promise.allSettled(pending);
   assert.deepEqual(results.map(result => result.status), ["rejected", "rejected"]);
   assert.ok(fetched.mock.callCount() > 0, "the chain was asked");
-  assert.deepEqual(errors.mock.calls.map(call => call.arguments[0]).sort(), ["Grabit market activity run failed", "Grabit pool results run failed"]);
+  assert.deepEqual(errors.mock.calls.map(call => call.arguments[0]).sort(), ["Basegate market activity run failed", "Basegate pool results run failed"]);
   // Nothing is written but each job's heartbeat, which says it failed (lib/engine/heartbeat.ts): no index, no usage.
   const rows = sql.prepare("SELECT key, value FROM engine_state ORDER BY key").all();
   assert.deepEqual(rows.map(row => row.key), ["heartbeat:market-activity", "heartbeat:pool-results"]);

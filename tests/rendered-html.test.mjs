@@ -37,7 +37,7 @@ async function render(pathname = "/") {
 // What a reader sees: no scripts, and no script nonces, which are random and could spell a word by chance.
 const visible = html => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/\snonce="[^"]*"/g, "").replaceAll("<!-- -->", "");
 
-test("the home page is Markets, as in Ganymede: the title with the one sentence, the categories, then the MAG7 market, with no fabricated values", async () => {
+test("the home page is Markets: the one sentence, the MAG7 market beside its order panel, then every product as a tile, with no fabricated values", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
@@ -46,34 +46,31 @@ test("the home page is Markets, as in Ganymede: the title with the one sentence,
   // Markets is the page's one h1; the line sits under it, and the title and link preview say the same.
   assert.deepEqual([...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map(([, text]) => text), ["Markets"]);
   assert.ok(html.includes(POSITIONING.line), "the line under the title");
-  assert.match(html, /<title>Grabit — Programmable stock markets on Base<\/title>/);
+  assert.match(html, /<title>Basegate — Programmable stock markets on Base<\/title>/);
   const meta = (name) => raw.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1]?.replaceAll("&#x27;", "'");
   for (const name of ["description", "og:description", "twitter:description"]) assert.equal(meta(name), POSITIONING.description, name);
   for (const name of ["og:title", "twitter:title"]) assert.equal(meta(name), POSITIONING.title, name);
-  // In order: the title, the categories, the MAG7 market.
-  const order = ["<h1>Markets</h1>", "aria-label=\"Product categories\"", "id=\"market-fund-preview\""].map(mark => html.indexOf(mark));
+  // In order: the title, the MAG7 market beside its order panel, then every product as a tile.
+  const order = ["<h1 class=\"grb-sr-only\">Markets</h1>", "id=\"market-fund-preview\"", "<section class=\"bg-products\" aria-label=\"Products\">"].map(mark => html.indexOf(mark));
   assert.ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), `sections in order: ${order}`);
-  const categories = html.match(/<nav class="grb-categories" aria-label="Product categories">([\s\S]*?)<\/nav>/)?.[1] ?? "";
-  // The categories filter the products on this page (All pressed first); the weekend story is a link.
-  assert.deepEqual([...categories.matchAll(/<button type="button" aria-pressed="(true|false)" aria-controls="market-products">([^<]*)<\/button>/g)].map(([, pressed, label]) => `${label}${pressed === "true" ? "*" : ""}`), ["All*", "Baskets", "Options", "Indexes", "Pools", "Lending"]);
-  assert.deepEqual([...categories.matchAll(/href="([^"]*)"/g)].map(([, href]) => href), ["/weekend"]);
-  // Under All, every product as a card linked to its page, each with its state from the pins, then the MAG7 market.
-  const products = html.match(/<section id="market-products"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
-  assert.deepEqual([...products.matchAll(/<a href="([^"]*)" class="grb-product-card" data-category="([a-z]+)"/g)].map(([, href, category]) => `${category} ${href}`),
-    // The Morpho Blue market on Base mainnet joins Lending once onchain/deployments/base-mainnet.json records it.
-    ["baskets /products/mag7", "options /options", "options /options/puts", "indexes /indexes", "pools /pools", "pools /pools", ...(MAINNET?.morphoMarket ? [`lending https://app.morpho.org/base/market/${MAINNET.morphoMarket}`] : []), "lending /borrow"]);
-  assert.equal(products.match(/<span class="grb-badge">Live<\/span>/g)?.length, 6 + (MAINNET?.indexFactory ? 1 : 0) + (MAINNET?.morphoMarket ? 1 : 0), "every deployed product is Live");
-  if (!MAINNET?.indexFactory) assert.match(products, /<span class="grb-badge is-muted">Preview<\/span><small>Preview in your browser\. Index factory: Not deployed on Base yet<\/small>/);
-  assert.ok(html.indexOf('id="market-products"') < html.indexOf('id="market-fund-preview"'), "the cards, then the MAG7 market");
+  const products = html.match(/<section class="bg-products" aria-label="Products">([\s\S]*?)<\/section>/)?.[1] ?? "";
+  // Two groups: what you buy (Markets) and what earns (Earn); every product is a tile linked to its page.
+  assert.deepEqual([...products.matchAll(/<h2>([^<]*)<\/h2>/g)].map(([, label]) => label), ["Markets", "Earn"]);
+  assert.deepEqual([...products.matchAll(/<a href="([^"]*)" class="bg-tile" data-category="([a-z]+)"/g)].map(([, href, category]) => `${category} ${href}`),
+    // The Morpho Blue market on Base mainnet joins Markets once onchain/deployments/base-mainnet.json records it.
+    ["baskets /products/mag7", "indexes /indexes", ...(MAINNET?.morphoMarket ? [`lending https://app.morpho.org/base/market/${MAINNET.morphoMarket}`] : []), "options /options", "options /options/puts", "pools /pools", "pools /pools", "lending /borrow"]);
+  // A tile's words are its short name; its full name, chain and state are its accessible name, and a dot shows the state.
+  assert.equal(products.match(/<i class="bg-dot is-live" aria-hidden="true"><\/i>/g)?.length, 6 + (MAINNET?.indexFactory ? 1 : 0) + (MAINNET?.morphoMarket ? 1 : 0), "every deployed product is Live");
+  assert.match(products, /aria-label="Magnificent 7 Basket \(MAG7\)\. Base Sepolia · demo fund\. Live"/);
+  if (!MAINNET?.indexFactory) assert.match(products, /aria-label="[^"]*Preview in your browser\. Index factory: Not deployed on Base yet"[\s\S]*?bg-dot is-off/);
   // The MAG7 market, as in Ganymede.
   assert.match(html, /Magnificent 7 Basket/);
-  assert.match(html, />Invest </);
+  assert.match(html, /<aside class="bg-side" aria-label="Invest in MAG7">[\s\S]*?<h2 id="invest-title">Invest in MAG7<\/h2>/, "the order panel beside the basket");
   assert.match(html, /You are on Base Sepolia\. Balances are demo funds with no real value\./);
   assert.match(html, /Connect wallet/);
   assert.match(html, /<abbr title="Net asset value: what the tokenized stocks behind one share are worth">NAV<\/abbr> per share/);
   assert.match(html, /Priced from Coinbase’s Chainlink NAV feeds on Base/);
   assert.doesNotMatch(html, /Try to break it|Recent investor activity|Built on Base|What you can do/, "no developer exercise or pitch deck on the page");
-  assert.match(html, /href="\/products\/mag7#investment"/);
   assert.doesNotMatch(html, /Try verification|Try changing one price|<img\b[^>]*clearform-stack/);
   assert.doesNotMatch(html, /\$12,454|Example account|coming soon/i);
 });
@@ -82,7 +79,7 @@ test("the story page walks one recorded weekend with dated figures, labelled exa
   const response = await render("/weekend");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
-  assert.match(html, /<title>What happens when the market closes · Grabit<\/title>/);
+  assert.match(html, /<title>What happens when the market closes · Basegate<\/title>/);
   assert.match(html, /<h1>What happens when the market closes<\/h1>/);
   assert.match(html, /27 to 30 November 2026, as recorded/);
   assert.match(html, /Every figure below was read from Base at the time shown beside it\. Anything hypothetical is marked Example\. Nothing here is a forecast\./);
@@ -101,7 +98,7 @@ test("the story page walks one recorded weekend with dated figures, labelled exa
   assert.match(stops.mon.body, /<th scope="row">NVDAc<\/th><td>\$149\.61<\/td><td>\$149\.52<\/td><td>Mon 30 Nov, 09:27 UTC<\/td><td>\$149\.36<\/td><td>−0\.11%<\/td>/);
   assert.match(stops.mon.body, /came to \$99\.51 at the pools against \$99\.68 at the feeds, −0\.16%\./);
   // The publisher's first record on Base Sepolia, said to come after the open, with its transaction on Basescan.
-  assert.match(stops.mon.body, /Grabit’s contracts went to Base Sepolia that morning \(the NAV registry in block 65,546,525\), so the first record there came after the open, not at it\./);
+  assert.match(stops.mon.body, /Basegate’s contracts went to Base Sepolia that morning \(the NAV registry in block 65,546,525\), so the first record there came after the open, not at it\./);
   assert.match(stops.mon.body, /The deploy published one record to seed the pools, \$99\.999993 a share at 09:33 UTC\. The publisher’s own first record is dated Mon 30 Nov, 09:35 UTC: MAG7 at \$99\.681235 a share, taken with every gate passing/);
   assert.match(stops.mon.body, /href="https:\/\/sepolia\.basescan\.org\/tx\/0x54de33f8b769ed00dfef4a5282b0697d87c774d5da0ca00f22d210cd79ec0980"[^>]*>transaction 0x54de33f8…0980/);
   assert.match(stops.mon.body, /Demo records on a test network: MAG7 there has no value\./);
@@ -136,7 +133,7 @@ test("the primitives page lists all eight with their honest state, their source 
   const response = await render("/primitives");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
-  assert.match(html, /<title>Primitives · Grabit<\/title>/);
+  assert.match(html, /<title>Primitives · Basegate<\/title>/);
   assert.match(html, /<h1>Primitives<\/h1>/);
   assert.deepEqual([...html.matchAll(/<article class="grb-primitive" id="([a-z-]+)" aria-labelledby="primitive-[a-z-]+"><header><div><h3 id="primitive-[a-z-]+">([^<]*)<\/h3>/g)].map(([, id, name]) => [id, name]),
     [["session-guard", "Session Guard"], ["feed-nav", "Basket NAV feed"], ["weekend-pools", "Weekend-aware pools"], ["session-options", "Session-settled options"], ["publisher-gates", "Publisher gates"], ["index-factory", "Index factory"], ["guard-adapters", "Session guard adapters"], ["indicative-nav", "Weekend indicative value"]]);
@@ -174,16 +171,17 @@ test("a tab from before a deploy loads the page it was opening again, once, when
 });
 
 test("public product routes share navigation and select the right destination before hydration", async () => {
-  // The bottom bar on a phone: Ganymede's five places. Every other page is in the menu.
-  const expected = [["/", "Markets"], ["/pools", "Pools"], ["/options", "Options"], ["/portfolio", "Portfolio"], ["/products/mag7/transparency", "Transparency"]];
+  // Four places, on the top bar and on a phone's bottom bar: Earn holds the options, pools and lending, Status the
+  // verification pages. Every other page is in the More menu.
+  const expected = [["/", "Markets"], ["/options", "Earn"], ["/portfolio", "Portfolio"], ["/status", "Status"]];
   for (const [path, current, heading] of [
     ["/", "/", "Magnificent 7 Basket"],
-    ["/weekend", null, "What happens when the market closes"],
+    ["/weekend", "/status", "What happens when the market closes"],
     ["/primitives", null, "Primitives"],
-    ["/pools", "/pools", "Provide liquidity to MAG7"],
-    ["/borrow", null, "MAG7 lending market"],
-    ["/products/mag7", null, "Fund overview"],
-    ["/products/mag7/transparency", "/products/mag7/transparency", "Transparency"],
+    ["/pools", "/options", "Provide liquidity to MAG7"],
+    ["/borrow", "/options", "MAG7 lending market"],
+    ["/products/mag7", "/", "Fund overview"],
+    ["/products/mag7/transparency", "/status", "Transparency"],
     ["/portfolio", "/portfolio", "Your wallet"],
   ]) {
     const response = await render(path);
@@ -200,12 +198,14 @@ test("public product routes share navigation and select the right destination be
   }
 });
 
-const sidebarOf = html => html.match(/<nav class="grb-sidebar" aria-label="Workspace">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+// The More menu holds every page in groups (the sidebar it replaced listed the same).
+const sidebarOf = html => html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
 const groupsOf = nav => [...nav.matchAll(/<div class="grb-sidebar-group"><span class="grb-sidebar-label">([^<]*)<\/span>([\s\S]*?)<\/div>/g)].map(([, label, body]) => [label, [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, text]) => [text.replace(/<svg\b[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, ""), attrs.match(/href="([^"]*)"/)?.[1]])]);
 
-test("the sidebar groups every page as Ganymede does (invest, verify, build), the phone menu matches it, and every link leads to a page", async () => {
+test("the More menu groups every page (invest, verify, build), and every link leads to a page", async () => {
   const html = visible(await (await render("/")).text());
-  const groups = groupsOf(sidebarOf(html));
+  const menuOf = sidebarOf;
+  const groups = groupsOf(menuOf(html));
   // Status and Permissions join Verify only in a build that has their routes (app/layout.tsx looks
   // for app/status/page.tsx and app/permissions/page.tsx), so this holds before and after they land.
   const optional = [];
@@ -215,9 +215,7 @@ test("the sidebar groups every page as Ganymede does (invest, verify, build), th
     ["Verify", [["Transparency", "/products/mag7/transparency"], ["Weekend record", "/weekend"], ["Methodology", "/methodology"], ["Risks", "/limitations"], ...optional]],
     ["Build", [["Primitives", "/primitives"], ["Try it in 3 minutes", "/start"], ["Integrations", "/developers"], ["For issuers", "/issuers"]]],
   ]);
-  const menu = html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
-  assert.ok(menu, "the phone menu is rendered");
-  assert.deepEqual(groupsOf(menu), groups, "the phone menu lists the same groups and pages");
+  assert.doesNotMatch(html, /class="grb-sidebar"/, "no sidebar: the page uses the width");
   // No link in the navigation or the footer leads nowhere: /status and /permissions appear only with their routes.
   const hrefs = new Set([...html.matchAll(/<(?:nav|footer)\b[\s\S]*?<\/(?:nav|footer)>/g)].flatMap(([block]) => [...block.matchAll(/href="(\/[^"#]*)/g)].map(([, href]) => href)));
   for (const href of hrefs) assert.equal((await render(href)).status, 200, href);
@@ -227,7 +225,7 @@ test("the sidebar groups every page as Ganymede does (invest, verify, build), th
   }
   // Each page marks its own entry, and only that one.
   for (const [path, current] of [["/", "/"], ["/weekend", "/weekend"], ["/primitives", "/primitives"], ["/pools", "/pools"], ["/options/puts", "/options"], ["/indexes", "/indexes"], ["/products/mag7", "/"], ["/products/mag7/transparency", "/products/mag7/transparency"], ["/borrow", "/borrow"], ["/developers", "/developers"]]) {
-    const marked = [...sidebarOf(visible(await (await render(path)).text())).matchAll(/<a\b[^>]*href="([^"]*)"[^>]*aria-current="page"|<a\b[^>]*aria-current="page"[^>]*href="([^"]*)"/g)].map(([, a, b]) => a ?? b);
+    const marked = [...menuOf(visible(await (await render(path)).text())).matchAll(/<a\b[^>]*href="([^"]*)"[^>]*aria-current="page"|<a\b[^>]*aria-current="page"[^>]*href="([^"]*)"/g)].map(([, a, b]) => a ?? b);
     assert.deepEqual(marked, [current], path);
   }
 });
@@ -292,8 +290,8 @@ test("the one-click basket buy is on in the built default: the real-funds warnin
     assert.doesNotMatch(buttons[0].tag, /\sdisabled\b/, "no dead button");
     assert.doesNotMatch(oneClick, /Buy for|Review before you buy|Buy with one confirmation|Confirm in your wallet/, "the Buy control waits for a wallet, the attestation, the caps, a live quote and every gate");
     // The panel's own terms: who holds what, who issues what, no advice, no affiliation, not for U.S. persons.
-    assert.match(oneClick, /<b>Not an offer and not advice\.<\/b> Grabit never holds your funds and issues nothing: you buy Coinbase tokenized stocks on Aerodrome’s pools from your own wallet/, path);
-    assert.match(oneClick, /Grabit takes no fee, gives no investment advice and promises no return\./, path);
+    assert.match(oneClick, /<b>Not an offer and not advice\.<\/b> Basegate never holds your funds and issues nothing: you buy Coinbase tokenized stocks on Aerodrome’s pools from your own wallet/, path);
+    assert.match(oneClick, /Basegate takes no fee, gives no investment advice and promises no return\./, path);
     assert.match(oneClick, /not affiliated with, endorsed by or sponsored by Coinbase, Aerodrome, Base or any company named here\. Not available to U\.S\. persons or in the United States and its territories\./, path);
     assert.match(oneClick, /refused while the US session is closed, a feed is over 24 hours old or a token is paused, or any pool is more than 1% from its NAV feed/, path);
   }
@@ -322,7 +320,7 @@ test("with ONE_CLICK_BUY_ENABLED at \"false\" the page is the read-only preview 
     assert.match(start, /Nothing here is real money\./);
     assert.match(start, /One-click buying is not enabled, so it is a read-only preview\./);
     const risks = visible(await (await render("/limitations")).text());
-    assert.match(risks, /No real money moves, and Grabit does not hold the underlying tokenized stocks/);
+    assert.match(risks, /No real money moves, and Basegate does not hold the underlying tokenized stocks/);
     assert.doesNotMatch(risks, /Buying the stocks directly uses real funds/);
   });
   // Any value but the exact string "true" is off, and so is no value at all.
@@ -347,7 +345,7 @@ test("Pools offers liquidity from a wallet on Base Sepolia, and shows no pool fi
   assert.match(html, /A deposit worth \$1,000 in demo dollars at the NAV, half of it in MAG7/);
   assert.match(html, /Reading market activity from Base Sepolia…/);
   for (const address of basescanAddresses(html)) assert.ok(PINNED.has(address), `${address} is a pinned contract`);
-  assert.match(html, /<title>Pools · Grabit<\/title>/);
+  assert.match(html, /<title>Pools · Basegate<\/title>/);
   assert.equal(html.match(/You are on Base Sepolia/g).length, 1, "one testnet notice");
 });
 
@@ -475,13 +473,13 @@ test("public pages and llms.txt name no earlier network, wallet or token family"
 });
 
 test("public pages and llms.txt carry no earlier project or fund name", async () => {
-  // The project and the fund were renamed to Grabit and MAG7. The old names are spelled with a
+  // The project and the fund were renamed to Basegate and MAG7. The old names are spelled with a
   // character class here so that a repository-wide search for them finds nothing.
   const earlier = /gan[y]mede|us[ ]tech[ ]basket|us-tech[-]x|\bU[S]TX\b|\bg[m]d-|\bG[M]D\b/i;
   for (const path of ["/", "/weekend", "/primitives", "/start", "/pools", "/borrow", "/options", "/options/puts", "/calls", "/indexes", "/products/mag7", "/products/mag7/transparency", "/portfolio", "/developers", "/issuers", "/methodology", "/limitations", "/permissions", "/status", "/embed/mag7", "/proof"]) {
     const html = await (await render(path)).text();
     assert.doesNotMatch(html, earlier, path);
-    if (path !== "/proof" && path !== "/calls") assert.match(visible(html), /Grabit|MAG7/, path); // /proof and /calls redirect
+    if (path !== "/proof" && path !== "/calls") assert.match(visible(html), /Basegate|MAG7/, path); // /proof and /calls redirect
   }
   const { readFile } = await import("node:fs/promises");
   assert.doesNotMatch(await readFile(new URL("../public/llms.txt", import.meta.url), "utf8"), earlier, "llms.txt");
@@ -512,16 +510,15 @@ test("the product page shows fund figures and the home page's market shows the p
   const markets = visible(await (await render("/")).text());
   // On the page itself, beside the NAV (it used to be matched in the old page description).
   assert.match(markets, /<section id="market-fund-preview"[\s\S]*?Priced from Coinbase’s Chainlink NAV feeds on Base[\s\S]*?<\/section>/);
-  // The cross-check sits in the home page's market; the MAG7 page links to Transparency instead of repeating it.
+  // The cross-check lives on Transparency (under Status); Markets and the MAG7 page link to it instead of repeating it.
   assert.doesNotMatch(product, /grb-price-confidence/);
-  for (const html of [markets]) {
-    assert.match(html, /grb-price-confidence is-compact/);
-    assert.match(html, /Two price sources/);
-    assert.doesNotMatch(html, /Price checks complete/, "price comparison starts unchecked");
-  }
-  // The home page's market shows the latest activity in brief and links to the full list on the MAG7 page.
-  assert.match(markets, /<section class="grb-market-pulse" aria-labelledby="pulse-title">/);
-  assert.match(markets, /href="\/products\/mag7#activity"/);
+  assert.doesNotMatch(markets, /grb-price-confidence/);
+  const transparency = visible(await (await render("/products/mag7/transparency")).text());
+  assert.match(transparency, /class="grb-price-confidence"/);
+  assert.match(transparency, /Two price sources/);
+  assert.doesNotMatch(transparency, /Price checks complete/, "price comparison starts unchecked");
+  // The activity list lives on the MAG7 page; Markets keeps to the basket and the product tiles.
+  assert.doesNotMatch(markets, /grb-market-pulse/);
   assert.match(markets, /href="\/issuers"/);
   assert.match(markets, /href="\/developers"/);
 });
@@ -532,7 +529,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(issuers, /Contact us/);
   assert.match(issuers, /Start on Testnet/);
   assert.match(issuers, /No paid issuer service or real-money fund is currently offered/);
-  assert.doesNotMatch(issuers, /Roadmap|The road to mainnet|How Grabit earns|database writes|configuration file|SHA-256/);
+  assert.doesNotMatch(issuers, /Roadmap|The road to mainnet|How Basegate earns|database writes|configuration file|SHA-256/);
   const developers = visible(await (await render("/developers")).text());
   assert.match(developers, /\/api\/v1\/mag7/);
   assert.match(developers, /latestNav/);
@@ -699,8 +696,8 @@ test("the quick start walks the loop in order, marks no step done before it is c
   const response = await render("/start");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
-  assert.match(html, /<title>Try it in 3 minutes · Grabit<\/title>/);
-  assert.match(html, /<h1>Try Grabit in 3 minutes<\/h1>/);
+  assert.match(html, /<title>Try it in 3 minutes · Basegate<\/title>/);
+  assert.match(html, /<h1>Try Basegate in 3 minutes<\/h1>/);
   const steps = [...html.matchAll(/<h2 id="start-step-(\d)"><span class="grb-sr-only">Step \d: <\/span>([^<]*)<\/h2>/g)].map(([, n, title]) => [Number(n), title]);
   assert.deepEqual(steps.map(([n]) => n), [1, 2, 3, 4, 5, 6]);
   assert.match(steps[1][1], /Connect a wallet on Base Sepolia/);
@@ -722,11 +719,11 @@ test("the quick start walks the loop in order, marks no step done before it is c
   for (const href of ["/products/mag7#investment", "/portfolio", "/products/mag7/transparency", "/indexes", "/options", "/pools"]) assert.match(html, new RegExp(`href="${href}"`), href);
 });
 
-test("the sidebar and the story page lead to the quick start, the categories to the weekend story, and the phone menu lists every page", async () => {
+test("the More menu and the story page lead to the quick start, the session wave to the weekend story, and the menu lists every page", async () => {
   const html = visible(await (await render("/")).text());
-  assert.match(sidebarOf(html), /href="\/start"[^>]*>[\s\S]*?Try it in 3 minutes/, "the quick start in the sidebar");
-  assert.match(html, /aria-label="Product categories"[\s\S]*?href="\/weekend"[^>]*>When the market closes/, "the weekend story among the categories");
-  assert.match(html, /Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla and Alphabet\./, "the seven constituents, no others");
+  assert.match(sidebarOf(html), /href="\/start"[^>]*>[\s\S]*?Try it in 3 minutes/, "the quick start in the More menu");
+  assert.match(html, /<div class="bg-wave[^"]*">[\s\S]*?href="\/weekend"[^>]*>When the market closes/, "the weekend story on the session wave");
+  assert.match(html, /Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla, Alphabet</, "the seven constituents, no others");
   assert.doesNotMatch(html, /Oracle|Palantir/);
   const menu = html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(menu, "the phone menu is rendered");
@@ -743,7 +740,7 @@ test("Integrations lists the Base primitives with their state and how to read ea
   for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "Session guard adapters", "Weekend indicative value", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk", "Cash-secured put desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
   assert.match(html, /new GrabitMorphoOracle\(guard, (address\(0\)|0x[0-9a-fA-F]{40}), 8, 6/);
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/docs\/INTEGRATING_SESSION_GUARD\.md"/);
-  assert.match(html, /Grabit is not affiliated with those protocols\./);
+  assert.match(html, /Basegate is not affiliated with those protocols\./);
   if (!MAINNET?.indicativeNav) assert.match(html, /GrabitIndicativeNav: Not deployed on Base yet\./);
   assert.match(html, /It is indicative, not a NAV: nothing here settles, lends or liquidates on it/);
   assert.match(html, /latestRoundData\(\) returns/);
@@ -771,7 +768,7 @@ test("every page carries the Farcaster mini app embed, and the Worker serves the
   assert.equal(manifest.status, 200);
   const body = await manifest.json();
   assert.equal(body.accountAssociation, undefined, "no association is configured in the build");
-  assert.equal(body.miniapp.name, "Grabit");
+  assert.equal(body.miniapp.name, "Basegate");
   assert.equal(manifest.headers.get("X-Frame-Options"), "DENY");
 });
 
@@ -780,7 +777,7 @@ test("Status says what is alive now: the pinned contracts, and with no database 
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<h1>Status<\/h1>/);
-  assert.match(html, /Whether Grabit is alive right now/);
+  assert.match(html, /Whether Basegate is alive right now/);
   assert.match(html, /As of \d{1,2} \w{3} 20\d\d, \d\d:\d\d UTC\. Read again every 30 seconds\./);
   // The last record and the last attempt: unavailable, each with its reason, and no figure.
   assert.match(html, /Last NAV record[\s\S]*?UNAVAILABLE[\s\S]*?The engine database could not be read\./);

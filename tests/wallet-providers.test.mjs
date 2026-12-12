@@ -74,7 +74,7 @@ test("the remembered choice is restored only while that wallet is on offer, and 
 
 test("Base Account is created from the SDK on first use, for Base Sepolia and Base, once per page, and marked a smart wallet", async () => {
   // Base Sepolia first (the default chain), then Base mainnet, where the Index Builder sends createIndex.
-  assert.deepEqual(baseAccountOptions("https://grabit.test", 84532, null), { appName: "Grabit", appLogoUrl: "https://grabit.test/favicon.svg", appChainIds: [84532, 8453], preference: { telemetry: false } });
+  assert.deepEqual(baseAccountOptions("https://grabit.test", 84532, null), { appName: "Basegate", appLogoUrl: "https://grabit.test/favicon.svg", appChainIds: [84532, 8453], preference: { telemetry: false } });
   assert.deepEqual(baseAccountOptions("https://grabit.test", 8453, null).appChainIds, [8453]);
   const suffix = "0x6263010080218021802180218021802180218021";
   assert.deepEqual(baseAccountOptions("https://grabit.test", 84532, suffix).preference, { telemetry: false, attribution: { dataSuffix: suffix } });

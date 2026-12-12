@@ -127,7 +127,7 @@ export function StatusPage({ initial }: { initial: StatusReport }) {
   }, []);
   return <ProductShell><DocumentBar current="status" parent={{ href: "/", label: "Markets" }} />
     <div className="grb-document-layout"><DocumentMenu current="status" />
-      <article className="grb-document"><header><h1>Status</h1><p>Whether Grabit is alive right now: the last NAV record, the last attempt and what stopped it, each pricing gate, the scheduled jobs, the connection to Base Sepolia and which contracts are deployed.</p></header>
+      <article className="grb-document"><header><h1>Status</h1><p>Whether Basegate is alive right now: the last NAV record, the last attempt and what stopped it, each pricing gate, the scheduled jobs, the connection to Base Sepolia and which contracts are deployed.</p></header>
         <StatusPanels report={report} refreshFailedAt={refreshFailedAt} />
       </article>
     </div>

@@ -1,5 +1,5 @@
 /**
- * Ask Grabit: answers visitors' questions about MAG7 with an OpenAI model that reads the chain through
+ * Ask Basegate: answers visitors' questions about MAG7 with an OpenAI model that reads the chain through
  * the same read-only tools as the MCP server (`/mcp`). The model sees only what the tools return,
  * so every figure in an answer comes from the registry, the fund and the pools when it is asked.
  *
@@ -26,7 +26,7 @@ export const ASSISTANT_LIMITS = {
 } as const;
 
 export const ASSISTANT_SYSTEM_PROMPT = [
-  "You are Ask Grabit, the assistant on Grabit, a demo fund app on Base Sepolia.",
+  "You are Ask Basegate, the assistant on Basegate, a demo fund app on Base Sepolia.",
   "MAG7, the Magnificent 7 Basket, is one share that tracks seven Coinbase tokenized US tech stocks on Base (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc). Every five minutes during the US equity session (04:00 to 20:00 New York time on weekdays, except NYSE holidays) the stocks are priced from Coinbase Chainlink NAV feeds on Base and the NAV, with a SHA-256 fingerprint of its document, is recorded in a registry on Base Sepolia.",
   "Wallets invest demo dollars (dUSD) at the fund at the NAV, or trade on two MAG7/dUSD pools: a constant-product pool kept near the NAV by an arbitrage keeper, and a Uniswap v4 pool whose hook moves it to each NAV record. MAG7 can also be posted as collateral to borrow dUSD.",
   "Answer from the tools: call them for any number, and give the time the figure is as of. If a tool fails, say so; never guess a figure.",
@@ -125,7 +125,7 @@ async function runTool(tools: readonly McpTool[], call: ToolCall): Promise<strin
     return clip(JSON.stringify(await tool.run(args)), ASSISTANT_LIMITS.toolResultChars);
   } catch (error) {
     if (error instanceof ToolInputError || isNotDeployed(error)) return error.message;
-    console.error(`Ask Grabit tool ${tool.name} failed`, (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[url]"));
+    console.error(`Ask Basegate tool ${tool.name} failed`, (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "[url]"));
     return "Base Sepolia could not be read right now.";
   }
 }
@@ -203,12 +203,12 @@ export async function* streamGrabit(conversation: ChatMessage[], tools: readonly
         signal: AbortSignal.timeout(45_000),
       });
     } catch (error) {
-      console.error("Ask Grabit: the model could not be reached", error instanceof Error ? error.name : "error");
+      console.error("Ask Basegate: the model could not be reached", error instanceof Error ? error.name : "error");
       throw new AssistantError("The assistant could not be reached. Try again in a minute.", 502, "upstream");
     }
     if (!response.ok) {
       const refusal = await response.json().catch(() => ({})) as Completion;
-      console.error("Ask Grabit: the model refused the request", response.status, refusal.error?.code ?? refusal.error?.type ?? "");
+      console.error("Ask Basegate: the model refused the request", response.status, refusal.error?.code ?? refusal.error?.type ?? "");
       throw new AssistantError(response.status === 429 ? "The assistant is busy. Try again in a minute." : "The assistant is unavailable right now.", 502, "upstream");
     }
     let answer = "";

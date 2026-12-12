@@ -5,7 +5,7 @@ judging 25% on building in public: dated progress posts and community growth. Ev
 dated, at most 280 characters counted as typed (links included at full length; X counts each link as
 23, so the real count is lower), and says only what is true on its date. Rules for every post:
 
-- Facts only. No users, volume, integrations or partners that do not exist. Grabit is independent:
+- Facts only. No users, volume, integrations or partners that do not exist. Basegate is independent:
   "reads Coinbase's NAV feeds", never "with" or "powered by" Coinbase, Base or Chainlink.
 - **What is true on 1 Dec 2026:** the Base Sepolia stack is deployed since Mon 30 Nov (14 contracts,
   every source an exact match on Sourcify and verified on Blockscout); the app is live at
@@ -35,7 +35,7 @@ dated, at most 280 characters counted as typed (links included at full length; X
 
 **Tue 1 Dec: live on Base Sepolia** (274 characters)
 
-> Grabit is live on Base Sepolia: 14 contracts, and a MAG7 basket NAV recorded on chain every 5 minutes while the US market is open. The status page shows the last record, every pricing gate and every cron.
+> Basegate is live on Base Sepolia: 14 contracts, and a MAG7 basket NAV recorded on chain every 5 minutes while the US market is open. The status page shows the last record, every pricing gate and every cron.
 >
 > Demo funds, no value.
 > https://grabit-base.gana003.workers.dev/status
@@ -44,7 +44,7 @@ Screenshot: `docs/submission/screenshots/status.png`.
 
 **Wed 2 Dec: verified source** (256 characters)
 
-> All 14 Grabit contracts on Base Sepolia have verified source: an exact match on Sourcify and verified on Blockscout, with no API key. Addresses are written by the deploy script, never typed by hand.
+> All 14 Basegate contracts on Base Sepolia have verified source: an exact match on Sourcify and verified on Blockscout, with no API key. Addresses are written by the deploy script, never typed by hand.
 > https://github.com/mycyi1994-hash/BASEHACK/commit/9e0d546
 
 Screenshot: `docs/submission/screenshots/permissions.png` (every contract with its address and keys).
@@ -109,7 +109,7 @@ Screenshot: `docs/submission/screenshots/rpc-limits.png` (the two refusals, as r
 
 **Thu 10 Dec: the submission post (with the video)** (280 characters with a 59-character Loom share link; if the link is longer, drop "Session guard, basket NAV feed, weekend pools.")
 
-> Grabit for @buildonbase Stocks Maxxing Season: programmable stock markets on Base, built to stay correct when the oracle sleeps. Session guard, basket NAV feed, weekend pools. Demo funds, no value. Not for U.S. persons.
+> Basegate for @buildonbase Stocks Maxxing Season: programmable stock markets on Base, built to stay correct when the oracle sleeps. Session guard, basket NAV feed, weekend pools. Demo funds, no value. Not for U.S. persons.
 >
 > <Loom URL>
 

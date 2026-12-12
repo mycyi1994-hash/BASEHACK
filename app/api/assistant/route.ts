@@ -5,7 +5,7 @@ import { mag7Tools } from "../../mcp/tools";
 export const dynamic = "force-dynamic";
 
 /**
- * Ask Grabit: answers a visitor's question from the read-only MAG7 tools. Same-site only, so other
+ * Ask Basegate: answers a visitor's question from the read-only MAG7 tools. Same-site only, so other
  * sites cannot spend the site's model allowance; each question counts against a daily allowance.
  */
 export async function POST(request: Request) {
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
         try {
           for await (const event of events) controller.enqueue(line(event));
         } catch (error) {
-          if (!(error instanceof AssistantError)) console.error("Ask Grabit failed", error instanceof Error ? error.name : "error");
+          if (!(error instanceof AssistantError)) console.error("Ask Basegate failed", error instanceof Error ? error.name : "error");
           controller.enqueue(line({ type: "error", message: error instanceof AssistantError ? error.message : "The assistant is unavailable right now." }));
         }
         controller.close();
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   } catch (error) {
     if (error instanceof AssistantError) return noStoreJson({ error: error.message, code: error.code }, { status: error.status });
-    console.error("Ask Grabit failed", error instanceof Error ? error.name : "error");
+    console.error("Ask Basegate failed", error instanceof Error ? error.name : "error");
     return noStoreJson({ error: "The assistant is unavailable right now.", code: "failed" }, { status: 500 });
   }
 }

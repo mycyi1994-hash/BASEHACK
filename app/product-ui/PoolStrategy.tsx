@@ -20,10 +20,10 @@ import { fetchWhenDeployed, poolsApiDeployed } from "./deployedFetch";
 // as on Meteora's DLMM Pro, the shape is a grid of blocks to draw, presets included, and a setup is
 // kept by name in this browser.
 // One chart draws where the deposit's dollars would sit by price, or, switched, both pooled pools'
-// liquidity as read on Base Sepolia; Ask Grabit explains the chosen strategy, or one's own settings, with
+// liquidity as read on Base Sepolia; Ask Basegate explains the chosen strategy, or one's own settings, with
 // the figures on screen.
 
-// Ask Grabit takes questions of up to 1,000 characters (ASSISTANT_LIMITS.messageChars in lib/assistant/ask.ts).
+// Ask Basegate takes questions of up to 1,000 characters (ASSISTANT_LIMITS.messageChars in lib/assistant/ask.ts).
 const ASK_LIMIT = 1_000;
 const money = (value: number, digits = 2) => `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 const signed = (ratio: number) => `${ratio > 0 ? "+" : ratio < 0 ? "−" : ""}${Math.abs(Math.round(ratio * 1000) / 10)}%`;
@@ -521,7 +521,7 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
         onPointerEnter={() => setHover(index)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(index)} onBlur={() => setHover(null)} />
     </g>;
   };
-  // A drawing's bars go into each question while it stays within Ask Grabit's limit; past it, the
+  // A drawing's bars go into each question while it stays within Ask Basegate's limit; past it, the
   // question keeps the drawing's split and leaves the bars out.
   const drawnBars = own?.shape === "drawn" ? `; its columns, in blocks of ${DRAWN_LEVELS} at most, from the farthest below the price to the farthest above: ${ownBins(own).weights.map(weight => weight / DRAWN_STEP).join(" ")}` : "";
   const ownWords = own ? `my own position in the range pool: ${own.shape === "drawn" ? "a shape I drew block by block" : `${SHAPE_LABELS[own.shape]} shape`}, reaching ±${own.rangePercent}% from the price in ${own.bins} bins of ${(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% ${ownSides(own) === "both" ? `on each side (${Math.round(ownAboveShare(own) * 100)}% of the deposit buys MAG7 at the NAV for the bins above)` : ownSides(own) === "below" ? "below the price only, all in demo dollars" : "above the price only, all in MAG7 bought at the NAV"}` : "";
@@ -585,7 +585,7 @@ export function StrategyChart({ choice, amountMicros, pool, v4, deployment, rang
       {choice.id !== "custom" && <p className="grb-strategy-summary">{strategy.summary}</p>}
       {assistant && <div className="grb-strategy-ask">
         <span className="grb-ask-guide-mark" aria-hidden="true"><Icon name="spark" size={16} /></span>
-        <div><b>{choice.id === "custom" ? "Ask Grabit about your settings" : `Ask Grabit about ${strategy.name}`}</b>
+        <div><b>{choice.id === "custom" ? "Ask Basegate about your settings" : `Ask Basegate about ${strategy.name}`}</b>
           <div className="grb-ask-guide-actions">{questions.map(item => <button type="button" key={item.label} onClick={() => assistant.ask(item.question)}>{item.label}</button>)}</div></div>
       </div>}
     </>}

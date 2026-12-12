@@ -292,7 +292,7 @@ export async function readStatus(env: Partial<EngineEnv>, now: () => number = Da
       ]);
       stored = { latest: parse<LatestState>(latest?.value), confirmed: parse<Publication>(confirmed?.value), navSnapshot: parse<Snapshot<NavRead>>(navSnapshot?.value), heartbeats, settlements };
     } catch (error) {
-      console.error("Grabit status: the engine database could not be read", publicText(error));
+      console.error("Basegate status: the engine database could not be read", publicText(error));
     }
   }
   const check = async <T,>(key: string, read: () => Promise<T>) => {

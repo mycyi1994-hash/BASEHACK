@@ -21,7 +21,7 @@ test("the line is one sentence, and the title and description are built from it"
   for (const sentence of POSITIONING.explanation) assert.match(sentence, /^[A-Z][^.]*\.$/, "one sentence each");
   assert.ok(POSITIONING.description.startsWith(LINE));
   assert.match(POSITIONING.description, /Demo funds have no value\.$/);
-  assert.match(POSITIONING.title, /^Grabit — Programmable stock markets on Base$/);
+  assert.match(POSITIONING.title, /^Basegate — Programmable stock markets on Base$/);
   // What the explanation must say: the gap, the four primitives, and that the products demonstrate them.
   assert.match(POSITIONING.explanation[0], /update only during US market hours and hold their last value[^.]*pools trade around the clock/);
   assert.match(POSITIONING.explanation[1], /the US session computed on chain, a basket NAV feed with no owner, Uniswap v4 pools[^.]*, and options that settle on the first in-session price after expiry/);
@@ -30,7 +30,7 @@ test("the line is one sentence, and the title and description are built from it"
 
 test("the README opens with the line and the explanation, before anything else", () => {
   const readme = file("README.md");
-  assert.match(readme, /^# Grabit: programmable stock markets on Base\n/);
+  assert.match(readme, /^# Basegate: programmable stock markets on Base\n/);
   const top = flat(readme.slice(0, readme.indexOf("## Why it matters on Base")));
   assert.ok(top.includes(`**${LINE}**`), "the line, in bold");
   assert.ok(top.includes(EXPLANATION.join(" ")), "the three sentences, in order");
@@ -43,7 +43,7 @@ test("the README opens with the line and the explanation, before anything else",
 
 test("llms.txt opens with the line and the explanation", () => {
   const llms = file("public/llms.txt");
-  assert.match(llms, /^# Grabit — programmable stock markets on Base\n\n> /);
+  assert.match(llms, /^# Basegate — programmable stock markets on Base\n\n> /);
   const quote = llms.split("\n")[2];
   assert.equal(quote, `> ${LINE} ${EXPLANATION.join(" ")}`);
   for (const href of ["/weekend", "/primitives", "/start"]) assert.ok(llms.includes(`](${href})`), href);
@@ -81,9 +81,9 @@ test("the demo script opens on the home page with the line, in the film and in t
   assert.equal(rows.length, 2);
   const spoken = LINE.replace(/^Programmable/, "programmable").replace(/\.$/, "");
   assert.match(rows[0], /^\| 0:00–0:10 \| Home, `\/`/);
-  assert.ok(rows[0].includes(`Grabit is ${spoken}.`), "the long film says the line");
+  assert.ok(rows[0].includes(`Basegate is ${spoken}.`), "the long film says the line");
   assert.match(rows[1], /^\| 0:00–0:08 \| Home, `\/`/);
-  assert.match(rows[1], /Grabit is programmable stock markets built to stay correct when the oracle sleeps\./);
+  assert.match(rows[1], /Basegate is programmable stock markets built to stay correct when the oracle sleeps\./);
 });
 
 // The figures themselves are tied to their fixture files in tests/weekend-record.test.mjs.

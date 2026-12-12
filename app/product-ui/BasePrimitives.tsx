@@ -76,7 +76,7 @@ export function BasePrimitives() {
 
   return <section id="base" className="grb-base-panel" aria-labelledby="base-title">
     <h2 id="base-title">What’s new on Base</h2>
-    <p>The pieces of Grabit built for Base, each with its state now. Base mainnet contracts are read-only price contracts that hold nothing; Base Sepolia runs the demo market. Integrators can read any of them without asking us.</p>
+    <p>The pieces of Basegate built for Base, each with its state now. Base mainnet contracts are read-only price contracts that hold nothing; Base Sepolia runs the demo market. Integrators can read any of them without asking us.</p>
     <div className="grb-base-grid">
       <Primitive id="feeds" name="Coinbase NAV feeds" chain="Base mainnet · Coinbase" state={feeds} link={{ href: mainnetLink(AAPL.feed), label: "AAPLc feed on Basescan" }}
         code={`import { createPublicClient, http, parseAbi } from "viem";
@@ -88,7 +88,7 @@ const [, answer, , updatedAt] = await client.readContract({
   abi: parseAbi(["function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)"]),
   functionName: "latestRoundData",
 }); // 8 decimals, the token's multiplier already included`}>
-        Coinbase publishes a Chainlink NAV feed for each tokenized stock on Base. Grabit prices MAG7, every index and the gauges from these seven feeds, read live in your browser as well as on the server.
+        Coinbase publishes a Chainlink NAV feed for each tokenized stock on Base. Basegate prices MAG7, every index and the gauges from these seven feeds, read live in your browser as well as on the server.
       </Primitive>
 
       <Primitive id="feed-nav" name="GrabitFeedNav" chain={feedNav ? "Base mainnet" : "Base mainnet · proposed"} state={feedNav ? { tone: "live", text: "Pinned. Both session guards on Base mainnet wrap it." } : { tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Tested on a Base mainnet fork against the app’s NAV.` }} link={feedNav ? { href: mainnetLink(feedNav), label: "GrabitFeedNav on Basescan" } : null}
@@ -121,7 +121,7 @@ uint256 price = oracle.price(); // scaled by 1e36; reverts MarketClosed(state, n
 // A source for an oracle that reads Chainlink's latestAnswer(): the same revert, never zero.
 GrabitGuardedAggregator source = new GrabitGuardedAggregator(guard, 24 hours + 15 minutes, false);
 int256 answer = source.latestAnswer();`}>
-        Two small contracts put the guard under lending protocols as they are: an oracle in Morpho Blue’s interface and a price source with Chainlink’s older latestAnswer() read. While the US session is closed the price read reverts, so borrowing and liquidations wait for the next session instead of using a frozen price. Grabit is not affiliated with those protocols.
+        Two small contracts put the guard under lending protocols as they are: an oracle in Morpho Blue’s interface and a price source with Chainlink’s older latestAnswer() read. While the US session is closed the price read reverts, so borrowing and liquidations wait for the next session instead of using a frozen price. Basegate is not affiliated with those protocols.
       </Primitive>
 
       <Primitive id="indicative" name="Weekend indicative value" chain="Base mainnet · optional" state={indicativeNav ? { tone: "live", text: "Pinned. The DEX-vs-NAV gauge reads it beside its own figure while the US market is closed." } : { tone: "unavailable", text: `GrabitIndicativeNav: ${NOT_DEPLOYED_MAINNET}. The DEX-vs-NAV gauge on the MAG7 page computes the same figure in your browser while the US market is closed.` }}

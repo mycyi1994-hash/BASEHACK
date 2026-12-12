@@ -131,7 +131,7 @@ test("usage counts each new row once, keeps the team's wallets apart and summari
   const admin = TEST_DEPLOYMENT.administrator;
   const team = teamWallets();
   assert.deepEqual(team, {
-    [admin]: "Grabit administrator", [TEST_DEPLOYMENT.relayer]: "Settlement relayer", [TEST_DEPLOYMENT.keeper]: "Arbitrage keeper", [TEST_DEPLOYMENT.faucet]: "Test ETH faucet",
+    [admin]: "Basegate administrator", [TEST_DEPLOYMENT.relayer]: "Settlement relayer", [TEST_DEPLOYMENT.keeper]: "Arbitrage keeper", [TEST_DEPLOYMENT.faucet]: "Test ETH faucet",
     [E2E_WALLET]: "End-to-end test wallet",
   });
   const start = { fromBlock: 1, toBlock: 10, wallets: {}, kinds: {}, team: { actions: 0, volumeMicros: "0" } };

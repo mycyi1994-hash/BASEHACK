@@ -31,7 +31,7 @@ export type MarketNow =
     latestFeedUpdate: string;
     oldestFeedUpdate: string;
     rows: NowRow[];
-    /** Who read Base: Grabit's server (the public API) or this browser. */
+    /** Who read Base: Basegate's server (the public API) or this browser. */
     source: "api" | "browser";
   }
   | { state: "unavailable"; reason: string };
@@ -121,7 +121,7 @@ export const feedsLiveNow = (now: number): boolean => marketSession(now, "feed_h
  */
 export function closedFeedsSentence(now: number, formatTime: (iso: string) => string = iso => iso): string {
   const feeds = marketSession(now, "feed_hours");
-  if (feeds.open) return "Grabit records a NAV only in the US session; the Coinbase NAV feeds still update tonight.";
+  if (feeds.open) return "Basegate records a NAV only in the US session; the Coinbase NAV feeds still update tonight.";
   // The feeds' own hours start again the evening before the next trading day (Sunday 20:00 New York after a weekend).
   return `The Coinbase NAV feeds are frozen${feeds.nextOpenAt ? ` until ${formatTime(feeds.nextOpenAt)}` : ""}, and no NAV is recorded until the session reopens.`;
 }
@@ -130,7 +130,7 @@ export function closedFeedsSentence(now: number, formatTime: (iso: string) => st
 export function feedsDetail(session: MarketSession, latestFeedUpdate: string, now: number, formatTime: (iso: string) => string = iso => iso): string {
   if (session.open) return "";
   const feeds = marketSession(now, "feed_hours");
-  if (feeds.open) return ` Last update ${durationText(now - Date.parse(latestFeedUpdate))} ago: the feeds keep updating overnight, and Grabit records a NAV only in the US session.`;
+  if (feeds.open) return ` Last update ${durationText(now - Date.parse(latestFeedUpdate))} ago: the feeds keep updating overnight, and Basegate records a NAV only in the US session.`;
   return ` They hold those values until the feeds resume${feeds.nextOpenAt ? `, ${formatTime(feeds.nextOpenAt)}` : ""}.`;
 }
 

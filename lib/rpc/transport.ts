@@ -3,7 +3,7 @@
  *
  * In the browser nothing is installed, so `rpcFetch` is the page's own fetch and a reader talks to
  * the public RPC it names (https://mainnet.base.org, https://sepolia.base.org) from the visitor's
- * own address. That is the point of the browser's checks: they do not depend on Grabit's server.
+ * own address. That is the point of the browser's checks: they do not depend on Basegate's server.
  *
  * In the Worker, `installServerRpc` (lib/rpc/server.ts, called by worker/index.ts) installs the
  * failover transport of lib/rpc/failover.ts here. Requests a reader addresses to one of the two

@@ -134,11 +134,11 @@ const worker = {
     // job apart, so a failure in one leaves the other.
     if (controller.cron === POOLS_CRON) {
       ctx.waitUntil(withHeartbeat(env, "pools-snapshot", async () => (await runPoolsSnapshot(env)) ? "snapshot stored" : skipped).catch((error) => {
-        console.error("Grabit pools snapshot failed", error);
+        console.error("Basegate pools snapshot failed", error);
         throw error;
       }));
       ctx.waitUntil(withHeartbeat(env, "nav-snapshot", async () => (await runNavSnapshot(env)) ? "snapshot stored" : skipped).catch((error) => {
-        console.error("Grabit NAV snapshot failed", error);
+        console.error("Basegate NAV snapshot failed", error);
         throw error;
       }));
       return;
@@ -149,7 +149,7 @@ const worker = {
         const result = await runActivityIndex(env);
         return "skipped" in result ? skipped : `indexed to Base Sepolia block ${result.toBlock} (${result.rows} rows kept)`;
       }).catch((error) => {
-        console.error("Grabit market activity run failed", error);
+        console.error("Basegate market activity run failed", error);
         throw error;
       }));
       // The pools' results for their providers: apart, so a failure in either leaves the other.
@@ -157,14 +157,14 @@ const worker = {
         const result = await runLpMarkout(env);
         return "skipped" in result ? skipped : `carried to Base Sepolia block ${result.toBlock} (${result.navRecords} NAV records)`;
       }).catch((error) => {
-        console.error("Grabit pool results run failed", error);
+        console.error("Basegate pool results run failed", error);
         throw error;
       }));
       return;
     }
     // The MAG7 NAV record only: the earlier engine's paper strategies run through the operator API.
     ctx.waitUntil(withHeartbeat(env, "nav-record", async () => navRecordOutcome(await runMag7NavCycle(env))).catch((error) => {
-      console.error("Grabit scheduled NAV record failed", error);
+      console.error("Basegate scheduled NAV record failed", error);
       throw error;
     }));
   },

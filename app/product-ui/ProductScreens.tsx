@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { MarketCatalog } from "./MarketCatalog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { publicationStatus } from "@/lib/nav-status";
@@ -25,6 +24,7 @@ import { PriceSource } from "./PriceSource";
 import PriceConfidence from "./PriceConfidence";
 import { DexNavGaugeView } from "./DexNavGauge";
 import { OneClickBuy } from "./OneClickBuy";
+import { ProductTiles, SessionWave, useSession } from "./Basegate";
 
 const MAG7_TARGET = { kind: "mag7" } as const;
 import { UsageSinceLaunch } from "./Usage";
@@ -113,11 +113,37 @@ export function MarketSection({ preview = false }: { preview?: boolean }) {
   return preview ? screen : <ActivityProvider>{screen}</ActivityProvider>;
 }
 
-/** Markets, the home page: the title, the product categories, then the MAG7 market. The design preview shows it with example account data. */
+/**
+ * Markets, the home page: the MAG7 basket under the session wave beside its order panel, then every
+ * product as a tile. The design preview keeps its own example-account layout.
+ */
 export function MarketScreen({ preview = false }: { preview?: boolean }) {
-  return <><div className="grb-page-heading"><div><h1>Markets</h1><p>{POSITIONING.line} A basket of tokenized US tech stocks, weekly options and your own indexes, priced from Coinbase’s NAV feeds and recorded on {PROOF_DEPLOYMENT.name}.</p></div>{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="grb-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
-    {preview ? <MarketSection preview /> : <MarketCatalog><MarketSection /></MarketCatalog>}
-  </>;
+  if (preview) return <><div className="grb-page-heading"><div><h1>Markets</h1><p>{POSITIONING.line}</p></div><span className="grb-badge">Example account view</span></div><MarketSection preview /></>;
+  return <ActivityProvider><HomeScreen /></ActivityProvider>;
+}
+
+function HomeScreen() {
+  const { data, loading } = useMarket();
+  const session = useSession();
+  const points = data ? publicationHistory(data) : [];
+  return <div className="bg-home">
+    <h1 className="grb-sr-only">Markets</h1>
+    <p className="bg-line">{POSITIONING.line}</p>
+    <DataState />
+    <div className="bg-top">
+      <section id="market-fund-preview" className="bg-card bg-feature" aria-label="Magnificent 7 Basket">
+        <SessionWave session={session} />
+        <div className="bg-feature-body">
+          <Link prefetch={false} href="/products/mag7" className="bg-identity"><span className="bg-monogram" aria-hidden="true">M7</span><span><b>Magnificent 7 Basket</b><small>MAG7 · Apple, Microsoft, NVIDIA, Amazon, Meta, Tesla, Alphabet</small></span></Link>
+          <NavValue />
+          <MarketChart points={points} loading={loading} />
+          <FundStats />
+        </div>
+      </section>
+      <aside className="bg-side" aria-label="Invest in MAG7"><InvestPanel /></aside>
+    </div>
+    <ProductTiles session={session} />
+  </div>;
 }
 
 export function ProductScreen({ preview = false, orderPanel, holding = false }: { preview?: boolean; orderPanel?: ReactNode; holding?: boolean }) {

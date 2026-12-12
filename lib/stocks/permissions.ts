@@ -1,5 +1,5 @@
 /**
- * Who can do what to each Grabit contract: the administrator, the record publisher, the dUSD minter
+ * Who can do what to each Basegate contract: the administrator, the record publisher, the dUSD minter
  * and whether the contract is paused, read from the contracts themselves once they are deployed, with
  * what each key can and cannot do by the contracts' source. A reader can check every line on
  * Basescan; nothing here is taken from this server.
@@ -61,7 +61,7 @@ const noKey = (contract: string): Limit => ({
 export function knownAddresses(): Record<string, string> {
   const pins = deployment();
   const named: Array<[string | null, string]> = [
-    [pins.administrator, "Grabit administrator"],
+    [pins.administrator, "Basegate administrator"],
     [pins.relayer, "Settlement relayer"],
     [pins.fund, "MAG7 fund contract"],
     [pins.keeper, "Arbitrage keeper"],
@@ -242,13 +242,13 @@ export function permissionCatalogue(): PermissionEntry[] {
     },
     {
       id: "morphoOracle", name: "Session-aware Morpho oracle (adapter)", contract: "GrabitMorphoOracle", chain: "Base", address: mainnet.morphoOracle ?? null, roles: [], pausable: false, keys: NO_KEY,
-      can: [`Gives a lending market on Morpho the price behind a session guard, and refuses while the US session is closed (or, if built that way, serves the last price). One is deployed per market by whoever opens that market; ${mainnet.morphoOracle ? "Grabit deployed one reference oracle, NVDAc against USDC over a guard around the Coinbase NVDA feed, for anyone to read." : "Grabit has deployed none."}`],
+      can: [`Gives a lending market on Morpho the price behind a session guard, and refuses while the US session is closed (or, if built that way, serves the last price). One is deployed per market by whoever opens that market; ${mainnet.morphoOracle ? "Basegate deployed one reference oracle, NVDAc against USDC over a guard around the Coinbase NVDA feed, for anyone to read." : "Basegate has deployed none."}`],
       cannot: [noKey("GrabitMorphoOracle")],
       dependsOn: "The session guard and feed it was built with, and its builder's choice of mode and age limits. It holds no funds.",
     },
     {
       id: "guardedAggregator", name: "Session-aware price aggregator (adapter)", contract: "GrabitGuardedAggregator", chain: "Base", address: mainnet.guardedAggregator ?? null, roles: [], pausable: false, keys: NO_KEY,
-      can: [`Serves a session guard's price in the older Chainlink shape that Aave-style oracles read, and refuses while the US session is closed (or, if built that way, serves the last price). Deployed by whoever uses it; ${mainnet.guardedAggregator ? "Grabit deployed one reference aggregator over a guard around the Coinbase NVDA feed, for anyone to read." : "Grabit has deployed none."}`],
+      can: [`Serves a session guard's price in the older Chainlink shape that Aave-style oracles read, and refuses while the US session is closed (or, if built that way, serves the last price). Deployed by whoever uses it; ${mainnet.guardedAggregator ? "Basegate deployed one reference aggregator over a guard around the Coinbase NVDA feed, for anyone to read." : "Basegate has deployed none."}`],
       cannot: [noKey("GrabitGuardedAggregator")],
       dependsOn: "The session guard and feed it was built with. It holds no funds.",
     },
@@ -347,7 +347,7 @@ export async function readPermissions(rpc: Rpc, block = "latest"): Promise<Permi
 /** The body of GET /api/v1/permissions. */
 export function permissionsBody(states: PermissionState[]) {
   return {
-    about: "Who can do what to each Grabit contract. Roles and pause flags are read from the contracts when they are deployed; the statements come from the contracts' source, and each limit names the test or source line that shows it. The contracts are unaudited demo contracts.",
+    about: "Who can do what to each Basegate contract. Roles and pause flags are read from the contracts when they are deployed; the statements come from the contracts' source, and each limit names the test or source line that shows it. The contracts are unaudited demo contracts.",
     network: DEFAULT_SETTLEMENT_CHAIN.name,
     chainId: DEFAULT_SETTLEMENT_CHAIN.chainId,
     deployed: states.some(state => state.status !== "not_deployed"),

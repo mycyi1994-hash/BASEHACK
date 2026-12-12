@@ -60,7 +60,7 @@ export async function withHeartbeat(env: Pick<EngineEnv, "DB">, job: CronJob, ru
   try {
     await new EngineRepository(env.DB).setState(`${HEARTBEAT_PREFIX}${job}`, JSON.stringify(beat));
   } catch (error) {
-    console.error(`Grabit heartbeat for ${job} could not be stored`, publicText(error));
+    console.error(`Basegate heartbeat for ${job} could not be stored`, publicText(error));
   }
   if (thrown) throw thrown;
 }

@@ -26,7 +26,7 @@ import { indexDetailResponse, indexListResponse } from "@/lib/stocks/indexes-api
 import { FactoryNotDeployedError } from "@/lib/stocks/index-builder";
 import { cachedSessionBody } from "@/lib/stocks/session-api";
 
-// The tools Grabit's MCP server offers (lib/mcp/server.ts): reads of MAG7 on Base Sepolia for AI
+// The tools Basegate's MCP server offers (lib/mcp/server.ts): reads of MAG7 on Base Sepolia for AI
 // agents, built on the public APIs and the same checks the Transparency page runs. None signs or
 // writes. Demo dollars and MAG7 on Base Sepolia have no value.
 
@@ -155,7 +155,7 @@ export function mag7Tools(origin: string): McpTool[] {
             registry, chainId: FUND_DEPLOYMENT.chainId, transactionHash: publication?.txHash ?? null,
             explorerUrl: publication?.txHash ? `${FUND_DEPLOYMENT.explorerUrl}/tx/${publication.txHash}` : null,
           },
-          note: "Grabit's server ran these checks against a direct read of Base Sepolia. Anyone can run the same checks in a browser at the Transparency page, or on a downloaded evidence file with `npm run verify:evidence`. They show the record is consistent with its document; they cannot show the prices themselves are right, which the publisher compares with the tokens' Aerodrome pools on Base mainnet before recording.",
+          note: "Basegate's server ran these checks against a direct read of Base Sepolia. Anyone can run the same checks in a browser at the Transparency page, or on a downloaded evidence file with `npm run verify:evidence`. They show the record is consistent with its document; they cannot show the prices themselves are right, which the publisher compares with the tokens' Aerodrome pools on Base mainnet before recording.",
           verifyYourself: page("/products/mag7/transparency"), environment: DEMO,
         };
       },
@@ -356,7 +356,7 @@ export function mag7Tools(origin: string): McpTool[] {
     {
       name: "get_index",
       title: "User-created stock indexes on Base",
-      description: "Indexes anyone created with Grabit's index factory on Base mainnet: each is a basket of up to ten Coinbase tokenized stocks with chosen weights, started at $100 and priced on chain from the Coinbase Chainlink NAV feeds as its own Chainlink-compatible feed. Without an address: the newest indexes and their NAV now. With an address: its constituents, weights and units, its on-chain NAV and the NAV recomputed from the same feed reads. While the factory is not deployed on Base, it says so.",
+      description: "Indexes anyone created with Basegate's index factory on Base mainnet: each is a basket of up to ten Coinbase tokenized stocks with chosen weights, started at $100 and priced on chain from the Coinbase Chainlink NAV feeds as its own Chainlink-compatible feed. Without an address: the newest indexes and their NAV now. With an address: its constituents, weights and units, its on-chain NAV and the NAV recomputed from the same feed reads. While the factory is not deployed on Base, it says so.",
       inputSchema: { type: "object", properties: { address: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$", description: "an index's address; omit for the list" } }, additionalProperties: false },
       run: async (args) => {
         if (args.address !== undefined && (typeof args.address !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(args.address))) throw new ToolInputError("address must be 0x followed by 40 hexadecimal characters.");
@@ -371,7 +371,7 @@ export function mag7Tools(origin: string): McpTool[] {
     {
       name: "get_session_status",
       title: "US equity session, by the calendar and on chain",
-      description: "Whether the US equity session is open now, and when it next opens or closes: by Grabit's NYSE calendar (holidays and early closes included) in two modes, extended hours (Mon–Fri 04:00–20:00 New York) and feed hours (Sunday 20:00 to Friday 20:00 New York, while the Coinbase NAV feeds update), and by each GrabitSessionGuard contract pinned on Base and Base Sepolia, read live, with whether the contract agrees with the calendar. A guard that is not deployed says so; one that cannot be read says unavailable.",
+      description: "Whether the US equity session is open now, and when it next opens or closes: by Basegate's NYSE calendar (holidays and early closes included) in two modes, extended hours (Mon–Fri 04:00–20:00 New York) and feed hours (Sunday 20:00 to Friday 20:00 New York, while the Coinbase NAV feeds update), and by each GrabitSessionGuard contract pinned on Base and Base Sepolia, read live, with whether the contract agrees with the calendar. A guard that is not deployed says so; one that cannot be read says unavailable.",
       inputSchema: NO_INPUT,
       run: async () => ({ ...(await cachedSessionBody()), page: page("/status"), environment: "Read only: the calendar and public chain state. Nothing here transacts." }),
     },

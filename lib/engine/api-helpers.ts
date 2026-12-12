@@ -66,7 +66,7 @@ export function jsonError(error: unknown, status = 500): Response {
     // Server faults keep their details in the log, not in a public response.
     : status >= 500 ? "The request could not be completed. Please try again."
     : message;
-  if (status >= 500 || missingTable || quota || database) console.error("Grabit API error", error);
+  if (status >= 500 || missingTable || quota || database) console.error("Basegate API error", error);
   return noStoreJson({ error: detail, code }, { status: quota || database ? 503 : status });
 }
 

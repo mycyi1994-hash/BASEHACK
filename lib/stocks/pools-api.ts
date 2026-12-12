@@ -154,7 +154,7 @@ export async function readPools(db: Db): Promise<PoolsBody> {
 /** The cron's job: read both pools and store them for the public API; nothing while they are not deployed. */
 export async function runPoolsSnapshot(env: Pick<EngineEnv, "DB">, now: () => number = Date.now): Promise<PoolsRead | null> {
   if (!arePoolsDeployed()) {
-    console.log(`Grabit pools snapshot skipped: ${NOT_DEPLOYED}`);
+    console.log(`Basegate pools snapshot skipped: ${NOT_DEPLOYED}`);
     return null;
   }
   return storeSnapshot(env.DB, STATE_POOLS_SNAPSHOT, await readPools(env.DB), now());

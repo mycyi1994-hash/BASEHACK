@@ -1259,7 +1259,7 @@ a.grb-pool-pair:hover b { text-decoration: underline; text-underline-offset: 3px
   .grb-lp-compare strong { font-size: 24px; }
 }
 
-/* Ask Grabit: the AI guide at the top of every product screen, and the conversation panel it opens. */
+/* Ask Basegate: the AI guide at the top of every product screen, and the conversation panel it opens. */
 .grb-ask-guide { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 14px 20px; align-items: start; margin: 0 0 20px; padding: 16px 18px; border: 1px solid #cfe5e0; border-radius: 12px; background: linear-gradient(135deg, #f1faf8, #f7f9fb); }
 .grb-ask-guide-head { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
 .grb-ask-guide-mark { flex: 0 0 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--grb-ink); color: #8cd3c7; }

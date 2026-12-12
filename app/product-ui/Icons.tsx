@@ -6,6 +6,7 @@ import "./product.css";
 import "./platform.css";
 // The home page, the story page and the primitives: their own file, loaded last.
 import "./story.css";
+import "./basegate.css";
 
 export type IconName = "arrow" | "back" | "external" | "wallet" | "market" | "portfolio" | "activity" | "check" | "info" | "refresh" | "chevron" | "lock" | "download" | "close" | "pool" | "spark" | "send" | "undo" | "redo" | "book" | "shield" | "code" | "building" | "coins" | "menu" | "flag" | "home" | "moon" | "layers";
 

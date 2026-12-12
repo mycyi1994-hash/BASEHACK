@@ -1,5 +1,5 @@
 /**
- * Grabit as a Farcaster mini app: the manifest at `/.well-known/farcaster.json`, served by the
+ * Basegate as a Farcaster mini app: the manifest at `/.well-known/farcaster.json`, served by the
  * Worker (worker/index.ts) from config, and the `fc:miniapp` / `fc:frame` embed meta tags every page
  * carries (app/layout.tsx).
  *
@@ -28,16 +28,16 @@
  * wallet is found like any other.
  */
 
-export const MINIAPP_NAME = "Grabit";
+export const MINIAPP_NAME = "Basegate";
 export const MINIAPP_SPLASH_BACKGROUND = "#f7f8fa";
 export const MINIAPP_COPY = {
   subtitle: "Programmable stock markets",
   // The project's one sentence (lib/positioning.ts), cut to the manifest's 170 characters, with what a store listing must say of the demo.
   description: "Programmable stock markets on Base, built for when the NAV feeds freeze. Demo basket MAG7 tracks seven stocks and holds none. Demo funds, no value. Not for U.S. persons.",
   tagline: "Correct when the oracle sleeps",
-  ogTitle: "Grabit · Stock markets on Base",
+  ogTitle: "Basegate · Stocks on Base",
   ogDescription: "Stock markets on Base built for the hours the NAV feeds are frozen. Demo funds, no value.",
-  buttonTitle: "Open Grabit",
+  buttonTitle: "Open Basegate",
   tags: ["base", "stocks", "oracle", "nav", "demo"],
 } as const;
 /** Base Sepolia (the demo) and Base mainnet (prices, Portfolio, Indexes), as CAIP-2. */

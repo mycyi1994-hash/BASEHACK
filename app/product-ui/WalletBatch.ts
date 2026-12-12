@@ -107,4 +107,4 @@ export function useGasPayer(provider: Provider | null, address: string): "sponso
 }
 
 /** The review line for the network fee. */
-export const gasText = (payer: "sponsored" | "wallet" | null) => payer === "sponsored" ? "Base Sepolia, gas sponsored by Grabit (no test ETH needed)" : "Base Sepolia, gas paid by your wallet in test ETH";
+export const gasText = (payer: "sponsored" | "wallet" | null) => payer === "sponsored" ? "Base Sepolia, gas sponsored by Basegate (no test ETH needed)" : "Base Sepolia, gas paid by your wallet in test ETH";

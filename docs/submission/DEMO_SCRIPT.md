@@ -50,7 +50,7 @@ products.
 
 | Time | Screen and route | What to click | What to say |
 | --- | --- | --- | --- |
-| 0:00–0:10 | Home, `/`: the line and "Right now" | Nothing. Let the three tiles load: "Open", with the line "The session guard on Base Sepolia says the session is open … The app's calendar says the same"; the feeds' last update; the widest gap. | "Coinbase prices its tokenized stocks on Base with NAV feeds that stop when the US market closes. The pools keep trading. Grabit is programmable stock markets on Base, built to stay correct when the oracle sleeps. This tile is a contract answering: the US session, computed on chain." |
+| 0:00–0:10 | Home, `/`: the line and "Right now" | Nothing. Let the three tiles load: "Open", with the line "The session guard on Base Sepolia says the session is open … The app's calendar says the same"; the feeds' last update; the widest gap. | "Coinbase prices its tokenized stocks on Base with NAV feeds that stop when the US market closes. The pools keep trading. Basegate is programmable stock markets on Base, built to stay correct when the oracle sleeps. This tile is a contract answering: the US session, computed on chain." |
 | 0:10–0:38 | The story page, `/weekend` | Click "Saturday", then "Sunday". Point at NVDAc's row, then at the "Example" box and the primitives beside it. | "Here is one recorded weekend. Friday, the feeds update for the last time. Saturday, NVDAc's pool is 0.90% below its feed. Sunday, 1.30% above. The feed never moved. A protocol that reads it as it is acts on Friday's price all weekend. Each of our primitives is a rule for exactly that." |
 | 0:38–0:58 | Status, `/status` | Scroll from the last NAV record to the gates and the scheduled jobs. | "This is live on Base Sepolia. A basket NAV is recorded on chain every five minutes, only when every gate passes: the session open, the feeds fresh, no stock paused, the pools within one percent. Each part says live, stale or unavailable, with the reason." |
 | 0:58–1:22 | Pools, `/pools#closed-market` (the link opens "Pool details and more options"; "When the US market is closed") | Point at each pool's line ("Its session guard says the market is …", with the fee each direction pays now), then at "Closed-market fee" and "Toward the NAV". | "Our Uniswap v4 pools read that session guard before every swap. While the market is closed, a swap that moves the price away from the last NAV pays 1%, rising to 5% over a day. A swap back toward it pays 0.30%. So providers are not picked off on Monday's news." |
@@ -58,7 +58,7 @@ products.
 | 1:48–2:12 | MAG7, `/products/mag7` | From the team's test wallet: Buy, $10, "Review order", "Confirm in wallet". Open the transaction on Basescan. | "The demo market built on those pieces. This is our own test wallet, with demo dollars that have no value: ten dollars into the basket at the recorded NAV, one transaction on Base Sepolia." |
 | 2:12–2:35 | Transparency, `/products/mag7/transparency` | Let the browser checks run to the end. Then Integrations, `/developers`: the evidence download. | "Nothing here asks you to trust us. Your browser recomputes the latest record and checks it against the Base feeds and pools. You can download the evidence and re-check it from the command line." |
 | 2:35–2:50 | Permissions, `/permissions`, then the README on GitHub, "For integrators" | Scroll one contract's keys; then the two Solidity snippets. | "Every contract's keys are listed, with what nobody can do. If you build on Base, read the session guard like any Chainlink feed: outside the session it reverts MarketClosed, with the next open." |
-| 2:50–3:00 | `/start` | — | "Grabit, on Base. Testnet demo funds with no value, not for US persons, not affiliated with Coinbase or Base. Links below." |
+| 2:50–3:00 | `/start` | — | "Basegate, on Base. Testnet demo funds with no value, not for US persons, not affiliated with Coinbase or Base. Links below." |
 
 If the Base mainnet read-only contracts are deployed by then, replace the Status shot with Indexes,
 `/indexes`: pick four stocks, set weights, show units per share, "Create on Base" from a team wallet
@@ -102,11 +102,11 @@ figures from a local development server, the "Usage since launch" panel as if it
 
 | Time | Screen | What to say |
 | --- | --- | --- |
-| 0:00–0:08 | Home, `/` | "Coinbase's stock price feeds on Base freeze when the US market closes. Grabit is programmable stock markets built to stay correct when the oracle sleeps." |
+| 0:00–0:08 | Home, `/` | "Coinbase's stock price feeds on Base freeze when the US market closes. Basegate is programmable stock markets built to stay correct when the oracle sleeps." |
 | 0:08–0:20 | `/weekend`, the Saturday and Sunday stops | "One recorded weekend: a pool 0.90% below its feed on Saturday, 1.30% above on Sunday. The feed never moved." |
 | 0:20–0:32 | Pools, `/pools#closed-market` | "Our v4 pools read the session from a contract and charge 1% to 5% to swaps away from the last NAV, 0.30% back toward it." |
 | 0:32–0:44 | Options, the live epoch | "Options settle on the first price after the market reopens, never on a frozen feed." |
 | 0:44–0:55 | Transparency checks completing | "Every number is re-checked in your browser against Base." |
-| 0:55–1:00 | `/start` with the URL visible | "Grabit. Testnet demo, no real value, not for US persons. @buildonbase" |
+| 0:55–1:00 | `/start` with the URL visible | "Basegate. Testnet demo, no real value, not for US persons. @buildonbase" |
 
 Captions on screen: burn in short captions; many people watch muted on X.

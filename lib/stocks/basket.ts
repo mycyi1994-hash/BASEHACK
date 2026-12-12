@@ -1,5 +1,5 @@
 /**
- * Grabit MAG7 — an equal-weight basket of seven Coinbase tokenized US large-cap tech stocks
+ * Basegate MAG7 — an equal-weight basket of seven Coinbase tokenized US large-cap tech stocks
  * (AAPLc, MSFTc, NVDAc, AMZNc, METAc, TSLAc, GOOGLc) on Base mainnet, priced from Coinbase's
  * Chainlink NAV feeds.
  *
@@ -26,8 +26,8 @@ const BPS = 10_000n;
 export const STOCKS_PRODUCT = {
   id: "mag7",
   ticker: "MAG7",
-  name: "GRABIT MAG7",
-  benchmark: "Grabit US Mega-Cap Tech Equal-Weight Index (tokenized)",
+  name: "BASEGATE MAG7",
+  benchmark: "Basegate US Mega-Cap Tech Equal-Weight Index (tokenized)",
   methodology: "Equal weight, fixed units per share, re-fixed quarterly at the prevailing NAV",
   /** NAV per share at inception fixing: US$100.000000. */
   inceptionNavMicros: 100n * MICROS,
