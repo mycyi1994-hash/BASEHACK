@@ -121,15 +121,25 @@ export function EarnScreen() {
       {product && curve && <section className="bg-card bg-earn-detail" aria-labelledby="earn-detail-title" aria-live="polite">
         <header><h2>Strategy detail</h2><span className="bg-earn-chip">{about.kind}</span></header>
         <p className="bg-earn-name"><b id="earn-detail-title">{curve.short}</b><span>{about.what}</span></p>
-        <strong className="bg-earn-big">{figure?.value ?? "—"}</strong>
+        <strong className="bg-earn-big" key={`big-${chosen}`}>{figure?.value ?? "—"}</strong>
         <figure className="bg-earn-chart" key={chosen}>
           <figcaption>Strategy profile</figcaption>
           <svg viewBox="0 0 240 124" preserveAspectRatio="none" aria-hidden="true">
             {[30, 60, 90].map(y => <path key={y} className="bg-earn-grid" d={`M8 ${y} H232`} />)}
             {[64, 120, 176].map(x => <path key={x} className="bg-earn-grid" d={`M${x} 8 V120`} />)}
-            <path className="bg-earn-area" d={area(curve.line)} />
-            {curve.guide && <path className="bg-tile-guide" d={curve.guide} />}
-            <path className="bg-tile-line" pathLength={1} d={curve.line} />
+            <defs>
+              <clipPath id={`earn-reveal-${chosen}`}><rect className="bg-earn-reveal" x="0" y="0" width="240" height="124" /></clipPath>
+              <linearGradient id={`earn-fill-${chosen}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b5cff" stopOpacity=".28" /><stop offset="1" stopColor="#0b5cff" stopOpacity=".02" /></linearGradient>
+              <clipPath id={`earn-under-${chosen}`}><path d={area(curve.line)} /></clipPath>
+              <linearGradient id={`earn-shine-${chosen}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".7" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+            </defs>
+            {curve.guide && <path className="bg-tile-guide bg-earn-flow" d={curve.guide} />}
+            <g clipPath={`url(#earn-reveal-${chosen})`}>
+              <path className="bg-earn-area" d={area(curve.line)} style={{ fill: `url(#earn-fill-${chosen})` }} />
+              <path className="bg-earn-glow" d={curve.line} />
+              <path className="bg-tile-line" d={curve.line} />
+            </g>
+            <g clipPath={`url(#earn-under-${chosen})`}><rect className="bg-earn-shine" x="-60" y="0" width="60" height="124" fill={`url(#earn-shine-${chosen})`} /></g>
           </svg>
           {about.mark && curve.guide && <span className="bg-earn-mark" style={{ left: `${(Number(curve.guide.match(/M\s*(\d+)/)?.[1] ?? 120) / 240 * 100).toFixed(1)}%` }}>{about.mark}</span>}
         </figure>

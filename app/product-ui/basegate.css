@@ -654,3 +654,20 @@
 .bg-earn-groups > .bg-earn-group { flex-direction: row; flex: none; align-items: center; gap: 12px; }
 .bg-earn-group > span:not(.bg-earn-members) { flex: none; }
 @media (max-width: 960px) { .bg-earn-directory ul { grid-auto-rows: auto; } }
+/* The detail chart comes alive on each choice: the curve and its fill draw left to right, the guide line flows,
+   a soft glow breathes under the curve and a light sweeps across the fill. */
+.bg-earn-area { opacity: 1; }
+.grb-app .bg-earn-chart .bg-earn-area { opacity: 1; }
+.bg-earn-reveal { transform-box: fill-box; transform-origin: left center; animation: bg-earn-reveal 1.3s cubic-bezier(.3, .7, .2, 1) both; }
+@keyframes bg-earn-reveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.bg-earn-glow { fill: none; stroke: var(--bg-blue); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; opacity: .12; animation: bg-earn-breathe 3s 1.3s ease-in-out infinite; }
+@keyframes bg-earn-breathe { 0%, 100% { opacity: .06; } 50% { opacity: .2; } }
+.bg-earn-flow { stroke-dasharray: 4 4; animation: bg-earn-flow 1.2s linear infinite; }
+@keyframes bg-earn-flow { to { stroke-dashoffset: -16; } }
+.bg-earn-shine { animation: bg-earn-shine 3.6s 1.4s ease-in-out infinite; }
+@keyframes bg-earn-shine { 0% { transform: translateX(0); } 60%, 100% { transform: translateX(360px); } }
+.bg-earn-grid { animation: bg-earn-fade .6s ease both; }
+@keyframes bg-earn-fade { from { opacity: 0; } to { opacity: 1; } }
+.bg-earn-big { animation: bg-rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.bg-earn-mark { animation: bg-earn-fade .6s .8s ease both; }
+@media (prefers-reduced-motion: reduce) { .bg-earn-reveal, .bg-earn-glow, .bg-earn-flow, .bg-earn-shine, .bg-earn-grid, .bg-earn-big, .bg-earn-mark { animation: none !important; } .bg-earn-shine { display: none; } }
