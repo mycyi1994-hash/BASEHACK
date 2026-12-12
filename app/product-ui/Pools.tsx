@@ -286,8 +286,8 @@ function PoolOverview({ snapshot, failure, retry, growth }: { snapshot: Snapshot
 
 /** How providing liquidity works, with what a NAV move does to a deposit against holding both tokens. */
 function PoolGuide({ growth }: { growth: PoolYield | null }) {
-  return <section id="how" className="grb-terms" aria-labelledby="how-title">
-    <h2 id="how-title">How providing liquidity works</h2>
+  return <details id="how" className="grb-terms bg-fold">
+    <summary><h2 id="how-title">How providing liquidity works</h2></summary>
     <p>The pool holds MAG7 and demo dollars. Every trade pays {FEE_PERCENT} into it, and the fee stays in the pool for its providers. Its trading price can differ from the fund’s NAV. Trades that close this gap can affect your returns.</p>
     <dl>
       <div><dt>Deposit</dt><dd>MAG7 and demo dollars at the pool’s ratio. Or demo dollars alone: part is invested at the fund at the NAV, with no fee, and the MAG7 goes in with the rest.</dd></div>
@@ -297,7 +297,7 @@ function PoolGuide({ growth }: { growth: PoolYield | null }) {
       <div><dt>Network</dt><dd>Base Sepolia. Demo dollars and MAG7 have no value, and network fees are paid in test ETH.</dd></div>
     </dl>
     <PriceMove growth={growth} />
-  </section>;
+  </details>;
 }
 
 const MOVES = [-30, -20, -10, -5, 0, 5, 10, 20, 30, 50];

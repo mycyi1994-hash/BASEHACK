@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { BrandMark } from "../DesignElements";
 import { Icon, type IconName } from "./Icons";
-import { AskGuide, AskProvider } from "./AskGrabit";
+import { AskProvider } from "./AskGrabit";
 import { MarketProvider } from "./MarketProvider";
 import { WalletAccountProvider, useWalletAccount } from "./WalletAccount";
 import { ClientConfigProvider, useClientConfig, useOptionalRoutes, type OptionalRoutes } from "./ClientConfig";
@@ -100,7 +100,8 @@ function RealFundsException() {
 }
 
 /** Under a page's title bar: the notice while the NAV record is late, then Ask Basegate for that page. */
-export function PageGuide() { return <><NavDelayNotice /><AskGuide /></>; }
+/** What every page carries above its content: the closed-market line. The assistant stays one button away (bottom right). */
+export function PageGuide() { return <NavDelayNotice />; }
 
 export function ProductShell({ children, section = "markets", preview }: { children: ReactNode; section?: ProductSection; preview?: DesignScreen }) {
   return <ClientConfigProvider><WalletAccountProvider><MarketProvider enabled={section === "markets" || section === "mag7" || section === "verify" || section === "portfolio" || section === "options" || section === "start"}><div className="grb-app"><AskProvider launcher={!preview}>

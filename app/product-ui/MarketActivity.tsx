@@ -21,7 +21,7 @@ import { activityApiDeployed, fetchWhenDeployed } from "./deployedFetch";
 // keeps the latest rows and their 24-hour figures (GET /api/v1/mag7/activity); a page reads the
 // blocks since, every minute and after an order here, and adds them to both.
 
-const SHOWN = 8;
+const SHOWN = 4;
 
 type Loaded = { rows: MarketActivity[]; highlights: MarketActivity[]; day: ActivityDay | null; head: number; complete: boolean; readAt: number };
 type Activity = { loaded: Loaded | null; failed: boolean; retry: () => void };

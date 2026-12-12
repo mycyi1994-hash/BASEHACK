@@ -280,3 +280,25 @@
 .bg-legal .grb-disclaimer { margin: 10px 0 0; max-width: 960px; }
 .grb-app .grb-footer { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 @media (max-width: 600px) { .grb-app .grb-footer { padding: 20px 16px 96px; } }
+
+/*
+ * Fewer words on the product pages: a section's subtitle, a page's intro, a figure's explanation and a chart's
+ * caption are read out to a screen reader and not drawn; how a product works folds under its heading.
+ */
+.grb-main :is(.grb-page-heading > div > p, .grb-section-heading > div > p, .grb-premium-head p, .grb-price-move-head p, .grb-fund-grid small, .grb-income-tiles small, .grb-calls-explainer > .grb-caption, .grb-dex-gauge > .grb-caption, .grb-premium > .grb-caption) {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.grb-main .bg-fold { padding: 0; border: 1px solid var(--grb-line); border-radius: 18px; background: #fff; }
+.grb-main .bg-fold > summary { display: flex; align-items: center; gap: 12px; padding: 16px 20px; margin: 0; cursor: pointer; list-style: none; border: 0; }
+.grb-main .bg-fold > summary::-webkit-details-marker { display: none; }
+.grb-main .bg-fold > summary h2 { margin: 0; font-size: 17px; }
+.grb-main .bg-fold > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 1.5px solid var(--grb-copy); border-bottom: 1.5px solid var(--grb-copy); transform: rotate(45deg); transition: transform .2s; }
+.grb-main .bg-fold[open] > summary::after { transform: rotate(-135deg); }
+.grb-main .bg-fold > :not(summary) { margin-inline: 20px; }
+.grb-main .bg-fold > :last-child:not(summary) { margin-bottom: 20px; }
+.grb-main :is(.grb-indicative > .grb-caption, .grb-one-click > .grb-caption:not([role]):not(.grb-one-click-terms)) {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.grb-main .bg-fold-inline { border-radius: 14px; margin: 12px 0; }
+.grb-main .bg-fold-inline > summary { padding: 12px 16px; font-size: 14px; font-weight: 600; }
+.grb-main .bg-fold-inline > :not(summary) { margin-inline: 0; }
