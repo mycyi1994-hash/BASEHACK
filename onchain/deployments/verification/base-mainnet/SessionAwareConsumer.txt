@@ -1,0 +1,9 @@
+network               Base (chain 8453)
+address               0x816f06f06C6f1c37679Cca4a079e12b1a7EC5e3b
+explorer              https://basescan.org/address/0x816f06f06C6f1c37679Cca4a079e12b1a7EC5e3b
+contract name         contracts/examples/SessionAwareConsumer.sol:SessionAwareConsumer
+compiler              v0.8.28+commit.7893614a
+optimizer             enabled, 200 runs
+evm version           paris
+license               MIT
+constructor args      000000000000000000000000ae75b2f87a5fdb24cd84362deb317c98433b74c10000000000000000000000000000000000000000000000000000000000015504

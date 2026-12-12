@@ -1,0 +1,9 @@
+network               Base (chain 8453)
+address               0x95dF83963E4140551cF3F322934777C16662f50c
+explorer              https://basescan.org/address/0x95dF83963E4140551cF3F322934777C16662f50c
+contract name         contracts/adapters/GrabitGuardedAggregator.sol:GrabitGuardedAggregator
+compiler              v0.8.28+commit.7893614a
+optimizer             enabled, 200 runs
+evm version           paris
+license               MIT
+constructor args      000000000000000000000000c2d1c702d274b3fc8e3ae7b1b54798dac050b25c00000000000000000000000000000000000000000000000000000000000155040000000000000000000000000000000000000000000000000000000000000000

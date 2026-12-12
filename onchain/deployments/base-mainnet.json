@@ -1,0 +1,421 @@
+{
+  "chainId": 8453,
+  "network": "base",
+  "explorer": "https://basescan.org",
+  "deployer": "0x2E6770991aDCD7c92a0D9D1f38531aDeA09b474a",
+  "deployedAt": "2026-12-12T04:20:44.789Z",
+  "source": {
+    "commit": "49195dc31120539a0166b0e121f1a8221bf0227d",
+    "dirty": false,
+    "contracts": "0xaad7a8e3e1911fdba8e172537e3c8b2260ac87753383e3877afacba7592a1763"
+  },
+  "steps": {
+    "feedNav": {
+      "status": "done",
+      "label": "deploy GrabitFeedNav",
+      "hash": "0xa78394e14fb56c90e570b979b77e3fca3fe918eb20b246eb56d634ce1a44e4f8",
+      "block": 69295142,
+      "blockTime": "2026-12-12T04:23:24.000Z",
+      "gasUsed": "1656201",
+      "gasLimit": "2171666",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "22294530679",
+      "inputBytes": 9496,
+      "at": "2026-12-12T04:23:24.224Z",
+      "data": {
+        "address": "0x518D831F168E0Abbc208E42BF37d7399c216Eba9"
+      }
+    },
+    "sessionGuard": {
+      "status": "done",
+      "label": "deploy GrabitSessionGuard",
+      "hash": "0xceeed985391cd91358043d011244252a6d4800bbb2774e175ff84b2e0c31c37b",
+      "block": 69295146,
+      "blockTime": "2026-12-12T04:23:24.000Z",
+      "gasUsed": "1248767",
+      "gasLimit": "1820000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "16628115290",
+      "inputBytes": 6056,
+      "at": "2026-12-12T04:23:25.066Z",
+      "data": {
+        "address": "0xAe75B2f87a5fDB24CD84362Deb317C98433b74C1"
+      }
+    },
+    "sessionGuardFeedHours": {
+      "status": "done",
+      "label": "deploy GrabitSessionGuard",
+      "hash": "0xdf9776a16bb4bb891912df87a9aa30176c90b0d7916e63e9db71a989cdeb1317",
+      "block": 69295155,
+      "blockTime": "2026-12-12T04:23:26.000Z",
+      "gasUsed": "1248779",
+      "gasLimit": "1820000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "16632197722",
+      "inputBytes": 6056,
+      "at": "2026-12-12T04:23:26.839Z",
+      "data": {
+        "address": "0xEf1F238675B89786c9AD5Eb4EBb2fAf7D4885169"
+      }
+    },
+    "indexFactory": {
+      "status": "done",
+      "label": "deploy GrabitIndexFactory",
+      "hash": "0xeeaf195f77154068d0ecd4bb3f8a2264a0a1deeec8ea0740d45422915546ece0",
+      "block": 69295164,
+      "blockTime": "2026-12-12T04:23:28.000Z",
+      "gasUsed": "4402837",
+      "gasLimit": "5770631",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "49240441494",
+      "inputBytes": 19775,
+      "at": "2026-12-12T04:23:28.658Z",
+      "data": {
+        "address": "0xE3E09615D6e14f4C43b655CDC6b9A176791D3240"
+      }
+    },
+    "indicativeNav": {
+      "status": "done",
+      "label": "deploy GrabitIndicativeNav",
+      "hash": "0x2718155d8ff5dc4b64854797558dbfdf9d22d57d2d7bfe5db53d0405116f7598",
+      "block": 69295202,
+      "blockTime": "2026-12-12T04:23:36.000Z",
+      "gasUsed": "3041971",
+      "gasLimit": "4013721",
+      "effectiveGasPrice": "6150000",
+      "l1Fee": "45808023177",
+      "inputBytes": 16761,
+      "at": "2026-12-12T04:23:35.990Z",
+      "data": {
+        "address": "0xD3F9E407ccA864E0Db6bAd7b70F387939282E092"
+      }
+    },
+    "adapterGuard": {
+      "status": "done",
+      "label": "deploy GrabitSessionGuard",
+      "hash": "0x3c081d431652ddba3d0fabdbb2825959a3c4f0cdd7ade663df738ffd4658b3e1",
+      "block": 69295210,
+      "blockTime": "2026-12-12T04:23:37.000Z",
+      "gasUsed": "1254132",
+      "gasLimit": "1644828",
+      "effectiveGasPrice": "6150000",
+      "l1Fee": "17133028487",
+      "inputBytes": 6056,
+      "at": "2026-12-12T04:23:37.804Z",
+      "data": {
+        "address": "0xc2d1C702d274B3Fc8E3Ae7b1B54798DAC050B25c"
+      }
+    },
+    "morphoOracle": {
+      "status": "done",
+      "label": "deploy GrabitMorphoOracle",
+      "hash": "0x454e63e4ebb94ec11d3eaa7505de69320f438e36bde1e8dd7f6f696b00a6ace6",
+      "block": 69295214,
+      "blockTime": "2026-12-12T04:23:38.000Z",
+      "gasUsed": "550421",
+      "gasLimit": "722744",
+      "effectiveGasPrice": "6236250",
+      "l1Fee": "8825398370",
+      "inputBytes": 3747,
+      "at": "2026-12-12T04:23:38.583Z",
+      "data": {
+        "address": "0xef0EBB6b49E9e123f0a400203c640DAE617D0cd5"
+      }
+    },
+    "guardedAggregator": {
+      "status": "done",
+      "label": "deploy GrabitGuardedAggregator",
+      "hash": "0x6a0a3426fd6defc67e8d336dbeebd91d603f713a3c7679b222fd0443fe692c69",
+      "block": 69295218,
+      "blockTime": "2026-12-12T04:23:39.000Z",
+      "gasUsed": "674202",
+      "gasLimit": "884936",
+      "effectiveGasPrice": "6044533",
+      "l1Fee": "8290205141",
+      "inputBytes": 3465,
+      "at": "2026-12-12T04:23:39.347Z",
+      "data": {
+        "address": "0x95dF83963E4140551cF3F322934777C16662f50c"
+      }
+    },
+    "consumer": {
+      "status": "done",
+      "label": "deploy SessionAwareConsumer",
+      "hash": "0x20b77c60d5421394542ff208735278e29543f1d02b290e164a47eabf84edfdaf",
+      "block": 69295227,
+      "blockTime": "2026-12-12T04:23:41.000Z",
+      "gasUsed": "303955",
+      "gasLimit": "399795",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "5363159120",
+      "inputBytes": 1778,
+      "at": "2026-12-12T04:23:41.158Z",
+      "data": {
+        "address": "0x816f06f06C6f1c37679Cca4a079e12b1a7EC5e3b"
+      }
+    }
+  },
+  "contracts": {
+    "GrabitFeedNav": {
+      "address": "0x518D831F168E0Abbc208E42BF37d7399c216Eba9",
+      "block": 69295142,
+      "deploymentTransaction": "0xa78394e14fb56c90e570b979b77e3fca3fe918eb20b246eb56d634ce1a44e4f8",
+      "constructorArgs": [
+        [
+          "0x787f13dEa48Db0897CbCDD985de77809D837F988",
+          "0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c",
+          "0x04689a41629776563E6822F76f2e57D148d28513",
+          "0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295",
+          "0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D",
+          "0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4",
+          "0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2"
+        ],
+        [
+          "42073562028257546",
+          "32345135790448210",
+          "111659112434139193",
+          "56477749017776258",
+          "20750207808318019",
+          "40752261752667622",
+          "52969986526816851"
+        ],
+        [
+          "Coinbase AAPL",
+          "Coinbase MSFT",
+          "Coinbase NVDA",
+          "Coinbase AMZN",
+          "Coinbase META",
+          "Coinbase TSLA",
+          "Coinbase GOOGL"
+        ],
+        "Grabit MAG7 / USD",
+        "87300",
+        "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+        [
+          "0xb200000000000000000000C2e324d24d7eEcd1fb",
+          "0xB200000000000000000000Ab99cFa739E253872B",
+          "0xb20000000000000000000078ee7ce2fE4908108C",
+          "0xb200000000000000000000d9192b6B456483C2E8",
+          "0xb2000000000000000000008bC8786B856E61707C",
+          "0xb2000000000000000000001e800a7f5189430cD0",
+          "0xb2000000000000000000002D0BA3164cc74f58B7"
+        ]
+      ]
+    },
+    "GrabitSessionGuard": {
+      "address": "0xAe75B2f87a5fDB24CD84362Deb317C98433b74C1",
+      "block": 69295146,
+      "deploymentTransaction": "0xceeed985391cd91358043d011244252a6d4800bbb2774e175ff84b2e0c31c37b",
+      "constructorArgs": [
+        "0x518D831F168E0Abbc208E42BF37d7399c216Eba9",
+        0
+      ]
+    },
+    "GrabitSessionGuardFeedHours": {
+      "address": "0xEf1F238675B89786c9AD5Eb4EBb2fAf7D4885169",
+      "block": 69295155,
+      "deploymentTransaction": "0xdf9776a16bb4bb891912df87a9aa30176c90b0d7916e63e9db71a989cdeb1317",
+      "constructorArgs": [
+        "0x518D831F168E0Abbc208E42BF37d7399c216Eba9",
+        1
+      ]
+    },
+    "GrabitIndexFactory": {
+      "address": "0xE3E09615D6e14f4C43b655CDC6b9A176791D3240",
+      "block": 69295164,
+      "deploymentTransaction": "0xeeaf195f77154068d0ecd4bb3f8a2264a0a1deeec8ea0740d45422915546ece0",
+      "constructorArgs": [
+        [
+          "0x787f13dEa48Db0897CbCDD985de77809D837F988",
+          "0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c",
+          "0x04689a41629776563E6822F76f2e57D148d28513",
+          "0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295",
+          "0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D",
+          "0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4",
+          "0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2",
+          "0xeEDc7412E991a3F2BD693eb2aC7fB0F27d4660dA",
+          "0x0231cF2635D1E17bB5c2462cc7504Ba1fBd61f33",
+          "0xAB657C39bac0D5886250D70849e2E3E008F2EECB",
+          "0xB3cE282CD188b35DA0E38D8Bc7d58e33173D202a",
+          "0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA",
+          "0x6A634B235903C4ad6376892180d6fF8612e3Fa68"
+        ],
+        [
+          "Coinbase AAPL",
+          "Coinbase MSFT",
+          "Coinbase NVDA",
+          "Coinbase AMZN",
+          "Coinbase META",
+          "Coinbase TSLA",
+          "Coinbase GOOGL",
+          "Coinbase ANT / USD",
+          "Coinbase CRCL",
+          "Coinbase INTC",
+          "Coinbase MSTR",
+          "Coinbase SNDK",
+          "Coinbase SPCX"
+        ]
+      ]
+    },
+    "GrabitIndicativeNav": {
+      "address": "0xD3F9E407ccA864E0Db6bAd7b70F387939282E092",
+      "block": 69295202,
+      "deploymentTransaction": "0x2718155d8ff5dc4b64854797558dbfdf9d22d57d2d7bfe5db53d0405116f7598",
+      "constructorArgs": [
+        "0x518D831F168E0Abbc208E42BF37d7399c216Eba9",
+        "0xAe75B2f87a5fDB24CD84362Deb317C98433b74C1",
+        "0x9CB220581b91b0C83223012FE69688b92aD07a76",
+        [
+          "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+          "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7",
+          "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC",
+          "0x532e0F46d1e528507FC9454d5847C231f23bDDf6",
+          "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96",
+          "0x7A33000372f3F028f074182CCb9d16cBEEfBF920",
+          "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3"
+        ],
+        [
+          "0xb200000000000000000000C2e324d24d7eEcd1fb",
+          "0xB200000000000000000000Ab99cFa739E253872B",
+          "0xb20000000000000000000078ee7ce2fE4908108C",
+          "0xb200000000000000000000d9192b6B456483C2E8",
+          "0xb2000000000000000000008bC8786B856E61707C",
+          "0xb2000000000000000000001e800a7f5189430cD0",
+          "0xb2000000000000000000002D0BA3164cc74f58B7"
+        ],
+        "8",
+        "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "6",
+        "1800",
+        "100",
+        "1500"
+      ]
+    },
+    "GrabitSessionGuardNvda": {
+      "address": "0xc2d1C702d274B3Fc8E3Ae7b1B54798DAC050B25c",
+      "block": 69295210,
+      "deploymentTransaction": "0x3c081d431652ddba3d0fabdbb2825959a3c4f0cdd7ade663df738ffd4658b3e1",
+      "constructorArgs": [
+        "0x04689a41629776563E6822F76f2e57D148d28513",
+        "0"
+      ]
+    },
+    "GrabitMorphoOracle": {
+      "address": "0xef0EBB6b49E9e123f0a400203c640DAE617D0cd5",
+      "block": 69295214,
+      "deploymentTransaction": "0x454e63e4ebb94ec11d3eaa7505de69320f438e36bde1e8dd7f6f696b00a6ace6",
+      "constructorArgs": [
+        "0xc2d1C702d274B3Fc8E3Ae7b1B54798DAC050B25c",
+        "0x7e860098F58bBFC8648a4311b374B1D669a2bc6B",
+        "8",
+        "6",
+        "87300",
+        "90000",
+        "false"
+      ]
+    },
+    "GrabitGuardedAggregator": {
+      "address": "0x95dF83963E4140551cF3F322934777C16662f50c",
+      "block": 69295218,
+      "deploymentTransaction": "0x6a0a3426fd6defc67e8d336dbeebd91d603f713a3c7679b222fd0443fe692c69",
+      "constructorArgs": [
+        "0xc2d1C702d274B3Fc8E3Ae7b1B54798DAC050B25c",
+        "87300",
+        "false"
+      ]
+    },
+    "SessionAwareConsumer": {
+      "address": "0x816f06f06C6f1c37679Cca4a079e12b1a7EC5e3b",
+      "block": 69295227,
+      "deploymentTransaction": "0x20b77c60d5421394542ff208735278e29543f1d02b290e164a47eabf84edfdaf",
+      "constructorArgs": [
+        "0xAe75B2f87a5fDB24CD84362Deb317C98433b74C1",
+        "87300"
+      ]
+    }
+  },
+  "fixing": {
+    "block": 69294401,
+    "blockTime": "2026-12-12T04:20:55.000Z",
+    "inceptionNavMicros": "100000000",
+    "navPerShareMicros": "99999993",
+    "holdingsHash": "0xbd39bf3c26da756fdc136088d698bec2f54df519d7d5a04cd52e8549501e81cf",
+    "holdings": [
+      {
+        "symbol": "AAPLc",
+        "feed": "0x787f13dea48db0897cbcdd985de77809d837f988",
+        "description": "Coinbase AAPL",
+        "answer": "33964321883",
+        "updatedAt": "2026-12-11T20:11:08.000Z",
+        "unitsWad": "42073562028257546",
+        "weightBps": 1429
+      },
+      {
+        "symbol": "MSFTc",
+        "feed": "0xeb10a6c9aa7e537aed766c08c35dae35b321b18c",
+        "description": "Coinbase MSFT",
+        "answer": "44179749638",
+        "updatedAt": "2026-12-12T00:59:27.000Z",
+        "unitsWad": "32345135790448210",
+        "weightBps": 1429
+      },
+      {
+        "symbol": "NVDAc",
+        "feed": "0x04689a41629776563e6822f76f2e57d148d28513",
+        "description": "Coinbase NVDA",
+        "answer": "12797880785",
+        "updatedAt": "2026-12-11T21:10:28.000Z",
+        "unitsWad": "111659112434139193",
+        "weightBps": 1429
+      },
+      {
+        "symbol": "AMZNc",
+        "feed": "0x06a8e4b3abb3b7543d8396fb2b763d22820cb295",
+        "description": "Coinbase AMZN",
+        "answer": "25301999999",
+        "updatedAt": "2026-12-11T17:26:14.000Z",
+        "unitsWad": "56477749017776258",
+        "weightBps": 1429
+      },
+      {
+        "symbol": "METAc",
+        "feed": "0x6526ae6797a76123638b863aee4dd27ba4e4b27d",
+        "description": "Coinbase META",
+        "answer": "68818587968",
+        "updatedAt": "2026-12-11T21:30:47.000Z",
+        "unitsWad": "20750207808318019",
+        "weightBps": 1428
+      },
+      {
+        "symbol": "TSLAc",
+        "feed": "0xfaf869185383a24f8cb00e27bda6b63b9905dcb4",
+        "description": "Coinbase TSLA",
+        "answer": "35040999999",
+        "updatedAt": "2026-12-11T23:14:56.000Z",
+        "unitsWad": "40752261752667622",
+        "weightBps": 1428
+      },
+      {
+        "symbol": "GOOGLc",
+        "feed": "0x5bf49e0ffa937ce2fff033c739ad7c634c4d34f2",
+        "description": "Coinbase GOOGL",
+        "answer": "26958662782",
+        "updatedAt": "2026-12-11T21:03:22.000Z",
+        "unitsWad": "52969986526816851",
+        "weightBps": 1428
+      }
+    ]
+  },
+  "completedAt": "2026-12-12T04:23:42.964Z",
+  "morphoMarket": {
+    "id": "0x10b26951946e4bc84041ee4d20d1e4e93671dfcad30bdcb56a5da24c9d0c0ecd",
+    "morpho": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+    "loanToken": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "collateralToken": "0xb20000000000000000000078ee7ce2fE4908108C",
+    "oracle": "0xef0EBB6b49E9e123f0a400203c640DAE617D0cd5",
+    "irm": "0x46415998764C29aB2a25CbeA6254146D50D22687",
+    "lltv": "625000000000000000",
+    "transaction": "0xfd101391eddc76ae0be85635935061481c5f7166bb1858b59bfa465de6d2abe1",
+    "block": 69295467
+  }
+}
