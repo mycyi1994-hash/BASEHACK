@@ -483,15 +483,26 @@
 .grb-main .grb-index-state.is-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .grb-main .grb-index-preview > .grb-facts > div:nth-child(n+2) { display: none; }
 
-/* Status in one line; the signals open under it. */
-.bg-signals-fold > summary { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border: 1px solid var(--grb-line); border-radius: 18px; background: #fff; cursor: pointer; list-style: none; }
-.bg-signals-fold > summary::-webkit-details-marker { display: none; }
-.bg-signals-fold > summary b { font-size: 17px; font-weight: 600; }
-.bg-signals-fold > summary span { color: var(--grb-copy); font-size: 14px; }
-.bg-signals-fold > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 1.5px solid var(--grb-copy); border-bottom: 1.5px solid var(--grb-copy); transform: rotate(45deg); transition: transform .2s; }
-.bg-signals-fold[open] > summary::after { transform: rotate(-135deg); }
-.bg-signals-fold > summary .bg-signal { grid-row: auto; flex: none; }
-.bg-signals-fold > .bg-signals { margin-top: 12px; }
+/* Status: one line says whether anything needs attention, and the nine signals sit under it as a quiet strip in the same card. */
+.bg-signals-bar { padding: 20px 22px; border: 1px solid var(--grb-line); border-radius: 22px; background: #fff; }
+.bg-signals-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0; }
+.bg-signals-head b { font-size: 20px; font-weight: 600; }
+.bg-signals-head span { color: var(--grb-copy); font-size: 14px; }
+.bg-signals-head .bg-signal { grid-row: auto; flex: none; }
+.bg-signals.is-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 20px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--grb-line); }
+.bg-signals.is-compact a { gap: 2px 9px; padding: 6px 0; border: 0; border-radius: 0; background: none; }
+.bg-signals.is-compact a b { font-size: 14px; }
+.bg-signals.is-compact .bg-signal { width: 9px; height: 9px; align-self: start; margin-top: 6px; grid-row: span 2; }
+.bg-signals.is-compact .bg-signal::after { display: none; }
+@media (min-width: 1100px) { .bg-signals.is-compact { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .bg-signals.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (hover: hover) and (pointer: fine) { .bg-signals.is-compact a:hover { transform: none; } .bg-signals.is-compact a:hover b { color: var(--bg-blue); } }
+/* Earn: one live figure a card, under its name. */
+.bg-earn-figure { display: grid; gap: 2px; padding: 0 4px; animation: bg-rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.bg-earn-figure strong { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.bg-earn-figure small { color: var(--grb-copy); font-size: 13px; }
+@media (max-width: 600px) { .bg-earn-figure strong { font-size: 18px; } .bg-earn-figure small { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .bg-earn-figure { animation: none; } }
 
 /* The weekend, stop by stop: one paragraph and the recorded table; later paragraphs and file lists stay for readers of the source. */
 .grb-main .grb-weekend-stop > p:not([class]) ~ p:not([class]), .grb-main .grb-weekend-stop > .grb-weekend-sources { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
