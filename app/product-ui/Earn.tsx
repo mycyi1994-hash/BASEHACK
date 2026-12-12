@@ -15,7 +15,7 @@ type Curve = { line: string; guide?: string; earns: string; short: string };
  * Each way to earn drawn as what it pays: a covered call's capped payoff, a put writer's floor, a v4 pool's
  * fees with the weekend pause, a range pool's bins, a loan's path to its liquidation line.
  */
-const CURVES: Record<string, Curve> = {
+export const CURVES: Record<string, Curve> = {
   calls: { short: "Calls", earns: "Premium", line: "M16 100 L124 36 L224 36", guide: "M124 12 V112" },
   puts: { short: "Puts", earns: "Premium", line: "M16 108 L96 44 L224 44", guide: "M96 12 V112" },
   "v4-pool": { short: "v4 pool", earns: "Fees", line: "M16 60 C32 32 48 32 64 60 S96 88 112 60 L152 60 C168 32 184 32 200 60 S216 84 224 72", guide: "M112 12 V112 M152 12 V112" },
@@ -107,6 +107,31 @@ const GROUP_GLYPH: Record<string, string> = { options: "M4 16 L10 10 L13 13 L20 
 /** The curve closed down to the chart's floor, for its fill. */
 const area = (line: string) => { const end = line.trim().split(/[\s,]+/).slice(-2); const start = line.match(/M\s*(\d+)/)?.[1] ?? "16"; return `${line} L${end[0].replace(/[A-Z]/gi, "")} 120 L${start} 120 Z`; };
 
+/** A strategy's profile, drawn in on mount: the curve and its fill reveal left to right, the guide flows, a glow breathes, a light sweeps. */
+export function ProfileChart({ id, line, guide, mark, caption = "Strategy profile" }: { id: string; line: string; guide?: string; mark?: string; caption?: string }) {
+  return <figure className="bg-earn-chart">
+    <figcaption>{caption}</figcaption>
+    <svg viewBox="0 0 240 124" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <clipPath id={`earn-reveal-${id}`}><rect className="bg-earn-reveal" x="0" y="0" width="240" height="124" /></clipPath>
+        <linearGradient id={`earn-fill-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b5cff" stopOpacity=".28" /><stop offset="1" stopColor="#0b5cff" stopOpacity=".02" /></linearGradient>
+        <clipPath id={`earn-under-${id}`}><path d={area(line)} /></clipPath>
+        <linearGradient id={`earn-shine-${id}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".7" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+      </defs>
+      {[30, 60, 90].map(y => <path key={y} className="bg-earn-grid" d={`M8 ${y} H232`} />)}
+      {[64, 120, 176].map(x => <path key={x} className="bg-earn-grid" d={`M${x} 8 V120`} />)}
+      {guide && <path className="bg-tile-guide bg-earn-flow" d={guide} />}
+      <g clipPath={`url(#earn-reveal-${id})`}>
+        <path className="bg-earn-area" d={area(line)} style={{ fill: `url(#earn-fill-${id})` }} />
+        <path className="bg-earn-glow" d={line} />
+        <path className="bg-tile-line" d={line} />
+      </g>
+      <g clipPath={`url(#earn-under-${id})`}><rect className="bg-earn-shine" x="-60" y="0" width="60" height="124" fill={`url(#earn-shine-${id})`} /></g>
+    </svg>
+    {mark && guide && <span className="bg-earn-mark" style={{ left: `${(Number(guide.match(/M\s*(\d+)/)?.[1] ?? 120) / 240 * 100).toFixed(1)}%` }}>{mark}</span>}
+  </figure>;
+}
+
 /** Earn: a directory of every strategy that pays its holder, and the chosen one in detail beside it. */
 export function EarnScreen() {
   const session = useSession();
@@ -122,27 +147,7 @@ export function EarnScreen() {
         <header><h2>Strategy detail</h2><span className="bg-earn-chip">{about.kind}</span></header>
         <p className="bg-earn-name"><b id="earn-detail-title">{curve.short}</b><span>{about.what}</span></p>
         <strong className="bg-earn-big" key={`big-${chosen}`}>{figure?.value ?? "—"}</strong>
-        <figure className="bg-earn-chart" key={chosen}>
-          <figcaption>Strategy profile</figcaption>
-          <svg viewBox="0 0 240 124" preserveAspectRatio="none" aria-hidden="true">
-            {[30, 60, 90].map(y => <path key={y} className="bg-earn-grid" d={`M8 ${y} H232`} />)}
-            {[64, 120, 176].map(x => <path key={x} className="bg-earn-grid" d={`M${x} 8 V120`} />)}
-            <defs>
-              <clipPath id={`earn-reveal-${chosen}`}><rect className="bg-earn-reveal" x="0" y="0" width="240" height="124" /></clipPath>
-              <linearGradient id={`earn-fill-${chosen}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b5cff" stopOpacity=".28" /><stop offset="1" stopColor="#0b5cff" stopOpacity=".02" /></linearGradient>
-              <clipPath id={`earn-under-${chosen}`}><path d={area(curve.line)} /></clipPath>
-              <linearGradient id={`earn-shine-${chosen}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".7" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-            </defs>
-            {curve.guide && <path className="bg-tile-guide bg-earn-flow" d={curve.guide} />}
-            <g clipPath={`url(#earn-reveal-${chosen})`}>
-              <path className="bg-earn-area" d={area(curve.line)} style={{ fill: `url(#earn-fill-${chosen})` }} />
-              <path className="bg-earn-glow" d={curve.line} />
-              <path className="bg-tile-line" d={curve.line} />
-            </g>
-            <g clipPath={`url(#earn-under-${chosen})`}><rect className="bg-earn-shine" x="-60" y="0" width="60" height="124" fill={`url(#earn-shine-${chosen})`} /></g>
-          </svg>
-          {about.mark && curve.guide && <span className="bg-earn-mark" style={{ left: `${(Number(curve.guide.match(/M\s*(\d+)/)?.[1] ?? 120) / 240 * 100).toFixed(1)}%` }}>{about.mark}</span>}
-        </figure>
+        <ProfileChart key={chosen} id={chosen} line={curve.line} guide={curve.guide} mark={about.mark} />
         {figure?.facts?.length ? <dl className="bg-earn-facts">{figure.facts.map(fact => <div key={fact.name}><dt>{fact.name}</dt>{fact.share !== undefined && <i aria-hidden="true"><i style={{ width: `${(fact.share * 100).toFixed(1)}%` }} /></i>}<dd>{fact.value}</dd></div>)}</dl> : null}
         <footer><small>Illustrative strategy profile</small><Link prefetch={false} href={product.href} className="grb-small-button">Open {curve.short} →</Link></footer>
       </section>}

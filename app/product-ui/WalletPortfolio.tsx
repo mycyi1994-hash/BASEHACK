@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { WalletFundPosition } from "./WalletFund";
+import { PortfolioBoard } from "./PortfolioBoard";
 import { parseComposition } from "@/lib/stocks/proof";
 import { readBalances, tokenExplorerUrl, STOCK_TOKENS, type WalletBalances } from "@/lib/stocks/mainnet";
 import { CTOKEN_DECIMALS } from "@/lib/stocks/constituents";
@@ -51,7 +51,7 @@ function WeightBar({ bps, model }: { bps: number | null; model: number }) {
 export default function WalletPortfolio() {
   const { data, error } = useMarket();
   const { checks, state } = useRecordCheck(data, error);
-  const { address } = useWalletAccount();
+  const { address, source, clearWatch } = useWalletAccount();
   const [balances, setBalances] = useState<{ owner: string; value: WalletBalances } | null>(null);
   const [readError, setReadError] = useState<{ owner: string; message: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -92,10 +92,11 @@ export default function WalletPortfolio() {
   const priceNote = state === "matched" && record ? `Prices from the ${shortTime(record.effectiveAt)} record, verified in your browser` : state === "failed" || state === "unavailable" ? "The price record could not be verified, so nothing is valued." : "Checking prices for your holdings…";
 
   return <div className="bg-pf">
-    <h1 className="bg-earn-title">Portfolio</h1>
-    <PageGuide />
-    <AddressBar />
-    {address && (isFundDeployed() ? <WalletFundPosition address={address} /> : <NotDeployedNotice what="MAG7" />)}
+    <header className="bg-earn-head"><h1 className="bg-earn-title">Portfolio</h1>{address && <PageGuide />}</header>
+    {!address && <PageGuide />}
+    {!address && <AddressBar />}
+    {address && (isFundDeployed() ? <PortfolioBoard address={address} watching={source === "watch"} onViewAnother={clearWatch}
+      stocks={{ valueMicros: valuation ? BigInt(valuation.totalMicros) : null, held: valuation ? valuation.rows.filter(row => row.units !== "0").length : 0, total: STOCK_TOKENS.length, block: current?.blockNumber ?? null }} /> : <NotDeployedNotice what="MAG7" />)}
     {address && <section className="bg-card grb-wallet-holdings bg-pf-holdings" aria-labelledby="holdings-title" aria-live="polite"><header className="grb-section-heading"><h2 id="holdings-title">Tokenized stock holdings</h2><span>{current ? `Block ${current.blockNumber.toLocaleString("en-US")} · ${shortTime(current.blockTime)} · Base mainnet` : failure ? "Not read" : "Reading balances…"}</span></header>
       {failure ? <div className="grb-data-notice" role="status"><Icon name="info" /><span>{failure}</span><button onClick={() => setAttempt(value => value + 1)}>Try again</button></div>
         : !current ? <p className="grb-caption">Reading the {STOCK_TOKENS.length} token balances on Base mainnet at the latest block…</p>
