@@ -5,7 +5,7 @@ import { DEFAULT_SETTLEMENT_CHAIN } from "@/lib/chains";
 import { BASE_MAINNET } from "@/lib/stocks/constituents";
 import type { GateReport, State, StatusReport } from "@/lib/status";
 import { span, utc } from "@/lib/status-format";
-import { DocumentBar, DocumentMenu } from "./DocumentMenu";
+import Link from "next/link";
 import { ProductShell } from "./ProductShell";
 
 // /status: whether the system is alive right now. The page arrives rendered from the server's own
@@ -107,6 +107,45 @@ export function StatusPanels({ report, refreshFailedAt }: { report: StatusReport
   </>;
 }
 
+type Tone = "live" | "stale" | "off" | "block";
+const TONE: Record<State, Tone> = { live: "live", stale: "stale", unavailable: "off" };
+const ago = (seconds: number | null) => seconds === null ? "" : seconds < 90 ? `${seconds}s ago` : seconds < 5400 ? `${Math.round(seconds / 60)}m ago` : seconds < 172_800 ? `${Math.round(seconds / 3600)}h ago` : `${Math.round(seconds / 86_400)}d ago`;
+const shortUtc = (iso: string | null) => utc(iso).replace(/ \d{4},/, ",");
+
+/** Each part of the system as one light: green live, amber stale or warned, red blocked, grey unavailable. */
+function Signals({ report }: { report: StatusReport }) {
+  const { nav, cycle, session, settlement, deployment, database, gates, crons } = report;
+  const passed = gates.filter(gate => gate.state === "pass").length;
+  const blocked = gates.some(gate => gate.state === "block");
+  const liveJobs = crons.filter(cron => cron.state === "live").length;
+  const pins = deployment.baseSepolia.filled + deployment.baseMainnet.filled, total = deployment.baseSepolia.total + deployment.baseMainnet.total;
+  const lights: { id: string; name: string; tone: Tone; value: string; href: string }[] = [
+    { id: "nav", name: "NAV record", tone: TONE[nav.state], value: nav.effectiveAt ? `${dollars(nav.perShareMicros)} · ${ago(nav.ageSeconds)}` : "None", href: "#now" },
+    { id: "session", name: "US session", tone: session.open ? "live" : "stale", value: session.open ? "Open" : session.nextOpenAt ? `Opens ${shortUtc(session.nextOpenAt)}` : "Closed", href: "#now" },
+    // While the market is closed the session gate holds every record back by design: paused, not broken.
+    { id: "gates", name: "Pricing gates", tone: !session.open ? "stale" : blocked ? "block" : passed === gates.length ? "live" : "stale", value: !session.open ? "Paused · market closed" : `${passed} of ${gates.length} pass`, href: "#gates" },
+    { id: "cycle", name: "Record job", tone: TONE[cycle.state], value: cycle.evaluatedAt ? ago(cycle.ageSeconds) : "Not run", href: "#now" },
+    { id: "jobs", name: "Scheduled jobs", tone: liveJobs === crons.length ? "live" : liveJobs === 0 ? "off" : "stale", value: `${liveJobs} of ${crons.length} live`, href: "#jobs" },
+    { id: "rpc", name: `${settlement.chain.name} RPC`, tone: TONE[settlement.rpc.state], value: settlement.rpc.blockNumber ? `Block ${Number(settlement.rpc.blockNumber).toLocaleString("en-US")}` : "No answer", href: "#settlement" },
+    { id: "relayer", name: "Relayer", tone: TONE[settlement.relayer.state], value: settlement.relayer.state === "live" ? "Ready" : settlement.relayer.configured ? "Not ready" : "Not configured", href: "#settlement" },
+    { id: "database", name: "Database", tone: TONE[database.state], value: database.state === "live" ? "Read" : "Unread", href: "#settlement" },
+    { id: "contracts", name: "Contracts", tone: pins === total ? "live" : "stale", value: `${pins} of ${total} pinned`, href: "#deployment" },
+  ];
+  const word: Record<Tone, string> = { live: "Live", stale: "Stale", off: "Unavailable", block: "Blocked" };
+  return <ul className="bg-signals" aria-label="Signals">{lights.map((light, index) => <li key={light.id} style={{ animationDelay: `${(0.04 * index).toFixed(2)}s` }}>
+    <a href={light.href} onClick={() => { const details = document.getElementById("status-details"); if (details instanceof HTMLDetailsElement) details.open = true; }} aria-label={`${light.name}: ${word[light.tone]}. ${light.value}`}><i className={`bg-signal is-${light.tone}`} aria-hidden="true" /><b>{light.name}</b><span>{light.value}</span></a>
+  </li>)}</ul>;
+}
+
+/** The pages that show the working, as tiles. */
+const VERIFY = [
+  { href: "/products/mag7/transparency", name: "Transparency", line: "M14 40 L32 52 L60 20 M70 36 H106", guide: "M70 22 H106 M70 50 H96" },
+  { href: "/weekend", name: "Weekend record", line: "M12 44 C30 44 34 22 50 22 L74 22 C88 22 92 44 108 44", guide: "M50 8 V58 M74 8 V58" },
+  { href: "/methodology", name: "Methodology", line: "M16 50 L40 30 L62 40 L104 14", guide: "M16 54 H104" },
+  { href: "/limitations", name: "Risks", line: "M60 12 L104 54 H16 Z", guide: "M60 28 V40 M60 46 V48" },
+  { href: "/permissions", name: "Permissions", line: "M42 30 V22 a18 18 0 0 1 36 0 V30 M34 30 H86 V56 H34 Z", guide: "M60 40 V46" },
+];
+
 export function StatusPage({ initial }: { initial: StatusReport }) {
   const [report, setReport] = useState(initial);
   const [refreshFailedAt, setRefreshFailedAt] = useState<string | null>(null);
@@ -125,11 +164,13 @@ export function StatusPage({ initial }: { initial: StatusReport }) {
     const timer = setInterval(read, REFRESH_MS);
     return () => { alive = false; clearInterval(timer); };
   }, []);
-  return <ProductShell><DocumentBar current="status" parent={{ href: "/", label: "Markets" }} />
-    <div className="grb-document-layout"><DocumentMenu current="status" />
-      <article className="grb-document"><header><h1>Status</h1><p>Whether Basegate is alive right now: the last NAV record, the last attempt and what stopped it, each pricing gate, the scheduled jobs, the connection to Base Sepolia and which contracts are deployed.</p></header>
-        <StatusPanels report={report} refreshFailedAt={refreshFailedAt} />
-      </article>
-    </div>
-  </ProductShell>;
+  return <ProductShell section="verify"><div className="bg-status">
+    <header className="bg-status-head"><h1 className="bg-earn-title">Status</h1><span className={refreshFailedAt ? "is-stale" : undefined}><i aria-hidden="true" />{refreshFailedAt ? `Stale · as of ${shortUtc(report.generatedAt)}` : `As of ${shortUtc(report.generatedAt)} · every ${REFRESH_MS / 1000}s`}</span></header>
+    <Signals report={report} />
+    <section className="bg-products bg-verify" aria-labelledby="status-verify"><div className="bg-group"><h2 id="status-verify">Check it yourself</h2><div className="bg-tiles">{VERIFY.map((page, index) => <Link prefetch={false} key={page.href} href={page.href} className="bg-tile" style={{ animationDelay: `${(0.1 + 0.05 * index).toFixed(2)}s` }}>
+      <svg viewBox="0 0 120 64" aria-hidden="true"><path className="bg-tile-guide" d={page.guide} /><path className="bg-tile-line" pathLength={1} d={page.line} /></svg>
+      <span className="bg-tile-name">{page.name}</span>
+    </Link>)}</div></div></section>
+    <details id="status-details" className="bg-card bg-status-details"><summary>Details</summary><article className="grb-document"><StatusPanels report={report} refreshFailedAt={refreshFailedAt} /></article></details>
+  </div></ProductShell>;
 }

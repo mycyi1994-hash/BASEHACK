@@ -235,3 +235,37 @@
 .grb-app .bg-pf-address { display: inline-flex; flex-wrap: nowrap; width: auto; margin: 0; font-size: 14px; }
 .grb-app .bg-pf-address button { width: auto; min-height: 0; margin: 0 0 0 4px; padding: 6px 12px; border-radius: 999px; background: var(--grb-soft); text-decoration: none; }
 .bg-pf .grb-ask-guide { margin: 0; }
+
+/* Status: one light per part of the system, the pages that show the working, then the details on demand. */
+.bg-status { display: grid; gap: 20px; }
+.bg-status-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.bg-status-head span { display: inline-flex; align-items: center; gap: 8px; color: var(--grb-copy); font-size: 13px; }
+.bg-status-head span i { width: 7px; height: 7px; border-radius: 50%; background: var(--bg-live); animation: bg-pulse 2s ease-in-out infinite; }
+.bg-status-head span.is-stale i { background: var(--bg-amber); animation: none; }
+.bg-signals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.bg-signals li { animation: bg-rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.bg-signals a { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 12px; height: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--grb-line); border-radius: 18px; background: #fff; color: var(--grb-ink); text-decoration: none !important; transition: border-color .2s, transform .2s; }
+.bg-signals a b { font-size: 15px; font-weight: 600; }
+.bg-signals a span { grid-column: 2; color: var(--grb-copy); font-size: 13px; font-variant-numeric: tabular-nums; }
+.bg-signal { grid-row: span 2; position: relative; width: 14px; height: 14px; border-radius: 50%; background: #c4c8cf; }
+.bg-signal.is-live { background: var(--bg-live); }
+.bg-signal.is-live::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--bg-live); opacity: 0; animation: bg-ping 2.4s cubic-bezier(.2, .7, .2, 1) infinite; }
+.bg-signal.is-stale { background: var(--bg-amber); }
+.bg-signal.is-block { background: #d64545; }
+@keyframes bg-ping { 0% { transform: scale(.6); opacity: .6; } 80%, 100% { transform: scale(1.4); opacity: 0; } }
+@keyframes bg-pulse { 50% { opacity: .35; } }
+@media (hover: hover) and (pointer: fine) { .bg-signals a:hover { border-color: var(--grb-tint-line); transform: translateY(-2px); } }
+.bg-verify .bg-group { flex: 1 1 100%; }
+.bg-verify .bg-tiles { grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr)); }
+.bg-verify .bg-tile-name { justify-content: flex-start; }
+.bg-status-details { padding: 0; }
+.bg-status-details > summary { padding: 16px 20px; cursor: pointer; font-weight: 600; }
+.bg-status-details > .grb-document { max-width: none; margin: 0; padding: 0 20px 20px; border: 0; box-shadow: none; background: transparent; }
+@media (prefers-reduced-motion: reduce) { .bg-signals li, .bg-signal::after, .bg-status-head span i { animation: none !important; } }
+@media (max-width: 600px) { .bg-signals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .bg-signals a { padding: 12px; gap: 2px 10px; } .bg-signals a b { font-size: 13px; } .bg-signals a span { font-size: 12px; } }
+/* On a wide screen each light stands over its name and value, nine across. */
+@media (min-width: 601px) {
+  .bg-signals a { grid-template-columns: 1fr; align-content: start; gap: 6px; padding: 16px 14px; }
+  .bg-signals a span { grid-column: 1; }
+  .bg-signal { grid-row: auto; margin-bottom: 8px; }
+}

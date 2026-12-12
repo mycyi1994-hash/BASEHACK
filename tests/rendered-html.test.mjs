@@ -798,8 +798,17 @@ test("Status says what is alive now: the pinned contracts, and with no database 
   const response = await render("/status");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
-  assert.match(html, /<h1>Status<\/h1>/);
-  assert.match(html, /Whether Basegate is alive right now/);
+  assert.match(html, /<h1[^>]*>Status<\/h1>/);
+  assert.match(html, /As of \d{1,2} \w{3}, \d\d:\d\d UTC · every 30s/);
+  // One light per part, each with its state in its accessible name; no database and no relayer here.
+  const lights = [...html.matchAll(/<a href="#[a-z]+" aria-label="([^"]*)"><i class="bg-signal is-([a-z]+)"/g)].map(([, label, tone]) => [label.split(":")[0], tone]);
+  assert.deepEqual(lights.map(([name]) => name), ["NAV record", "US session", "Pricing gates", "Record job", "Scheduled jobs", "Base Sepolia RPC", "Relayer", "Database", "Contracts"]);
+  assert.deepEqual(Object.fromEntries(lights)["Database"], "off");
+  assert.deepEqual(Object.fromEntries(lights)["Base Sepolia RPC"], "live");
+  assert.match(html, /aria-label="Relayer: Unavailable\. Not configured"/);
+  // The pages that show the working, then the full details.
+  assert.deepEqual([...html.matchAll(/<a href="([^"]*)" class="bg-tile"/g)].map(([, href]) => href), ["/products/mag7/transparency", "/weekend", "/methodology", "/limitations", "/permissions"]);
+  assert.match(html, /<details id="status-details" class="bg-card bg-status-details"><summary>Details<\/summary>/);
   assert.match(html, /As of \d{1,2} \w{3} 20\d\d, \d\d:\d\d UTC\. Read again every 30 seconds\./);
   // The last record and the last attempt: unavailable, each with its reason, and no figure.
   assert.match(html, /Last NAV record[\s\S]*?UNAVAILABLE[\s\S]*?The engine database could not be read\./);
