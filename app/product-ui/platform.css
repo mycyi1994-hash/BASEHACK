@@ -696,3 +696,9 @@
   .grb-app .grb-product-card > span:not(.grb-badge):not(.grb-product-card-chain) { margin-top: 4px; }
   .grb-app .grb-product-card .grb-badge { margin-top: 6px; }
 }
+/* Wide screens: the page keeps a readable measure instead of stretching rows and sentences across 2,000 px;
+   the white panel still fills the window. */
+@media (min-width: 1600px) { .grb-app .grb-main { max-width: 1440px; margin-inline: auto; } }
+/* Markets: a product's state reads as a state (dot and colour), not as one more grey outline. */
+.grb-app .grb-product-card .grb-badge:not(.is-muted) { gap: 6px; align-items: center; border-color: transparent; background: #e3f5ee; color: #0b6e50; font-weight: 500; }
+.grb-app .grb-product-card .grb-badge:not(.is-muted)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
