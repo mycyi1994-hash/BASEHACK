@@ -331,7 +331,8 @@ export function WalletInvest() {
   const paused = delay ? <p className="bg-ord-pill" role="status"><i aria-hidden="true" /><b>{closed && session && !session.open ? "Market closed" : "NAV paused"}</b><span className="grb-sr-only">{closed && session && !session.open ? `The US stock market session is closed, so orders at the fund are closed until it reopens${session.nextOpenAt ? ` ${shortTime(session.nextOpenAt)}` : ""}; only the constant-product pool trades meanwhile.` : `The NAV record is ${delayText(delay.lateMs)} old, so orders at the fund wait for the next one; only the constant-product pool trades meanwhile.`}</span></p> : null;
 
   if (blocked) return <>{head}<RegionNotice /></>;
-  if (!connected || !provider) return <>{head}{paused}<div className="grb-wallet-gate">
+  // The page already says the market is closed; before a wallet is connected the panel does not repeat it.
+  if (!connected || !provider) return <>{head}{closed && session && !session.open ? null : paused}<div className="grb-wallet-gate">
     <p>Connect wallet to invest on Base Sepolia. You pay with demo dollars, which have no value, and your MAG7 goes straight to your wallet.</p>
     <button type="button" className="grb-button" disabled={connecting} onClick={() => void connect()}><Icon name="wallet" size={17} />{connecting ? "Connecting…" : "Connect wallet"}</button>
     {message && <p className="grb-caption" role="status">{message}</p>}

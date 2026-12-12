@@ -75,10 +75,10 @@ export function DexNavGaugeView({ units, composition = null }: { units?: GaugeUn
   const { state, gauge, retry } = useDexNavGauge(units === undefined ? gaugeUnitsForMarket(data, composition) : units);
   const live = gauge && gauge.state !== "unavailable" ? gauge : null;
   const basket = live?.basket;
-  return <section className="grb-proof-history grb-pool-check grb-dex-gauge" id="dex-gauge" aria-labelledby="dex-gauge-title">
+  return <section className={`grb-proof-history grb-pool-check grb-dex-gauge${gauge?.state === "unavailable" ? " is-unavailable" : ""}`} id="dex-gauge" aria-labelledby="dex-gauge-title">
     <header className="grb-section-heading"><div><h2 id="dex-gauge-title">Base pools against the NAV feeds</h2><p>Each stock’s deepest Aerodrome pool on Base beside its Coinbase NAV feed, read by your browser now.</p></div><span className={`grb-check-chip is-${state === "live" ? "matched" : state === "frozen" ? "waiting" : state}`} aria-live="polite">{state === "live" ? <Icon name="check" size={15} /> : <i aria-hidden="true" />}{state === "frozen" && live?.feedsLive ? "US session closed" : LABEL[state]}</span></header>
     {live?.frozenSince && <p className="grb-inline-error" role="status">{frozenLabel(live.frozenSince, shortTime, live.feedsLive)}. {live.feedsLive ? "The feeds also update overnight (Sunday 20:00 to Friday 20:00 New York); Basegate records a NAV only in the US session, which reopens" : "The pools keep trading, so gaps are wider until the session reopens"}{live.session.nextOpenAt ? ` ${shortTime(live.session.nextOpenAt)}` : ""}.</p>}
-    {gauge?.state === "unavailable" && <p className="grb-pool-summary">Unavailable: {gauge.reason} <button className="grb-text-button" onClick={retry}>Try again</button></p>}
+    {gauge?.state === "unavailable" && <p className="grb-pool-summary" title={gauge.reason}><i aria-hidden="true" /><b>Base pools vs NAV feeds</b> unavailable<span className="grb-sr-only">: {gauge.reason}</span> <button className="grb-text-button" onClick={retry}>Try again</button></p>}
     {basket && (basket.state === "unavailable"
       ? <p className="grb-pool-summary">Basket: unavailable. {basket.reason}</p>
       : <div className="grb-premium">

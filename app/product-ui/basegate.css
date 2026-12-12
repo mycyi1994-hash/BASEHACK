@@ -209,14 +209,12 @@
 }
 
 /* The closed-market notice: one amber line; the details open on demand. */
-.grb-app .bg-notice { margin: 0; padding: 0; border: 1px solid #f0dcc0; border-radius: 14px; background: #fbf7f1; color: var(--bg-amber-ink); font-size: 14px; }
-.grb-app .bg-notice summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.grb-app .bg-notice { width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--bg-amber-ink); font-size: 13px; }
+.grb-app .bg-notice summary { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #fdf6ec; font-weight: 600; cursor: pointer; list-style: none; }
 .grb-app .bg-notice summary::-webkit-details-marker { display: none; }
-.grb-app .bg-notice summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
-.grb-app .bg-notice[open] summary::after { transform: rotate(-135deg); }
 .grb-app .bg-notice summary i { width: 7px; height: 7px; border-radius: 50%; background: var(--bg-amber); }
-.grb-app .bg-notice summary span { font-weight: 500; }
-.grb-app .bg-notice p { margin: 0; padding: 0 14px 12px 29px; line-height: 1.5; }
+.grb-app .bg-notice summary b, .grb-app .bg-notice summary span { font-weight: 600; margin: 0; color: inherit; }
+.grb-app .bg-notice p { max-width: 72ch; margin: 8px 0 0; padding: 12px 14px; border-radius: 14px; background: #fdf6ec; font-size: 14px; line-height: 1.5; }
 /* The assistant's guide: a quiet white strip, one line, then its questions as chips. */
 .grb-app .grb-ask-guide { background: #fff; border: 1px solid var(--grb-line); border-radius: 18px; box-shadow: none; padding: 14px 16px; }
 .grb-app .grb-ask-guide-mark { background: var(--grb-ink); }
@@ -453,3 +451,53 @@
 .bg-feature .grb-fund-stats dd { margin: 0; font-size: 15px; font-weight: 600; }
 @media (max-width: 600px) { .bg-feature .grb-value { font-size: 52px; } .bg-wave-chip { font-size: 12px; white-space: nowrap; } .bg-wave { padding: 16px 18px 0; } .bg-feature .grb-fund-stats { gap: 12px 28px; } }
 @media (prefers-reduced-motion: reduce) { .bg-contour { animation: none; } }
+
+/* Dead, empty and unavailable parts take one quiet line or none, never a card. */
+.grb-main .grb-dex-gauge.is-unavailable { padding: 0; border: 0; background: none; box-shadow: none; }
+.grb-main .grb-dex-gauge.is-unavailable > :not(.grb-pool-summary) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grb-main .grb-dex-gauge.is-unavailable > .grb-pool-summary { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--grb-copy); }
+.grb-main .grb-dex-gauge.is-unavailable > .grb-pool-summary i { width: 7px; height: 7px; border-radius: 50%; background: #b9bec7; }
+.grb-main .grb-dex-gauge.is-unavailable > .grb-pool-summary b { font-weight: 500; color: var(--grb-ink); }
+.grb-main .grb-one-click.is-off { padding: 0; border: 0; background: none; box-shadow: none; }
+.grb-main .bg-fold-tag { margin-left: 4px; padding: 3px 9px; border-radius: 999px; background: var(--grb-soft); color: var(--grb-copy); font-size: 12px; font-weight: 500; }
+.grb-main .grb-index-list.is-empty { display: none; }
+/* Before a wallet is connected the Borrow page shows what can be done, not five empty figures. */
+.grb-lending:has(> .grb-lending-gate) > .grb-lending-summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grb-lending:has(> .grb-lending-gate) .grb-lending-card:has(> .grb-lending-empty) { display: none; }
+.grb-main .grb-lending-market { padding: 0; border: 0; background: none; box-shadow: none; }
+.grb-main .grb-lending-market > header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grb-main .grb-lending-market > details > .grb-fund-grid { margin: 0 16px 12px; }
+
+/* One way to each page: the top bar's menus on a wide screen (the footer holds the rest), so no More button there, and no second row of links under MAG7's title. */
+@media (min-width: 931px) { .grb-app .grb-mobile-menu { display: none; } }
+.grb-app .grb-main > .grb-product-sections { display: none; }
+
+/* Figures inside a card sit on the card, not in a second box. */
+.grb-main :is(.grb-fund-grid, .grb-activity-day, .grb-pools-summary-stats) { display: flex; flex-wrap: wrap; gap: 14px 48px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.grb-main :is(.grb-fund-grid > article, .grb-activity-day > div, .grb-pools-summary-stats > div) { flex: 0 1 auto; min-width: 120px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.grb-main :is(.grb-fund-grid > article, .grb-pools-summary-stats > div) > span, .grb-main .grb-activity-day dt { font-size: 13px; color: var(--grb-copy); }
+.grb-main :is(.grb-fund-grid > article, .grb-pools-summary-stats > div, .grb-activity-day dd) > strong { font-size: 20px; }
+.grb-main .grb-activity-day.is-quiet { display: none; }
+/* The index builder: a price and a weight for each stock; block numbers and feed times are a tooltip away at most. */
+.grb-main .grb-index-universe :is(th, td):nth-child(3) { display: none; }
+.grb-main .grb-index-state.is-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grb-main .grb-index-preview > .grb-facts > div:nth-child(n+2) { display: none; }
+
+/* Status in one line; the signals open under it. */
+.bg-signals-fold > summary { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border: 1px solid var(--grb-line); border-radius: 18px; background: #fff; cursor: pointer; list-style: none; }
+.bg-signals-fold > summary::-webkit-details-marker { display: none; }
+.bg-signals-fold > summary b { font-size: 17px; font-weight: 600; }
+.bg-signals-fold > summary span { color: var(--grb-copy); font-size: 14px; }
+.bg-signals-fold > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 1.5px solid var(--grb-copy); border-bottom: 1.5px solid var(--grb-copy); transform: rotate(45deg); transition: transform .2s; }
+.bg-signals-fold[open] > summary::after { transform: rotate(-135deg); }
+.bg-signals-fold > summary .bg-signal { grid-row: auto; flex: none; }
+.bg-signals-fold > .bg-signals { margin-top: 12px; }
+
+/* The weekend, stop by stop: one paragraph and the recorded table; later paragraphs and file lists stay for readers of the source. */
+.grb-main .grb-weekend-stop > p:not([class]) ~ p:not([class]), .grb-main .grb-weekend-stop > .grb-weekend-sources { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grb-main .grb-weekend-stop > p:not([class]) { max-width: 72ch; }
+.grb-main .grb-weekend-stop > details > .grb-weekend-versus { margin: 0 16px 16px; }
+/* The quick start: each step is its title, its live fact and its action. */
+.grb-main .grb-start-body > p:not([class]), .grb-main .grb-start-options li > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grb-main .grb-start-options { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.grb-main .grb-start-options li { align-content: space-between; gap: 10px; border-radius: 14px; }
