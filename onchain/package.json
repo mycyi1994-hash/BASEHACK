@@ -7,6 +7,7 @@
   "scripts": {
     "build": "hardhat compile",
     "test": "node scripts/test-each.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:one-process": "hardhat test",
     "deploy:sepolia": "node scripts/run.mjs deploy-sepolia.ts --network baseSepolia",
     "deploy:mainnet-readonly": "node scripts/run.mjs deploy-mainnet-readonly.ts --network base",
@@ -43,7 +44,9 @@
     "verify:sepolia": "hardhat run scripts/verify-deployment.ts --network baseSepolia",
     "verify:mainnet": "hardhat run scripts/verify-deployment.ts --network base",
     "verify:sourcify": "node scripts/verify-sourcify.mjs",
-    "verify:sourcify:mainnet": "node scripts/verify-sourcify.mjs --mainnet"
+    "verify:sourcify:mainnet": "node scripts/verify-sourcify.mjs --mainnet",
+    "morpho:market": "node scripts/run.mjs create-morpho-market.ts --network base",
+    "morpho:market:fork": "HARDHAT_CHAIN_ID=8453 hardhat run scripts/create-morpho-market.ts"
   },
   "dependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^3.0.0",

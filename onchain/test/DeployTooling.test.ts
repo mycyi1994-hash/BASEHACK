@@ -133,4 +133,11 @@ describe("Deploy tooling (scripts/_calendar.ts, _pins.ts, _operator.ts, _verify.
     const inputs = [{ type: "address[]", name: "feeds" }, { type: "uint256[]", name: "units" }, { type: "string", name: "description" }, { type: "uint256", name: "maxAge" }] as const;
     expect(typedArgs(inputs, [["0x01"], ["5", "6"], "MAG7", "87300"])).to.deep.equal([["0x01"], [5n, 6n], "MAG7", 87_300n]);
   });
+
+  it("encodes the adapters' recorded strict flag, kept as text, as a boolean", () => {
+    const inputs = [{ type: "address", name: "guard" }, { type: "uint8", name: "decimals" }, { type: "bool", name: "strict" }] as const;
+    expect(typedArgs(inputs, ["0x01", "8", "false"])).to.deep.equal(["0x01", 8n, false]);
+    expect(typedArgs(inputs, ["0x01", 8, true])).to.deep.equal(["0x01", 8n, true]);
+    expect(typedArgs(inputs, ["0x01", "8", "true"])[2]).to.equal(true);
+  });
 });

@@ -51,6 +51,8 @@ export interface MainnetRecord {
     /** Optional (`--with-adapters`): SessionAwareConsumer around the MAG7 GrabitSessionGuard (Extended). */
     SessionAwareConsumer?: { address: string; block: number; deploymentTransaction: string; constructorArgs: unknown[] };
   };
+  /** Optional (`npm run morpho:market`): the Morpho Blue market priced by GrabitMorphoOracle, created by anyone, holding nothing yet. */
+  morphoMarket?: { id: string; morpho: string; loanToken: string; collateralToken: string; oracle: string; irm: string; lltv: string; transaction: string; block: number };
 }
 
 const lower = (value: string | undefined | null): string | null => (value ? value.toLowerCase() : null);
@@ -112,8 +114,9 @@ export function pinsFromSepolia(record: SepoliaRecord): AppDeployment {
 export function pinsFromMainnet(record: MainnetRecord): MainnetDeployment {
   const { GrabitSessionGuard: guard, GrabitSessionGuardFeedHours: feedHoursGuard, GrabitIndexFactory: factory } = record.contracts;
   if (!record.completedAt || !guard || !feedHoursGuard || !factory || !record.contracts.GrabitFeedNav) throw new Error("The Base mainnet record is not complete: finish `npm run deploy:mainnet-readonly` first.");
-  return { sessionGuard: guard.address.toLowerCase(), sessionGuardFeedHours: feedHoursGuard.address.toLowerCase(), indexFactory: factory.address.toLowerCase(), indexFactoryBlock: factory.block, indicativeNav: lower(record.contracts.GrabitIndicativeNav?.address),
-    ...(record.contracts.GrabitMorphoOracle ? { adapterGuard: lower(record.contracts.GrabitSessionGuardNvda?.address), morphoOracle: lower(record.contracts.GrabitMorphoOracle.address), guardedAggregator: lower(record.contracts.GrabitGuardedAggregator?.address), consumer: lower(record.contracts.SessionAwareConsumer?.address) } : {}) };
+  return { feedNav: record.contracts.GrabitFeedNav.address.toLowerCase(), sessionGuard: guard.address.toLowerCase(), sessionGuardFeedHours: feedHoursGuard.address.toLowerCase(), indexFactory: factory.address.toLowerCase(), indexFactoryBlock: factory.block, indicativeNav: lower(record.contracts.GrabitIndicativeNav?.address),
+    ...(record.contracts.GrabitMorphoOracle ? { adapterGuard: lower(record.contracts.GrabitSessionGuardNvda?.address), morphoOracle: lower(record.contracts.GrabitMorphoOracle.address), guardedAggregator: lower(record.contracts.GrabitGuardedAggregator?.address), consumer: lower(record.contracts.SessionAwareConsumer?.address) } : {}),
+    ...(record.morphoMarket ? { morphoMarket: record.morphoMarket.id.toLowerCase() } : {}) };
 }
 
 const readJson = <T>(path: string): T | null => (existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : null);

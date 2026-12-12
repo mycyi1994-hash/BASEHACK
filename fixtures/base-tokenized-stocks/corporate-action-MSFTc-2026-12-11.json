@@ -1,0 +1,78 @@
+{
+  "symbol": "MSFTc",
+  "note": "A multiplier change recorded from Coinbase's Tokenized Stocks API and its oracle registry on Base. The NAV feed's answer already includes the multiplier, so the NAV is continuous across the change; the publisher stops recording until a person updates the pin.",
+  "api": {
+    "url": "https://api.coinbase.com/v1/tokenized-stocks?page_size=500",
+    "readAt": "2026-12-11T18:52:23.482Z",
+    "row": {
+      "contract_address": "0xB200000000000000000000Ab99cFa739E253872B",
+      "symbol": "MSFTc",
+      "name": "Microsoft Corporation",
+      "decimals": 8,
+      "icon_url": "https://metadata.coinbase.com/equity_icons/e90930ade985016f48816c6bd9fd1e8274b28507f4833881b3a16c77c2a3e2e7.png",
+      "total_supply": 2785.12447914,
+      "isin": "US5949181045",
+      "multiplier": 1.001392837859284,
+      "nav_price": 441.76945738,
+      "nav_price_updated_at": "2026-12-11T15:48:38Z",
+      "description": "About Microsoft Corporation (Coinbase Tokenized Stock) (MSFTc)\n\nMicrosoft Corporation (Coinbase Tokenized Stock) is an onchain certificate that provides economic exposure to shares of Microsoft Corporation through a tokenized security issued by Coinbase Onchain SPV Ltd in the Abu Dhabi Global Market (ADGM).\n\nEach token initially represents a 1:1 beneficial interest in shares held in a segregated custody account with a regulated broker-dealer and custodian. The applicable share-to-token ratio may change over time to reflect reinvested distributions, fees, taxes, corporate actions, and other adjustments.\n\nThe token can be held and transferred through supported blockchain networks and used in decentralized finance markets. Dividends and other distributions received on the underlying shares are generally reinvested, after applicable taxes, fees, and expenses, with the resulting economic benefit reflected through an adjustment to the share-to-token ratio.\n\nWhat Is Microsoft Corporation (Coinbase Tokenized Stock)?\n\nMicrosoft Corporation (Coinbase Tokenized Stock) is part of Coinbase’s onchain capital-markets infrastructure, designed to represent traditional financial instruments as regulated digital securities.\n\nThe token is a certificate over shares rather than a direct investment in Microsoft Corporation. Each token represents a proportional beneficial interest in the pool of underlying shares and related property held on trust by Coinbase Onchain SPV Ltd. The underlying shares are held in segregated custody, while Onchain Marketplace Ltd operates the tokenization infrastructure and maintains the definitive legal ownership register in its capacity as a Central Securities Depositary.\n\nAuthorized Participants create tokens by delivering the corresponding underlying shares or subscription value. Eligible holders who satisfy applicable vesting, identity-verification, sanctions, and compliance requirements may redeem tokens for the underlying shares or through another supported settlement method.",
+      "first_mint_date": "2026-09-03T18:11:07Z",
+      "adgm_isin": "AE000A4AWG17"
+    }
+  },
+  "registry": {
+    "rpc": "https://mainnet.base.org",
+    "registry": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+    "block": 69123830,
+    "blockTimestamp": 1797015141,
+    "calls": [
+      {
+        "label": "MSFTc registry.getOracleParams(token)",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "eth_call",
+          "params": [
+            {
+              "to": "0x3f3E8cf41cdd3b1D118c16471aB0113DfDDd5CaD",
+              "data": "0xd4197e82000000000000000000000000b200000000000000000000ab99cfa739e253872b"
+            },
+            "0x41ebef6"
+          ]
+        },
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": "0x0000000000000000000000000000000000000000000000000de5a97afd3914010000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "decoded": {
+          "multiplierWad": "1001392837859283969",
+          "paused": false
+        }
+      },
+      {
+        "label": "MSFTc token.multiplier()",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "method": "eth_call",
+          "params": [
+            {
+              "to": "0xb200000000000000000000ab99cfa739e253872b",
+              "data": "0x1b3ed722"
+            },
+            "0x41ebef6"
+          ]
+        },
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": "0x0000000000000000000000000000000000000000000000000de5a97afd391401"
+        },
+        "decoded": {
+          "multiplierWad": "1001392837859283969"
+        }
+      }
+    ]
+  }
+}

@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { ProductShell } from "./product-ui/ProductShell";
 import { MarketScreen } from "./product-ui/ProductScreens";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home({ searchParams }: {
   searchParams: Promise<{ app?: string | string[] }>;
 }) {

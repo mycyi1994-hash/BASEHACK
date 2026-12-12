@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MarketCatalog } from "./MarketCatalog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
 import { publicationStatus } from "@/lib/nav-status";
@@ -115,8 +116,7 @@ export function MarketSection({ preview = false }: { preview?: boolean }) {
 /** Markets, the home page: the title, the product categories, then the MAG7 market. The design preview shows it with example account data. */
 export function MarketScreen({ preview = false }: { preview?: boolean }) {
   return <><div className="grb-page-heading"><div><h1>Markets</h1><p>{POSITIONING.line} A basket of tokenized US tech stocks, weekly options and your own indexes, priced from Coinbase’s NAV feeds and recorded on {PROOF_DEPLOYMENT.name}.</p></div>{preview ? <span className="grb-badge">Example account view</span> : <div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href={VERIFY}><Icon name="check" size={15} />Verify the NAV</Link><Link prefetch={false} className="grb-pill" href="/developers"><Icon name="code" size={15} />API</Link></div>}</div>
-    {!preview && <nav className="grb-categories" aria-label="Product categories"><Link prefetch={false} href="/" aria-current="page">All</Link><Link prefetch={false} href="/products/mag7">Baskets</Link><Link prefetch={false} href="/options">Options</Link><Link prefetch={false} href="/indexes">Index builder</Link><Link prefetch={false} href="/weekend">When the market closes</Link></nav>}
-    <MarketSection preview={preview} />
+    {preview ? <MarketSection preview /> : <MarketCatalog><MarketSection /></MarketCatalog>}
   </>;
 }
 

@@ -28,7 +28,7 @@ const AAPL = COINBASE_STOCKS[0];
 /** The integrator guide for the session guard and its adapters, in the public source. */
 const GUARD_GUIDE = "https://github.com/mycyi1994-hash/BASEHACK/blob/main/docs/INTEGRATING_SESSION_GUARD.md";
 const mainnetLink = (address: string) => `${BASE_MAINNET.explorerUrl}/address/${address}`;
-const solidity = (address: string | null, what: string) => address ? getAddress(address) : `address(0) /* ${what}: ${NOT_DEPLOYED_MAINNET.toLowerCase()} */`;
+const solidity = (address: string | null | undefined, what: string) => address ? getAddress(address) : `address(0) /* ${what}: ${NOT_DEPLOYED_MAINNET.toLowerCase()} */`;
 const sepoliaSolidity = (address: string | null, what: string) => address ? getAddress(address) : `address(0) /* ${what}: ${NOT_DEPLOYED.toLowerCase()} */`;
 
 function Primitive({ id, name, chain, state, link, children, code }: { id: string; name: string; chain: string; state: State; link: { href: string; label: string } | null; children: ReactNode; code: string }) {
@@ -58,7 +58,7 @@ export function BasePrimitives() {
   const gauge = useDexNavGauge(null);
   const session = useMarketSession();
   const guard = useGuard();
-  const { indexFactory, indicativeNav } = mainnetDeployment();
+  const { feedNav, indexFactory, indicativeNav, morphoOracle, morphoMarket } = mainnetDeployment();
   const sepoliaGuard = deployedAddress("sessionGuard");
   const desk = deployedAddress("callDesk");
   const putDesk = deployedAddress("putDesk");
@@ -91,8 +91,8 @@ const [, answer, , updatedAt] = await client.readContract({
         Coinbase publishes a Chainlink NAV feed for each tokenized stock on Base. Grabit prices MAG7, every index and the gauges from these seven feeds, read live in your browser as well as on the server.
       </Primitive>
 
-      <Primitive id="feed-nav" name="GrabitFeedNav" chain="Base mainnet · proposed" state={{ tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Tested on a Base mainnet fork against the app’s NAV.` }} link={null}
-        code={`AggregatorV3Interface mag7 = AggregatorV3Interface(${solidity(null, "GrabitFeedNav")});
+      <Primitive id="feed-nav" name="GrabitFeedNav" chain={feedNav ? "Base mainnet" : "Base mainnet · proposed"} state={feedNav ? { tone: "live", text: "Pinned. Both session guards on Base mainnet wrap it." } : { tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Tested on a Base mainnet fork against the app’s NAV.` }} link={feedNav ? { href: mainnetLink(feedNav), label: "GrabitFeedNav on Basescan" } : null}
+        code={`AggregatorV3Interface mag7 = AggregatorV3Interface(${solidity(feedNav, "GrabitFeedNav")});
 (, int256 nav, , uint256 updatedAt, ) = mag7.latestRoundData(); // Σ units × feed answer, 8 decimals
 // Or without reverting: (nav, oldestUpdatedAt, status, , ) = GrabitFeedNav(address(mag7)).navStatus();`}>
         The MAG7 NAV computed on chain from the seven Coinbase feeds and the basket’s units, served as a Chainlink feed. No owner and no setters: any lending market or vault that reads Chainlink can price MAG7 by changing one address.
@@ -113,7 +113,7 @@ try guarded.latestRoundData() returns (uint80, int256 answer, uint256, uint256, 
         Wraps any Chainlink feed and computes the US equity session on chain, NYSE holidays, early closes and daylight saving included. A protocol that must not settle on a frozen weekend price reads through it and gets a revert instead of a stale number. It comes in two modes: US trading hours, or the hours the feeds are live, which run on overnight.{session && feedHoursNow ? ` ${feedHoursNow}.` : ""}
       </Primitive>
 
-      <Primitive id="guard-adapters" name="Session guard adapters" chain="Base mainnet · per integration" state={{ tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Each lending market deploys its own; tested on a Base mainnet fork around the Coinbase NVDA feed.` }} link={{ href: GUARD_GUIDE, label: "Integrator guide in the public source" }}
+      <Primitive id="guard-adapters" name="Session guard adapters" chain="Base mainnet · per integration" state={morphoOracle ? { tone: "live", text: `Reference instances pinned around the Coinbase NVDA feed: GrabitMorphoOracle ${getAddress(morphoOracle)} (NVDAc / USDC) and a latestAnswer() source. Each lending market can read these or deploy its own.${morphoMarket ? ` A Morpho Blue market priced by it exists: ${morphoMarket.slice(0, 10)}…, at app.morpho.org.` : ""}` } : { tone: "unavailable", text: `${NOT_DEPLOYED_MAINNET}. Each lending market deploys its own; tested on a Base mainnet fork around the Coinbase NVDA feed.` }} link={{ href: GUARD_GUIDE, label: "Integrator guide in the public source" }}
         code={`// A Morpho Blue market's IOracle: NVDAc (8 decimals) collateral, USDC (6 decimals) loan token.
 GrabitMorphoOracle oracle = new GrabitMorphoOracle(guard, address(0), 8, 6, 24 hours + 15 minutes, 0, false);
 uint256 price = oracle.price(); // scaled by 1e36; reverts MarketClosed(state, nextOpen) while closed

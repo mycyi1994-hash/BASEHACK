@@ -6,7 +6,7 @@
  * hook ends in its permission bits (…28c0).
  */
 import { encodeAbiParameters, keccak256 } from "viem";
-import { setTestDeployment } from "../../lib/deployment.ts";
+import { UNDEPLOYED_MAINNET, setTestDeployment, setTestMainnetBaseline } from "../../lib/deployment.ts";
 
 const at = (n) => `0x${n.toString(16).padStart(40, "0")}`;
 const stateSlot = (poolId) => keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "uint256" }], [poolId, 6n]));
@@ -42,6 +42,8 @@ export const TEST_DEPLOYMENT = {
 };
 
 setTestDeployment(TEST_DEPLOYMENT);
+// Base mainnet starts undeployed in every unit test, whatever lib/deployment-generated.ts pins.
+setTestMainnetBaseline(UNDEPLOYED_MAINNET);
 
 /** The names tests used for the pins before they moved to lib/deployment.ts. */
 export const V4_POOL_DEPLOYMENT = TEST_DEPLOYMENT.v4Pool;

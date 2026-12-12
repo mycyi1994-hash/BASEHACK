@@ -35,6 +35,11 @@ export const VERIFIABLE = {
   // The Base mainnet set's second guard (SessionMode.FeedHours) and its optional indicative value.
   GrabitSessionGuardFeedHours: "contracts/GrabitSessionGuard.sol:GrabitSessionGuard",
   GrabitIndicativeNav: "contracts/GrabitIndicativeNav.sol:GrabitIndicativeNav",
+  // The optional reference integrations (deploy:mainnet-readonly --with-adapters).
+  GrabitSessionGuardNvda: "contracts/GrabitSessionGuard.sol:GrabitSessionGuard",
+  GrabitMorphoOracle: "contracts/adapters/GrabitMorphoOracle.sol:GrabitMorphoOracle",
+  GrabitGuardedAggregator: "contracts/adapters/GrabitGuardedAggregator.sol:GrabitGuardedAggregator",
+  SessionAwareConsumer: "contracts/examples/SessionAwareConsumer.sol:SessionAwareConsumer",
 } as const;
 
 type Contracts = Record<string, { address: string; constructorArgs: unknown[] } | undefined>;
@@ -50,6 +55,8 @@ export function typedArgs(inputs: readonly AbiParameter[], args: readonly unknow
   const convert = (type: string, value: unknown): unknown => {
     if (type.endsWith("[]")) return (value as unknown[]).map(item => convert(type.slice(0, -2), item));
     if (/^u?int\d*$/.test(type)) return BigInt(value as string | number | bigint);
+    // The adapters' `strict` flag is recorded as text, like every other argument.
+    if (type === "bool") return value === true || value === "true";
     return value;
   };
   return inputs.map((input, index) => convert(input.type, args[index]));

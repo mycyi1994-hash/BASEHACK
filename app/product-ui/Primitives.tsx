@@ -43,7 +43,7 @@ export function Demonstrations() {
 export function PrimitivesScreen() {
   return <>
     <div className="grb-page-heading"><div><h1>Primitives</h1><p>The contracts and rules built for the hours the NAV feeds are frozen, each with its state now, its source and the tests that prove it.</p></div><div className="grb-page-actions"><Link prefetch={false} className="grb-pill" href="/weekend"><Icon name="moon" size={15} />See them over one weekend</Link><Link prefetch={false} className="grb-pill" href="/developers#base"><Icon name="code" size={15} />Read them from a contract</Link></div></div>
-    <div className="grb-primitive-grid is-detailed">{PRIMITIVES.map(item => <PrimitiveCard key={item.id} id={item.id} detailed />)}</div>
+    <section aria-labelledby="primitives-all-title"><h2 id="primitives-all-title" className="grb-sr-only">All primitives</h2><div className="grb-primitive-grid is-detailed">{PRIMITIVES.map(item => <PrimitiveCard key={item.id} id={item.id} detailed />)}</div></section>
     <section className="grb-home-block" aria-labelledby="built-title">
       <header className="grb-section-heading"><div><h2 id="built-title">Built with them</h2><p>The product pages are demonstrations of these primitives, on Base Sepolia with demo funds that have no value.</p></div></header>
       <Demonstrations />

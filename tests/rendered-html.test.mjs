@@ -3,7 +3,7 @@ import test from "node:test";
 import { applyBuiltVars, withVar } from "./built-vars.mjs";
 import { SEPOLIA_HEAD } from "./fixtures/sepolia-head.mjs";
 import { POSITIONING } from "../lib/positioning.ts";
-import { GENERATED_BASE_SEPOLIA } from "../lib/deployment-generated.ts";
+import { GENERATED_BASE_MAINNET, GENERATED_BASE_SEPOLIA } from "../lib/deployment-generated.ts";
 
 // The build compiles in the Base Sepolia pins of onchain/deployments/base-sepolia.json (deployed
 // 30 Nov 2026), so the pages render the deployed state: a contract's address is asserted only where
@@ -13,6 +13,10 @@ assert.notEqual(GENERATED_BASE_SEPOLIA, null, "these tests are written for a bui
 const PINS = GENERATED_BASE_SEPOLIA;
 /** Every Base Sepolia address the build pins, lowercase. */
 const PINNED = new Set([PINS.registry, PINS.dollar, PINS.fund, PINS.feed, PINS.pool, PINS.arbitrage, PINS.lending, PINS.callDesk, PINS.putDesk, PINS.sessionGuard, PINS.administrator, PINS.relayer, PINS.keeper, PINS.faucet, PINS.v4Pool.hook, PINS.v4Pool.router, PINS.v4Pool.poolManager, PINS.rangePool.hook, PINS.rangePool.arbitrage]);
+// Base mainnet: until the read-only set is deployed the build pins nothing there and the pages say so;
+// once onchain/deployments/base-mainnet.json is pinned, they name those contracts instead. Both builds pass.
+const MAINNET = GENERATED_BASE_MAINNET;
+if (MAINNET) for (const address of Object.values(MAINNET)) if (typeof address === "string") PINNED.add(address.toLowerCase());
 /** The Basescan addresses a piece of a page links to, in order. */
 const basescanAddresses = html => [...html.matchAll(/https:\/\/sepolia\.basescan\.org\/address\/(0x[0-9a-fA-F]{40})/g)].map(([, address]) => address.toLowerCase());
 
@@ -50,8 +54,16 @@ test("the home page is Markets, as in Ganymede: the title with the one sentence,
   const order = ["<h1>Markets</h1>", "aria-label=\"Product categories\"", "id=\"market-fund-preview\""].map(mark => html.indexOf(mark));
   assert.ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), `sections in order: ${order}`);
   const categories = html.match(/<nav class="grb-categories" aria-label="Product categories">([\s\S]*?)<\/nav>/)?.[1] ?? "";
-  assert.deepEqual([...categories.matchAll(/href="([^"]*)"/g)].map(([, href]) => href), ["/", "/products/mag7", "/options", "/indexes", "/weekend"]);
-  assert.match(categories, /href="\/" aria-current="page"/);
+  // The categories filter the products on this page (All pressed first); the weekend story is a link.
+  assert.deepEqual([...categories.matchAll(/<button type="button" aria-pressed="(true|false)" aria-controls="market-products">([^<]*)<\/button>/g)].map(([, pressed, label]) => `${label}${pressed === "true" ? "*" : ""}`), ["All*", "Baskets", "Options", "Indexes", "Pools", "Lending"]);
+  assert.deepEqual([...categories.matchAll(/href="([^"]*)"/g)].map(([, href]) => href), ["/weekend"]);
+  // Under All, every product as a card linked to its page, each with its state from the pins, then the MAG7 market.
+  const products = html.match(/<section id="market-products"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
+  assert.deepEqual([...products.matchAll(/<a href="([^"]*)" class="grb-product-card" data-category="([a-z]+)"/g)].map(([, href, category]) => `${category} ${href}`),
+    ["baskets /products/mag7", "options /options", "options /options/puts", "indexes /indexes", "pools /pools", "pools /pools", "lending /borrow"]);
+  assert.equal(products.match(/<span class="grb-badge">Live<\/span>/g)?.length, MAINNET?.indexFactory ? 7 : 6, "every Base Sepolia product is deployed");
+  if (!MAINNET?.indexFactory) assert.match(products, /<span class="grb-badge is-muted">Preview<\/span><small>Preview in your browser\. Index factory: Not deployed on Base yet<\/small>/);
+  assert.ok(html.indexOf('id="market-products"') < html.indexOf('id="market-fund-preview"'), "the cards, then the MAG7 market");
   // The MAG7 market, as in Ganymede.
   assert.match(html, /Magnificent 7 Basket/);
   assert.match(html, />Invest </);
@@ -76,7 +88,8 @@ test("the story page walks one recorded weekend with dated figures, labelled exa
   // Four stops as tabs, the first shown; every stop is in the page.
   assert.deepEqual([...html.matchAll(/<button type="button" role="tab" id="weekend-tab-([a-z]+)" aria-selected="(true|false)"[^>]*><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map(([, id, selected, tab, at]) => [id, selected, tab, at]),
     [["fri", "true", "Friday close", "Fri 27 Nov, 22:00 UTC"], ["sat", "false", "Saturday", "Sat 28 Nov, 06:28 UTC"], ["sun", "false", "Sunday", "Sun 29 Nov, 16:41 UTC"], ["mon", "false", "Monday open", "Mon 30 Nov, 09:37 UTC"]]);
-  const stops = Object.fromEntries([...html.matchAll(/<article class="grb-weekend-stop" role="tabpanel" id="weekend-stop-([a-z]+)"([^>]*)>([\s\S]*?)<\/article>/g)].map(([, id, attrs, body]) => [id, { hidden: /\shidden\b/.test(attrs), body }]));
+  // A stop holds sections of its own, so each one runs to the start of the next stop (the last to the end of the page).
+  const stops = Object.fromEntries([...html.matchAll(/<section class="grb-weekend-stop" role="tabpanel" id="weekend-stop-([a-z]+)"([^>]*)>([\s\S]*?)(?=<section class="grb-weekend-stop"|$)/g)].map(([, id, attrs, body]) => [id, { hidden: /\shidden\b/.test(attrs), body }]));
   assert.deepEqual(Object.keys(stops), ["fri", "sat", "sun", "mon"]);
   assert.deepEqual(Object.values(stops).map(stop => stop.hidden), [false, true, true, true]);
   // All four stops are recordings and marked so; Monday's was read 37 minutes after the open.
@@ -128,17 +141,19 @@ test("the primitives page lists all eight with their honest state, their source 
     [["session-guard", "Session Guard"], ["feed-nav", "Basket NAV feed"], ["weekend-pools", "Weekend-aware pools"], ["session-options", "Session-settled options"], ["publisher-gates", "Publisher gates"], ["index-factory", "Index factory"], ["guard-adapters", "Session guard adapters"], ["indicative-nav", "Weekend indicative value"]]);
   // What is on Base Sepolia is live; what is meant for Base mainnet is not deployed and says so.
   const states = Object.fromEntries([...html.matchAll(/<article class="grb-primitive" id="([a-z-]+)"[\s\S]*?<span class="grb-state is-([a-z]+)">/g)].map(([, id, state]) => [id, state]));
-  assert.deepEqual(states, { "session-guard": "live", "feed-nav": "unavailable", "weekend-pools": "live", "session-options": "live", "publisher-gates": "live", "index-factory": "unavailable", "guard-adapters": "unavailable", "indicative-nav": "unavailable" });
-  assert.equal(html.match(/<p class="grb-primitive-status">Not deployed on Base yet\./g)?.length, 4);
-  // The session guard is deployed on Base Sepolia, and the card still says Base mainnet has none.
-  assert.match(html, /<p class="grb-primitive-status">Deployed on Base Sepolia, where both Uniswap v4 hooks read it before every swap\. The two guards for Base mainnet \(around the basket NAV feed\) are not deployed yet\./);
+  const mainnetState = (pinned) => (pinned ? "live" : "unavailable");
+  assert.deepEqual(states, { "session-guard": "live", "feed-nav": mainnetState(MAINNET), "weekend-pools": "live", "session-options": "live", "publisher-gates": "live", "index-factory": mainnetState(MAINNET?.indexFactory), "guard-adapters": mainnetState(MAINNET?.morphoOracle), "indicative-nav": mainnetState(MAINNET?.indicativeNav) });
+  assert.equal(html.match(/<p class="grb-primitive-status">Not deployed on Base yet\./g)?.length ?? 0, Object.values(states).filter((state) => state === "unavailable").length);
+  // The session guard is deployed on Base Sepolia; until Base mainnet is pinned the card says it has none.
+  if (!MAINNET) assert.match(html, /<p class="grb-primitive-status">Deployed on Base Sepolia, where both Uniswap v4 hooks read it before every swap\. The two guards for Base mainnet \(around the basket NAV feed\) are not deployed yet\./);
   assert.equal(html.match(/<b>Without it:<\/b>/g)?.length, 8);
   assert.match(html, /It is indicative, not a NAV, and it gives a reason instead of a number/);
   assert.match(html, /US trading hours \(04:00 to 20:00 New York\) or the hours the feeds are live \(Sunday 20:00 to Friday 20:00\)/);
   assert.match(html, /<p class="grb-primitive-status">Recording to the NAV registry on Base Sepolia\./);
   assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
-  // Every address on the page is one the build pins: the session guard, the two hooks, the two desks and the registry.
-  assert.deepEqual(basescanAddresses(html).sort(), [PINS.sessionGuard, PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk, PINS.registry].sort());
+  // Every Base Sepolia address on the page is one the build pins: the two hooks, the two desks, the registry,
+  // and the session guard while the card has no Base mainnet guard to link instead.
+  assert.deepEqual(basescanAddresses(html).sort(), [...(MAINNET ? [] : [PINS.sessionGuard]), PINS.v4Pool.hook, PINS.rangePool.hook, PINS.callDesk, PINS.putDesk, PINS.registry].sort());
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/contracts\/GrabitSessionGuard\.sol"/);
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/onchain\/test\/ClosedMarketPools\.test\.ts"/);
   assert.match(html, /Built with them/);
@@ -532,8 +547,13 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, new RegExp(`AggregatorV3Interface\\(${PINS.feed}\\)`, "i"), "the MAG7 / USD feed's address in the Solidity sample");
   assert.doesNotMatch(developers, /not deployed on base sepolia yet/i);
   // What is meant for Base mainnet is not deployed, and its samples say so instead of naming an address.
-  assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* GrabitFeedNav: not deployed on base yet \*\/\)/);
-  assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* GrabitSessionGuard: not deployed on base yet \*\/\)/);
+  if (!MAINNET) {
+    assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* GrabitFeedNav: not deployed on base yet \*\/\)/);
+    assert.match(developers, /AggregatorV3Interface\(address\(0\) \/\* GrabitSessionGuard: not deployed on base yet \*\/\)/);
+  } else {
+    assert.match(developers, new RegExp(`AggregatorV3Interface\\(${MAINNET.feedNav}\\)`, "i"));
+    assert.match(developers, new RegExp(`AggregatorV3Interface\\(${MAINNET.sessionGuard}\\)`, "i"));
+  }
   // Every address named is one the build pins, or Coinbase's own AAPLc NAV feed on Base mainnet in the Base panel's sample.
   for (const [address] of developers.matchAll(/0x[0-9a-f]{40}(?![0-9a-f])/gi)) assert.ok(PINNED.has(address.toLowerCase()) || address.toLowerCase() === "0x787f13dea48db0897cbcdd985de77809d837f988", `${address} is pinned`);
   // "Real tokens": the in-kind vault's recorded simulation, as a dated record of a vault that is not deployed.
@@ -551,7 +571,7 @@ test("issuer, developer and embed pages render for partners", async () => {
   assert.match(developers, /Trade MAG7 on Base Sepolia/);
   assert.match(developers, /A keeper checks the pool every five minutes and sends that trade when closing the gap earns at least a cent/);
   assert.match(developers, /quotes the fund and the three pools for each order and routes it to the best price/);
-  assert.match(developers, /Its ten tools read and never sign/);
+  assert.match(developers, /Its eleven tools read and never sign/);
   assert.match(developers, /Use MAG7 as collateral/);
   assert.match(developers, /Provide liquidity/);
   assert.match(developers, /\/api\/v1\/mag7\/pools/);
@@ -663,12 +683,14 @@ test("Indexes previews in the browser, and says the factory is not deployed on B
   const html = visible(await (await render("/indexes")).text());
   assert.match(html, /<h1>Indexes<\/h1>/);
   assert.match(html, /Build your own index of Coinbase tokenized stocks/);
-  assert.match(html, /Index factory not deployed on Base yet/);
-  assert.doesNotMatch(html, /Create on Base|coming soon/i);
+  if (!MAINNET?.indexFactory) assert.match(html, /Index factory not deployed on Base yet/);
+  else assert.doesNotMatch(html, /Index factory not deployed on Base yet/);
+  assert.doesNotMatch(html, /coming soon/i);
+  if (!MAINNET?.indexFactory) assert.doesNotMatch(html, /Create on Base/);
   for (const symbol of ["NVDAc", "ANTc", "SPCXc"]) assert.match(html, new RegExp(symbol));
   assert.doesNotMatch(html, /COINc/);
   const detail = visible(await (await render(`/indexes/0x${"1".repeat(40)}`)).text());
-  assert.match(detail, /Index factory not deployed on Base yet, so no index exists to read/);
+  if (!MAINNET?.indexFactory) assert.match(detail, /Index factory not deployed on Base yet, so no index exists to read/);
 });
 
 
@@ -691,7 +713,8 @@ test("the quick start walks the loop in order, marks no step done before it is c
   assert.match(html, /Connect a wallet first\./);
   assert.match(html, /Deposit MAG7 for a covered call’s premium or demo dollars for a cash-secured put’s, or buy either, priced on chain with Black–Scholes\./);
   // The index factory is meant for Base mainnet and is not deployed there.
-  assert.match(html, /factory: not deployed on Base yet/);
+  if (!MAINNET?.indexFactory) assert.match(html, /factory: not deployed on Base yet/);
+  else assert.doesNotMatch(html, /factory: not deployed on Base yet/);
   assert.match(html, /Usage since launch/);
   assert.doesNotMatch(html, /grb-start-step is-done/, "no step is done before anything is read");
   assert.doesNotMatch(html, /\$\d|coming soon/i, "no figure before a read, and no promise");
@@ -717,10 +740,10 @@ test("Integrations lists the Base primitives with their state and how to read ea
   const html = visible(await (await render("/developers")).text());
   assert.match(html, /What’s new on Base/);
   for (const name of ["Coinbase NAV feeds", "GrabitFeedNav", "GrabitSessionGuard", "Session guard adapters", "Weekend indicative value", "GrabitIndexFactory", "Weekend-aware v4 pools", "Covered call desk", "Cash-secured put desk"]) assert.match(html, new RegExp(`<h3 id="base-[a-z-]+">${name}</h3>`), name);
-  assert.match(html, /new GrabitMorphoOracle\(guard, address\(0\), 8, 6/);
+  assert.match(html, /new GrabitMorphoOracle\(guard, (address\(0\)|0x[0-9a-fA-F]{40}), 8, 6/);
   assert.match(html, /href="https:\/\/github\.com\/mycyi1994-hash\/BASEHACK\/blob\/main\/docs\/INTEGRATING_SESSION_GUARD\.md"/);
   assert.match(html, /Grabit is not affiliated with those protocols\./);
-  assert.match(html, /GrabitIndicativeNav: Not deployed on Base yet\./);
+  if (!MAINNET?.indicativeNav) assert.match(html, /GrabitIndicativeNav: Not deployed on Base yet\./);
   assert.match(html, /It is indicative, not a NAV: nothing here settles, lends or liquidates on it/);
   assert.match(html, /latestRoundData\(\) returns/);
   assert.match(html, /MarketClosed\(SessionState state, uint256 nextOpen\)/);
@@ -728,8 +751,9 @@ test("Integrations lists the Base primitives with their state and how to read ea
   assert.doesNotMatch(html, /Not deployed on Base Sepolia yet/);
   const base = html.slice(html.indexOf("What’s new on Base"));
   for (const address of [PINS.callDesk, PINS.putDesk, PINS.v4Pool.hook]) assert.ok(basescanAddresses(base).includes(address), `${address} is linked in the Base panel`);
-  assert.equal(base.match(/<p class="grb-base-state" role="status">Not deployed on Base yet\./g)?.length, 4, "the feed NAV, the guard, the adapters and the index factory");
-  assert.match(html, /address\(0\) \/\* GrabitIndexFactory: not deployed on base yet \*\//, "no address stands in for an undeployed contract");
+  const undeployed = [MAINNET?.feedNav, MAINNET?.sessionGuard, MAINNET?.morphoOracle, MAINNET?.indexFactory].filter((pin) => !pin).length;
+  assert.equal(base.match(/<p class="grb-base-state" role="status">Not deployed on Base yet\./g)?.length ?? 0, undeployed, "the feed NAV, the guard, the adapters and the index factory");
+  if (!MAINNET?.indexFactory) assert.match(html, /address\(0\) \/\* GrabitIndexFactory: not deployed on base yet \*\//, "no address stands in for an undeployed contract");
   assert.doesNotMatch(html, /basescan\.org\/address\/0x0{40}/);
 });
 
@@ -774,11 +798,13 @@ test("Status says what is alive now: the pinned contracts, and with no database 
   assert.match(html, /No settlement relayer is configured/);
   // Pins: every Base Sepolia one filled with its address, each named; none on Base mainnet.
   assert.match(html, /Base Sepolia: 12 of 12 pinned/);
-  assert.match(html, /Base mainnet \(read-only price contracts\): 0 of 3 pinned/);
+  if (!MAINNET) assert.match(html, /Base mainnet \(read-only price contracts\): 0 of 3 pinned/);
+  else assert.match(html, /Base mainnet \(read-only price contracts\): 3 of 3 pinned/);
   for (const [pin, contract, address] of [["registry", "GrabitNavRegistry", PINS.registry], ["fund", "GrabitBasketFund \\(MAG7\\)", PINS.fund], ["putDesk", "GrabitPutDesk", PINS.putDesk], ["rangePool", "GrabitRangeLiquidityHook \\(Uniswap v4\\)", PINS.rangePool.hook]]) {
     assert.match(html, new RegExp(`<code>${pin}</code></td><td>${contract}</td><td>(?:<[^>]*>)*${address}`), pin);
   }
-  assert.match(html, /<code>indexFactory<\/code><\/td><td>GrabitIndexFactory<\/td><td>Not deployed<\/td>/);
+  if (!MAINNET?.indexFactory) assert.match(html, /<code>indexFactory<\/code><\/td><td>GrabitIndexFactory<\/td><td>Not deployed<\/td>/);
+  else assert.match(html, new RegExp(`<code>indexFactory</code></td><td>GrabitIndexFactory</td><td>(?:<[^>]*>)*${MAINNET.indexFactory}`, "i"));
   assert.match(html, /one-click basket buy enabled/);
   assert.match(html, /href="\/api\/v1\/status"/);
   // Every address named is a pinned contract, and there is no URL of an RPC or a relayer anywhere.

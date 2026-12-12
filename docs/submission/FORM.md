@@ -57,7 +57,7 @@ gap:
 
 MAG7 (a demo basket), lending, the options desks and the index builder are
 demonstrations of those primitives, deployed on Base Sepolia since 30 November 2026 with demo funds
-that have no value. The browser re-checks every record against Base mainnet. Ten read-only MCP tools serve
+that have no value. The browser re-checks every record against Base mainnet. Eleven read-only MCP tools serve
 agents.
 
 Closed to US users. Demo funds, except buying the stocks from your own wallet (capped). Not audited.

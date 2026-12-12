@@ -12,13 +12,14 @@ import {
 import { BASE_MAINNET_DEPLOYMENT, UNDEPLOYED_MAINNET, setTestMainnetDeployment } from "../lib/deployment.ts";
 import { GENERATED_BASE_MAINNET } from "../lib/deployment-generated.ts";
 import { clearReadCache } from "../lib/read-cache.ts";
+import { withCorporateActions } from "./fixtures/base-market.mjs";
 import { GET as listGET, OPTIONS as listOPTIONS } from "../app/api/v1/indexes/route.ts";
 import { GET as detailGET } from "../app/api/v1/indexes/[address]/route.ts";
 import { mag7Tools } from "../app/mcp/tools.ts";
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/base-tokenized-stocks/${name}`, import.meta.url), "utf8"));
 const NAV_FEEDS = fixture("nav-feeds.json").nav_feeds;
-const LIST = new Map(fixture("list.json").tokens.map((token) => [token.contract_address.toLowerCase(), token]));
+const LIST = new Map(withCorporateActions(fixture("list.json")).tokens.map((token) => [token.contract_address.toLowerCase(), token]));
 const READ = fixture("index-universe-feeds-read.json");
 const FACTORY = "0x" + "f".repeat(40);
 
@@ -105,6 +106,8 @@ test("the create transaction waits for the factory, and is the factory's createI
 });
 
 test("while the factory is not deployed, the APIs and the MCP tool say so, and the list API names the universe", async () => {
+  setTestMainnetDeployment({});
+  try {
   clearReadCache();
   const list = await listGET();
   assert.equal(list.status, 503);
@@ -122,6 +125,7 @@ test("while the factory is not deployed, the APIs and the MCP tool say so, and t
   assert.equal(invalid.status, 400);
   const tool = mag7Tools("https://grabit.test").find((entry) => entry.name === "get_index");
   await assert.rejects(tool.run({}), /GrabitIndexFactory: Not deployed on Base yet/);
+  } finally { setTestMainnetDeployment(null); }
 });
 
 /** Base mainnet with a factory holding one index of NVDAc 60% and MSFTc 40%, answering eth_call by selector. */

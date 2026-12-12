@@ -17,11 +17,34 @@ import { ORACLE_REGISTRY, GET_ORACLE_PARAMS } from "../../lib/stocks/oracle-regi
 const dir = new URL("../../fixtures/base-tokenized-stocks/", import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(name, dir), "utf8"));
 
-export const LIST = read("list.json");
+/**
+ * Corporate actions since the 28 Nov 2026 recordings: each is a real recording of one constituent's
+ * changed multiplier (scripts/corporate-action-record.mjs), applied over the older responses so they
+ * show what the API and the registry return now. Only that token's multiplier changes.
+ */
+export const CORPORATE_ACTIONS = ["corporate-action-MSFTc-2026-12-11.json"].map(read);
+/** The API's token list with each recorded corporate action applied. */
+export function withCorporateActions(list) {
+  for (const action of CORPORATE_ACTIONS) {
+    const row = list.tokens.find((token) => token.symbol === action.symbol);
+    if (row) row.multiplier = action.api.row.multiplier;
+  }
+  return list;
+}
+/** An oracle registry recording with each corporate action's answers in place of the older ones. */
+export function registryWithCorporateActions(recording) {
+  for (const action of CORPORATE_ACTIONS) for (const call of action.registry.calls) {
+    const older = recording.calls.find((entry) => entry.label === call.label);
+    if (older) { older.response = { ...older.response, result: call.response.result }; older.decoded = call.decoded; }
+  }
+  return recording;
+}
+
+export const LIST = withCorporateActions(read("list.json"));
 export const NAV_FEEDS = read("nav-feeds.json");
 export const FEEDS_READ = read("chainlink-feeds-read.json");
 export const POOLS_READ = read("pools-onchain-read.json");
-export const REGISTRY_READ = read("oracle-registry-read.json");
+export const REGISTRY_READ = registryWithCorporateActions(read("oracle-registry-read.json"));
 /** Each constituent's multiplier as Coinbase's oracle registry returned it on Base (WAD). */
 export const REGISTRY_MULTIPLIERS = Object.fromEntries(REGISTRY_READ.calls.filter((call) => call.label.endsWith("registry.getOracleParams(token)")).map((call) => [call.label.split(" ")[0], BigInt(call.decoded.multiplierWad)]));
 

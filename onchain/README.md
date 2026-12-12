@@ -29,6 +29,7 @@ npm run rehearse   # the whole deployment and a user's journey, locally and on f
 | `npm run rehearse` | the three rehearsals below; writes `rehearsal/last-run.json` | local + forks (reads the public RPCs) |
 | `npm run deploy:sepolia` | the whole Base Sepolia stack, resumable; `-- --fresh` archives the existing record and starts again | **Base Sepolia**, sends transactions |
 | `npm run deploy:mainnet-readonly` | `GrabitFeedNav`, two `GrabitSessionGuard`s (Extended and FeedHours), `GrabitIndexFactory`; `-- --with-indicative` adds `GrabitIndicativeNav`; `-- --with-adapters` adds a `GrabitSessionGuard` around the Coinbase NVDA feed, `GrabitMorphoOracle`, `GrabitGuardedAggregator` and `SessionAwareConsumer` | **Base mainnet**, real gas |
+| `npm run morpho:market` (`:fork` to rehearse) | The Morpho Blue market priced by `GrabitMorphoOracle`: NVDAc collateral, USDC loan, AdaptiveCurveIrm, 62.5% LLTV (both enabled by Morpho on Base, checked first). Permissionless, moves no funds; recorded as `morphoMarket` in `deployments/base-mainnet.json`. Fork run 11 Dec 2026: gas 197,505 | **Base mainnet**, real gas |
 | `npm run pins` | regenerates `lib/deployment-generated.ts` from the records | none |
 | `npm run verify:sepolia` / `verify:mainnet` | Basescan verification through hardhat-verify (`ETHERSCAN_API_KEY`) | Basescan API |
 | `npm run verify:export` / `verify:export:mainnet` | the files for Basescan's manual "Standard JSON input" form | none |

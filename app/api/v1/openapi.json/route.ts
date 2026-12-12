@@ -287,6 +287,30 @@ export const OPENAPI = {
         },
       },
     },
+    "/api/v1/session": {
+      get: {
+        operationId: "getSession",
+        summary: "Whether the US equity session is open, by the calendar and by each session guard on chain",
+        description: "The app's NYSE calendar (2026–2028, holidays and early closes) in two modes, extended (Mon–Fri 04:00–20:00 New York) and feed_hours (Sunday 20:00 to Friday 20:00 New York), and every GrabitSessionGuard the app pins on Base and Base Sepolia, read live, with whether each agrees with the calendar. A guard that is not pinned is not_deployed and nothing is read; one that cannot be read is unavailable with a reason. Always 200.",
+        responses: {
+          200: { description: "The session now", content: { "application/json": { schema: { type: "object", required: ["about", "at", "calendar", "guards"], properties: {
+            about: { type: "string" }, at: { type: "string", format: "date-time" },
+            calendar: { type: "object", required: ["extended", "feed_hours"], properties: Object.fromEntries(["extended", "feed_hours"].map(mode => [mode, { type: "object", required: ["open", "reason", "holiday", "nextOpenAt", "closesAt"], properties: {
+              open: { type: "boolean" }, reason: { type: ["string", "null"], enum: ["weekend", "holiday", "before_open", "after_close", "calendar", "early_close", null] }, holiday: { type: ["string", "null"] },
+              nextOpenAt: { type: ["string", "null"], format: "date-time" }, closesAt: { type: ["string", "null"], format: "date-time" },
+            } }])) },
+            guards: { type: "array", items: { type: "object", required: ["id", "chain", "chainId", "mode", "address", "status", "state", "nextOpenAt", "closesAt", "agreesWithCalendar", "reason"], properties: {
+              id: { enum: ["base-extended", "base-feed-hours", "base-sepolia-extended"] }, chain: { enum: ["Base", "Base Sepolia"] }, chainId: { enum: [8453, 84532] },
+              mode: { enum: ["extended", "feed_hours"] }, address: { type: ["string", "null"] },
+              status: { enum: ["live", "not_deployed", "unavailable"] },
+              state: { type: ["string", "null"], enum: ["open", "weekend", "holiday", "before_open", "after_close", "calendar_expired", "early_close", null] },
+              nextOpenAt: { type: ["string", "null"], format: "date-time" }, closesAt: { type: ["string", "null"], format: "date-time" },
+              agreesWithCalendar: { type: ["boolean", "null"] }, reason: { type: ["string", "null"] },
+            } } },
+          } } } } },
+        },
+      },
+    },
     "/api/v1/permissions": {
       get: {
         operationId: "getPermissions",
