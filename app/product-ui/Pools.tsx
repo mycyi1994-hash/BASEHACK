@@ -194,11 +194,12 @@ function PoolSummary({ snapshot, v4, range, owner, growth, amount, strategy, onS
     <div className="grb-pools-summary-stats">
       <div><span>Fees per LP token</span><strong>{growth.value ? formatYield(growth.value.growthWad) : growth.loaded ? "—" : <Skeleton width={56} />}</strong><small>{growth.value ? windowLabel(growth.value) : "From the pool’s fees"}</small></div>
       <div><span>In the pool</span><strong>{pool && valuedAt !== null ? formatUsdRounded(poolValueMicros(pool, valuedAt)) : pool ? "—" : <Skeleton width={72} />}</strong><small>{pool && nav === null ? "At the pool’s price: the NAV record is over an hour old" : "MAG7 and demo dollars"}</small></div>
-      <div><span>Your liquidity</span><strong>{!owner ? "—" : !account || !mine ? <Skeleton width={56} /> : account.lpMicros === 0n ? "None yet" : mine.valueMicros !== null ? formatUsdRounded(mine.valueMicros) : `${formatSharesShort(account.lpMicros, 4)} MAG7-LP`}</strong><small>{owner ? "In this wallet" : "Connect wallet"}</small></div>
+      {owner && <div><span>Your liquidity</span><strong>{!owner ? "—" : !account || !mine ? <Skeleton width={56} /> : account.lpMicros === 0n ? "None yet" : mine.valueMicros !== null ? formatUsdRounded(mine.valueMicros) : `${formatSharesShort(account.lpMicros, 4)} MAG7-LP`}</strong><small>{owner ? "In this wallet" : "Connect wallet"}</small></div>}
     </div>
     {!owner && v4 && <StrategyPicker value={strategy} onChange={onStrategy} range={Boolean(range)} priceUsd={usdOf(range?.snapshot?.pool.priceMicros ?? nav)} />}
     {/* With a wallet connected, Custom's editor is in the panel beside: the chart draws its grid large. */}
-    {pool ? <StrategyChart choice={strategy} amountMicros={BigInt(Math.round(deposit * 1e6))} pool={pool} v4={v4?.snapshot?.pool ?? null} deployment={V4_POOL_DEPLOYMENT} range={range?.snapshot?.pool ?? null} draw={Boolean(owner)} />
+    {/* A visitor on Custom already sees the position in the grid above: the same bars are not drawn twice. */}
+    {!owner && v4 && strategy.id === "custom" ? null : pool ? <StrategyChart choice={strategy} amountMicros={BigInt(Math.round(deposit * 1e6))} pool={pool} v4={v4?.snapshot?.pool ?? null} deployment={V4_POOL_DEPLOYMENT} range={range?.snapshot?.pool ?? null} draw={Boolean(owner)} />
       : <div className="grb-lq is-loading" aria-busy="true"><Skeleton width="100%" className="grb-lq-skeleton" /></div>}
     <p className="grb-caption">Demo dollars and MAG7 have no value. Every figure here is read from the pools on Base Sepolia.</p>
   </section>;

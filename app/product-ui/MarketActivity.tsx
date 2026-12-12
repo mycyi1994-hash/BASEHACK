@@ -176,7 +176,7 @@ export const dayWindow = (day: { complete: boolean; since: string }) => day.comp
 function DayFigures({ day }: { day: ActivityDay }) {
   const window = dayWindow(day);
   return <>
-    <dl className="grb-activity-day" aria-label={`Market activity${window}`}>
+    <dl className={`grb-activity-day${BigInt(day.volumeMicros) === 0n && !day.trades && !day.arbitrages && !day.loans ? " is-quiet" : ""}`} aria-label={`Market activity${window}`}>
       <div><dt>Volume{window}</dt><dd><strong>{formatUsdRounded(day.volumeMicros)}</strong><small>Orders at the fund and in the pool</small></dd></div>
       <div><dt>Trades{window}</dt><dd><strong>{day.trades.toLocaleString("en-US")}</strong><small>At the NAV, in the pool and arbitrage</small></dd></div>
       <div><dt>Arbitrage{window}</dt><dd><strong>{day.arbitrages.toLocaleString("en-US")}</strong><small>{day.earnedMicros > 0n ? `Earned ${earnedUsd(day.earnedMicros)} closing gaps to the NAV` : "Keeps the pool at the NAV"}</small></dd></div>

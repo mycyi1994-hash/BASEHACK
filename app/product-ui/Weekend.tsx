@@ -65,10 +65,11 @@ function Does({ id, source, test, children }: { id: PrimitiveId; source: string;
 }
 
 function Versus({ naive, children }: { naive: ReactNode; children: ReactNode }) {
-  return <div className="grb-weekend-versus">
+  // The table is the stop's evidence; what each kind of protocol does with it opens on demand.
+  return <details className="bg-fold bg-fold-inline"><summary>What a protocol does here, and what Basegate does</summary><div className="grb-weekend-versus">
     <section className="is-naive"><h4>A protocol that reads the feed as it is <span className="grb-example-tag">Example</span></h4><p>{naive}</p></section>
     <section className="is-grabit"><h4>What Basegate’s primitives do</h4><ul>{children}</ul></section>
-  </div>;
+  </div></details>;
 }
 
 function Friday() {

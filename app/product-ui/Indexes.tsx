@@ -66,7 +66,7 @@ type Pick = { symbol: string; percent: string };
 
 function PriceState({ read, error, readAt, busy, onReload }: { read: ChainlinkPrices | null; error: string | null; readAt: number | null; busy: boolean; onReload: () => void }) {
   const stale = read && error;
-  return <p className="grb-index-state" role="status">
+  return <p className={`grb-index-state${read && !error ? " is-live" : ""}`} role="status">
     <span className={`grb-status ${read && !error ? "is-positive" : "is-waiting"}`}><i />{read && !error ? "Live" : stale ? "Stale" : busy ? "Reading" : "Unavailable"}</span>
     {read ? <> Coinbase NAV feeds read on Base at block {read.blockNumber.toLocaleString("en-US")} ({shortTime(read.blockTime)}){stale ? `; the latest read failed (${error}), so these are from ${readAt ? shortTime(new Date(readAt).toISOString()) : "earlier"}` : ""}.</>
       : error ? <> The NAV feeds on Base could not be read: {error}</> : <> Reading the NAV feeds on Base…</>}
@@ -118,7 +118,7 @@ function IndexList() {
       .catch(() => { if (alive) setState({ error: "The indexes could not be read just now.", notDeployed: false }); });
     return () => { alive = false; };
   }, [factoryPinned]);
-  return <section className="grb-index-list" aria-labelledby="indexes-title"><header className="grb-section-heading"><div><h2 id="indexes-title">Created indexes</h2><p>Every index made with the factory on Base, newest first, with its NAV now.</p></div></header>
+  return <section className={`grb-index-list${state && !("error" in state) && state.indexes.length === 0 ? " is-empty" : ""}`} aria-labelledby="indexes-title"><header className="grb-section-heading"><div><h2 id="indexes-title">Created indexes</h2><p>Every index made with the factory on Base, newest first, with its NAV now.</p></div></header>
     {!state ? <p className="grb-caption" role="status">Reading the factory on Base…</p>
       : "error" in state ? <div className="grb-data-notice" role="status"><Icon name="info" /><span>{state.error}</span></div>
       : state.indexes.length === 0 ? <p className="grb-caption">No index has been created yet.</p>
@@ -161,8 +161,8 @@ export function IndexesScreen() {
       <div className="grb-index-labels"><label>Name<input value={name} maxLength={64} onChange={event => setName(event.target.value)} /></label><label>Symbol (optional)<input value={symbol} maxLength={16} onChange={event => setSymbol(event.target.value.toUpperCase())} /></label></div>
       <section className="grb-index-preview" aria-labelledby="preview-title" aria-live="polite"><h3 id="preview-title">Preview</h3>
         {problem && !(preview && labelProblem(name, symbol) === problem) ? <p className="grb-caption">{problem}</p> : null}
-        {preview ? <><dl className="grb-facts"><div><dt>Index value now</dt><dd><b>{usd8(preview.nav, 8)}</b> a share</dd></div><div><dt>Prices as of</dt><dd>Block {preview.blockNumber.toLocaleString("en-US")}, {shortTime(preview.blockTime)}</dd></div><div><dt>On-chain feed</dt><dd>&ldquo;{name.trim() || "…"} / USD&rdquo;, 8 decimals</dd></div></dl>
-          <div className="grb-data-table-scroll"><table className="grb-table"><thead><tr><th>Stock</th><th>Weight</th><th>Units per share</th><th>Value per share</th></tr></thead><tbody>{preview.holdings.map(holding => <tr key={holding.symbol}><th scope="row">{holding.symbol}</th><td>{percentText(holding.weightBps)}</td><td>{units(holding.unitsWad)}</td><td>{usd8(holding.value, 4)}</td></tr>)}</tbody></table></div>
+        {preview ? <><dl className="grb-facts"><div><dt>Index value now</dt><dd><b title={usd8(preview.nav, 8)}>{usd8(preview.nav, 2)}</b> a share</dd></div><div><dt>Prices as of</dt><dd>Block {preview.blockNumber.toLocaleString("en-US")}, {shortTime(preview.blockTime)}</dd></div><div><dt>On-chain feed</dt><dd>&ldquo;{name.trim() || "…"} / USD&rdquo;, 8 decimals</dd></div></dl>
+          <div className="grb-data-table-scroll"><table className="grb-table"><thead><tr><th>Stock</th><th>Weight</th><th>Units per share</th><th>Value per share</th></tr></thead><tbody>{preview.holdings.map(holding => <tr key={holding.symbol}><th scope="row">{holding.symbol}</th><td>{percentText(holding.weightBps)}</td><td title={units(holding.unitsWad)}>{units(holding.unitsWad).slice(0, -2)}</td><td>{usd8(holding.value, 2)}</td></tr>)}</tbody></table></div>
           <p className="grb-caption">Units are fixed with the app&rsquo;s own arithmetic, which the factory repeats on chain: each feed&rsquo;s price is cut to a micro-dollar, so the value starts a few hundred-millionths of a dollar from $100. From then on the NAV moves with the feeds.</p></>
           : !problem && !prices.read ? <p className="grb-caption">{prices.error ? "No preview without the feed prices." : "Waiting for the feed prices…"}</p> : null}
         <CreateAction name={name} symbol={symbol} picks={selection} blocked={problem} preview={preview} />

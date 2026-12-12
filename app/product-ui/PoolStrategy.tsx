@@ -331,11 +331,6 @@ function CustomRange({ own, onChange, priceUsd }: { own: OwnRange; onChange: (ne
     </div>
     <BlockGrid own={own} priceUsd={priceUsd} onStroke={remember} onPaint={drawn => editing.set({ ...editing.latest(), shape: "drawn", drawn })} />
     <div className="grb-strategy-row"><span>Shape</span><div className="grb-segmented" role="group" aria-label="Shape">{([...PRESET_SHAPES, "drawn"] as const).map(shape => <button type="button" key={shape} aria-pressed={own.shape === shape} onClick={() => pick(shape)}>{shape === "drawn" ? "Yours" : SHAPE_LABELS[shape]}</button>)}</div></div>
-    <div className="grb-shape-tools">
-      <button type="button" className="grb-small-button" onClick={() => mirror("below")}>Copy left to right</button>
-      <button type="button" className="grb-small-button" onClick={() => mirror("above")}>Copy right to left</button>
-      <button type="button" className="grb-small-button" onClick={() => commit({ shape: "drawn", drawn: columns.map(() => 0) })}>Clear</button>
-    </div>
     <div className="grb-range-prices">
       <div><span>Min price</span><b>{lowest !== null ? `$${lowest.toFixed(2)}` : "—"}</b><small>{lowest !== null ? percent(lowest) : ""}</small></div>
       <div><span>Max price</span><b>{highest !== null ? `$${highest.toFixed(2)}` : "—"}</b><small>{highest !== null ? percent(highest) : ""}</small></div>
@@ -345,6 +340,13 @@ function CustomRange({ own, onChange, priceUsd }: { own: OwnRange; onChange: (ne
       <button type="button" aria-pressed={customReach || !REACH_PRESETS.includes(own.rangePercent)} onClick={() => setCustomReach(true)}>Custom</button>
     </div></div>
     {(customReach || !REACH_PRESETS.includes(own.rangePercent)) && <div className="grb-strategy-row"><label htmlFor={`${id}-range`}>Reach <b>±{own.rangePercent}%</b></label><input id={`${id}-range`} type="range" min={0.5} max={REACH_MAX} step={0.5} value={own.rangePercent} onPointerDown={remember} onKeyDown={remember} onChange={event => editing.set({ ...editing.latest(), ...reachPatch(Number(event.target.value)) })} /></div>}
+    {/* The shape and the reach are the two choices most providers make; the rest opens on demand. */}
+    <details className="bg-fold bg-fold-inline grb-strategy-more"><summary>More settings</summary>
+    <div className="grb-shape-tools">
+      <button type="button" className="grb-small-button" onClick={() => mirror("below")}>Copy left to right</button>
+      <button type="button" className="grb-small-button" onClick={() => mirror("above")}>Copy right to left</button>
+      <button type="button" className="grb-small-button" onClick={() => commit({ shape: "drawn", drawn: columns.map(() => 0) })}>Clear</button>
+    </div>
     <div className="grb-strategy-row"><span>Bins each side</span><div className="grb-segmented" role="group" aria-label="Bins each side">{BIN_CHOICES.map(bins => <button type="button" key={bins} aria-pressed={own.bins === bins} onClick={() => setBins(bins)}>{bins}</button>)}</div></div>
     <div className="grb-strategy-row"><span>Sides</span><div className="grb-segmented" role="group" aria-label="Sides">{(["both", "below", "above"] as const).map(option => <button type="button" key={option} aria-pressed={own.sides === option} onClick={() => commit({ sides: option })}>{SIDE_LABELS[option]}</button>)}</div></div>
     <div className="grb-shape-saved">
@@ -356,6 +358,7 @@ function CustomRange({ own, onChange, priceUsd }: { own: OwnRange; onChange: (ne
         <button type="button" onClick={() => forget(item.name)} aria-label={`Forget the setup ${item.name}`}>×</button>
       </span>)}
     </div>
+    </details>
     <p className="grb-caption">{own.bins} bins of {(binTicksFor(own.rangePercent, own.bins) / 100).toFixed(1)}% {sides === "both" ? "on each side" : sides === "below" ? "below the price: demo dollars that buy MAG7 as it falls" : "above the price: MAG7 sold as it rises"}{own.shape === "drawn" ? `, each holding what its column shows${sides === "both" ? `: ${Math.round(share * 100)}% of the deposit buys MAG7 for the columns above` : ""}` : ""}.{own.rangePercent > 5 ? " Swaps keep the price within 5% of the NAV, so bins farther out trade once the NAV moves to them; a wide range costs no more gas than a narrow one of as many bins." : ""}</p>
   </div>;
 }

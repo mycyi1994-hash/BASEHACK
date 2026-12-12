@@ -405,13 +405,14 @@ export function LendingSection() {
     <section className="grb-lending-market" aria-labelledby="lending-title">
       <header className="grb-section-heading"><div><h2 id="lending-title">MAG7 lending market</h2><p>Loans of demo dollars against MAG7, valued at the NAV recorded on Base Sepolia.</p></div><span className="grb-badge">{status}</span></header>
       {readFailure && !market && <p className="grb-inline-error" role="status">The lending market could not be read right now. <button type="button" className="grb-text-button" onClick={() => setReload(value => value + 1)}>Try again</button></p>}
+      <details className="bg-fold bg-fold-inline bg-terms"><summary>Market details</summary>
       <div className="grb-fund-grid" aria-busy={!market && !readFailure}>
         <article><span>Available to borrow</span><strong>{market ? usd(market.cashMicros) : wait(92)}</strong><small>Demo dollars in the market</small></article>
         <article><span>Borrowed</span><strong>{market ? usd(market.borrowedMicros) : wait(80)}</strong><small>{market ? `${formatWadPercent(market.utilizationWad)} of ${usd(market.suppliedMicros)} lent` : readFailure ? "Unavailable" : <Skeleton width="70%" />}</small></article>
         <article><span>Borrow rate</span><strong>{market ? formatWadPercent(market.borrowRateWad) : wait(56)}</strong><small>A year, rising with use</small></article>
         <article><span>Lending rate</span><strong>{market ? formatWadPercent(market.supplyRateWad) : wait(56)}</strong><small>A year, paid by borrowers</small></article>
       </div>
-      <details className="bg-fold bg-fold-inline bg-terms"><summary>Market terms</summary><dl className="grb-fund-facts grb-lending-terms">
+      <dl className="grb-fund-facts grb-lending-terms">
         <div><dt>Borrow up to</dt><dd>50% of the MAG7 value</dd></div>
         <div><dt>Collateral priced at</dt><dd>The NAV recorded on Base Sepolia</dd></div>
         <div><dt>Liquidation</dt><dd>When the loan passes 65%</dd></div>

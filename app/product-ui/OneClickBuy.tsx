@@ -111,8 +111,9 @@ export function OneClickBuy({ target, title, intro, id }: { target: LegTarget; t
   const chip = read.state === "live" ? (quote!.blockers.length ? "is-waiting" : "is-matched") : read.state === "unavailable" ? "is-unavailable" : "is-loading";
   const chipText = read.state === "live" ? `Live · Base block ${quote!.blockNumber.toLocaleString("en-US")}` : read.state === "unavailable" ? "Unavailable" : "Reading Base…";
 
-  return <section className="grb-proof-history grb-pool-check grb-one-click" id={id} aria-labelledby={titleId}>
-    <header className="grb-section-heading"><div><h2 id={titleId}>{title}</h2><p>{intro}</p></div><span className={`grb-check-chip ${chip}`} aria-live="polite">{read.state === "live" && !quote!.blockers.length ? <Icon name="check" size={15} /> : <i aria-hidden="true" />}{chipText}</span></header>
+  // Off, the panel is a read-only preview: one line that opens, so the page is not led by a control that cannot send.
+  const heading = <header className="grb-section-heading"><div><h2 id={titleId}>{title}</h2><p>{intro}</p></div><span className={`grb-check-chip ${chip}`} aria-live="polite">{read.state === "live" && !quote!.blockers.length ? <Icon name="check" size={15} /> : <i aria-hidden="true" />}{chipText}</span></header>;
+  const body = <>
     {oneClick.enabled && <div className="grb-data-notice grb-one-click-live" role="note"><Icon name="info" /><span><b>Real USDC on Base mainnet, at most ${oneClick.maxOrderUsd} an order.</b> Unlike the rest of this page, which uses demo funds on Base Sepolia, this buys real Coinbase tokenized stocks with real USDC from your own wallet, up to ${oneClick.dailyUsd} a day per wallet. A purchase cannot be undone here, so start small.</span></div>}
     {!oneClick.enabled && <div className="grb-data-notice grb-one-click-off" role="status"><Icon name="info" /><span><b>{ONE_CLICK_DISABLED}.</b> This is a real-money path on Base mainnet, so sending stays off until Basegate turns it on. The quote below is live and read-only; nothing in this panel can send a transaction.</span></div>}
     {legProblem ? <p className="grb-pool-summary">Unavailable: {legProblem}</p> : <>
@@ -161,5 +162,8 @@ export function OneClickBuy({ target, title, intro, id }: { target: LegTarget; t
       <p className="grb-caption">Quoted by your browser from the Aerodrome Slipstream quoter and the pinned pools, priced against the Coinbase NAV feeds. Price paid is USDC per whole token after the pool fee; price impact is that price against the pool’s mid price. The order would be refused while the US session is closed, a feed is over 24 hours old or a token is paused, or any pool is more than 1% from its NAV feed. Coinbase tokenized stocks are not available to U.S. persons.</p>
       {oneClick.enabled && <p className="grb-caption grb-one-click-terms" role="note"><b>Not an offer and not advice.</b> Basegate never holds your funds and issues nothing: you buy Coinbase tokenized stocks on Aerodrome’s pools from your own wallet, and the tokens go straight to it. Basegate takes no fee, gives no investment advice and promises no return. What the tokens are, and any rights they carry, are set by their issuer’s terms, not by Basegate. Basegate is independent: it is not affiliated with, endorsed by or sponsored by Coinbase, Aerodrome, Base or any company named here. Not available to U.S. persons or in the United States and its territories.</p>}
     </>}
+  </>;
+  return <section className={`grb-proof-history grb-pool-check grb-one-click${oneClick.enabled ? "" : " is-off"}`} id={id} aria-labelledby={titleId}>
+    {oneClick.enabled ? <>{heading}{body}</> : <details className="bg-fold"><summary><h2 id={titleId}>{title}</h2><span className="bg-fold-tag">Read-only preview</span></summary>{body}</details>}
   </section>;
 }

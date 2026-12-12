@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatUsdMicros } from "@/lib/nav-display";
-import { DEMO_ORDER_EVENT, formatShares, parseShares } from "@/lib/demo/format";
+import { DEMO_ORDER_EVENT, formatShares, parseShares, formatSharesShort } from "@/lib/demo/format";
 import { FUND_WALLET_CHAIN, fundExplorer, fundRpc, simulateFundCall, type TransactionCall } from "@/lib/stocks/fund";
 import {
   CALL_DESK_RULES, CALL_DESK_TERMS, callDeskCalls, callDeskErrorMessage, checkPremium, checkSettlement, deskFilled, firstRecordAtOrAfter, payoffCurve, payoutFor,
@@ -149,8 +149,8 @@ function PricingExplainer({ terms, live }: { terms: CallDeskTerms; live: { start
       <label className="grb-calls-try"><span>Try another NAV</span><input inputMode="decimal" autoComplete="off" placeholder={nav !== null ? plain(nav) : "100.00"} value={typed} onChange={event => setTyped(event.target.value)} aria-invalid={Boolean(typed) && typedNav === null} />{typed && <button type="button" className="grb-text-button" onClick={() => setTyped("")}>Reset</button>}</label>
     </div>
     <div className="grb-fund-grid grb-income-tiles">
-      <article><span>Strike</span><strong>{figure(strike !== null ? strikeUsd(strike) : "—")}</strong><small>{terms.strikeBps / 100}% above the starting NAV</small></article>
-      <article><span>Premium per share</span><strong>{figure(premium !== null ? premiumUsd(premium) : "—")}</strong><small>For a call that expires in 7 days</small></article>
+      <article><span>Strike</span><strong>{figure(strike !== null ? usd(strike) : "—")}</strong><small>{terms.strikeBps / 100}% above the starting NAV</small></article>
+      <article><span>Premium per share</span><strong>{figure(premium !== null ? usd(premium) : "—")}</strong><small>For a call that expires in 7 days</small></article>
       <article><span>Premium for a week</span><strong>{figure(yieldNow ? percent(yieldNow.week) : "—")}</strong><small>Of the starting NAV, for this week only, in demo dollars</small></article>
       <article><span>Cap on a deposit’s gain</span><strong>{figure(strike !== null && premium !== null && nav ? percent(Number((strike - nav + premium) * 1_000_000n / nav) / 1e6) : "—")}</strong><small>The premium and the rise up to the strike</small></article>
     </div>
@@ -199,9 +199,9 @@ function EpochCard({ desk }: { desk: CallDeskState }) {
   return <article className="grb-calls-epoch">
     <header><h3>Epoch {epoch.id}</h3><span className="grb-badge">{status}</span></header>
     <div className="bg-epoch">
-      <div className="bg-epoch-strike"><strong>{strikeUsd(epoch.strikeMicros)}</strong><span>strike</span></div>
+      <div className="bg-epoch-strike"><strong title={strikeUsd(epoch.strikeMicros)}>{usd(epoch.strikeMicros)}</strong><span>strike</span></div>
       <div className="bg-epoch-bar" role="img" aria-label={`Calls sold: ${formatShares(epoch.soldShares)} of ${formatShares(epoch.depositedShares)} MAG7`}><i style={{ width: `${epoch.depositedShares > 0n ? Number(epoch.soldShares * 1000n / epoch.depositedShares) / 10 : 0}%` }} /></div>
-      <div className="bg-epoch-sold"><span>{formatShares(epoch.soldShares)} / {formatShares(epoch.depositedShares)} MAG7 sold</span><b>{usd(epoch.premiumsMicros)} premiums</b></div>
+      <div className="bg-epoch-sold"><span>{formatSharesShort(epoch.soldShares, 2)} / {formatSharesShort(epoch.depositedShares, 2)} MAG7 sold</span><b>{usd(epoch.premiumsMicros)} premiums</b></div>
       <p className="bg-epoch-meta">{newYork(epoch.expiry)}</p>
     </div>
     <details className="bg-fold bg-fold-inline bg-terms"><summary>Epoch terms</summary><dl className="grb-fund-facts">
@@ -420,10 +420,12 @@ function CallDeskSection() {
         </ul></div>}
       </section>
     </div>
-    <section aria-labelledby="calls-history-title">
-      <header className="grb-section-heading"><div><h2 id="calls-history-title">Settled epochs</h2><p>Each one checked against the NAV registry’s own records on Base Sepolia when you ask.</p></div>{deployedAddress("callDesk") && <a className="grb-inline-tx" href={fundExplorer.address(deployedAddress("callDesk")!)} target="_blank" rel="noreferrer">View the desk on Base Sepolia<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a>}</header>
+    <section aria-labelledby="calls-history-title"><details className="bg-fold">
+      <summary><h2 id="calls-history-title">Settled epochs</h2>{desk && <span className="bg-fold-tag">{desk.history.length}</span>}</summary>
+      <p className="grb-caption">Each one checked against the NAV registry’s own records on Base Sepolia when you ask.</p>
       {desk ? <SettledHistory history={desk.history} /> : <Skeleton width="70%" />}
-    </section>
+      <p className="bg-fold-link">{deployedAddress("callDesk") && <a className="grb-inline-tx" href={fundExplorer.address(deployedAddress("callDesk")!)} target="_blank" rel="noreferrer">View the desk on Base Sepolia<Icon name="external" size={12} /><span className="grb-sr-only"> (opens in a new tab)</span></a>}</p>
+    </details></section>
   </div>;
 }
 

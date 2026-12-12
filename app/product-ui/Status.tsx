@@ -132,9 +132,16 @@ function Signals({ report }: { report: StatusReport }) {
     { id: "contracts", name: "Contracts", tone: pins === total ? "live" : "stale", value: `${pins} of ${total} pinned`, href: "#deployment" },
   ];
   const word: Record<Tone, string> = { live: "Live", stale: "Stale", off: "Unavailable", block: "Blocked" };
-  return <ul className="bg-signals" aria-label="Signals">{lights.map((light, index) => <li key={light.id} style={{ animationDelay: `${(0.04 * index).toFixed(2)}s` }}>
+  // One line says whether anything needs attention; the nine signals open under it.
+  const down = lights.filter(light => light.tone === "off" || light.tone === "block").length;
+  const waiting = lights.filter(light => light.tone === "stale").length;
+  const headline = down ? `${down} of ${lights.length} need attention` : waiting && session.open ? `${waiting} of ${lights.length} are stale` : "All systems working";
+  return <details className="bg-signals-fold" open={down > 0 || undefined}>
+    <summary><i className={`bg-signal is-${down ? "block" : waiting && session.open ? "stale" : "live"}`} aria-hidden="true" /><b>{headline}</b><span>{lights.length - down - waiting} live{waiting ? ` · ${waiting} ${session.open ? "stale" : "paused until the market opens"}` : ""}</span></summary>
+    <ul className="bg-signals" aria-label="Signals">{lights.map((light, index) => <li key={light.id} style={{ animationDelay: `${(0.04 * index).toFixed(2)}s` }}>
     <a href={light.href} onClick={() => { const details = document.getElementById("status-details"); if (details instanceof HTMLDetailsElement) details.open = true; }} aria-label={`${light.name}: ${word[light.tone]}. ${light.value}`}><i className={`bg-signal is-${light.tone}`} aria-hidden="true" /><b>{light.name}</b><span>{light.value}</span></a>
-  </li>)}</ul>;
+  </li>)}</ul>
+  </details>;
 }
 
 /** The pages that show the working, as tiles. */
