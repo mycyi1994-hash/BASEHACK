@@ -203,25 +203,25 @@ test("public product routes share navigation and select the right destination be
 const sidebarOf = html => html.match(/<nav id="grb-mobile-menu-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
 const groupsOf = nav => [...nav.matchAll(/<div class="grb-sidebar-group"><span class="grb-sidebar-label">([^<]*)<\/span>([\s\S]*?)<\/div>/g)].map(([, label, body]) => [label, [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, text]) => [text.replace(/<svg\b[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, ""), attrs.match(/href="([^"]*)"/)?.[1]])]);
 
-test("Earn draws every product that pays as its curve, grouped by kind, each linked to its page with its state", async () => {
+test("Earn is a directory of every strategy that pays, the chosen one in detail, and the three kinds, each with its state", async () => {
   const response = await render("/earn");
   assert.equal(response.status, 200);
   const html = visible(await response.text());
   assert.match(html, /<title>Earn · Basegate<\/title>/);
   assert.deepEqual([...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map(([, text]) => text), ["Earn"]);
   assert.deepEqual([...html.matchAll(/<h2 id="earn-[a-z]+">([^<]*)<\/h2>/g)].map(([, title]) => title), ["Options", "Liquidity", "Lending"]);
-  const cards = [...html.matchAll(/<a href="([^"]*)" class="bg-earn-card"[^>]*aria-label="([^"]*)"[\s\S]*?<\/a>/g)];
-  assert.deepEqual(cards.map(([, href]) => href), ["/options", "/options/puts", "/pools", "/pools", "/borrow"]);
-  // What each pays, in one word; the full name, chain and state are the card's accessible name.
-  assert.deepEqual(cards.map(([card]) => card.match(/<span class="bg-earn-chip">([^<]*)<\/span>/)?.[1]), ["Premium", "Premium", "Fees", "Fees", "Interest"]);
-  for (const [card, , label] of cards) {
-    assert.match(label, /\. Live$/, label);
-    assert.match(card, /<i class="bg-dot is-live" aria-hidden="true"><\/i>/);
-    assert.match(card, /class="bg-earn-dot"/, "a live product's curve carries its dot");
-  }
-  assert.match(html, /aria-label="Covered calls on MAG7\. Base Sepolia · weekly\. Earns premium\. Live"/);
+  // The directory: one row per strategy, the first chosen; its full name, chain and state are the row's accessible name.
+  const rows = [...html.matchAll(/<button type="button" class="bg-earn-row( is-chosen)?" aria-pressed="(true|false)"[^>]*aria-label="([^"]*)"/g)];
+  assert.deepEqual(rows.map(([, , , label]) => label.split(".")[0]), ["Covered calls on MAG7", "Cash-secured puts on MAG7", "Weekend-aware Uniswap v4 pool", "Range pool of providers’ own bins", "Borrow against MAG7"]);
+  assert.deepEqual(rows.map(([, , pressed]) => pressed), ["true", "false", "false", "false", "false"]);
+  for (const [, , , label] of rows) assert.match(label, /\. Live$/, label);
+  assert.match(html, /aria-label="Covered calls on MAG7\. Base Sepolia · weekly\. Weekly premium\. Live"/);
+  // The chosen strategy in detail, with a link to its page.
+  assert.match(html, /<b id="earn-detail-title">Calls<\/b>/);
+  assert.match(html, /<a href="\/options" class="grb-small-button">Open Calls →<\/a>/);
   assert.doesNotMatch(html, /\$\d|coming soon/i, "no figure is drawn or invented");
 });
+
 
 test("the More menu groups every page (invest, verify, build), and every link leads to a page", async () => {
   const html = visible(await (await render("/")).text());

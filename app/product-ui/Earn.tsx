@@ -94,35 +94,80 @@ function useEarnFigures(live: (id: string) => boolean): Record<string, Figure> {
   return figures;
 }
 
-/** Earn: every product that pays its holder, as the curve of what it pays, grouped by kind. */
+/** What each strategy is, in the words of the directory and the detail panel. */
+const ABOUT: Record<string, { kind: string; what: string; mark?: string }> = {
+  calls: { kind: "Options", what: "Weekly premium", mark: "Strike" },
+  puts: { kind: "Options", what: "Weekly premium", mark: "Strike" },
+  "v4-pool": { kind: "Liquidity", what: "Pool balance", mark: "Market closed" },
+  "range-pool": { kind: "Liquidity", what: "Current swap fee", mark: "Your bins" },
+  borrow: { kind: "Lending", what: "Lending rate a year", mark: "Liquidation line" },
+};
+const GROUP_LINE: Record<string, string> = { options: "Weekly premiums", liquidity: "Pool fees", lending: "Interest" };
+const GROUP_GLYPH: Record<string, string> = { options: "M4 16 L10 10 L13 13 L20 6 M15 6 H20 V11", liquidity: "M4 8 H18 L15 5 M20 16 H6 L9 19", lending: "M4 20 H20 M6 17 V11 M10 17 V11 M14 17 V11 M18 17 V11 M3 9 L12 4 L21 9 Z" };
+/** The curve closed down to the chart's floor, for its fill. */
+const area = (line: string) => { const end = line.trim().split(/[\s,]+/).slice(-2); const start = line.match(/M\s*(\d+)/)?.[1] ?? "16"; return `${line} L${end[0].replace(/[A-Z]/gi, "")} 120 L${start} 120 Z`; };
+
+/** Earn: a directory of every strategy that pays its holder, and the chosen one in detail beside it. */
 export function EarnScreen() {
   const session = useSession();
   const products = new Map(marketProducts().map(product => [product.id, product]));
   const figures = useEarnFigures(id => Boolean(products.get(id)?.live));
-  let index = 0;
+  const ids = GROUPS.flatMap(group => group.ids).filter(id => products.has(id) && CURVES[id]);
+  const [chosen, setChosen] = useState<string>(ids[0] ?? "calls");
+  const product = products.get(chosen), curve = CURVES[chosen], about = ABOUT[chosen], figure = figures[chosen];
   return <div className="bg-earn">
-    <h1 className="bg-earn-title">Earn</h1>
-    <div className="bg-card bg-earn-wave"><SessionWave session={session} /></div>
-    <div className="bg-earn-groups">
-      {GROUPS.map(group => <section key={group.key} className={`bg-earn-group is-${group.key}`} aria-labelledby={`earn-${group.key}`}>
-        <h2 id={`earn-${group.key}`}>{group.title}</h2>
-        <div className="bg-earn-cards">{group.ids.map(id => {
-          const product = products.get(id);
-          const curve = CURVES[id];
-          if (!product || !curve) return null;
-          const at = index++;
-          const state = product.live ? "Live" : product.state;
-          return <Link prefetch={false} key={id} href={product.href} className="bg-earn-card" style={{ animationDelay: `${(0.08 * at).toFixed(2)}s` }} aria-label={`${product.name}. ${product.chain}. Earns ${curve.earns.toLowerCase()}. ${state}`}>
-            <svg viewBox="0 0 240 120" aria-hidden="true">
-              {curve.guide && <path className="bg-tile-guide" d={curve.guide} />}
-              <path className="bg-tile-line" pathLength={1} d={curve.line} style={{ animationDelay: `${(0.25 + 0.1 * at).toFixed(2)}s` }} />
-              {product.live && <circle className="bg-earn-dot" r="5" style={{ offsetPath: `path("${curve.line}")`, animationDelay: `${(1.2 + 0.1 * at).toFixed(2)}s` }} />}
-            </svg>
-            <span className="bg-earn-foot"><b>{curve.short}</b><span className="bg-earn-chip">{curve.earns}</span><i className={`bg-dot is-${product.live ? "live" : "off"}`} aria-hidden="true" /></span>
-            {figures[id]?.value && <span className="bg-earn-figure"><strong>{figures[id].value}</strong><small>{figures[id].label}</small></span>}
-            {figures[id]?.facts?.length ? <span className="bg-earn-facts">{figures[id].facts.map(fact => <span key={fact.name}><small>{fact.name}</small>{fact.share !== undefined && <i aria-hidden="true"><i style={{ width: `${(fact.share * 100).toFixed(1)}%` }} /></i>}<b>{fact.value}</b></span>)}</span> : null}
-          </Link>;
-        })}</div>
+    <header className="bg-earn-head"><h1 className="bg-earn-title">Earn</h1><div className="bg-earn-wave"><SessionWave session={session} /></div></header>
+    <div className="bg-earn-board">
+      {product && curve && <section className="bg-card bg-earn-detail" aria-labelledby="earn-detail-title" aria-live="polite">
+        <header><h2>Strategy detail</h2><span className="bg-earn-chip">{about.kind}</span></header>
+        <p className="bg-earn-name"><b id="earn-detail-title">{curve.short}</b><span>{about.what}</span></p>
+        <strong className="bg-earn-big" key={`big-${chosen}`}>{figure?.value ?? "—"}</strong>
+        <figure className="bg-earn-chart" key={chosen}>
+          <figcaption>Strategy profile</figcaption>
+          <svg viewBox="0 0 240 124" preserveAspectRatio="none" aria-hidden="true">
+            {[30, 60, 90].map(y => <path key={y} className="bg-earn-grid" d={`M8 ${y} H232`} />)}
+            {[64, 120, 176].map(x => <path key={x} className="bg-earn-grid" d={`M${x} 8 V120`} />)}
+            <defs>
+              <clipPath id={`earn-reveal-${chosen}`}><rect className="bg-earn-reveal" x="0" y="0" width="240" height="124" /></clipPath>
+              <linearGradient id={`earn-fill-${chosen}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b5cff" stopOpacity=".28" /><stop offset="1" stopColor="#0b5cff" stopOpacity=".02" /></linearGradient>
+              <clipPath id={`earn-under-${chosen}`}><path d={area(curve.line)} /></clipPath>
+              <linearGradient id={`earn-shine-${chosen}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".7" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+            </defs>
+            {curve.guide && <path className="bg-tile-guide bg-earn-flow" d={curve.guide} />}
+            <g clipPath={`url(#earn-reveal-${chosen})`}>
+              <path className="bg-earn-area" d={area(curve.line)} style={{ fill: `url(#earn-fill-${chosen})` }} />
+              <path className="bg-earn-glow" d={curve.line} />
+              <path className="bg-tile-line" d={curve.line} />
+            </g>
+            <g clipPath={`url(#earn-under-${chosen})`}><rect className="bg-earn-shine" x="-60" y="0" width="60" height="124" fill={`url(#earn-shine-${chosen})`} /></g>
+          </svg>
+          {about.mark && curve.guide && <span className="bg-earn-mark" style={{ left: `${(Number(curve.guide.match(/M\s*(\d+)/)?.[1] ?? 120) / 240 * 100).toFixed(1)}%` }}>{about.mark}</span>}
+        </figure>
+        {figure?.facts?.length ? <dl className="bg-earn-facts">{figure.facts.map(fact => <div key={fact.name}><dt>{fact.name}</dt>{fact.share !== undefined && <i aria-hidden="true"><i style={{ width: `${(fact.share * 100).toFixed(1)}%` }} /></i>}<dd>{fact.value}</dd></div>)}</dl> : null}
+        <footer><small>Illustrative strategy profile</small><Link prefetch={false} href={product.href} className="grb-small-button">Open {curve.short} →</Link></footer>
+      </section>}
+      <section className="bg-card bg-earn-directory" aria-labelledby="earn-directory-title">
+        <header><h2 id="earn-directory-title">Strategy directory</h2><span>{ids.length} strategies</span></header>
+        <ul>{ids.map((id, at) => {
+          const item = products.get(id)!, line = CURVES[id], info = ABOUT[id];
+          const state = item.live ? "Live" : item.state;
+          return <li key={id} style={{ animationDelay: `${(0.05 * at).toFixed(2)}s` }}>
+            <button type="button" className={`bg-earn-row${id === chosen ? " is-chosen" : ""}`} aria-pressed={id === chosen} onClick={() => { setChosen(id); if (window.matchMedia("(max-width: 960px)").matches) document.querySelector(".bg-earn-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} aria-label={`${item.name}. ${item.chain}. ${info.what}. ${state}`}>
+              <svg viewBox="0 0 240 120" aria-hidden="true"><path className="bg-tile-line" d={line.line} /></svg>
+              <span><b>{line.short}</b><small>{info.kind} · {info.what}</small></span>
+              <strong>{figures[id]?.value ?? ""}</strong>
+              <i className={`bg-dot is-${item.live ? "live" : "off"}`} aria-hidden="true" />
+              <svg className="bg-earn-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" /></svg>
+            </button>
+          </li>;
+        })}</ul>
+      </section>
+    </div>
+    <div className="bg-card bg-earn-groups">
+      {GROUPS.map(group => <section key={group.key} className="bg-earn-group" aria-labelledby={`earn-${group.key}`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={GROUP_GLYPH[group.key]} /></svg>
+        <span><h2 id={`earn-${group.key}`}>{group.title}</h2><small>{GROUP_LINE[group.key]}</small></span>
+        <span className="bg-earn-members">{group.ids.map(id => <button type="button" key={id} onClick={() => setChosen(id)}>{CURVES[id].short}</button>)}</span>
       </section>)}
     </div>
   </div>;
